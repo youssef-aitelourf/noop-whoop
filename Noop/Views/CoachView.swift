@@ -1,10 +1,17 @@
 import NoopCore
 import SwiftUI
+import UIKit
 
 struct CoachView: View {
     @Environment(AppState.self) private var appState
     @State private var inputText = ""
+    @State private var showMemorySheet = false
+    @State private var showTelemetrySheet = false
     @FocusState private var composerFocused: Bool
+
+    private var telemetry: CoachTelemetryContext {
+        appState.telemetryContext
+    }
 
     private static let emptySuggestions: [String] = [
         "Fais-moi un bilan complet de ma récupération aujourd'hui",
@@ -41,7 +48,34 @@ struct CoachView: View {
             .navigationTitle("Coach")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
+                ToolbarItemGroup(placement: .topBarTrailing) {
+                    Button {
+                        showMemorySheet = true
+                    } label: {
+                        ZStack(alignment: .topTrailing) {
+                            Image(systemName: "brain.head.profile")
+                                .foregroundStyle(NoopTheme.textSecondary)
+                            if !appState.coachMemory.isEmpty {
+                                Text("\(min(appState.coachMemory.count, 99))")
+                                    .font(.system(size: 9, weight: .bold, design: .rounded))
+                                    .foregroundStyle(NoopTheme.background)
+                                    .padding(.horizontal, 4)
+                                    .padding(.vertical, 2)
+                                    .background(Capsule().fill(NoopTheme.sleepLavender))
+                                    .offset(x: 6, y: -6)
+                            }
+                        }
+                    }
+                    .accessibilityLabel("Mémoire Coach")
+
+                    Button {
+                        showTelemetrySheet = true
+                    } label: {
+                        Image(systemName: "curlybraces")
+                            .foregroundStyle(NoopTheme.textSecondary)
+                    }
+                    .accessibilityLabel("Inspecteur télémétrie JSON")
+
                     Button {
                         appState.clearCoachHistory()
                     } label: {
@@ -55,6 +89,12 @@ struct CoachView: View {
                     .disabled(appState.coachMessages.isEmpty)
                     .accessibilityLabel("Effacer la conversation")
                 }
+            }
+            .sheet(isPresented: $showMemorySheet) {
+                CoachMemorySheet()
+            }
+            .sheet(isPresented: $showTelemetrySheet) {
+                TelemetryInspectorSheet()
             }
         }
     }
@@ -112,6 +152,18 @@ struct CoachView: View {
                         value: dataModeLabel(appState.snapshot.mode),
                         valueColor: NoopTheme.textSecondary
                     )
+                    metricChip(
+                        title: "ACWR",
+                        value: String(format: "%.2f", telemetry.acwr),
+                        valueColor: acwrColor(telemetry.acwr)
+                    )
+                    if telemetry.illnessRiskLevel != .low {
+                        metricChip(
+                            title: "Vigilance",
+                            value: telemetry.illnessRiskLevel.labelFr,
+                            valueColor: illnessRiskColor(telemetry.illnessRiskLevel)
+                        )
+                    }
                 }
             }
         }
@@ -522,8 +574,23 @@ struct CoachView: View {
 
     private func dataModeLabel(_ mode: DataMode) -> String {
         switch mode {
+        case .bluetooth: "BLE 4.0"
         case .synthetic: "Synthétique"
-        case .live: "WHOOP Live"
+        case .live: "API Cloud"
+        }
+    }
+
+    private func acwrColor(_ acwr: Double) -> Color {
+        if acwr > 1.5 { return NoopTheme.recoveryRed }
+        if (0.8 ... 1.3).contains(acwr) { return NoopTheme.recoveryGreen }
+        return NoopTheme.recoveryYellow
+    }
+
+    private func illnessRiskColor(_ level: IllnessRiskLevel) -> Color {
+        switch level {
+        case .low: NoopTheme.recoveryGreen
+        case .moderate: NoopTheme.recoveryYellow
+        case .elevated: NoopTheme.recoveryRed
         }
     }
 
@@ -538,6 +605,391 @@ struct CoachView: View {
 
     private func timestampLabel(_ date: Date) -> String {
         date.formatted(date: .omitted, time: .shortened)
+    }
+}
+
+// MARK: - Coach memory sheet
+
+private struct CoachMemorySheet: View {
+    @Environment(AppState.self) private var appState
+    @Environment(\.dismiss) private var dismiss
+
+    @State private var selectedCategory: CoachMemoryCategory = .goal
+    @State private var draftContent = ""
+
+    private static let starterExamples: [(CoachMemoryCategory, String)] = [
+        (.goal, "Objectif : semi-marathon en 1h35"),
+        (.preference, "Sensible au café après 14h"),
+    ]
+
+    private var trimmedDraft: String {
+        draftContent.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 20) {
+                    categoryPicker
+
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("Nouvelle entrée")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(NoopTheme.textSecondary)
+                        TextField("Fait durable sur l'athlète…", text: $draftContent, axis: .vertical)
+                            .lineLimit(2 ... 5)
+                            .textFieldStyle(.plain)
+                            .padding(12)
+                            .background(NoopTheme.card)
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                    .strokeBorder(NoopTheme.border, lineWidth: 1)
+                            )
+                            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                            .foregroundStyle(NoopTheme.textPrimary)
+                    }
+
+                    Button {
+                        appState.addCoachMemory(category: selectedCategory, content: trimmedDraft)
+                        draftContent = ""
+                    } label: {
+                        Text("Ajouter à la mémoire")
+                            .font(.subheadline.weight(.semibold))
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 12)
+                            .foregroundStyle(NoopTheme.background)
+                            .background(
+                                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                    .fill(
+                                        trimmedDraft.isEmpty
+                                            ? NoopTheme.strainCyan.opacity(0.35)
+                                            : NoopTheme.strainCyan
+                                    )
+                            )
+                    }
+                    .disabled(trimmedDraft.isEmpty)
+                    .buttonStyle(.plain)
+
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text("Exemples")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(NoopTheme.textMuted)
+                        ForEach(Self.starterExamples, id: \.1) { category, example in
+                            Button {
+                                selectedCategory = category
+                                draftContent = example
+                            } label: {
+                                HStack(spacing: 8) {
+                                    Image(systemName: category.sfSymbol)
+                                        .font(.caption)
+                                        .foregroundStyle(NoopTheme.strainCyan)
+                                    Text(example)
+                                        .font(.caption.weight(.medium))
+                                        .foregroundStyle(NoopTheme.textPrimary)
+                                        .multilineTextAlignment(.leading)
+                                        .frame(maxWidth: .infinity, alignment: .leading)
+                                }
+                                .padding(10)
+                                .background(NoopTheme.cardElevated)
+                                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                        .strokeBorder(NoopTheme.border, lineWidth: 1)
+                                )
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+
+                    if !appState.coachMemory.isEmpty {
+                        VStack(alignment: .leading, spacing: 10) {
+                            Text("Mémoires enregistrées")
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(NoopTheme.textSecondary)
+                            List {
+                                ForEach(appState.coachMemory) { item in
+                                    memoryRow(item)
+                                        .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
+                                        .listRowSeparator(.hidden)
+                                        .listRowBackground(Color.clear)
+                                        .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                                            Button(role: .destructive) {
+                                                appState.deleteCoachMemory(id: item.id)
+                                            } label: {
+                                                Label("Supprimer", systemImage: "trash")
+                                            }
+                                        }
+                                }
+                            }
+                            .listStyle(.plain)
+                            .scrollContentBackground(.hidden)
+                            .scrollDisabled(true)
+                            .frame(height: CGFloat(appState.coachMemory.count) * 92)
+                        }
+                    }
+                }
+                .padding(16)
+            }
+            .background(NoopTheme.background.ignoresSafeArea())
+            .navigationTitle("Mémoire Coach")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Fermer") { dismiss() }
+                        .foregroundStyle(NoopTheme.strainCyan)
+                }
+            }
+        }
+        .presentationDragIndicator(.visible)
+    }
+
+    private var categoryPicker: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                ForEach(CoachMemoryCategory.allCases) { category in
+                    let selected = selectedCategory == category
+                    Button {
+                        selectedCategory = category
+                    } label: {
+                        HStack(spacing: 5) {
+                            Image(systemName: category.sfSymbol)
+                                .font(.caption2.weight(.semibold))
+                            Text(category.labelFr)
+                                .font(.caption.weight(.semibold))
+                        }
+                        .foregroundStyle(selected ? NoopTheme.background : NoopTheme.textSecondary)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 8)
+                        .background(
+                            Capsule()
+                                .fill(selected ? NoopTheme.sleepLavender : NoopTheme.card)
+                        )
+                        .overlay(
+                            Capsule()
+                                .strokeBorder(
+                                    selected ? NoopTheme.sleepLavender.opacity(0.6) : NoopTheme.border,
+                                    lineWidth: 1
+                                )
+                        )
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+    }
+
+    private func memoryRow(_ item: CoachMemoryItem) -> some View {
+        HStack(alignment: .top, spacing: 10) {
+            Image(systemName: item.category.sfSymbol)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(NoopTheme.sleepLavender)
+                .frame(width: 22)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(item.category.labelFr)
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(NoopTheme.textMuted)
+                Text(item.content)
+                    .font(.subheadline)
+                    .foregroundStyle(NoopTheme.textPrimary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            Button {
+                appState.deleteCoachMemory(id: item.id)
+            } label: {
+                Image(systemName: "trash")
+                    .font(.caption)
+                    .foregroundStyle(NoopTheme.recoveryRed.opacity(0.85))
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Supprimer")
+        }
+        .padding(12)
+        .background(NoopTheme.card)
+        .overlay(
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .strokeBorder(NoopTheme.border, lineWidth: 1)
+        )
+        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+    }
+}
+
+// MARK: - Telemetry inspector sheet
+
+private struct TelemetryInspectorSheet: View {
+    @Environment(AppState.self) private var appState
+    @Environment(\.dismiss) private var dismiss
+    @State private var jsonCopied = false
+
+    private var ctx: CoachTelemetryContext {
+        appState.telemetryContext
+    }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 20) {
+                    summaryGrid
+
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text("Payload JSON (prompt IA)")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(NoopTheme.textSecondary)
+
+                        ScrollView(.horizontal, showsIndicators: true) {
+                            Text(appState.telemetryJSON.isEmpty ? "{}" : appState.telemetryJSON)
+                                .font(.system(.caption, design: .monospaced))
+                                .foregroundStyle(NoopTheme.textPrimary)
+                                .textSelection(.enabled)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                        .padding(12)
+                        .background(Color(hex: 0x0C0E12))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                .strokeBorder(NoopTheme.border, lineWidth: 1)
+                        )
+                        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+
+                        Button {
+                            UIPasteboard.general.string = appState.telemetryJSON
+                            jsonCopied = true
+                            Task {
+                                try? await Task.sleep(for: .seconds(2))
+                                jsonCopied = false
+                            }
+                        } label: {
+                            HStack {
+                                Image(systemName: jsonCopied ? "checkmark.circle.fill" : "doc.on.doc")
+                                Text(jsonCopied ? "Copié !" : "Copier le JSON")
+                                    .font(.subheadline.weight(.semibold))
+                            }
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 12)
+                            .foregroundStyle(NoopTheme.background)
+                            .background(
+                                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                    .fill(jsonCopied ? NoopTheme.recoveryGreen : NoopTheme.strainCyan)
+                            )
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+                .padding(16)
+            }
+            .background(NoopTheme.background.ignoresSafeArea())
+            .navigationTitle("Télémétrie")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Fermer") { dismiss() }
+                        .foregroundStyle(NoopTheme.strainCyan)
+                }
+            }
+        }
+        .presentationDragIndicator(.visible)
+    }
+
+    private var summaryGrid: some View {
+        LazyVGrid(
+            columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)],
+            spacing: 10
+        ) {
+            telemetryCell(title: "ln(rMSSD)", value: formatOptional(ctx.lnRmssdToday, decimals: 2))
+            telemetryCell(title: "HRV z-score", value: formatOptional(ctx.hrvZScore, decimals: 2))
+            telemetryCell(title: "HRV CV 7j", value: formatPercentOptional(ctx.hrvCV7dPct))
+            telemetryCell(
+                title: "ACWR (7j/28j)",
+                value: String(format: "%.2f", ctx.acwr),
+                valueColor: acwrInspectorColor(ctx.acwr)
+            )
+            telemetryCell(title: "Monotonie 7j", value: String(format: "%.2f", ctx.monotonyIndex7d))
+            telemetryCell(
+                title: "Zones Z1–Z2",
+                value: String(format: "%.0f%%", ctx.zoneDistribution7d.polarizedLowIntensityPct)
+            )
+            telemetryCell(
+                title: "Dérive circadienne",
+                value: formatMinutesOptional(ctx.circadianMidpointDriftMin)
+            )
+            illnessRiskCell
+        }
+    }
+
+    private var illnessRiskCell: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text("Risque maladie")
+                .font(.caption2)
+                .foregroundStyle(NoopTheme.textMuted)
+            Text(ctx.illnessRiskLevel.labelFr)
+                .font(.caption.weight(.semibold).monospacedDigit())
+                .foregroundStyle(illnessInspectorColor(ctx.illnessRiskLevel))
+            if !ctx.illnessTriggers.isEmpty {
+                Text(ctx.illnessTriggers.joined(separator: " · "))
+                    .font(.system(size: 9, design: .monospaced))
+                    .foregroundStyle(NoopTheme.textSecondary)
+                    .lineLimit(3)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(10)
+        .background(NoopTheme.card)
+        .overlay(
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .strokeBorder(NoopTheme.border, lineWidth: 1)
+        )
+        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+    }
+
+    private func telemetryCell(
+        title: String,
+        value: String,
+        valueColor: Color = NoopTheme.textPrimary
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title)
+                .font(.caption2)
+                .foregroundStyle(NoopTheme.textMuted)
+            Text(value)
+                .font(.caption.weight(.semibold).monospacedDigit())
+                .foregroundStyle(valueColor)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(10)
+        .background(NoopTheme.card)
+        .overlay(
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .strokeBorder(NoopTheme.border, lineWidth: 1)
+        )
+        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+    }
+
+    private func formatOptional(_ value: Double?, decimals: Int) -> String {
+        guard let value else { return "—" }
+        return String(format: "%.\(decimals)f", value)
+    }
+
+    private func formatPercentOptional(_ value: Double?) -> String {
+        guard let value else { return "—" }
+        return String(format: "%.1f%%", value)
+    }
+
+    private func formatMinutesOptional(_ value: Double?) -> String {
+        guard let value else { return "—" }
+        return String(format: "%.0f min", value)
+    }
+
+    private func acwrInspectorColor(_ acwr: Double) -> Color {
+        if acwr > 1.5 { return NoopTheme.recoveryRed }
+        if (0.8 ... 1.3).contains(acwr) { return NoopTheme.recoveryGreen }
+        return NoopTheme.recoveryYellow
+    }
+
+    private func illnessInspectorColor(_ level: IllnessRiskLevel) -> Color {
+        switch level {
+        case .low: NoopTheme.recoveryGreen
+        case .moderate: NoopTheme.recoveryYellow
+        case .elevated: NoopTheme.recoveryRed
+        }
     }
 }
 

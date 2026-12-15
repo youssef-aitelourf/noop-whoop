@@ -1,0 +1,525 @@
+import Foundation
+import SQLite3
+
+public enum NoopSQLiteError: LocalizedError, Sendable, Equatable {
+    case databaseUnavailable(String)
+    case executionFailed(code: Int32, message: String)
+    case prepareFailed(code: Int32, message: String)
+    case stepFailed(code: Int32, message: String)
+
+    public var errorDescription: String? {
+        switch self {
+        case .databaseUnavailable(let msg):
+            return "SQLite indisponible : \(msg)"
+        case .executionFailed(let code, let msg):
+            return "Erreur d'exécution SQLite (\(code)) : \(msg)"
+        case .prepareFailed(let code, let msg):
+            return "Erreur de préparation SQLite (\(code)) : \(msg)"
+        case .stepFailed(let code, let msg):
+            return "Erreur d'écriture SQLite (\(code)) : \(msg)"
+        }
+    }
+}
+
+private let sqliteTransient = unsafeBitCast(-1, to: sqlite3_destructor_type.self)
+
+public final class NoopSQLiteStore: @unchecked Sendable {
+    public static let shared = NoopSQLiteStore()
+
+    public let databaseURL: URL
+    private let lock = NSLock()
+    private var db: OpaquePointer?
+
+    public init(databaseURL: URL? = nil) {
+        if let databaseURL {
+            self.databaseURL = databaseURL
+        } else {
+            let baseDir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
+                ?? FileManager.default.temporaryDirectory
+            self.databaseURL = baseDir
+                .appendingPathComponent("Noop", isDirectory: true)
+                .appendingPathComponent("noop.sqlite3", isDirectory: false)
+        }
+
+        lock.lock()
+        defer { lock.unlock() }
+        openAndMigrateIfNeeded()
+    }
+
+    deinit {
+        lock.lock()
+        if let handle = db {
+            sqlite3_close_v2(handle)
+            db = nil
+        }
+        lock.unlock()
+    }
+
+    // MARK: - BLE Telemetry Samples (Durable WAL Commit Before BLE ACK)
+
+    @discardableResult
+    public func upsertSamples(_ samples: [BleSensorSample]) throws -> Int {
+        guard !samples.isEmpty else { return 0 }
+
+        lock.lock()
+        defer { lock.unlock() }
+
+        let handle = try requireDatabase()
+        try execute(sql: "BEGIN IMMEDIATE TRANSACTION;", on: handle)
+
+        do {
+            let sql = """
+            INSERT INTO ble_samples (
+                timestamp,
+                heart_rate,
+                rr_json,
+                accel_g,
+                skin_contact,
+                skin_temp_raw,
+                spo2_red,
+                spo2_ir,
+                resp_raw,
+                source
+            ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)
+            ON CONFLICT(timestamp) DO UPDATE SET
+                heart_rate = excluded.heart_rate,
+                rr_json = CASE
+                    WHEN excluded.rr_json != '[]' OR excluded.source = 'historical' THEN excluded.rr_json
+                    ELSE ble_samples.rr_json
+                END,
+                accel_g = COALESCE(excluded.accel_g, ble_samples.accel_g),
+                skin_contact = excluded.skin_contact,
+                skin_temp_raw = COALESCE(excluded.skin_temp_raw, ble_samples.skin_temp_raw),
+                spo2_red = COALESCE(excluded.spo2_red, ble_samples.spo2_red),
+                spo2_ir = COALESCE(excluded.spo2_ir, ble_samples.spo2_ir),
+                resp_raw = COALESCE(excluded.resp_raw, ble_samples.resp_raw),
+                source = CASE
+                    WHEN ble_samples.source = 'historical' AND excluded.source != 'historical' THEN ble_samples.source
+                    ELSE excluded.source
+                END;
+            """
+
+            var stmt: OpaquePointer?
+            let prepCode = sqlite3_prepare_v2(handle, sql, -1, &stmt, nil)
+            guard prepCode == SQLITE_OK, let statement = stmt else {
+                throw NoopSQLiteError.prepareFailed(code: prepCode, message: lastErrorMessage(on: handle))
+            }
+            defer { sqlite3_finalize(statement) }
+
+            var committedCount = 0
+            for sample in samples {
+                sqlite3_reset(statement)
+                sqlite3_clear_bindings(statement)
+
+                sqlite3_bind_int64(statement, 1, sample.timestamp)
+                sqlite3_bind_int64(statement, 2, Int64(sample.heartRate))
+
+                let rrJson = Self.encodeRRArray(sample.rrIntervalsMs)
+                bindText(rrJson, at: 3, in: statement)
+
+                if let accel = sample.accelMagnitudeG, accel.isFinite {
+                    sqlite3_bind_double(statement, 4, accel)
+                } else {
+                    sqlite3_bind_null(statement, 4)
+                }
+
+                sqlite3_bind_int(statement, 5, sample.skinContact ? 1 : 0)
+
+                if let skinTempRaw = sample.skinTempRaw {
+                    sqlite3_bind_int64(statement, 6, Int64(skinTempRaw))
+                } else {
+                    sqlite3_bind_null(statement, 6)
+                }
+
+                if let spo2Red = sample.spo2RawRed {
+                    sqlite3_bind_int64(statement, 7, Int64(spo2Red))
+                } else {
+                    sqlite3_bind_null(statement, 7)
+                }
+
+                if let spo2Ir = sample.spo2RawIr {
+                    sqlite3_bind_int64(statement, 8, Int64(spo2Ir))
+                } else {
+                    sqlite3_bind_null(statement, 8)
+                }
+
+                if let respRaw = sample.respirationRaw {
+                    sqlite3_bind_int64(statement, 9, Int64(respRaw))
+                } else {
+                    sqlite3_bind_null(statement, 9)
+                }
+
+                bindText(sample.source.rawValue, at: 10, in: statement)
+
+                let stepCode = sqlite3_step(statement)
+                guard stepCode == SQLITE_DONE else {
+                    throw NoopSQLiteError.stepFailed(code: stepCode, message: lastErrorMessage(on: handle))
+                }
+                committedCount += 1
+            }
+
+            try execute(sql: "COMMIT;", on: handle)
+            return committedCount
+        } catch {
+            try? execute(sql: "ROLLBACK;", on: handle)
+            throw error
+        }
+    }
+
+    public func fetchSamples(
+        daysBack: Int = 35,
+        referenceDate: Date = Date()
+    ) -> [BleSensorSample] {
+        lock.lock()
+        defer { lock.unlock() }
+
+        guard let handle = try? requireDatabase() else { return [] }
+        let cutoff = Int64(referenceDate.timeIntervalSince1970) - Int64(max(1, daysBack)) * 86_400
+
+        let sql = """
+        SELECT
+            timestamp,
+            heart_rate,
+            rr_json,
+            accel_g,
+            skin_contact,
+            skin_temp_raw,
+            spo2_red,
+            spo2_ir,
+            resp_raw,
+            source
+        FROM ble_samples
+        WHERE timestamp >= ?1
+        ORDER BY timestamp ASC;
+        """
+
+        var stmt: OpaquePointer?
+        guard sqlite3_prepare_v2(handle, sql, -1, &stmt, nil) == SQLITE_OK,
+              let statement = stmt else {
+            return []
+        }
+        defer { sqlite3_finalize(statement) }
+
+        sqlite3_bind_int64(statement, 1, cutoff)
+
+        var results: [BleSensorSample] = []
+        while sqlite3_step(statement) == SQLITE_ROW {
+            let timestamp = sqlite3_column_int64(statement, 0)
+            let heartRate = Int(sqlite3_column_int64(statement, 1))
+            let rrJson = columnText(statement, index: 2) ?? "[]"
+            let rrs = Self.decodeRRArray(rrJson)
+
+            let accelG: Double? = sqlite3_column_type(statement, 3) == SQLITE_NULL
+                ? nil
+                : sqlite3_column_double(statement, 3)
+
+            let skinContact = sqlite3_column_int(statement, 4) != 0
+
+            let skinTempRaw: Int? = sqlite3_column_type(statement, 5) == SQLITE_NULL
+                ? nil
+                : Int(sqlite3_column_int64(statement, 5))
+
+            let spo2Red: Int? = sqlite3_column_type(statement, 6) == SQLITE_NULL
+                ? nil
+                : Int(sqlite3_column_int64(statement, 6))
+
+            let spo2Ir: Int? = sqlite3_column_type(statement, 7) == SQLITE_NULL
+                ? nil
+                : Int(sqlite3_column_int64(statement, 7))
+
+            let respRaw: Int? = sqlite3_column_type(statement, 8) == SQLITE_NULL
+                ? nil
+                : Int(sqlite3_column_int64(statement, 8))
+
+            let sourceRaw = columnText(statement, index: 9) ?? BleSampleSource.historical.rawValue
+            let source = BleSampleSource(rawValue: sourceRaw) ?? .historical
+
+            results.append(
+                BleSensorSample(
+                    timestamp: timestamp,
+                    heartRate: heartRate,
+                    rrIntervalsMs: rrs,
+                    accelMagnitudeG: accelG,
+                    skinContact: skinContact,
+                    skinTempRaw: skinTempRaw,
+                    spo2RawRed: spo2Red,
+                    spo2RawIr: spo2Ir,
+                    respirationRaw: respRaw,
+                    source: source
+                )
+            )
+        }
+
+        return results
+    }
+
+    public func totalSampleCount() -> Int {
+        lock.lock()
+        defer { lock.unlock() }
+
+        guard let handle = try? requireDatabase() else { return 0 }
+        var stmt: OpaquePointer?
+        guard sqlite3_prepare_v2(handle, "SELECT COUNT(*) FROM ble_samples;", -1, &stmt, nil) == SQLITE_OK,
+              let statement = stmt else {
+            return 0
+        }
+        defer { sqlite3_finalize(statement) }
+
+        guard sqlite3_step(statement) == SQLITE_ROW else { return 0 }
+        return Int(sqlite3_column_int64(statement, 0))
+    }
+
+    // MARK: - Historical Sync Audit Log
+
+    public func recordHistorySyncCursor(trimCursor: UInt32, recordsCommitted: Int) throws {
+        lock.lock()
+        defer { lock.unlock() }
+
+        let handle = try requireDatabase()
+        let sql = """
+        INSERT INTO history_sync_log (synced_at, trim_cursor, records_committed)
+        VALUES (?1, ?2, ?3);
+        """
+
+        var stmt: OpaquePointer?
+        let prepCode = sqlite3_prepare_v2(handle, sql, -1, &stmt, nil)
+        guard prepCode == SQLITE_OK, let statement = stmt else {
+            throw NoopSQLiteError.prepareFailed(code: prepCode, message: lastErrorMessage(on: handle))
+        }
+        defer { sqlite3_finalize(statement) }
+
+        sqlite3_bind_double(statement, 1, Date().timeIntervalSince1970)
+        sqlite3_bind_int64(statement, 2, Int64(trimCursor))
+        sqlite3_bind_int64(statement, 3, Int64(recordsCommitted))
+
+        let stepCode = sqlite3_step(statement)
+        guard stepCode == SQLITE_DONE else {
+            throw NoopSQLiteError.stepFailed(code: stepCode, message: lastErrorMessage(on: handle))
+        }
+    }
+
+    public func recordHistorySyncCursor(lastUnix: Int64, recordCount: Int) throws {
+        try recordHistorySyncCursor(
+            trimCursor: UInt32(clamping: max(0, lastUnix)),
+            recordsCommitted: recordCount
+        )
+    }
+
+    // MARK: - Long-Term Coach Memory CRUD
+
+    public func loadMemory() -> [CoachMemoryItem] {
+        lock.lock()
+        defer { lock.unlock() }
+
+        guard let handle = try? requireDatabase() else { return [] }
+        let sql = """
+        SELECT id, category, content, created_at
+        FROM coach_memory
+        ORDER BY created_at DESC, rowid DESC;
+        """
+
+        var stmt: OpaquePointer?
+        guard sqlite3_prepare_v2(handle, sql, -1, &stmt, nil) == SQLITE_OK,
+              let statement = stmt else {
+            return []
+        }
+        defer { sqlite3_finalize(statement) }
+
+        var items: [CoachMemoryItem] = []
+        while sqlite3_step(statement) == SQLITE_ROW {
+            guard let id = columnText(statement, index: 0),
+                  let categoryRaw = columnText(statement, index: 1),
+                  let content = columnText(statement, index: 2) else {
+                continue
+            }
+            let createdAtUnix = sqlite3_column_double(statement, 3)
+            let category = CoachMemoryCategory(rawValue: categoryRaw) ?? .note
+            items.append(
+                CoachMemoryItem(
+                    id: id,
+                    category: category,
+                    content: content,
+                    createdAt: Date(timeIntervalSince1970: createdAtUnix)
+                )
+            )
+        }
+        return items
+    }
+
+    public func saveMemoryItem(_ item: CoachMemoryItem) throws {
+        lock.lock()
+        defer { lock.unlock() }
+
+        let handle = try requireDatabase()
+        let sql = """
+        INSERT INTO coach_memory (id, category, content, created_at)
+        VALUES (?1, ?2, ?3, ?4)
+        ON CONFLICT(id) DO UPDATE SET
+            category = excluded.category,
+            content = excluded.content,
+            created_at = excluded.created_at;
+        """
+
+        var stmt: OpaquePointer?
+        let prepCode = sqlite3_prepare_v2(handle, sql, -1, &stmt, nil)
+        guard prepCode == SQLITE_OK, let statement = stmt else {
+            throw NoopSQLiteError.prepareFailed(code: prepCode, message: lastErrorMessage(on: handle))
+        }
+        defer { sqlite3_finalize(statement) }
+
+        bindText(item.id, at: 1, in: statement)
+        bindText(item.category.rawValue, at: 2, in: statement)
+        bindText(item.content, at: 3, in: statement)
+        sqlite3_bind_double(statement, 4, item.createdAt.timeIntervalSince1970)
+
+        let stepCode = sqlite3_step(statement)
+        guard stepCode == SQLITE_DONE else {
+            throw NoopSQLiteError.stepFailed(code: stepCode, message: lastErrorMessage(on: handle))
+        }
+    }
+
+    public func deleteMemoryItem(id: String) throws {
+        lock.lock()
+        defer { lock.unlock() }
+
+        let handle = try requireDatabase()
+        let sql = "DELETE FROM coach_memory WHERE id = ?1;"
+
+        var stmt: OpaquePointer?
+        let prepCode = sqlite3_prepare_v2(handle, sql, -1, &stmt, nil)
+        guard prepCode == SQLITE_OK, let statement = stmt else {
+            throw NoopSQLiteError.prepareFailed(code: prepCode, message: lastErrorMessage(on: handle))
+        }
+        defer { sqlite3_finalize(statement) }
+
+        bindText(id, at: 1, in: statement)
+
+        let stepCode = sqlite3_step(statement)
+        guard stepCode == SQLITE_DONE else {
+            throw NoopSQLiteError.stepFailed(code: stepCode, message: lastErrorMessage(on: handle))
+        }
+    }
+
+    // MARK: - Internal SQLite Helpers
+
+    private func openAndMigrateIfNeeded() {
+        guard db == nil else { return }
+
+        let dir = databaseURL.deletingLastPathComponent()
+        if !FileManager.default.fileExists(atPath: dir.path) {
+            try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        }
+
+        var handle: OpaquePointer?
+        let flags = SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE | SQLITE_OPEN_FULLMUTEX
+        let openCode = sqlite3_open_v2(databaseURL.path, &handle, flags, nil)
+        guard openCode == SQLITE_OK, let handle else {
+            if let handle {
+                sqlite3_close_v2(handle)
+            }
+            return
+        }
+
+        sqlite3_busy_timeout(handle, 5_000)
+        try? execute(sql: "PRAGMA journal_mode = WAL;", on: handle)
+        try? execute(sql: "PRAGMA synchronous = FULL;", on: handle)
+        try? execute(sql: "PRAGMA busy_timeout = 5000;", on: handle)
+
+        let schemaSQL = """
+        CREATE TABLE IF NOT EXISTS ble_samples (
+            timestamp INTEGER PRIMARY KEY,
+            heart_rate INTEGER NOT NULL,
+            rr_json TEXT NOT NULL,
+            accel_g REAL,
+            skin_contact INTEGER NOT NULL,
+            skin_temp_raw INTEGER,
+            spo2_red INTEGER,
+            spo2_ir INTEGER,
+            resp_raw INTEGER,
+            source TEXT NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS history_sync_log (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            synced_at REAL NOT NULL,
+            trim_cursor INTEGER NOT NULL,
+            records_committed INTEGER NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS coach_memory (
+            id TEXT PRIMARY KEY,
+            category TEXT NOT NULL,
+            content TEXT NOT NULL,
+            created_at REAL NOT NULL
+        );
+        """
+
+        do {
+            try execute(sql: schemaSQL, on: handle)
+            self.db = handle
+        } catch {
+            sqlite3_close_v2(handle)
+        }
+    }
+
+    private func requireDatabase() throws -> OpaquePointer {
+        if db == nil {
+            openAndMigrateIfNeeded()
+        }
+        guard let handle = db else {
+            throw NoopSQLiteError.databaseUnavailable(databaseURL.path)
+        }
+        return handle
+    }
+
+    private func execute(sql: String, on handle: OpaquePointer) throws {
+        var errMsg: UnsafeMutablePointer<CChar>?
+        let code = sqlite3_exec(handle, sql, nil, nil, &errMsg)
+        if code != SQLITE_OK {
+            let message: String
+            if let errMsg {
+                message = String(cString: errMsg)
+                sqlite3_free(errMsg)
+            } else {
+                message = lastErrorMessage(on: handle)
+            }
+            throw NoopSQLiteError.executionFailed(code: code, message: message)
+        }
+    }
+
+    private func bindText(_ value: String, at index: Int32, in statement: OpaquePointer) {
+        value.withCString { cString in
+            _ = sqlite3_bind_text(statement, index, cString, -1, sqliteTransient)
+        }
+    }
+
+    private func columnText(_ statement: OpaquePointer, index: Int32) -> String? {
+        guard let ptr = sqlite3_column_text(statement, index) else { return nil }
+        return String(cString: ptr)
+    }
+
+    private func lastErrorMessage(on handle: OpaquePointer) -> String {
+        guard let cStr = sqlite3_errmsg(handle) else { return "Erreur SQLite inconnue" }
+        return String(cString: cStr)
+    }
+
+    private static func encodeRRArray(_ rrs: [Int]) -> String {
+        guard !rrs.isEmpty else { return "[]" }
+        return "[" + rrs.map(String.init).joined(separator: ",") + "]"
+    }
+
+    private static func decodeRRArray(_ json: String) -> [Int] {
+        let trimmed = json.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard trimmed.count > 2, trimmed.first == "[", trimmed.last == "]" else {
+            return []
+        }
+        let body = trimmed.dropFirst().dropLast()
+        var out: [Int] = []
+        for token in body.split(separator: ",") {
+            if let val = Int(token.trimmingCharacters(in: .whitespaces)), val > 0 {
+                out.append(val)
+            }
+        }
+        return out
+    }
+}

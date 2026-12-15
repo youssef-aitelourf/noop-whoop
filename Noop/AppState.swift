@@ -53,6 +53,12 @@ final class AppState {
     var selectedDate: String
     var coachMessages: [CoachMessage]
 
+    // MARK: WHOOP 4.0 Bluetooth & coach memory
+    var strapStatus: StrapLiveStatus = StrapLiveStatus()
+    var discoveredStraps: [DiscoveredStrap] = []
+    var coachMemory: [CoachMemoryItem] = []
+    var bluetoothDataset: WhoopDataset?
+
     // MARK: Transient UI state
     var isSendingCoach: Bool = false
     var isSyncingWhoop: Bool = false
@@ -79,6 +85,8 @@ final class AppState {
     private var journalEntries: [String: JournalEntry]
     private var syntheticSeedCounter: UInt64 = 42
 
+    private let bleManager = Whoop4BLEManager()
+    private var lastBluetoothRefreshAt: Date = .distantPast
     private let whoopClient = WhoopAPIClient()
     private let coachService = NoopCoachService()
     private let presentationProvider = WebAuthPresentationProvider()
@@ -112,9 +120,10 @@ final class AppState {
         // Secrets : Keychain d'abord, puis variables d'environnement (dev simulateur).
         let aiKey = Self.nonEmpty(keychain.read(forKey: KeychainStore.Keys.aiApiKey))
             ?? Self.nonEmpty(env["NOOP_AI_API_KEY"])
+            ?? Self.nonEmpty(env["OPENROUTER_API_KEY"])
+            ?? Self.nonEmpty(env["GEMINI_API_KEY"])
             ?? Self.nonEmpty(env["ANTHROPIC_API_KEY"])
             ?? Self.nonEmpty(env["OPENAI_API_KEY"])
-            ?? Self.nonEmpty(env["GEMINI_API_KEY"])
         let clientId = Self.nonEmpty(keychain.read(forKey: KeychainStore.Keys.whoopClientId))
             ?? Self.nonEmpty(env["WHOOP_CLIENT_ID"])
             ?? ""
@@ -127,7 +136,13 @@ final class AppState {
             tokens = try? Self.decoder.decode(WhoopOAuthTokens.self, from: data)
         }
 
-        let resolvedMode: DataMode = (persisted.mode == .live && live != nil && tokens != nil) ? .live : .synthetic
+        let storedBluetooth = Self.loadBluetoothDataset()
+        let resolvedMode: DataMode
+        switch persisted.mode {
+        case .live: resolvedMode = (live != nil && tokens != nil) ? .live : .synthetic
+        case .bluetooth: resolvedMode = .bluetooth
+        case .synthetic: resolvedMode = .synthetic
+        }
 
         self.mode = resolvedMode
         self.scenario = scenario
@@ -145,8 +160,15 @@ final class AppState {
         self.syntheticDataset = syntheticDataset
         self.liveDataset = live
         self.journalEntries = journal
+        self.bluetoothDataset = storedBluetooth
+        self.coachMemory = NoopSQLiteStore.shared.loadMemory()
 
-        let activeDataset = (resolvedMode == .live ? live : nil) ?? syntheticDataset
+        let activeDataset: WhoopDataset
+        switch resolvedMode {
+        case .live: activeDataset = live ?? syntheticDataset
+        case .bluetooth: activeDataset = storedBluetooth ?? syntheticDataset
+        case .synthetic: activeDataset = syntheticDataset
+        }
         let initial = NoopAnalyticsEngine.buildSnapshot(
             dataset: activeDataset,
             journal: journal,
@@ -154,10 +176,13 @@ final class AppState {
         )
         self.snapshot = initial
         self.selectedDate = initial.latestDay.date
+        self.strapStatus.totalStoredSamples = NoopSQLiteStore.shared.totalSampleCount()
 
         if persisted.syntheticDataset == nil {
             persist()
         }
+
+        configureBluetoothCallbacks()
 
         if let tabOverride = env["NOOP_INITIAL_TAB"]?.lowercased() {
             switch tabOverride {
@@ -191,6 +216,16 @@ final class AppState {
 
     var whoopConnected: Bool { cachedWhoopTokens != nil }
 
+    var bluetoothHasData: Bool { strapStatus.totalStoredSamples > 0 }
+
+    var telemetryContext: CoachTelemetryContext {
+        CoachTelemetryBuilder.build(snapshot: snapshot, selectedDate: selectedDate, athleteMemory: coachMemory)
+    }
+
+    var telemetryJSON: String {
+        CoachTelemetryBuilder.prettyJSON(telemetryContext)
+    }
+
     // MARK: Selection & mode
 
     func selectDate(_ date: String) {
@@ -215,6 +250,15 @@ final class AppState {
     }
 
     func setDataMode(_ mode: DataMode) {
+        if mode == .bluetooth {
+            self.mode = .bluetooth
+            refreshBluetoothDataset()
+            if bluetoothDataset == nil {
+                showStatus("En attente des premières données du bracelet — affichage synthétique en attendant")
+            }
+            persist()
+            return
+        }
         if mode == .live && liveDataset == nil {
             if whoopConnected {
                 self.mode = .live
@@ -263,7 +307,8 @@ final class AppState {
             selectedDate: selectedDate,
             apiKey: cachedAiApiKey,
             provider: aiProvider,
-            customModel: Self.nonEmpty(aiModel)
+            customModel: Self.nonEmpty(aiModel),
+            athleteMemory: coachMemory
         )
         coachMessages.append(reply)
         persist()
@@ -278,6 +323,46 @@ final class AppState {
         coachMessages = []
         persist()
     }
+
+    // MARK: Coach memory
+
+    func addCoachMemory(category: CoachMemoryCategory, content: String) {
+        guard let text = Self.nonEmpty(content) else { return }
+        do {
+            try NoopSQLiteStore.shared.saveMemoryItem(CoachMemoryItem(category: category, content: text))
+            reloadCoachMemory()
+            showStatus("Mémoire du coach mise à jour")
+        } catch {
+            showError("Impossible d'enregistrer la mémoire : \(error.localizedDescription)")
+        }
+    }
+
+    func deleteCoachMemory(id: String) {
+        do {
+            try NoopSQLiteStore.shared.deleteMemoryItem(id: id)
+            reloadCoachMemory()
+        } catch {
+            showError("Impossible de supprimer la mémoire : \(error.localizedDescription)")
+        }
+    }
+
+    // MARK: WHOOP 4.0 Bluetooth
+
+    func startBluetoothScan() { bleManager.startScanning() }
+
+    func stopBluetoothScan() { bleManager.stopScanning() }
+
+    func connectStrap(_ id: UUID) { bleManager.connect(peripheralId: id) }
+
+    func disconnectStrap() { bleManager.disconnect() }
+
+    func forgetStrap() {
+        bleManager.forgetPairedStrap()
+        discoveredStraps = []
+        showStatus("Bracelet oublié")
+    }
+
+    func triggerHistorySync() { bleManager.triggerHistorySync() }
 
     // MARK: Settings
 
@@ -460,8 +545,79 @@ final class AppState {
 
     // MARK: - Private: snapshot & persistence
 
+    private func configureBluetoothCallbacks() {
+        bleManager.onStatusChanged = { [weak self] status in
+            self?.handleStrapStatus(status)
+        }
+        bleManager.onDiscoveredChanged = { [weak self] straps in
+            self?.discoveredStraps = straps
+        }
+        bleManager.onRealtimeSample = { [weak self] _ in
+            self?.handleRealtimeSample()
+        }
+        bleManager.onHistoryChunkCommitted = { [weak self] _ in
+            self?.refreshBluetoothDataset()
+        }
+    }
+
+    private func handleStrapStatus(_ status: StrapLiveStatus) {
+        let wasSyncing = strapStatus.state == .syncingHistory
+        strapStatus = status
+        if wasSyncing && status.state != .syncingHistory {
+            refreshBluetoothDataset()
+            if status.state.isOnline { showStatus("Synchro du bracelet terminée") }
+        }
+    }
+
+    /// Les échantillons temps réel sont écrits en lots dans SQLite ; on rafraîchit le tableau de bord
+    /// au plus une fois par minute (15 s tant qu'aucune donnée n'a encore été agrégée).
+    private func handleRealtimeSample() {
+        let interval: TimeInterval = bluetoothDataset == nil ? 15 : 60
+        guard Date().timeIntervalSince(lastBluetoothRefreshAt) >= interval else { return }
+        refreshBluetoothDataset()
+    }
+
+    private func refreshBluetoothDataset() {
+        lastBluetoothRefreshAt = Date()
+        bluetoothDataset = Self.loadBluetoothDataset()
+        strapStatus.totalStoredSamples = NoopSQLiteStore.shared.totalSampleCount()
+        if mode == .bluetooth {
+            rebuildSnapshot()
+        }
+    }
+
+    private func reloadCoachMemory() {
+        coachMemory = NoopSQLiteStore.shared.loadMemory()
+    }
+
+    private static func loadBluetoothDataset() -> WhoopDataset? {
+        let samples = NoopSQLiteStore.shared.fetchSamples(daysBack: 35)
+        guard !samples.isEmpty else { return nil }
+        let profile = WhoopProfile(
+            userId: 404040,
+            email: "youssef@local.dev",
+            firstName: "Youssef",
+            lastName: "Athlete"
+        )
+        let body = WhoopBodyMeasurement(
+            heightMeter: 1.79,
+            weightKilogram: 75.4,
+            maxHeartRate: 193
+        )
+        return LocalBiometricScorer.buildDataset(
+            from: samples,
+            profile: profile,
+            bodyMeasurement: body
+        )
+    }
+
     private func rebuildSnapshot() {
-        let dataset: WhoopDataset = (mode == .live ? liveDataset : nil) ?? syntheticDataset
+        let dataset: WhoopDataset
+        switch mode {
+        case .live: dataset = liveDataset ?? syntheticDataset
+        case .bluetooth: dataset = bluetoothDataset ?? syntheticDataset
+        case .synthetic: dataset = syntheticDataset
+        }
         let rebuilt = NoopAnalyticsEngine.buildSnapshot(
             dataset: dataset,
             journal: journalEntries,

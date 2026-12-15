@@ -492,8 +492,17 @@ public struct WhoopWorkout: Codable, Sendable, Equatable, Identifiable {
 // MARK: - Noop Domain Models
 
 public enum DataMode: String, Codable, Sendable, Equatable, CaseIterable {
+    case bluetooth
     case synthetic
     case live
+
+    public var labelFr: String {
+        switch self {
+        case .bluetooth: "Bluetooth 4.0"
+        case .synthetic: "Synthétique"
+        case .live: "API Cloud"
+        }
+    }
 }
 
 public enum SyntheticScenario: String, Codable, Sendable, Equatable, CaseIterable, Identifiable {
@@ -865,18 +874,20 @@ public struct DashboardSnapshot: Codable, Sendable, Equatable {
 
 public enum AiProvider: String, Codable, Sendable, Equatable, CaseIterable, Identifiable {
     case auto
+    case gemini
+    case openrouter
     case anthropic
     case openai
-    case gemini
 
     public var id: String { rawValue }
 
     public var displayName: String {
         switch self {
         case .auto: "Auto-détection"
+        case .gemini: "Google Gemini"
+        case .openrouter: "OpenRouter"
         case .anthropic: "Anthropic (Claude)"
         case .openai: "OpenAI (GPT)"
-        case .gemini: "Google Gemini"
         }
     }
 }
@@ -926,5 +937,370 @@ public struct WhoopOAuthTokens: Codable, Sendable, Equatable {
 
     public var isExpired: Bool {
         Date().addingTimeInterval(60) >= expiresAt
+    }
+}
+
+// MARK: - WHOOP 4.0 Direct BLE & Local SQLite Models
+
+public enum BleSampleSource: String, Codable, Sendable, Equatable {
+    case realtime
+    case historical
+    case standardHR
+}
+
+public struct BleSensorSample: Codable, Sendable, Equatable, Identifiable {
+    public var id: Int64 { timestamp }
+    public let timestamp: Int64 // Unix seconds
+    public let heartRate: Int // bpm
+    public let rrIntervalsMs: [Int] // beat-to-beat intervals in milliseconds
+    public let accelMagnitudeG: Double? // gravity-normalized magnitude (~1.0 at rest)
+    public let skinContact: Bool
+    public let skinTempRaw: Int?
+    public let spo2RawRed: Int?
+    public let spo2RawIr: Int?
+    public let respirationRaw: Int?
+    public let source: BleSampleSource
+
+    public init(
+        timestamp: Int64,
+        heartRate: Int,
+        rrIntervalsMs: [Int] = [],
+        accelMagnitudeG: Double? = nil,
+        skinContact: Bool = true,
+        skinTempRaw: Int? = nil,
+        spo2RawRed: Int? = nil,
+        spo2RawIr: Int? = nil,
+        respirationRaw: Int? = nil,
+        source: BleSampleSource = .realtime
+    ) {
+        self.timestamp = timestamp
+        self.heartRate = heartRate
+        self.rrIntervalsMs = rrIntervalsMs
+        self.accelMagnitudeG = accelMagnitudeG
+        self.skinContact = skinContact
+        self.skinTempRaw = skinTempRaw
+        self.spo2RawRed = spo2RawRed
+        self.spo2RawIr = spo2RawIr
+        self.respirationRaw = respirationRaw
+        self.source = source
+    }
+}
+
+public enum StrapConnectionState: String, Codable, Sendable, Equatable {
+    case bluetoothUnavailable
+    case disconnected
+    case scanning
+    case connecting
+    case handshaking
+    case connected
+    case syncingHistory
+
+    public var labelFr: String {
+        switch self {
+        case .bluetoothUnavailable: "Bluetooth indisponible"
+        case .disconnected: "Déconnecté"
+        case .scanning: "Recherche WHOOP 4.0…"
+        case .connecting: "Connexion…"
+        case .handshaking: "Initialisation…"
+        case .connected: "Connecté"
+        case .syncingHistory: "Synchro mémoire…"
+        }
+    }
+
+    public var isOnline: Bool {
+        self == .connected || self == .syncingHistory
+    }
+}
+
+public struct DiscoveredStrap: Codable, Sendable, Equatable, Identifiable {
+    public let id: UUID
+    public let name: String
+    public let rssi: Int
+    public let lastSeen: Date
+
+    public init(id: UUID, name: String, rssi: Int, lastSeen: Date = Date()) {
+        self.id = id
+        self.name = name
+        self.rssi = rssi
+        self.lastSeen = lastSeen
+    }
+}
+
+public struct StrapLiveStatus: Codable, Sendable, Equatable {
+    public var state: StrapConnectionState
+    public var peripheralId: UUID?
+    public var peripheralName: String?
+    public var serialNumber: String?
+    public var batteryPercent: Double?
+    public var liveHeartRate: Int?
+    public var liveRrMs: Int?
+    public var onWrist: Bool?
+    public var historyRecordsSyncedThisSession: Int
+    public var totalStoredSamples: Int
+    public var lastHistorySyncAt: Date?
+    public var lastSampleAt: Date?
+    public var recentLogs: [String]
+
+    public init(
+        state: StrapConnectionState = .disconnected,
+        peripheralId: UUID? = nil,
+        peripheralName: String? = nil,
+        serialNumber: String? = nil,
+        batteryPercent: Double? = nil,
+        liveHeartRate: Int? = nil,
+        liveRrMs: Int? = nil,
+        onWrist: Bool? = nil,
+        historyRecordsSyncedThisSession: Int = 0,
+        totalStoredSamples: Int = 0,
+        lastHistorySyncAt: Date? = nil,
+        lastSampleAt: Date? = nil,
+        recentLogs: [String] = []
+    ) {
+        self.state = state
+        self.peripheralId = peripheralId
+        self.peripheralName = peripheralName
+        self.serialNumber = serialNumber
+        self.batteryPercent = batteryPercent
+        self.liveHeartRate = liveHeartRate
+        self.liveRrMs = liveRrMs
+        self.onWrist = onWrist
+        self.historyRecordsSyncedThisSession = historyRecordsSyncedThisSession
+        self.totalStoredSamples = totalStoredSamples
+        self.lastHistorySyncAt = lastHistorySyncAt
+        self.lastSampleAt = lastSampleAt
+        self.recentLogs = recentLogs
+    }
+}
+
+// MARK: - Long-Term Coach Memory & Sports-Science Telemetry Context
+
+public enum CoachMemoryCategory: String, Codable, Sendable, Equatable, CaseIterable, Identifiable {
+    case goal
+    case injury
+    case preference
+    case physiology
+    case note
+
+    public var id: String { rawValue }
+
+    public var labelFr: String {
+        switch self {
+        case .goal: "Objectif"
+        case .injury: "Blessure / Douleur"
+        case .preference: "Préférence"
+        case .physiology: "Physiologie"
+        case .note: "Note"
+        }
+    }
+
+    public var sfSymbol: String {
+        switch self {
+        case .goal: "target"
+        case .injury: "bandage.fill"
+        case .preference: "slider.horizontal.3"
+        case .physiology: "waveform.path.ecg"
+        case .note: "note.text"
+        }
+    }
+}
+
+public struct CoachMemoryItem: Codable, Sendable, Equatable, Identifiable {
+    public let id: String
+    public let category: CoachMemoryCategory
+    public let content: String
+    public let createdAt: Date
+
+    public init(
+        id: String = UUID().uuidString,
+        category: CoachMemoryCategory,
+        content: String,
+        createdAt: Date = Date()
+    ) {
+        self.id = id
+        self.category = category
+        self.content = content
+        self.createdAt = createdAt
+    }
+}
+
+public enum IllnessRiskLevel: String, Codable, Sendable, Equatable {
+    case low
+    case moderate
+    case elevated
+
+    public var labelFr: String {
+        switch self {
+        case .low: "Faible"
+        case .moderate: "Vigilance"
+        case .elevated: "Élevé"
+        }
+    }
+}
+
+public struct ZoneDistribution: Codable, Sendable, Equatable {
+    public let z1Minutes: Int
+    public let z2Minutes: Int
+    public let z3Minutes: Int
+    public let z4Minutes: Int
+    public let z5Minutes: Int
+    public let polarizedLowIntensityPct: Double // % time in Z1+Z2 (target ~80%)
+
+    public init(
+        z1Minutes: Int,
+        z2Minutes: Int,
+        z3Minutes: Int,
+        z4Minutes: Int,
+        z5Minutes: Int,
+        polarizedLowIntensityPct: Double
+    ) {
+        self.z1Minutes = z1Minutes
+        self.z2Minutes = z2Minutes
+        self.z3Minutes = z3Minutes
+        self.z4Minutes = z4Minutes
+        self.z5Minutes = z5Minutes
+        self.polarizedLowIntensityPct = polarizedLowIntensityPct
+    }
+}
+
+public struct CoachTelemetryContext: Codable, Sendable, Equatable {
+    public let generatedAt: String
+    public let selectedDate: String
+    public let dataMode: DataMode
+
+    // 1. Autonomic Nervous System (Plews / Buchheit ln(rMSSD) methodology)
+    public let recoveryScore: Double?
+    public let recoveryZone: RecoveryZone
+    public let hrvRmssdTodayMs: Double?
+    public let lnRmssdToday: Double?
+    public let lnRmssd7dAvg: Double?
+    public let lnRmssd28dBaseline: Double?
+    public let hrvZScore: Double?
+    public let hrvCV7dPct: Double? // Coefficient of Variation over 7d (< 6-8% stable; rising = maladaptation)
+    public let rhrTodayBpm: Double?
+    public let rhr28dBaselineBpm: Double?
+    public let rhrZScore: Double?
+
+    // 2. Training Load & Adaptation (Gabbett ACWR + Foster Monotony)
+    public let strainToday: Double?
+    public let strainTargetMin: Double
+    public let strainTargetMax: Double
+    public let acuteLoad7d: Double // 7-day rolling mean daily strain
+    public let chronicLoad28d: Double // 28-day rolling mean daily strain
+    public let acwr: Double // Acute:Chronic Workload Ratio (0.8–1.3 sweet spot; >1.5 injury/overreaching risk)
+    public let monotonyIndex7d: Double // mean / sd of 7d strain (>2.0 = high monotony risk)
+    public let workoutsLast7dCount: Int
+    public let zoneDistribution7d: ZoneDistribution
+
+    // 3. Sleep & Circadian Architecture
+    public let sleepDurationHours: Double?
+    public let sleepNeedHours: Double?
+    public let sleepDebtHours: Double?
+    public let sleepEfficiencyPct: Double?
+    public let swsDeepPct: Double? // target 15–22%
+    public let remPct: Double? // target 20–25%
+    public let sleepConsistencyPct: Double?
+    public let circadianMidpointDriftMin: Double? // SD/drift of sleep midpoint over 7d (social jetlag)
+    public let disturbancesPerHour: Double?
+
+    // 4. Biometric Illness & Stress Early-Warning
+    public let skinTempCelsius: Double?
+    public let skinTempDeltaC: Double?
+    public let respiratoryRateRpm: Double?
+    public let respiratoryRateDeltaRpm: Double?
+    public let spo2Pct: Double?
+    public let illnessRiskLevel: IllnessRiskLevel
+    public let illnessTriggers: [String]
+
+    // 5. Behavioral Correlations & Long-Term Athlete Memory
+    public let topPositiveHabits: [String]
+    public let topNegativeHabits: [String]
+    public let athleteMemory: [CoachMemoryItem]
+
+    public init(
+        generatedAt: String,
+        selectedDate: String,
+        dataMode: DataMode,
+        recoveryScore: Double?,
+        recoveryZone: RecoveryZone,
+        hrvRmssdTodayMs: Double?,
+        lnRmssdToday: Double?,
+        lnRmssd7dAvg: Double?,
+        lnRmssd28dBaseline: Double?,
+        hrvZScore: Double?,
+        hrvCV7dPct: Double?,
+        rhrTodayBpm: Double?,
+        rhr28dBaselineBpm: Double?,
+        rhrZScore: Double?,
+        strainToday: Double?,
+        strainTargetMin: Double,
+        strainTargetMax: Double,
+        acuteLoad7d: Double,
+        chronicLoad28d: Double,
+        acwr: Double,
+        monotonyIndex7d: Double,
+        workoutsLast7dCount: Int,
+        zoneDistribution7d: ZoneDistribution,
+        sleepDurationHours: Double?,
+        sleepNeedHours: Double?,
+        sleepDebtHours: Double?,
+        sleepEfficiencyPct: Double?,
+        swsDeepPct: Double?,
+        remPct: Double?,
+        sleepConsistencyPct: Double?,
+        circadianMidpointDriftMin: Double?,
+        disturbancesPerHour: Double?,
+        skinTempCelsius: Double?,
+        skinTempDeltaC: Double?,
+        respiratoryRateRpm: Double?,
+        respiratoryRateDeltaRpm: Double?,
+        spo2Pct: Double?,
+        illnessRiskLevel: IllnessRiskLevel,
+        illnessTriggers: [String],
+        topPositiveHabits: [String],
+        topNegativeHabits: [String],
+        athleteMemory: [CoachMemoryItem]
+    ) {
+        self.generatedAt = generatedAt
+        self.selectedDate = selectedDate
+        self.dataMode = dataMode
+        self.recoveryScore = recoveryScore
+        self.recoveryZone = recoveryZone
+        self.hrvRmssdTodayMs = hrvRmssdTodayMs
+        self.lnRmssdToday = lnRmssdToday
+        self.lnRmssd7dAvg = lnRmssd7dAvg
+        self.lnRmssd28dBaseline = lnRmssd28dBaseline
+        self.hrvZScore = hrvZScore
+        self.hrvCV7dPct = hrvCV7dPct
+        self.rhrTodayBpm = rhrTodayBpm
+        self.rhr28dBaselineBpm = rhr28dBaselineBpm
+        self.rhrZScore = rhrZScore
+        self.strainToday = strainToday
+        self.strainTargetMin = strainTargetMin
+        self.strainTargetMax = strainTargetMax
+        self.acuteLoad7d = acuteLoad7d
+        self.chronicLoad28d = chronicLoad28d
+        self.acwr = acwr
+        self.monotonyIndex7d = monotonyIndex7d
+        self.workoutsLast7dCount = workoutsLast7dCount
+        self.zoneDistribution7d = zoneDistribution7d
+        self.sleepDurationHours = sleepDurationHours
+        self.sleepNeedHours = sleepNeedHours
+        self.sleepDebtHours = sleepDebtHours
+        self.sleepEfficiencyPct = sleepEfficiencyPct
+        self.swsDeepPct = swsDeepPct
+        self.remPct = remPct
+        self.sleepConsistencyPct = sleepConsistencyPct
+        self.circadianMidpointDriftMin = circadianMidpointDriftMin
+        self.disturbancesPerHour = disturbancesPerHour
+        self.skinTempCelsius = skinTempCelsius
+        self.skinTempDeltaC = skinTempDeltaC
+        self.respiratoryRateRpm = respiratoryRateRpm
+        self.respiratoryRateDeltaRpm = respiratoryRateDeltaRpm
+        self.spo2Pct = spo2Pct
+        self.illnessRiskLevel = illnessRiskLevel
+        self.illnessTriggers = illnessTriggers
+        self.topPositiveHabits = topPositiveHabits
+        self.topNegativeHabits = topNegativeHabits
+        self.athleteMemory = athleteMemory
     }
 }
