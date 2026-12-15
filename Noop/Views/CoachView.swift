@@ -38,7 +38,7 @@ struct CoachView: View {
                 composerBar
             }
             .background(NoopTheme.background.ignoresSafeArea())
-            .navigationTitle("Noop Coach")
+            .navigationTitle("Coach")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -365,7 +365,7 @@ struct CoachView: View {
                         Image(systemName: "sparkles")
                             .font(.caption2.weight(.semibold))
                             .foregroundStyle(NoopTheme.sleepLavender)
-                        Text("Noop Coach")
+                        Text("Coach IA")
                             .font(.caption2.weight(.semibold))
                             .foregroundStyle(NoopTheme.textMuted)
                     }
@@ -459,7 +459,7 @@ struct CoachView: View {
             }
 
             HStack(alignment: .bottom, spacing: 10) {
-                TextField("Demande à Noop Coach...", text: $inputText, axis: .vertical)
+                TextField("Pose une question au coach...", text: $inputText, axis: .vertical)
                     .lineLimit(1 ... 4)
                     .textFieldStyle(.plain)
                     .focused($composerFocused)
