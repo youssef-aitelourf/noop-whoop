@@ -121,7 +121,7 @@ struct SettingsView: View {
 
     private var aiCoachSection: some View {
         VStack(alignment: .leading, spacing: 14) {
-            sectionHeader("Clé API Noop Coach (Keychain iOS)")
+            sectionHeader("Clé API Coach IA (Keychain iOS)")
 
             VStack(alignment: .leading, spacing: 12) {
                 HStack(spacing: 8) {
@@ -422,7 +422,7 @@ struct SettingsView: View {
             sectionHeader("SideStore & Mises à jour")
 
             VStack(alignment: .leading, spacing: 10) {
-                Text("Ajoutez cette source dans SideStore pour installer et mettre à jour Noop en quelques secondes.")
+                Text("Ajoutez cette source dans SideStore pour installer et mettre à jour l'application en quelques secondes.")
                     .font(.caption)
                     .foregroundStyle(NoopTheme.textSecondary)
 

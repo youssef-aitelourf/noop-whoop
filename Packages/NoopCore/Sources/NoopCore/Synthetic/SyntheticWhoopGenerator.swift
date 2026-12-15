@@ -70,9 +70,9 @@ public enum SyntheticWhoopGenerator {
         let userId = 404040
         let profile = WhoopProfile(
             userId: userId,
-            email: "youssef@noop.local",
+            email: "youssef@local.dev",
             firstName: "Youssef",
-            lastName: "Noop"
+            lastName: "Athlete"
         )
         let bodyMeasurement = WhoopBodyMeasurement(
             heightMeter: 1.79,

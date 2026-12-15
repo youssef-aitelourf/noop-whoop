@@ -113,7 +113,7 @@ public struct NoopCoachService: Sendable {
         let b = snapshot.baselines
         let sourceLabel = snapshot.mode == .live
             ? "WHOOP 4.0 Live (API officielle v2)"
-            : "Simulateur physiologique Noop (\(snapshot.scenario.titleFr))"
+            : "Simulateur physiologique (\(snapshot.scenario.titleFr))"
 
         let recScoreText = day.recovery?.score.map { "\(Int($0.recoveryScore.rounded()))%" } ?? "En attente"
         let hrvText = day.recovery?.score.map { String(format: "%.1f ms", $0.hrvRmssdMilli) } ?? "N/A"
@@ -198,7 +198,7 @@ public struct NoopCoachService: Sendable {
             .joined(separator: "\n")
 
         return """
-        Tu es Noop, coach de performance physiologique et de récupération inspiré de WHOOP 4.0.
+        Tu es un coach de performance physiologique et de récupération basé sur les données WHOOP 4.0.
         Réponds exclusivement en français naturel, précis, athlétique et directement exploitable.
         Appuie systématiquement tes conseils sur les chiffres réels du dossier ci-dessous (Recovery, Strain, VFC/HRV, FC repos/RHR, SpO2, SWS, REM, dette de sommeil et impacts du Journal).
 
@@ -807,7 +807,7 @@ public struct NoopCoachService: Sendable {
 
         \(monitorLines)
 
-        **Diagnostic Noop :** \(verdict)
+        **Diagnostic :** \(verdict)
         """
     }
 

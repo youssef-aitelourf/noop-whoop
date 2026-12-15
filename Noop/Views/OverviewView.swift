@@ -40,9 +40,8 @@ struct OverviewView: View {
 
     private var headerSection: some View {
         HStack(alignment: .center) {
-            Text("NOOP")
-                .font(.system(size: 22, weight: .bold, design: .rounded))
-                .tracking(4)
+            Text("Aujourd'hui")
+                .font(.system(size: 28, weight: .bold))
                 .foregroundStyle(NoopTheme.textPrimary)
 
             Spacer(minLength: 12)
@@ -701,7 +700,7 @@ struct OverviewView: View {
 
     private var coachQuickActionsSection: some View {
         VStack(alignment: .leading, spacing: 12) {
-            sectionTitle("Noop Coach")
+            sectionTitle("Coach IA")
             VStack(spacing: 0) {
                 coachRow("Analyse complète de ma récupération aujourd'hui")
                 dividerInset

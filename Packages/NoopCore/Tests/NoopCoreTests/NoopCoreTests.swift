@@ -154,9 +154,9 @@ final class NoopCoreTests: XCTestCase {
 
         let ds = runA.dataset
         XCTAssertEqual(ds.profile.userId, 404040)
-        XCTAssertEqual(ds.profile.email, "youssef@noop.local")
+        XCTAssertEqual(ds.profile.email, "youssef@local.dev")
         XCTAssertEqual(ds.profile.firstName, "Youssef")
-        XCTAssertEqual(ds.profile.lastName, "Noop")
+        XCTAssertEqual(ds.profile.lastName, "Athlete")
         XCTAssertEqual(ds.bodyMeasurement.heightMeter, 1.79)
         XCTAssertEqual(ds.bodyMeasurement.weightKilogram, 75.4)
         XCTAssertEqual(ds.bodyMeasurement.maxHeartRate, 193)
