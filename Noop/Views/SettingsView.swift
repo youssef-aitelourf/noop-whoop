@@ -14,6 +14,7 @@ struct SettingsView: View {
     @State private var draftWhoopClientSecret = ""
     @State private var draftWhoopRedirectUri = ""
     @State private var showWhoopSecret = false
+    @State private var whoopCloudExpanded = false
 
     @State private var copiedRedirectURI = false
     @State private var copiedSideStoreURL = false
@@ -31,13 +32,24 @@ struct SettingsView: View {
         )
     }
 
+    private var aiKeyPlaceholder: String {
+        "AIza... / sk-or-v1-... / sk-ant-... / sk-..."
+    }
+
+    private var aiModelPlaceholder: String {
+        draftAiProvider == .openrouter
+            ? "Ex. google/gemini-2.5-pro (optionnel)"
+            : "Modèle personnalisé (optionnel)"
+    }
+
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 28) {
+                    strapDirectSection
                     dataSourceSection
                     aiCoachSection
-                    whoopSection
+                    whoopCloudSection
                     sideStoreSection
                 }
                 .padding(.horizontal, 16)
@@ -50,32 +62,51 @@ struct SettingsView: View {
         .onAppear(perform: syncDraftFieldsFromAppState)
     }
 
-    // MARK: - Section 1
+    // MARK: - Section 1 — BLE direct
+
+    private var strapDirectSection: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            sectionHeader("Connexion Directe WHOOP 4.0 (Bluetooth · Sans abonnement)")
+            StrapConnectionCard()
+        }
+    }
+
+    // MARK: - Section 2 — Data source
 
     private var dataSourceSection: some View {
         VStack(alignment: .leading, spacing: 14) {
-            sectionHeader("Source de Données & Simulateur Synthétique")
+            sectionHeader("Source de Données & Simulateur")
 
             VStack(alignment: .leading, spacing: 10) {
                 Picker("Source", selection: dataModeBinding) {
+                    Text("Bluetooth 4.0").tag(DataMode.bluetooth)
                     Text("Synthétique").tag(DataMode.synthetic)
-                    Text("WHOOP 4.0 Live").tag(DataMode.live)
+                    Text("API Cloud").tag(DataMode.live)
                 }
                 .pickerStyle(.segmented)
 
-                if !appState.whoopConnected {
-                    Text("Connectez votre WHOOP 4.0 ci-dessous pour activer le mode Live.")
+                if appState.mode == .live, !appState.whoopConnected {
+                    Text("Connectez l'API Cloud WHOOP v2 ci-dessous (abonnement requis).")
                         .font(.caption)
                         .foregroundStyle(NoopTheme.textMuted)
                 }
+
+                sqliteStorageBar
             }
             .noopCard(padding: 16)
+
+            if appState.mode != .synthetic {
+                Text("Scénarios synthétiques — utiles pour explorer l'interface sans bracelet.")
+                    .font(.caption2)
+                    .foregroundStyle(NoopTheme.textMuted)
+            }
 
             VStack(spacing: 10) {
                 ForEach(SyntheticScenario.allCases) { scenario in
                     scenarioCard(scenario)
                 }
             }
+            .opacity(appState.mode == .synthetic ? 1 : 0.88)
 
             Button {
                 appState.switchScenario(appState.scenario, regenerate: true)
@@ -88,6 +119,25 @@ struct SettingsView: View {
             .buttonStyle(.bordered)
             .tint(NoopTheme.strainCyan)
         }
+    }
+
+    private var sqliteStorageBar: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "cylinder.split.1x2")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(NoopTheme.strainCyan)
+            Text(
+                "\(appState.strapStatus.totalStoredSamples) échantillons BLE · \(appState.coachMemory.count) faits mémoire Coach"
+            )
+            .font(.caption2.weight(.medium))
+            .monospacedDigit()
+            .foregroundStyle(NoopTheme.textSecondary)
+            .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(10)
+        .background(NoopTheme.background.opacity(0.55))
+        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
     }
 
     private func scenarioCard(_ scenario: SyntheticScenario) -> some View {
@@ -117,7 +167,7 @@ struct SettingsView: View {
         .buttonStyle(.plain)
     }
 
-    // MARK: - Section 2
+    // MARK: - Section 3 — AI Coach
 
     private var aiCoachSection: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -150,11 +200,11 @@ struct SettingsView: View {
                 HStack {
                     Group {
                         if showAiKey {
-                            TextField("sk-ant-… / sk-… / AIza…", text: $draftAiKey)
+                            TextField(aiKeyPlaceholder, text: $draftAiKey)
                                 .textInputAutocapitalization(.never)
                                 .autocorrectionDisabled()
                         } else {
-                            SecureField("sk-ant-… / sk-… / AIza…", text: $draftAiKey)
+                            SecureField(aiKeyPlaceholder, text: $draftAiKey)
                                 .textInputAutocapitalization(.never)
                                 .autocorrectionDisabled()
                         }
@@ -170,7 +220,7 @@ struct SettingsView: View {
                     .accessibilityLabel(showAiKey ? "Masquer la clé" : "Afficher la clé")
                 }
 
-                TextField("Modèle personnalisé (optionnel)", text: $draftAiModel)
+                TextField(aiModelPlaceholder, text: $draftAiModel)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                     .font(.subheadline)
@@ -220,82 +270,93 @@ struct SettingsView: View {
         }
     }
 
-    // MARK: - Section 3
+    // MARK: - Section 4 — WHOOP Cloud (collapsible)
 
-    private var whoopSection: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            sectionHeader("Connexion WHOOP 4.0 (API v2 OAuth2 · Jour J)")
-
-            VStack(alignment: .leading, spacing: 12) {
-                whoopChecklist
-
-                labeledField("WHOOP Client ID") {
-                    TextField("Client ID", text: $draftWhoopClientId)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-                }
-
-                labeledField("WHOOP Client Secret") {
-                    HStack {
-                        Group {
-                            if showWhoopSecret {
-                                TextField(
-                                    appState.whoopHasClientSecret
-                                        ? "Déjà enregistré dans le Keychain"
-                                        : "Client Secret",
-                                    text: $draftWhoopClientSecret
-                                )
-                            } else {
-                                SecureField(
-                                    appState.whoopHasClientSecret
-                                        ? "Déjà enregistré dans le Keychain"
-                                        : "Client Secret",
-                                    text: $draftWhoopClientSecret
-                                )
-                            }
-                        }
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-
-                        Button {
-                            showWhoopSecret.toggle()
-                        } label: {
-                            Image(systemName: showWhoopSecret ? "eye.slash" : "eye")
-                                .foregroundStyle(NoopTheme.textSecondary)
-                        }
-                    }
-                }
-
-                labeledField("Redirect URI") {
-                    TextField("noop://callback", text: $draftWhoopRedirectUri)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-                        .font(.subheadline.monospaced())
-                }
-
-                Button {
-                    let secret = draftWhoopClientSecret.isEmpty ? nil : draftWhoopClientSecret
-                    appState.saveWhoopCredentials(
-                        clientId: draftWhoopClientId,
-                        clientSecret: secret,
-                        redirectUri: draftWhoopRedirectUri
-                    )
-                    if !draftWhoopClientSecret.isEmpty {
-                        draftWhoopClientSecret = ""
-                    }
-                } label: {
-                    Text("Enregistrer les identifiants")
-                        .font(.subheadline.weight(.semibold))
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 12)
-                }
-                .buttonStyle(.bordered)
-                .tint(NoopTheme.strainCyan)
-
-                whoopActionBlock
+    private var whoopCloudSection: some View {
+        DisclosureGroup(
+            isExpanded: $whoopCloudExpanded,
+            content: {
+                whoopCloudContent
+                    .padding(.top, 8)
+            },
+            label: {
+                Text("API Cloud WHOOP v2 (optionnel, abonnement requis)")
+                    .font(.title3.weight(.semibold))
+                    .foregroundStyle(NoopTheme.textPrimary)
             }
-            .noopCard(padding: 16)
+        )
+    }
+
+    private var whoopCloudContent: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            whoopChecklist
+
+            labeledField("WHOOP Client ID") {
+                TextField("Client ID", text: $draftWhoopClientId)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+            }
+
+            labeledField("WHOOP Client Secret") {
+                HStack {
+                    Group {
+                        if showWhoopSecret {
+                            TextField(
+                                appState.whoopHasClientSecret
+                                    ? "Déjà enregistré dans le Keychain"
+                                    : "Client Secret",
+                                text: $draftWhoopClientSecret
+                            )
+                        } else {
+                            SecureField(
+                                appState.whoopHasClientSecret
+                                    ? "Déjà enregistré dans le Keychain"
+                                    : "Client Secret",
+                                text: $draftWhoopClientSecret
+                            )
+                        }
+                    }
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+
+                    Button {
+                        showWhoopSecret.toggle()
+                    } label: {
+                        Image(systemName: showWhoopSecret ? "eye.slash" : "eye")
+                            .foregroundStyle(NoopTheme.textSecondary)
+                    }
+                }
+            }
+
+            labeledField("Redirect URI") {
+                TextField("noop://callback", text: $draftWhoopRedirectUri)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .font(.subheadline.monospaced())
+            }
+
+            Button {
+                let secret = draftWhoopClientSecret.isEmpty ? nil : draftWhoopClientSecret
+                appState.saveWhoopCredentials(
+                    clientId: draftWhoopClientId,
+                    clientSecret: secret,
+                    redirectUri: draftWhoopRedirectUri
+                )
+                if !draftWhoopClientSecret.isEmpty {
+                    draftWhoopClientSecret = ""
+                }
+            } label: {
+                Text("Enregistrer les identifiants")
+                    .font(.subheadline.weight(.semibold))
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 12)
+            }
+            .buttonStyle(.bordered)
+            .tint(NoopTheme.strainCyan)
+
+            whoopActionBlock
         }
+        .noopCard(padding: 16)
     }
 
     private var whoopChecklist: some View {
@@ -359,7 +420,7 @@ struct SettingsView: View {
                     Circle()
                         .fill(NoopTheme.recoveryGreen)
                         .frame(width: 8, height: 8)
-                    Text("WHOOP 4.0 connecté")
+                    Text("API Cloud WHOOP connectée")
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(NoopTheme.recoveryGreen)
                 }
@@ -401,7 +462,7 @@ struct SettingsView: View {
             Button {
                 Task { await appState.connectWhoop() }
             } label: {
-                Text("Connecter mon WHOOP 4.0")
+                Text("Connecter l'API Cloud WHOOP")
                     .font(.headline)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 14)
@@ -415,7 +476,7 @@ struct SettingsView: View {
         }
     }
 
-    // MARK: - Section 4
+    // MARK: - Section 5 — SideStore
 
     private var sideStoreSection: some View {
         VStack(alignment: .leading, spacing: 14) {

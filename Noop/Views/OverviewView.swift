@@ -3,8 +3,10 @@ import SwiftUI
 
 struct OverviewView: View {
     @Environment(AppState.self) private var appState
+    @State private var showStrapSheet = false
 
     private var snapshot: DashboardSnapshot { appState.snapshot }
+    private var telemetry: CoachTelemetryContext { appState.telemetryContext }
     private var day: DaySummary { appState.selectedDay }
     private var baselines: BaselineMetrics { snapshot.baselines }
 
@@ -23,6 +25,7 @@ struct OverviewView: View {
                     headerSection
                     daySelectorSection
                     heroGaugesSection
+                    chargeVigilanceSection
                     healthMonitorSection
                     sleepArchitectureSection
                     activitiesSection
@@ -33,6 +36,9 @@ struct OverviewView: View {
             }
             .background(NoopTheme.background)
             .navigationBarHidden(true)
+        }
+        .sheet(isPresented: $showStrapSheet) {
+            StrapConnectionSheet()
         }
     }
 
@@ -46,26 +52,56 @@ struct OverviewView: View {
 
             Spacer(minLength: 12)
 
-            Button {
-                appState.selectedTab = .settings
-            } label: {
-                dataSourcePill
+            HStack(spacing: 8) {
+                Button {
+                    handleDataSourcePillTap()
+                } label: {
+                    dataSourcePill
+                }
+                .buttonStyle(.plain)
+
+                Button {
+                    showStrapSheet = true
+                } label: {
+                    Image(systemName: "antenna.radiowaves.left.and.right")
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(
+                            appState.strapStatus.state.isOnline
+                                ? NoopTheme.recoveryGreen
+                                : NoopTheme.textSecondary
+                        )
+                        .frame(width: 32, height: 32)
+                        .background(NoopTheme.cardElevated)
+                        .overlay(Circle().stroke(NoopTheme.border, lineWidth: 1))
+                        .clipShape(Circle())
+                        .shadow(
+                            color: appState.strapStatus.state.isOnline
+                                ? NoopTheme.recoveryGreen.opacity(0.4)
+                                : .clear,
+                            radius: 6
+                        )
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Connexion bracelet WHOOP 4.0")
             }
-            .buttonStyle(.plain)
         }
         .padding(.top, 8)
     }
 
+    private func handleDataSourcePillTap() {
+        if appState.strapStatus.state.isOnline || snapshot.mode == .bluetooth {
+            showStrapSheet = true
+        } else if snapshot.mode == .synthetic {
+            appState.selectedTab = .settings
+        } else {
+            showStrapSheet = true
+        }
+    }
+
     private var dataSourcePill: some View {
-        let label: String = {
-            switch snapshot.mode {
-            case .synthetic:
-                "SYNTHÉTIQUE · \(snapshot.scenario.titleFr.uppercased())"
-            case .live:
-                "WHOOP 4.0 LIVE"
-            }
-        }()
-        let glow: Color = snapshot.mode == .live ? NoopTheme.recoveryGreen : NoopTheme.strainCyan
+        let strap = appState.strapStatus
+        let label = dataSourcePillLabel(strap: strap)
+        let glow = dataSourcePillGlow(strap: strap)
 
         return Text(label)
             .font(.caption2.weight(.semibold))
@@ -76,10 +112,140 @@ struct OverviewView: View {
             .background(NoopTheme.cardElevated)
             .overlay(
                 Capsule()
-                    .stroke(NoopTheme.border, lineWidth: 1)
+                    .stroke(
+                        strap.state.isOnline ? glow.opacity(0.55) : NoopTheme.border,
+                        lineWidth: 1
+                    )
             )
             .clipShape(Capsule())
-            .shadow(color: glow.opacity(0.35), radius: 8, x: 0, y: 0)
+            .shadow(color: glow.opacity(strap.state.isOnline ? 0.45 : 0.28), radius: 8, x: 0, y: 0)
+    }
+
+    private func dataSourcePillLabel(strap: StrapLiveStatus) -> String {
+        if strap.state.isOnline {
+            var parts = ["BLE"]
+            if let hr = strap.liveHeartRate, hr > 0 {
+                parts.append("\(hr) BPM")
+            }
+            if let batt = strap.batteryPercent {
+                parts.append("\(Int(batt.rounded()))%")
+            }
+            if parts.count == 1 {
+                return "WHOOP 4.0 · CONNECTÉ"
+            }
+            return parts.joined(separator: " · ")
+        }
+        switch snapshot.mode {
+        case .bluetooth:
+            return "BLUETOOTH · CONNECTER"
+        case .synthetic:
+            return "SYNTHÉTIQUE · \(snapshot.scenario.titleFr.uppercased())"
+        case .live:
+            return appState.whoopConnected ? "API CLOUD · CONNECTÉ" : "API CLOUD"
+        }
+    }
+
+    private func dataSourcePillGlow(strap: StrapLiveStatus) -> Color {
+        if strap.state.isOnline { return NoopTheme.recoveryGreen }
+        switch snapshot.mode {
+        case .live: return NoopTheme.recoveryGreen
+        case .bluetooth: return NoopTheme.strainCyan
+        case .synthetic: return NoopTheme.strainCyan
+        }
+    }
+
+    // MARK: - Charge & Vigilance
+
+    private var chargeVigilanceSection: some View {
+        let ctx = telemetry
+        return VStack(alignment: .leading, spacing: 12) {
+            sectionTitle("Charge & Vigilance (Sciences du sport)")
+            HStack(spacing: 10) {
+                acwrMetricTile(ctx.acwr)
+                hrvCVMetricTile(ctx.hrvCV7dPct)
+                vigilanceMetricTile(ctx)
+            }
+        }
+    }
+
+    private func acwrMetricTile(_ acwr: Double) -> some View {
+        let (label, color) = acwrZone(acwr)
+        return telemetryTile(
+            title: "ACWR",
+            value: String(format: "%.2f", acwr),
+            hint: label,
+            hintColor: color
+        )
+    }
+
+    private func acwrZone(_ acwr: Double) -> (String, Color) {
+        if acwr > 1.5 {
+            ("Surcharge", NoopTheme.recoveryRed)
+        } else if (0.8 ... 1.3).contains(acwr) {
+            ("Optimal", NoopTheme.recoveryGreen)
+        } else {
+            ("Sous-charge", NoopTheme.recoveryYellow)
+        }
+    }
+
+    private func hrvCVMetricTile(_ cvPct: Double?) -> some View {
+        let value = cvPct.map { String(format: "%.1f%%", $0) } ?? "—"
+        let stable = (cvPct ?? 10) < 8.0
+        let hint = stable ? "Stable" : "Instable"
+        let color = stable ? NoopTheme.recoveryGreen : NoopTheme.recoveryYellow
+        return telemetryTile(title: "VFC CV 7j", value: value, hint: hint, hintColor: color)
+    }
+
+    private func vigilanceMetricTile(_ ctx: CoachTelemetryContext) -> some View {
+        let level = ctx.illnessRiskLevel
+        let color = illnessRiskColor(level)
+        let triggerHint = ctx.illnessTriggers.isEmpty
+            ? "—"
+            : "\(ctx.illnessTriggers.count) signal\(ctx.illnessTriggers.count > 1 ? "aux" : "")"
+        return telemetryTile(
+            title: "Vigilance",
+            value: level.labelFr,
+            hint: triggerHint,
+            hintColor: color,
+            valueColor: color
+        )
+    }
+
+    private func illnessRiskColor(_ level: IllnessRiskLevel) -> Color {
+        switch level {
+        case .low: NoopTheme.recoveryGreen
+        case .moderate: NoopTheme.recoveryYellow
+        case .elevated: NoopTheme.recoveryRed
+        }
+    }
+
+    private func telemetryTile(
+        title: String,
+        value: String,
+        hint: String,
+        hintColor: Color,
+        valueColor: Color = NoopTheme.textPrimary
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(title)
+                .font(.caption2.weight(.semibold))
+                .foregroundStyle(NoopTheme.textMuted)
+                .lineLimit(1)
+                .minimumScaleFactor(0.85)
+            Text(value)
+                .font(.subheadline.weight(.bold))
+                .monospacedDigit()
+                .foregroundStyle(valueColor)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+            Text(hint)
+                .font(.system(size: 9, weight: .bold))
+                .foregroundStyle(hintColor)
+                .lineLimit(2)
+                .minimumScaleFactor(0.85)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .noopCard(padding: 10)
     }
 
     // MARK: - Day Selector

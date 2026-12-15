@@ -33,6 +33,9 @@ targets:
           - arm64
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
+        NSBluetoothAlwaysUsageDescription: Connexion Bluetooth directe au bracelet WHOOP 4.0 pour synchroniser vos données biométriques en temps réel et hors ligne.
+        UIBackgroundModes:
+          - bluetooth-central
         CFBundleURLTypes:
           - CFBundleURLName: com.youssefaitelourf.noop.oauth
             CFBundleURLSchemes:

@@ -28,7 +28,7 @@ source = {
     "apps": [{
         "name": APP_NAME,
         "bundleIdentifier": BUNDLE_ID,
-        "developerName": "Youssef Ait El Ourf",
+        "developerName": "Youssef AIT ELOURF",
         "localizedDescription": "Compagnon personnel WHOOP 4.0 & Coach IA Performance (Récupération, Strain, Sommeil, Journal & Analyse physiologique).",
         "iconURL": f"{base}/AppIcon.png",
         "version": a.version,
@@ -36,7 +36,12 @@ source = {
         "versionDescription": a.notes,
         "downloadURL": f"{base}/{APP_NAME}.ipa",
         "size": size,
-        "appPermissions": {"entitlements": [], "privacy": {}},
+        "appPermissions": {
+            "entitlements": [],
+            "privacy": {
+                "NSBluetoothAlwaysUsageDescription": "Connexion Bluetooth directe au bracelet WHOOP 4.0 pour synchroniser vos données biométriques en temps réel et hors ligne."
+            },
+        },
         "versions": [{
             "version": a.version,
             "buildVersion": str(a.build),
