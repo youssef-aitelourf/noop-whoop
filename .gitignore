@@ -1,0 +1,20 @@
+# Projet généré
+*.xcodeproj/
+*.xcworkspace/
+xcuserdata/
+DerivedData/
+
+# Sorties de build
+build/
+*.ipa
+*.xcarchive
+*.dSYM
+
+# SwiftPM
+.build/
+.swiftpm/
+
+# Secrets & OS
+.env
+.env.local
+.DS_Store
