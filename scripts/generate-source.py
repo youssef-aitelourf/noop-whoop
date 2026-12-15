@@ -1,0 +1,55 @@
+#!/usr/bin/env python3
+"""Génère le source.json lu par SideStore / AltStore pour Noop."""
+import argparse
+import datetime
+import json
+import os
+
+APP_NAME = "Noop"
+BUNDLE_ID = "com.youssefaitelourf.noop"
+
+p = argparse.ArgumentParser()
+p.add_argument("--repo", required=True)        # owner/repo
+p.add_argument("--version", required=True)     # ex. 0.1.42
+p.add_argument("--build", required=True)       # ex. 42
+p.add_argument("--ipa", required=True)
+p.add_argument("--notes", default="Améliorations et correctifs.")
+p.add_argument("--output", required=True)
+a = p.parse_args()
+
+size = os.path.getsize(a.ipa)
+now = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+base = f"https://github.com/{a.repo}/releases/download/latest"
+
+source = {
+    "name": APP_NAME,
+    "identifier": f"{BUNDLE_ID}.source",
+    "iconURL": f"{base}/AppIcon.png",
+    "apps": [{
+        "name": APP_NAME,
+        "bundleIdentifier": BUNDLE_ID,
+        "developerName": "Youssef Ait El Ourf",
+        "localizedDescription": "Noop — Compagnon personnel WHOOP 4.0 & Coach IA Performance (Récupération, Strain, Sommeil, Journal & Analyse physiologique).",
+        "iconURL": f"{base}/AppIcon.png",
+        "version": a.version,
+        "versionDate": now,
+        "versionDescription": a.notes,
+        "downloadURL": f"{base}/{APP_NAME}.ipa",
+        "size": size,
+        "appPermissions": {"entitlements": [], "privacy": {}},
+        "versions": [{
+            "version": a.version,
+            "buildVersion": str(a.build),
+            "date": now,
+            "localizedDescription": a.notes,
+            "downloadURL": f"{base}/{APP_NAME}.ipa",
+            "size": size,
+            "minOSVersion": "17.0",
+        }],
+    }],
+    "news": [],
+}
+
+os.makedirs(os.path.dirname(os.path.abspath(a.output)), exist_ok=True)
+with open(a.output, "w", encoding="utf-8") as f:
+    json.dump(source, f, indent=2, ensure_ascii=False)
