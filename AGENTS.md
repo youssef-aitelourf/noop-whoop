@@ -33,6 +33,7 @@ This repository uses a strict **Orchestrator → Implementer + Swarm** workflow 
 noop-whoop/
 ├── AGENTS.md                                      # Orchestration & engineering contract
 ├── docs/ios-sidestore-setup.md                    # iOS + SideStore deployment reference
+├── docs/whoop-link-test.md                        # WHOOP 4.0 link: keep, change after capture, raw export
 ├── project.yml                                    # XcodeGen specification (Noop / com.youssefaitelourf.noop)
 ├── scripts/
 │   ├── build-ipa.sh                               # Unsigned Release build + fakesign + IPA packaging
