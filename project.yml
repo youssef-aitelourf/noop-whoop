@@ -1,0 +1,67 @@
+name: Noop
+
+options:
+  bundleIdPrefix: com.youssefaitelourf
+  deploymentTarget:
+    iOS: "17.0"
+  createIntermediateGroups: true
+
+packages:
+  NoopCore:
+    path: Packages/NoopCore
+
+targets:
+  Noop:
+    type: application
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - path: Noop
+    dependencies:
+      - package: NoopCore
+    info:
+      path: Noop/Resources/Info.plist
+      properties:
+        CFBundleDisplayName: Noop
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSRequiresIPhoneOS: true
+        UIUserInterfaceStyle: Dark
+        UILaunchScreen:
+          UIColorName: ""
+        UIRequiredDeviceCapabilities:
+          - arm64
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        CFBundleURLTypes:
+          - CFBundleURLName: com.youssefaitelourf.noop.oauth
+            CFBundleURLSchemes:
+              - noop
+    settings:
+      base:
+        PRODUCT_NAME: Noop
+        PRODUCT_BUNDLE_IDENTIFIER: com.youssefaitelourf.noop
+        MARKETING_VERSION: "0.1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        SWIFT_VERSION: "6.0"
+        TARGETED_DEVICE_FAMILY: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        GENERATE_INFOPLIST_FILE: NO
+        CODE_SIGN_STYLE: Manual
+        CODE_SIGNING_ALLOWED: NO
+        CODE_SIGNING_REQUIRED: NO
+        CODE_SIGN_IDENTITY: ""
+        DEVELOPMENT_TEAM: ""
+      configs:
+        Release:
+          SWIFT_COMPILATION_MODE: wholemodule
+
+schemes:
+  Noop:
+    build:
+      targets:
+        Noop: all
+    run:
+      config: Debug
+    archive:
+      config: Release

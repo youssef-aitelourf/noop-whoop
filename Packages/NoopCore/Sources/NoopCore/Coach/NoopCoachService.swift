@@ -1,0 +1,884 @@
+import Foundation
+
+public struct NoopCoachService: Sendable {
+    public static let defaultAnthropicModel = "claude-sonnet-4-20250514"
+    public static let defaultOpenAIModel = "gpt-4.1-mini"
+    public static let defaultGeminiModel = "gemini-2.5-flash"
+
+    public static let localProviderId = "noop-local"
+    public static let localModelDisplayName = "Moteur physiologique local"
+
+    private let session: URLSession
+
+    public init(session: URLSession = .shared) {
+        self.session = session
+    }
+
+    // MARK: - Provider Detection & Key Utilities
+
+    public static func detectProvider(
+        apiKey: String?,
+        preferred: AiProvider = .auto
+    ) -> AiProvider? {
+        guard let trimmed = apiKey?.trimmingCharacters(in: .whitespacesAndNewlines),
+              !trimmed.isEmpty else {
+            return nil
+        }
+
+        if preferred != .auto {
+            return preferred
+        }
+
+        if trimmed.hasPrefix("sk-ant-") {
+            return .anthropic
+        }
+        if trimmed.hasPrefix("AIza") {
+            return .gemini
+        }
+        if trimmed.hasPrefix("sk-") {
+            return .openai
+        }
+        return nil
+    }
+
+    public static func maskedKeyPreview(_ apiKey: String?) -> String? {
+        guard let trimmed = apiKey?.trimmingCharacters(in: .whitespacesAndNewlines),
+              !trimmed.isEmpty else {
+            return nil
+        }
+
+        let suffix4 = String(trimmed.suffix(4))
+        if trimmed.hasPrefix("sk-ant-"), trimmed.count > 11 {
+            return "sk-ant-••••\(suffix4)"
+        }
+        if trimmed.hasPrefix("sk-"), trimmed.count > 7 {
+            return "sk-••••\(suffix4)"
+        }
+        if trimmed.hasPrefix("AIza"), trimmed.count > 8 {
+            return "AIza••••\(suffix4)"
+        }
+        if trimmed.count > 8 {
+            return "\(trimmed.prefix(4))••••\(suffix4)"
+        }
+        return "••••\(trimmed.suffix(min(2, trimmed.count)))"
+    }
+
+    public static func loadDotEnvIfPresent(at directory: URL? = nil) -> [String: String] {
+        let envURL: URL
+        if let directory {
+            if directory.lastPathComponent == ".env" {
+                envURL = directory
+            } else {
+                envURL = directory.appendingPathComponent(".env")
+            }
+        } else {
+            envURL = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
+                .appendingPathComponent(".env")
+        }
+
+        guard FileManager.default.fileExists(atPath: envURL.path),
+              let raw = try? String(contentsOf: envURL, encoding: .utf8) else {
+            return [:]
+        }
+
+        var result: [String: String] = [:]
+        for line in raw.components(separatedBy: .newlines) {
+            var trimmed = line.trimmingCharacters(in: .whitespaces)
+            guard !trimmed.isEmpty, !trimmed.hasPrefix("#") else { continue }
+            if trimmed.hasPrefix("export ") {
+                trimmed = String(trimmed.dropFirst("export ".count)).trimmingCharacters(in: .whitespaces)
+            }
+            guard let eqIndex = trimmed.firstIndex(of: "=") else { continue }
+            let key = String(trimmed[..<eqIndex]).trimmingCharacters(in: .whitespaces)
+            var value = String(trimmed[trimmed.index(after: eqIndex)...]).trimmingCharacters(in: .whitespaces)
+
+            if (value.hasPrefix("\"") && value.hasSuffix("\"")) || (value.hasPrefix("'") && value.hasSuffix("'")),
+               value.count >= 2 {
+                value = String(value.dropFirst().dropLast())
+            }
+            if !key.isEmpty {
+                result[key] = value
+            }
+        }
+        return result
+    }
+
+    // MARK: - Rich French Physiological System Prompt
+
+    public func buildSystemPrompt(
+        snapshot: DashboardSnapshot,
+        selectedDate: String
+    ) -> String {
+        let day = snapshot.days.first(where: { $0.date == selectedDate }) ?? snapshot.latestDay
+        let b = snapshot.baselines
+        let sourceLabel = snapshot.mode == .live
+            ? "WHOOP 4.0 Live (API officielle v2)"
+            : "Simulateur physiologique Noop (\(snapshot.scenario.titleFr))"
+
+        let recScoreText = day.recovery?.score.map { "\(Int($0.recoveryScore.rounded()))%" } ?? "En attente"
+        let hrvText = day.recovery?.score.map { String(format: "%.1f ms", $0.hrvRmssdMilli) } ?? "N/A"
+        let rhrText = day.recovery?.score.map { "\(Int($0.restingHeartRate.rounded())) bpm" } ?? "N/A"
+        let spo2Text = day.recovery?.score?.spo2Percentage.map { String(format: "%.1f%%", $0) } ?? "N/A"
+        let skinText = day.recovery?.score?.skinTempCelsius.map { String(format: "%.2f °C", $0) } ?? "N/A"
+        let strainText = day.cycle?.score.map { String(format: "%.1f / 21", $0.strain) } ?? "0.0 / 21"
+
+        // 7-day window trends vs 30-day baselines
+        let recent7 = Array(snapshot.days.suffix(7))
+        let rec7Scores = recent7.compactMap { $0.recovery?.score }
+        let avgRec7 = Self.mean(rec7Scores.map(\.recoveryScore), fallback: b.avgRecovery)
+        let avgHrv7 = Self.mean(rec7Scores.map(\.hrvRmssdMilli), fallback: b.avgHrv)
+        let avgRhr7 = Self.mean(rec7Scores.map(\.restingHeartRate), fallback: b.avgRhr)
+        let avgStrain7 = Self.mean(recent7.compactMap { $0.cycle?.score?.strain }, fallback: b.avgStrain)
+        let avgDebt7Min = Int((Self.mean(recent7.map { Double($0.sleepDebtMilli) }, fallback: 0.0) / 60_000.0).rounded())
+
+        // Sleep details
+        let sleepLine: String
+        if let sleepScore = day.sleep?.score {
+            let st = sleepScore.stageSummary
+            let swsMin = st.totalSlowWaveSleepTimeMilli / 60_000
+            let remMin = st.totalRemSleepTimeMilli / 60_000
+            let lightMin = st.totalLightSleepTimeMilli / 60_000
+            let awakeMin = st.totalAwakeTimeMilli / 60_000
+            sleepLine = """
+            Sommeil : \(Self.formatHoursMinutes(milli: day.sleepDurationMilli)) dormi sur \(Self.formatHoursMinutes(milli: day.sleepNeededMilli)) requis \
+            (Performance \(Int(sleepScore.sleepPerformancePercentage.rounded()))%, Efficacité \(String(format: "%.1f%%", sleepScore.sleepEfficiencyPercentage)), \
+            Dette \(Self.formatHoursMinutes(milli: day.sleepDebtMilli)), Resp. \(String(format: "%.1f rpm", sleepScore.respiratoryRate))). \
+            Stades : SWS profond \(swsMin) min, REM paradoxal \(remMin) min, Léger \(lightMin) min, Éveil \(awakeMin) min (\(st.disturbanceCount) perturbations).
+            """
+        } else {
+            sleepLine = "Sommeil : Aucune nuit complète enregistrée pour cette date."
+        }
+
+        // Workouts details
+        let workoutsBlock: String
+        if day.workouts.isEmpty {
+            workoutsBlock = "Aucune séance enregistrée sur cette journée."
+        } else {
+            workoutsBlock = day.workouts.map { w in
+                let meta = WhoopSports.meta(for: w.sportId, fallbackName: w.sportName)
+                if let s = w.score {
+                    let mins = max(1, s.zoneDurations.totalMilli / 60_000)
+                    let z45Min = (s.zoneDurations.zoneFourMilli + s.zoneDurations.zoneFiveMilli) / 60_000
+                    return "- \(meta.nameFr) (\(mins) min) : Strain \(String(format: "%.1f", s.strain)), FC moy \(s.averageHeartRate) bpm / max \(s.maxHeartRate) bpm, \(Int((s.kilojoules / 4.184).rounded())) kcal, Z4-Z5 \(z45Min) min"
+                } else {
+                    return "- \(meta.nameFr) (score en attente)"
+                }
+            }.joined(separator: "\n")
+        }
+
+        // Health monitor summary
+        let healthLines = snapshot.healthMonitor.map { m in
+            let sign = m.delta >= 0 ? "+" : ""
+            return "- \(m.shortLabel) : \(m.value) \(m.unit) (baseline \(m.baseline) \(m.unit), écart \(sign)\(m.delta), statut : \(m.status.labelFr))"
+        }.joined(separator: "\n")
+
+        // Journal & top habit impacts
+        let activeHabitsToday: String
+        if let entry = day.journal {
+            let checked = NoopHabits.definitions
+                .filter { entry.habits[$0.key] == true }
+                .map(\.labelFr)
+            let listText = checked.isEmpty ? "Aucune habitude cochée" : checked.joined(separator: ", ")
+            let noteText = entry.notes.isEmpty ? "" : " | Note : \"\(entry.notes)\""
+            activeHabitsToday = "\(listText)\(noteText)"
+        } else {
+            activeHabitsToday = "Non renseigné"
+        }
+
+        let topImpacts = snapshot.habitImpacts
+            .filter { $0.deltaRecovery != nil }
+            .prefix(6)
+            .map { imp -> String in
+                let dRec = imp.deltaRecovery ?? 0
+                let dHrv = imp.deltaHrv ?? 0
+                let recSign = dRec >= 0 ? "+" : ""
+                let hrvSign = dHrv >= 0 ? "+" : ""
+                return "- \(imp.labelFr) (\(imp.occurrences)x) : \(recSign)\(String(format: "%.1f", dRec))% Recovery, \(hrvSign)\(String(format: "%.1f", dHrv)) ms VFC"
+            }
+            .joined(separator: "\n")
+
+        return """
+        Tu es Noop, coach de performance physiologique et de récupération inspiré de WHOOP 4.0.
+        Réponds exclusivement en français naturel, précis, athlétique et directement exploitable.
+        Appuie systématiquement tes conseils sur les chiffres réels du dossier ci-dessous (Recovery, Strain, VFC/HRV, FC repos/RHR, SpO2, SWS, REM, dette de sommeil et impacts du Journal).
+
+        === PROFIL ATHLÈTE & SOURCE ===
+        Athlète : \(snapshot.profile.firstName) \(snapshot.profile.lastName)
+        Mensurations : \(String(format: "%.2f m", snapshot.bodyMeasurement.heightMeter)), \(String(format: "%.1f kg", snapshot.bodyMeasurement.weightKilogram)), FC max \(snapshot.bodyMeasurement.maxHeartRate) bpm
+        Source des données : \(sourceLabel)
+
+        === JOURNÉE SÉLECTIONNÉE (\(day.date)) ===
+        Recovery : \(recScoreText) (\(day.recoveryZone.labelFr)) | VFC : \(hrvText) | FC repos : \(rhrText) | SpO2 : \(spo2Text) | Temp. cutanée : \(skinText)
+        Cible Strain recommandée : \(String(format: "%.1f", day.strainTarget.min))–\(String(format: "%.1f", day.strainTarget.max)) (\(day.strainTarget.labelFr))
+        Strain du cycle : \(strainText) | Dépense : \(day.caloriesBurned) kcal
+        \(sleepLine)
+        Journal du jour : \(activeHabitsToday)
+
+        === SÉANCES DU JOUR ===
+        \(workoutsBlock)
+
+        === HEALTH MONITOR WHOOP 4.0 (DERNIER JOUR) ===
+        \(healthLines)
+
+        === TENDANCES 7 JOURS VS BASELINE 30 JOURS ===
+        - Recovery moyenne : 7j \(String(format: "%.0f%%", avgRec7)) vs 30j \(String(format: "%.0f%%", b.avgRecovery))
+        - VFC (HRV) moyenne : 7j \(String(format: "%.1f ms", avgHrv7)) vs 30j \(String(format: "%.1f ms", b.avgHrv)) (±\(String(format: "%.1f", b.hrvStdDev)) ms)
+        - FC repos (RHR) moyenne : 7j \(String(format: "%.1f bpm", avgRhr7)) vs 30j \(String(format: "%.1f bpm", b.avgRhr)) (±\(String(format: "%.1f", b.rhrStdDev)) bpm)
+        - Strain moyen : 7j \(String(format: "%.1f", avgStrain7)) vs 30j \(String(format: "%.1f", b.avgStrain))
+        - Sommeil moyen 30j : \(String(format: "%.2f h", b.avgSleepHours)) (Perf. \(String(format: "%.0f%%", b.avgSleepPerformance))) | Dette moyenne 7j : \(avgDebt7Min) min
+
+        === IMPACTS MESURÉS DU JOURNAL (CORRÉLATIONS J+1) ===
+        \(topImpacts.isEmpty ? "Données insuffisantes (< 2 occurrences par habitude)." : topImpacts)
+        """
+    }
+
+    // MARK: - Multi-Provider & Local Physiological Coach Reply
+
+    public func reply(
+        userMessage: String,
+        history: [CoachMessage],
+        snapshot: DashboardSnapshot,
+        selectedDate: String,
+        apiKey: String?,
+        provider: AiProvider = .auto,
+        customModel: String? = nil
+    ) async -> CoachMessage {
+        let trimmedMessage = userMessage.trimmingCharacters(in: .whitespacesAndNewlines)
+        let effectiveQuestion = trimmedMessage.isEmpty ? "Fais-moi un bilan physiologique du jour." : trimmedMessage
+        let systemPrompt = buildSystemPrompt(snapshot: snapshot, selectedDate: selectedDate)
+
+        guard let resolvedProvider = Self.detectProvider(apiKey: apiKey, preferred: provider),
+              let trimmedKey = apiKey?.trimmingCharacters(in: .whitespacesAndNewlines),
+              !trimmedKey.isEmpty else {
+            let localContent = generateLocalReply(
+                question: effectiveQuestion,
+                snapshot: snapshot,
+                selectedDate: selectedDate
+            )
+            return CoachMessage(
+                role: .assistant,
+                content: localContent,
+                providerUsed: Self.localProviderId,
+                modelUsed: Self.localModelDisplayName
+            )
+        }
+
+        let trimmedModel = customModel?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let activeModel: String
+        switch resolvedProvider {
+        case .anthropic:
+            activeModel = (trimmedModel?.isEmpty == false) ? trimmedModel! : Self.defaultAnthropicModel
+        case .openai, .auto:
+            activeModel = (trimmedModel?.isEmpty == false) ? trimmedModel! : Self.defaultOpenAIModel
+        case .gemini:
+            activeModel = (trimmedModel?.isEmpty == false) ? trimmedModel! : Self.defaultGeminiModel
+        }
+
+        let normalizedTurns = Self.normalizeHistory(history, currentQuestion: effectiveQuestion)
+
+        do {
+            let responseText: String
+            switch resolvedProvider {
+            case .anthropic:
+                responseText = try await callAnthropic(
+                    apiKey: trimmedKey,
+                    model: activeModel,
+                    systemPrompt: systemPrompt,
+                    priorTurns: normalizedTurns,
+                    userMessage: effectiveQuestion
+                )
+            case .openai, .auto:
+                responseText = try await callOpenAI(
+                    apiKey: trimmedKey,
+                    model: activeModel,
+                    systemPrompt: systemPrompt,
+                    priorTurns: normalizedTurns,
+                    userMessage: effectiveQuestion
+                )
+            case .gemini:
+                responseText = try await callGemini(
+                    apiKey: trimmedKey,
+                    model: activeModel,
+                    systemPrompt: systemPrompt,
+                    priorTurns: normalizedTurns,
+                    userMessage: effectiveQuestion
+                )
+            }
+
+            return CoachMessage(
+                role: .assistant,
+                content: responseText,
+                providerUsed: resolvedProvider.rawValue,
+                modelUsed: activeModel
+            )
+        } catch {
+            let localContent = generateLocalReply(
+                question: effectiveQuestion,
+                snapshot: snapshot,
+                selectedDate: selectedDate
+            )
+            let fallbackBanner = "_Note : API \(resolvedProvider.displayName) momentanément indisponible — réponse générée par le moteur physiologique local._\n\n"
+            return CoachMessage(
+                role: .assistant,
+                content: fallbackBanner + localContent,
+                providerUsed: Self.localProviderId,
+                modelUsed: Self.localModelDisplayName
+            )
+        }
+    }
+
+    // MARK: - Cloud REST API Implementations
+
+    private enum CoachHTTPError: Error {
+        case badURL
+        case httpStatus(Int)
+        case emptyReply
+    }
+
+    private struct NormalizedTurn: Sendable {
+        let role: CoachRole
+        let content: String
+    }
+
+    private static func normalizeHistory(
+        _ history: [CoachMessage],
+        currentQuestion: String
+    ) -> [NormalizedTurn] {
+        var slice = Array(history.suffix(14))
+        if let last = slice.last,
+           last.role == .user,
+           last.content.trimmingCharacters(in: .whitespacesAndNewlines) == currentQuestion {
+            slice.removeLast()
+        }
+
+        var turns: [NormalizedTurn] = []
+        for msg in slice {
+            let text = msg.content.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !text.isEmpty else { continue }
+            // Anthropic & Gemini require conversation turns to begin with a user turn
+            if turns.isEmpty && msg.role == .assistant {
+                continue
+            }
+            if let last = turns.last, last.role == msg.role {
+                turns[turns.count - 1] = NormalizedTurn(role: msg.role, content: last.content + "\n\n" + text)
+            } else {
+                turns.append(NormalizedTurn(role: msg.role, content: text))
+            }
+        }
+        // If trailing turn in prior history is also .user, merge or drop so appending currentQuestion keeps alternation
+        if let last = turns.last, last.role == .user {
+            turns.removeLast()
+        }
+        return Array(turns.suffix(10))
+    }
+
+    // 1. Anthropic Messages API
+    private struct AnthropicRequest: Encodable {
+        struct Message: Encodable {
+            let role: String
+            let content: String
+        }
+        let model: String
+        let max_tokens: Int
+        let system: String
+        let messages: [Message]
+    }
+
+    private struct AnthropicResponse: Decodable {
+        struct ContentBlock: Decodable {
+            let type: String?
+            let text: String?
+        }
+        let content: [ContentBlock]?
+    }
+
+    private func callAnthropic(
+        apiKey: String,
+        model: String,
+        systemPrompt: String,
+        priorTurns: [NormalizedTurn],
+        userMessage: String
+    ) async throws -> String {
+        guard let url = URL(string: "https://api.anthropic.com/v1/messages") else {
+            throw CoachHTTPError.badURL
+        }
+
+        var messages = priorTurns.map {
+            AnthropicRequest.Message(role: $0.role == .user ? "user" : "assistant", content: $0.content)
+        }
+        messages.append(AnthropicRequest.Message(role: "user", content: userMessage))
+
+        let payload = AnthropicRequest(
+            model: model,
+            max_tokens: 1024,
+            system: systemPrompt,
+            messages: messages
+        )
+
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        request.timeoutInterval = 35
+        request.setValue(apiKey, forHTTPHeaderField: "x-api-key")
+        request.setValue("2023-06-01", forHTTPHeaderField: "anthropic-version")
+        request.setValue("application/json", forHTTPHeaderField: "content-type")
+        request.httpBody = try JSONEncoder().encode(payload)
+
+        let (data, response) = try await session.data(for: request)
+        guard let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode) else {
+            throw CoachHTTPError.httpStatus((response as? HTTPURLResponse)?.statusCode ?? -1)
+        }
+
+        let decoded = try JSONDecoder().decode(AnthropicResponse.self, from: data)
+        let text = (decoded.content ?? [])
+            .compactMap(\.text)
+            .joined(separator: "\n")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+
+        guard !text.isEmpty else { throw CoachHTTPError.emptyReply }
+        return text
+    }
+
+    // 2. OpenAI Chat Completions API
+    private struct OpenAIRequest: Encodable {
+        struct Message: Encodable {
+            let role: String
+            let content: String
+        }
+        let model: String
+        let messages: [Message]
+    }
+
+    private struct OpenAIResponse: Decodable {
+        struct Choice: Decodable {
+            struct Message: Decodable {
+                let content: String?
+            }
+            let message: Message
+        }
+        let choices: [Choice]?
+    }
+
+    private func callOpenAI(
+        apiKey: String,
+        model: String,
+        systemPrompt: String,
+        priorTurns: [NormalizedTurn],
+        userMessage: String
+    ) async throws -> String {
+        guard let url = URL(string: "https://api.openai.com/v1/chat/completions") else {
+            throw CoachHTTPError.badURL
+        }
+
+        var messages: [OpenAIRequest.Message] = [
+            OpenAIRequest.Message(role: "system", content: systemPrompt)
+        ]
+        for turn in priorTurns {
+            messages.append(
+                OpenAIRequest.Message(
+                    role: turn.role == .user ? "user" : "assistant",
+                    content: turn.content
+                )
+            )
+        }
+        messages.append(OpenAIRequest.Message(role: "user", content: userMessage))
+
+        let payload = OpenAIRequest(model: model, messages: messages)
+
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        request.timeoutInterval = 35
+        request.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = try JSONEncoder().encode(payload)
+
+        let (data, response) = try await session.data(for: request)
+        guard let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode) else {
+            throw CoachHTTPError.httpStatus((response as? HTTPURLResponse)?.statusCode ?? -1)
+        }
+
+        let decoded = try JSONDecoder().decode(OpenAIResponse.self, from: data)
+        let text = decoded.choices?.first?.message.content?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        guard !text.isEmpty else { throw CoachHTTPError.emptyReply }
+        return text
+    }
+
+    // 3. Google Gemini generateContent API
+    private struct GeminiRequest: Encodable {
+        struct Part: Encodable {
+            let text: String
+        }
+        struct SystemInstruction: Encodable {
+            let parts: [Part]
+        }
+        struct Content: Encodable {
+            let role: String
+            let parts: [Part]
+        }
+        struct GenerationConfig: Encodable {
+            let temperature: Double
+            let maxOutputTokens: Int
+        }
+        let systemInstruction: SystemInstruction
+        let contents: [Content]
+        let generationConfig: GenerationConfig
+    }
+
+    private struct GeminiResponse: Decodable {
+        struct Candidate: Decodable {
+            struct Content: Decodable {
+                struct Part: Decodable {
+                    let text: String?
+                }
+                let parts: [Part]?
+            }
+            let content: Content?
+        }
+        let candidates: [Candidate]?
+    }
+
+    private func callGemini(
+        apiKey: String,
+        model: String,
+        systemPrompt: String,
+        priorTurns: [NormalizedTurn],
+        userMessage: String
+    ) async throws -> String {
+        let allowedModel = model.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? model
+        var comps = URLComponents(string: "https://generativelanguage.googleapis.com/v1beta/models/\(allowedModel):generateContent")
+        comps?.queryItems = [URLQueryItem(name: "key", value: apiKey)]
+        guard let url = comps?.url else {
+            throw CoachHTTPError.badURL
+        }
+
+        var contents = priorTurns.map {
+            GeminiRequest.Content(
+                role: $0.role == .user ? "user" : "model",
+                parts: [GeminiRequest.Part(text: $0.content)]
+            )
+        }
+        contents.append(
+            GeminiRequest.Content(
+                role: "user",
+                parts: [GeminiRequest.Part(text: userMessage)]
+            )
+        )
+
+        let payload = GeminiRequest(
+            systemInstruction: GeminiRequest.SystemInstruction(parts: [GeminiRequest.Part(text: systemPrompt)]),
+            contents: contents,
+            generationConfig: GeminiRequest.GenerationConfig(temperature: 0.4, maxOutputTokens: 1024)
+        )
+
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        request.timeoutInterval = 35
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = try JSONEncoder().encode(payload)
+
+        let (data, response) = try await session.data(for: request)
+        guard let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode) else {
+            throw CoachHTTPError.httpStatus((response as? HTTPURLResponse)?.statusCode ?? -1)
+        }
+
+        let decoded = try JSONDecoder().decode(GeminiResponse.self, from: data)
+        let text = (decoded.candidates?.first?.content?.parts ?? [])
+            .compactMap(\.text)
+            .joined(separator: "\n")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else { throw CoachHTTPError.emptyReply }
+        return text
+    }
+
+    // MARK: - Local French Physiological Coach Engine
+
+    private func generateLocalReply(
+        question: String,
+        snapshot: DashboardSnapshot,
+        selectedDate: String
+    ) -> String {
+        let q = question
+            .folding(options: [.diacriticInsensitive, .caseInsensitive], locale: Locale(identifier: "fr_FR"))
+        let day = snapshot.days.first(where: { $0.date == selectedDate }) ?? snapshot.latestDay
+        let b = snapshot.baselines
+
+        let recScore = Int((day.recovery?.score?.recoveryScore ?? b.avgRecovery).rounded())
+        let hrv = day.recovery?.score?.hrvRmssdMilli ?? b.avgHrv
+        let rhr = Int((day.recovery?.score?.restingHeartRate ?? b.avgRhr).rounded())
+        let strain = day.cycle?.score?.strain ?? 0.0
+        let hrvDelta = hrv - b.avgHrv
+        let rhrDelta = Double(rhr) - b.avgRhr
+        let hrvSign = hrvDelta >= 0 ? "+" : ""
+        let rhrSign = rhrDelta >= 0 ? "+" : ""
+
+        let recent7 = Array(snapshot.days.suffix(7))
+        let avgHrv7 = Self.mean(recent7.compactMap { $0.recovery?.score?.hrvRmssdMilli }, fallback: b.avgHrv)
+        let avgRhr7 = Self.mean(recent7.compactMap { $0.recovery?.score?.restingHeartRate }, fallback: b.avgRhr)
+
+        let asksSleep = q.contains("sommeil") || q.contains("dormir") || q.contains("coucher")
+            || q.contains("nuit") || q.contains("dette") || q.contains("sieste") || q.contains("rem") || q.contains("sws")
+        let asksTraining = q.contains("strain") || q.contains("entrain") || q.contains("seance")
+            || q.contains("sport") || q.contains("cour") || q.contains("muscu") || q.contains("hiit")
+            || q.contains("padel") || q.contains("velo") || q.contains("intensite")
+        let asksHrvOrOverreach = q.contains("vfc") || q.contains("hrv") || q.contains("rhr")
+            || q.contains("repos") || q.contains("surentrain") || q.contains("fatigue")
+            || q.contains("sante") || q.contains("temperature") || q.contains("spo2")
+        let asksHabits = q.contains("journal") || q.contains("habitude") || q.contains("alcool")
+            || q.contains("cafe") || q.contains("magnesium") || q.contains("sauna")
+            || q.contains("hydrat") || q.contains("impact") || q.contains("stress")
+
+        if asksSleep {
+            return buildLocalSleepAdvice(day: day, baselines: b, recScore: recScore)
+        }
+        if asksHabits {
+            return buildLocalHabitAdvice(day: day, snapshot: snapshot, recScore: recScore)
+        }
+        if asksHrvOrOverreach {
+            return buildLocalAutonomicAdvice(
+                day: day,
+                snapshot: snapshot,
+                recScore: recScore,
+                hrv: hrv,
+                rhr: rhr,
+                avgHrv7: avgHrv7,
+                avgRhr7: avgRhr7
+            )
+        }
+        if asksTraining {
+            return buildLocalTrainingAdvice(
+                day: day,
+                baselines: b,
+                maxHR: snapshot.bodyMeasurement.maxHeartRate,
+                recScore: recScore,
+                hrv: hrv,
+                hrvSign: hrvSign,
+                hrvDelta: hrvDelta,
+                strain: strain
+            )
+        }
+
+        // Comprehensive daily physiological briefing
+        let flaggedMetrics = snapshot.healthMonitor.filter { $0.status != .optimal }
+        let healthSummary: String
+        if flaggedMetrics.isEmpty {
+            healthSummary = "Tes **5 biomarqueurs Health Monitor** (FC repos, VFC, fréquence respiratoire, SpO2, température cutanée) sont dans ta norme à 30 jours."
+        } else {
+            let names = flaggedMetrics.map { "\($0.shortLabel) (\($0.value) \($0.unit))" }.joined(separator: ", ")
+            healthSummary = "Attention sur le **Health Monitor** : \(names) s'écarte de ta baseline — privilégie l'assimilation et l'hydratation."
+        }
+
+        let bestPositive = snapshot.habitImpacts
+            .filter { ($0.deltaRecovery ?? 0) > 0 }
+            .max(by: { ($0.deltaRecovery ?? 0) < ($1.deltaRecovery ?? 0) })
+        let habitTip: String
+        if let best = bestPositive, let delta = best.deltaRecovery {
+            habitTip = "Levier n°1 de ton Journal : **\(best.labelFr)** est associé à **+\(String(format: "%.1f", delta))% de Recovery** le lendemain."
+        } else {
+            habitTip = "Continue à renseigner ton Journal chaque soir pour affiner tes corrélations personnelles."
+        }
+
+        return """
+        ### Bilan physiologique du \(day.date) — \(snapshot.profile.firstName)
+
+        - **Recovery : \(recScore)% (\(day.recoveryZone.labelFr))** — VFC à **\(String(format: "%.1f", hrv)) ms** (\(hrvSign)\(String(format: "%.1f", hrvDelta)) ms vs baseline 30j de \(String(format: "%.1f", b.avgHrv)) ms) et FC repos à **\(rhr) bpm** (\(rhrSign)\(String(format: "%.1f", rhrDelta)) bpm vs \(String(format: "%.1f", b.avgRhr)) bpm).
+        - **Strain & Charge** : Strain actuel à **\(String(format: "%.1f", strain))**. Ta fenêtre optimale aujourd'hui est **\(String(format: "%.1f", day.strainTarget.min))–\(String(format: "%.1f", day.strainTarget.max))** (*\(day.strainTarget.labelFr)*).
+        - **Sommeil** : **\(Self.formatHoursMinutes(milli: day.sleepDurationMilli))** dormi pour **\(Self.formatHoursMinutes(milli: day.sleepNeededMilli))** requis (dette actuelle : **\(Self.formatHoursMinutes(milli: day.sleepDebtMilli))**).
+
+        \(healthSummary)
+
+        **Plan d'action aujourd'hui :**
+        1. \(trainingActionLine(zone: day.recoveryZone, target: day.strainTarget, currentStrain: strain))
+        2. Viser au moins **\(Self.formatHoursMinutes(milli: max(27_000_000, day.sleepNeededMilli)))** au lit ce soir pour résorber la dette de sommeil.
+        3. \(habitTip)
+        """
+    }
+
+    private func buildLocalTrainingAdvice(
+        day: DaySummary,
+        baselines: BaselineMetrics,
+        maxHR: Int,
+        recScore: Int,
+        hrv: Double,
+        hrvSign: String,
+        hrvDelta: Double,
+        strain: Double
+    ) -> String {
+        let z2Low = Int((Double(maxHR) * 0.63).rounded())
+        let z2High = Int((Double(maxHR) * 0.74).rounded())
+        let z4Low = Int((Double(maxHR) * 0.82).rounded())
+        let z4High = Int((Double(maxHR) * 0.91).rounded())
+
+        let prescription: String
+        switch day.recoveryZone {
+        case .green:
+            prescription = """
+            Ton système autonome est prêt à encaisser de l'intensité : tu peux programmer une séance clé (intervalles VO2max / HIIT en **Zone 4–5 à \(z4Low)–\(z4High) bpm**, Padel soutenu ou séance force lourde) afin d'atteindre un Strain total entre **\(String(format: "%.1f", day.strainTarget.min)) et \(String(format: "%.1f", day.strainTarget.max))**.
+            """
+        case .yellow:
+            prescription = """
+            Ta disponibilité nerveuse est intermédiaire : privilégie l'endurance fondamentale (**Zone 2 à \(z2Low)–\(z2High) bpm**) ou une séance technique/musculation contrôlée sans aller à l'échec, pour stabiliser ton Strain dans la cible **\(String(format: "%.1f", day.strainTarget.min))–\(String(format: "%.1f", day.strainTarget.max))**.
+            """
+        case .red:
+            prescription = """
+            Signal clair de surcharge ou de récupération incomplète : évite tout travail haute intensité (Z4–Z5). Opte pour **30–40 min de marche active, mobilité, yoga ou sauna** sous **\(z2Low) bpm** afin de rester sous **\(String(format: "%.1f", day.strainTarget.max)) de Strain**.
+            """
+        }
+
+        let remainingStrain = max(0.0, day.strainTarget.max - strain)
+
+        return """
+        ### Prescription Entraînement & Strain (\(day.date))
+
+        Avec une **Recovery à \(recScore)% (\(day.recoveryZone.labelFr))** et une **VFC de \(String(format: "%.1f", hrv)) ms** (\(hrvSign)\(String(format: "%.1f", hrvDelta)) ms vs ta moyenne 30j de \(String(format: "%.1f", baselines.avgHrv)) ms) :
+
+        - **Cible Strain du jour** : **\(String(format: "%.1f", day.strainTarget.min))–\(String(format: "%.1f", day.strainTarget.max))** (*\(day.strainTarget.labelFr)*)
+        - **Strain déjà accumulé** : **\(String(format: "%.1f", strain))** (marge restante avant plafond : **\(String(format: "%.1f", remainingStrain))**)
+
+        \(prescription)
+        """
+    }
+
+    private func buildLocalSleepAdvice(
+        day: DaySummary,
+        baselines: BaselineMetrics,
+        recScore: Int
+    ) -> String {
+        let perf = Int((day.sleep?.score?.sleepPerformancePercentage ?? baselines.avgSleepPerformance).rounded())
+        let eff = day.sleep?.score?.sleepEfficiencyPercentage ?? 88.0
+        let swsMilli = day.sleep?.score?.stageSummary.totalSlowWaveSleepTimeMilli ?? 0
+        let remMilli = day.sleep?.score?.stageSummary.totalRemSleepTimeMilli ?? 0
+        let restorativeMilli = swsMilli + remMilli
+        let restorativePct = day.sleepDurationMilli > 0
+            ? Int(((Double(restorativeMilli) / Double(day.sleepDurationMilli)) * 100.0).rounded())
+            : 0
+
+        let wakeTargetMinutes = 7 * 60 // 07:00 target wake
+        let inBedNeededMinutes = Int((Double(max(27_360_000, day.sleepNeededMilli)) / 60_000.0 / max(0.82, eff / 100.0)).rounded())
+        var bedtimeMinutes = wakeTargetMinutes - inBedNeededMinutes
+        if bedtimeMinutes < 0 { bedtimeMinutes += 24 * 60 }
+        let bedH = (bedtimeMinutes / 60) % 24
+        let bedM = bedtimeMinutes % 60
+        let bedtimeStr = String(format: "%02dh%02d", bedH, bedM)
+
+        return """
+        ### Analyse Sommeil & Heure de coucher (\(day.date))
+
+        - **Durée effective** : **\(Self.formatHoursMinutes(milli: day.sleepDurationMilli))** sur **\(Self.formatHoursMinutes(milli: day.sleepNeededMilli))** requis (**Performance \(perf)%**, efficacité **\(String(format: "%.1f%%", eff))**)
+        - **Sommeil réparateur (SWS + REM)** : **\(Self.formatHoursMinutes(milli: restorativeMilli))** soit **\(restorativePct)%** de ta nuit (SWS profond \(swsMilli / 60_000) min + REM \(remMilli / 60_000) min)
+        - **Dette de sommeil accumulée** : **\(Self.formatHoursMinutes(milli: day.sleepDebtMilli))** (moyenne 30j : \(String(format: "%.2f h", baselines.avgSleepHours))/nuit)
+
+        **Protocole pour cette nuit (Recovery actuelle \(recScore)%) :**
+        1. ** Extinction des feux conseillée vers \(bedtimeStr)** (pour un réveil à 07h00 en couvrant ton besoin + efficacité au lit).
+        2. Coupe la caféine après 15h et évite tout repas lourd dans les 2h précédant le coucher pour maximiser ton premier cycle de **sommeil profond (SWS)**.
+        3. Si ta dette dépasse 45 min, une **sieste flash de 20–30 min avant 15h30** réduira ton besoin nocturne sans décaler l'endormissement.
+        """
+    }
+
+    private func buildLocalAutonomicAdvice(
+        day: DaySummary,
+        snapshot: DashboardSnapshot,
+        recScore: Int,
+        hrv: Double,
+        rhr: Int,
+        avgHrv7: Double,
+        avgRhr7: Double
+    ) -> String {
+        let b = snapshot.baselines
+        let hrv7Diff = avgHrv7 - b.avgHrv
+        let rhr7Diff = avgRhr7 - b.avgRhr
+        let overreachingSignal = (hrv7Diff < -5.0 && rhr7Diff > 2.0) || snapshot.healthMonitor.contains(where: { $0.status != .optimal })
+
+        let verdict: String
+        if overreachingSignal {
+            verdict = "Tendance de **fatigue autonome / surmenage** détectée : ta VFC 7j recule par rapport à ta baseline 30j tandis que ta FC repos s'élève. Programme 48 à 72h d'allègement (Strain < 10) avec sommeil prioritaire."
+        } else {
+            verdict = "Bonne **homéostasie autonome** : ta balance parasympathique 7j est bien alignée avec ta baseline 30 jours, aucun signe de surentraînement fonctionnel."
+        }
+
+        let monitorLines = snapshot.healthMonitor.map { m in
+            let sign = m.delta >= 0 ? "+" : ""
+            return "- **\(m.shortLabel)** : \(m.value) \(m.unit) (\(sign)\(m.delta) vs \(m.baseline) \(m.unit)) — *\(m.status.labelFr)*"
+        }.joined(separator: "\n")
+
+        return """
+        ### Analyse VFC, FC Repos & Health Monitor
+
+        - **Aujourd'hui (\(day.date))** : Recovery **\(recScore)%**, VFC **\(String(format: "%.1f", hrv)) ms**, FC repos **\(rhr) bpm**
+        - **Tendance 7j vs 30j** : VFC **\(String(format: "%.1f", avgHrv7)) ms** (30j : \(String(format: "%.1f", b.avgHrv)) ms) | FC repos **\(String(format: "%.1f", avgRhr7)) bpm** (30j : \(String(format: "%.1f", b.avgRhr)) bpm)
+
+        \(monitorLines)
+
+        **Diagnostic Noop :** \(verdict)
+        """
+    }
+
+    private func buildLocalHabitAdvice(
+        day: DaySummary,
+        snapshot: DashboardSnapshot,
+        recScore: Int
+    ) -> String {
+        let positives = snapshot.habitImpacts
+            .filter { ($0.deltaRecovery ?? 0) > 0 }
+            .sorted { ($0.deltaRecovery ?? 0) > ($1.deltaRecovery ?? 0) }
+            .prefix(3)
+
+        let negatives = snapshot.habitImpacts
+            .filter { ($0.deltaRecovery ?? 0) < 0 }
+            .sorted { ($0.deltaRecovery ?? 0) < ($1.deltaRecovery ?? 0) }
+            .prefix(3)
+
+        let posBlock = positives.isEmpty
+            ? "- Continue de logger tes habitudes positives (au moins 2 occurrences requises)."
+            : positives.map {
+                "- **\($0.labelFr)** : **+\(String(format: "%.1f", $0.deltaRecovery ?? 0))% Recovery** et **+\(String(format: "%.1f", $0.deltaHrv ?? 0)) ms VFC** (\($0.occurrences) jours)"
+            }.joined(separator: "\n")
+
+        let negBlock = negatives.isEmpty
+            ? "- Aucun facteur pénalisant significatif isolé pour l'instant."
+            : negatives.map {
+                "- **\($0.labelFr)** : **\(String(format: "%.1f", $0.deltaRecovery ?? 0))% Recovery** et **\(String(format: "%.1f", $0.deltaHrv ?? 0)) ms VFC** (\($0.occurrences) jours)"
+            }.joined(separator: "\n")
+
+        return """
+        ### Analyse d'Impact de ton Journal (Recovery actuelle : \(recScore)%)
+
+        Voici les facteurs qui influencent le plus ta récupération à **J+1** sur les 30 derniers jours :
+
+        **Accélérateurs de récupération :**
+        \(posBlock)
+
+        **Freins physiologiques mesurés :**
+        \(negBlock)
+
+        **Conseil du soir :** empile tes 2 meilleurs leviers positifs et élimine ton frein principal ce soir pour maximiser ton rebond de VFC demain matin.
+        """
+    }
+
+    private func trainingActionLine(
+        zone: RecoveryZone,
+        target: StrainTarget,
+        currentStrain: Double
+    ) -> String {
+        switch zone {
+        case .green:
+            return "Feu vert pour une séance exigeante afin de viser **\(String(format: "%.1f", target.min))–\(String(format: "%.1f", target.max))** de Strain (actuel : \(String(format: "%.1f", currentStrain)))."
+        case .yellow:
+            return "Séance maîtrisée en endurance ou technique pour rester dans **\(String(format: "%.1f", target.min))–\(String(format: "%.1f", target.max))** de Strain (actuel : \(String(format: "%.1f", currentStrain)))."
+        case .red:
+            return "Journée de régénération active : plafonne ton Strain sous **\(String(format: "%.1f", target.max))** (actuel : \(String(format: "%.1f", currentStrain)))."
+        }
+    }
+
+    // MARK: - Formatting Helpers
+
+    private static func formatHoursMinutes(milli: Int) -> String {
+        let totalMinutes = max(0, Int((Double(milli) / 60_000.0).rounded()))
+        let h = totalMinutes / 60
+        let m = totalMinutes % 60
+        return String(format: "%dh%02d", h, m)
+    }
+
+    private static func mean(_ values: [Double], fallback: Double) -> Double {
+        guard !values.isEmpty else { return fallback }
+        return values.reduce(0.0, +) / Double(values.count)
+    }
+}

@@ -1,0 +1,78 @@
+name: Test, Build & Publish SideStore Source
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-ipa:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Select latest Xcode
+        run: |
+          XCODE_APP=$(ls -d /Applications/Xcode*.app | sort -V | tail -n 1)
+          sudo xcode-select -s "${XCODE_APP}"
+          xcodebuild -version
+
+      - name: Core unit tests
+        run: swift test --package-path Packages/NoopCore
+
+      - name: Install XcodeGen
+        run: HOMEBREW_NO_AUTO_UPDATE=1 brew install xcodegen
+
+      - name: Build IPA & source.json
+        env:
+          APP_VERSION: "0.1.${{ github.run_number }}"
+          BUILD_NUMBER: "${{ github.run_number }}"
+        run: |
+          chmod +x scripts/build-ipa.sh scripts/generate-source.py
+          ./scripts/build-ipa.sh
+          python3 scripts/generate-source.py \
+            --repo "${{ github.repository }}" \
+            --version "${APP_VERSION}" \
+            --build "${BUILD_NUMBER}" \
+            --ipa "build/Noop.ipa" \
+            --notes "$(git log -1 --pretty=%s)" \
+            --output "build/source.json"
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: Noop-IPA
+          path: |
+            build/Noop.ipa
+            build/source.json
+          retention-days: 30
+
+  publish-release:
+    needs: build-ipa
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          sparse-checkout: Noop/Resources/Assets.xcassets/AppIcon.appiconset/AppIcon.png
+
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: Noop-IPA
+          path: build
+
+      - name: Publish rolling "latest" release
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
+        with:
+          tag_name: latest
+          name: "Noop v0.1.${{ github.run_number }}"
+          make_latest: true
+          files: |
+            build/Noop.ipa
+            build/source.json
+            Noop/Resources/Assets.xcassets/AppIcon.appiconset/AppIcon.png
