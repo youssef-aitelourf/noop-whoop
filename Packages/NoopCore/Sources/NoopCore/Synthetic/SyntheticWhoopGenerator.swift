@@ -905,20 +905,20 @@ public enum SyntheticWhoopGenerator {
         dayIndex: Int
     ) -> String {
         if habits[.alcohol] == true {
-            return "Soirée tardive, hydratation à surveiller demain."
+            return coreText("Soirée tardive, hydratation à surveiller demain.")
         }
         if habits[.sauna] == true && habits[.magnesium] == true {
-            return "Protocole récupération complet : sauna + magnésium avant le coucher."
+            return coreText("Protocole récupération complet : sauna + magnésium avant le coucher.")
         }
         if scenario == .overreaching && dayIndex > 20 {
-            return "Jambes lourdes et fatigue nerveuse accumulée en fin de bloc."
+            return coreText("Jambes lourdes et fatigue nerveuse accumulée en fin de bloc.")
         }
         if scenario == .peakTraining, let first = workouts.first {
-            let sportFr = WhoopSports.meta(for: first.sportId, fallbackName: first.sportName).nameFr
-            return "Bonne séance de \(sportFr.lowercased()), sensations solides malgré la charge."
+            let sport = WhoopSports.meta(for: first.sportId, fallbackName: first.sportName).localizedName.lowercased()
+            return coreText("Bonne séance de \(sport), sensations solides malgré la charge.")
         }
         if scenario == .recoveryWeek && habits[.meditation] == true {
-            return "Journée calme orientée mobilité et cohérence cardiaque."
+            return coreText("Journée calme orientée mobilité et cohérence cardiaque.")
         }
         return ""
     }

@@ -26,17 +26,17 @@ public struct CoachProposal: Codable, Equatable, Identifiable, Sendable {
     /// Reminds the coach of what it suggested and what the user decided.
     var historyNote: String {
         let decision = switch status {
-        case .pending: "sans réponse"
-        case .accepted: "acceptée"
-        case .refused: "refusée"
+        case .pending: coreText("sans réponse")
+        case .accepted: coreText("acceptée")
+        case .refused: coreText("refusée")
         }
         let content = switch action {
         case .goals(let targets):
-            "objectif \(Int(targets.protein)) g de protéines, \(Int(targets.netCarbs)) g de glucides nets, \(Int(targets.fat)) g de lipides"
-        case .weight(let kilograms): "poids \(kilograms) kg"
-        case .food(let text): "aliments « \(text) »"
+            coreText("objectif \(String(Int(targets.protein))) g de protéines, \(String(Int(targets.netCarbs))) g de glucides nets, \(String(Int(targets.fat))) g de lipides")
+        case .weight(let kilograms): coreText("poids \(String(kilograms)) kg")
+        case .food(let text): coreText("aliments « \(text) »")
         }
-        return "[Proposition \(decision) : \(content)]"
+        return coreText("[Proposition \(decision) : \(content)]")
     }
 }
 
@@ -112,29 +112,29 @@ public struct CoachNutritionContext: Sendable {
     }
 
     var promptBlock: String {
-        var lines = ["=== NUTRITION (AUJOURD'HUI : \(today), JOURNÉE EN COURS) ==="]
+        var lines = [coreText("=== NUTRITION (AUJOURD'HUI : \(today), JOURNÉE EN COURS) ===")]
         if let targets {
-            lines.append("Objectif quotidien : \(Self.macros(targets.kcal, targets.protein, targets.netCarbs, targets.fat))")
+            lines.append(coreText("Objectif quotidien : \(Self.macros(targets.kcal, targets.protein, targets.netCarbs, targets.fat))"))
         } else {
-            lines.append("Objectif quotidien : non défini")
+            lines.append(coreText("Objectif quotidien : non défini"))
         }
         if let burnedToday {
-            let kind = burnedToday.isEstimated ? "estimées" : "mesurées"
-            lines.append("Calories dépensées jusqu'à maintenant : \(Int(burnedToday.total)) kcal (\(kind))")
+            let kind = burnedToday.isEstimated ? coreText("estimées") : coreText("mesurées")
+            lines.append(coreText("Calories dépensées jusqu'à maintenant : \(String(Int(burnedToday.total))) kcal (\(kind))"))
         }
-        if let weightKilograms { lines.append("Dernier poids saisi : \(weightKilograms) kg") }
+        if let weightKilograms { lines.append(coreText("Dernier poids saisi : \(String(weightKilograms)) kg")) }
         for day in days {
-            let name = day.date == today ? "Aujourd'hui, noté jusqu'ici" : day.date
+            let name = day.date == today ? coreText("Aujourd'hui, noté jusqu'ici") : day.date
             let totals = day.totals
             lines.append(
                 day.entryCount == 0
-                    ? "- \(name) : rien de noté (ne pas en conclure que rien n'a été mangé)"
+                    ? coreText("- \(name) : rien de noté (ne pas en conclure que rien n'a été mangé)")
                     : "- \(name) : \(Self.macros(totals.kcal, totals.protein, totals.netCarbs, totals.fat))"
             )
         }
         if !todayEntries.isEmpty {
             let foods = todayEntries.prefix(30).map { "\($0.foodName) \(Int($0.grams.rounded())) g (\($0.meal.promptName))" }
-            lines.append("Aliments d'aujourd'hui : " + foods.joined(separator: " ; "))
+            lines.append(coreText("Aliments d'aujourd'hui : \(foods.joined(separator: " ; "))"))
         }
         lines.append("")
         lines.append(Self.actionInstructions)
@@ -142,10 +142,11 @@ public struct CoachNutritionContext: Sendable {
     }
 
     private static func macros(_ kcal: Double, _ protein: Double, _ netCarbs: Double, _ fat: Double) -> String {
-        "\(Int(kcal.rounded())) kcal, protéines \(Int(protein.rounded())) g, glucides nets \(Int(netCarbs.rounded())) g, lipides \(Int(fat.rounded())) g"
+        coreText("\(String(Int(kcal.rounded()))) kcal, protéines \(String(Int(protein.rounded()))) g, glucides nets \(String(Int(netCarbs.rounded()))) g, lipides \(String(Int(fat.rounded()))) g")
     }
 
-    private static let actionInstructions = """
+    private static var actionInstructions: String {
+        coreText("""
     === PROPOSITIONS ===
     Tu ne peux rien modifier toi-même. Tu peux proposer un changement, que l'athlète accepte ou refuse avec un bouton. \
     Propose seulement s'il le demande, ou s'il dit ce qu'il a mangé ou combien il pèse aujourd'hui. \
@@ -156,15 +157,16 @@ public struct CoachNutritionContext: Sendable {
     Calories = 4 x protéines + 4 x glucides nets + 9 x lipides. \
     Ne donne pas de valeurs nutritionnelles inventées pour un aliment : l'app les cherche dans sa base. \
     Ne dis jamais que c'est enregistré : c'est l'athlète qui décide. Ne parle pas de ces balises.
-    """
+    """)
+    }
 }
 
 private extension Meal {
     var promptName: String {
         switch self {
-        case .breakfast: "petit-déjeuner"
-        case .lunch: "déjeuner"
-        case .dinner: "dîner"
+        case .breakfast: coreText("petit-déjeuner")
+        case .lunch: coreText("déjeuner")
+        case .dinner: coreText("dîner")
         case .snack: "snack"
         }
     }

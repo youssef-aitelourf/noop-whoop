@@ -24,6 +24,9 @@ targets:
       path: Noop/Resources/Info.plist
       properties:
         CFBundleDisplayName: Noop
+        CFBundleLocalizations:
+          - fr
+          - en
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         LSRequiresIPhoneOS: true

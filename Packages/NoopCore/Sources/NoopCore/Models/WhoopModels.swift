@@ -880,16 +880,6 @@ public enum AiProvider: String, Codable, Sendable, Equatable, CaseIterable, Iden
     case openai
 
     public var id: String { rawValue }
-
-    public var displayName: String {
-        switch self {
-        case .auto: "Auto-détection"
-        case .gemini: "Google Gemini"
-        case .openrouter: "OpenRouter"
-        case .anthropic: "Anthropic (Claude)"
-        case .openai: "OpenAI (GPT)"
-        }
-    }
 }
 
 public enum CoachRole: String, Codable, Sendable, Equatable {

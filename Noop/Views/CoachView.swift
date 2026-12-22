@@ -29,11 +29,13 @@ struct CoachView: View {
         return suggestions
     }
 
-    private static let quickSuggestions: [String] = [
-        "Résume ma journée en 3 points",
-        "Strain cible pour aujourd'hui ?",
-        "Comment améliorer ma recovery demain ?"
-    ]
+    private static var quickSuggestions: [String] {
+        [
+            String(localized: "Résume ma journée en 3 points"),
+            String(localized: "Strain cible pour aujourd'hui ?"),
+            String(localized: "Comment améliorer ma recovery demain ?"),
+        ]
+    }
 
     private var trimmedInput: String {
         inputText.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -124,7 +126,7 @@ struct CoachView: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
                     metricChip(
-                        title: "Date",
+                        title: String(localized: "Date"),
                         value: NoopTheme.formatShortDate(appState.coachDay.date),
                         valueColor: NoopTheme.textPrimary
                     )
@@ -137,14 +139,14 @@ struct CoachView: View {
                     }
                     if let strain = appState.coachDay.cycle?.score?.strain {
                         metricChip(
-                            title: "Strain",
+                            title: String(localized: "Strain"),
                             value: VitalsMetric.strain.format(strain),
                             valueColor: NoopTheme.strainCyan
                         )
                     }
                     if let hrv = appState.coachDay.recovery?.score?.hrvRmssdMilli {
                         metricChip(
-                            title: "VFC",
+                            title: String(localized: "VFC"),
                             value: VitalsTile.hrv.format(hrv),
                             valueColor: NoopTheme.textPrimary
                         )
@@ -158,25 +160,25 @@ struct CoachView: View {
                     }
                     if let sleep = appState.coachDay.sleep?.score?.sleepPerformancePercentage {
                         metricChip(
-                            title: "Sommeil",
+                            title: String(localized: "Sommeil"),
                             value: VitalsMetric.sleep.format(sleep),
                             valueColor: NoopTheme.sleepLavender
                         )
                     }
                     metricChip(
-                        title: "Source",
+                        title: String(localized: "Source"),
                         value: dataModeLabel(appState.snapshot.mode),
                         valueColor: NoopTheme.textSecondary
                     )
                     metricChip(
-                        title: "Charge récente",
+                        title: String(localized: "Charge récente"),
                         value: telemetry.acwr.appFormatted(decimals: 2),
                         valueColor: acwrColor(telemetry.acwr)
                     )
                     if telemetry.illnessRiskLevel != .low {
                         metricChip(
-                            title: "Vigilance",
-                            value: telemetry.illnessRiskLevel.labelFr,
+                            title: String(localized: "Vigilance"),
+                            value: telemetry.illnessRiskLevel.label,
                             valueColor: illnessRiskColor(telemetry.illnessRiskLevel)
                         )
                     }
@@ -188,7 +190,7 @@ struct CoachView: View {
     @ViewBuilder
     private var engineStatusPill: some View {
         if appState.aiHasKey {
-            let provider = appState.aiDetectedProvider?.displayName ?? "IA"
+            let provider = appState.aiDetectedProvider?.displayName ?? String(localized: "IA")
             let modelSuffix = appState.aiModel.isEmpty ? "" : " · \(appState.aiModel)"
             HStack(spacing: 6) {
                 Circle()
@@ -417,7 +419,7 @@ struct CoachView: View {
 
                     HStack(spacing: 8) {
                         Text(timestampLabel(message.timestamp))
-                        if let caption = message.modelUsed ?? message.providerUsed {
+                        if let caption = modelName(message) {
                             Text("·")
                             Text(caption)
                         }
@@ -565,11 +567,17 @@ struct CoachView: View {
 
     // MARK: - Helpers
 
+    /// The local engine is stored under its French name, whatever the language.
+    private func modelName(_ message: CoachMessage) -> String? {
+        message.modelUsed == NoopCoachService.localModelDisplayName
+            ? String(localized: "Moteur physiologique local")
+            : message.modelUsed ?? message.providerUsed
+    }
+
     private func dataModeLabel(_ mode: DataMode) -> String {
         switch mode {
         case .bluetooth: "BLE 4.0"
-        case .synthetic: "Synthétique"
-        case .live: "API Cloud"
+        case .synthetic, .live: mode.label
         }
     }
 
@@ -597,7 +605,7 @@ struct CoachView: View {
     }
 
     private func timestampLabel(_ date: Date) -> String {
-        date.formatted(date: .omitted, time: .shortened)
+        date.formatted(.dateTime.hour().minute().locale(AppLocale.current))
     }
 }
 
@@ -610,10 +618,12 @@ struct CoachMemorySheet: View {
     @State private var selectedCategory: CoachMemoryCategory = .goal
     @State private var draftContent = ""
 
-    private static let starterExamples: [(CoachMemoryCategory, String)] = [
-        (.goal, "Objectif : semi-marathon en 1h35"),
-        (.preference, "Sensible au café après 14h"),
-    ]
+    private static var starterExamples: [(CoachMemoryCategory, String)] {
+        [
+            (.goal, String(localized: "Objectif : semi-marathon en 1h35")),
+            (.preference, String(localized: "Sensible au café après 14h")),
+        ]
+    }
 
     private var trimmedDraft: String {
         draftContent.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -741,7 +751,7 @@ struct CoachMemorySheet: View {
                         HStack(spacing: 5) {
                             Image(systemName: category.sfSymbol)
                                 .font(.caption2.weight(.semibold))
-                            Text(category.labelFr)
+                            Text(category.label)
                                 .font(.caption.weight(.semibold))
                         }
                         .foregroundStyle(selected ? NoopTheme.background : NoopTheme.textSecondary)
@@ -772,7 +782,7 @@ struct CoachMemorySheet: View {
                 .foregroundStyle(NoopTheme.sleepLavender)
                 .frame(width: 22)
             VStack(alignment: .leading, spacing: 4) {
-                Text(item.category.labelFr)
+                Text(item.category.label)
                     .font(.caption2.weight(.semibold))
                     .foregroundStyle(NoopTheme.textMuted)
                 Text(item.content)
@@ -883,19 +893,19 @@ private struct TelemetryInspectorSheet: View {
         ) {
             telemetryCell(title: "ln(rMSSD)", value: formatOptional(ctx.lnRmssdToday, decimals: 2))
             telemetryCell(title: "HRV z-score", value: formatOptional(ctx.hrvZScore, decimals: 2))
-            telemetryCell(title: "HRV CV 7j", value: formatPercentOptional(ctx.hrvCV7dPct))
+            telemetryCell(title: String(localized: "HRV CV 7j"), value: formatPercentOptional(ctx.hrvCV7dPct))
             telemetryCell(
-                title: "ACWR (7j/28j)",
+                title: String(localized: "ACWR (7j/28j)"),
                 value: String(format: "%.2f", ctx.acwr),
                 valueColor: acwrInspectorColor(ctx.acwr)
             )
-            telemetryCell(title: "Monotonie 7j", value: String(format: "%.2f", ctx.monotonyIndex7d))
+            telemetryCell(title: String(localized: "Monotonie 7j"), value: String(format: "%.2f", ctx.monotonyIndex7d))
             telemetryCell(
-                title: "Zones Z1–Z2",
+                title: String(localized: "Zones Z1–Z2"),
                 value: String(format: "%.0f%%", ctx.zoneDistribution7d.polarizedLowIntensityPct)
             )
             telemetryCell(
-                title: "Dérive circadienne",
+                title: String(localized: "Dérive circadienne"),
                 value: formatMinutesOptional(ctx.circadianMidpointDriftMin)
             )
             illnessRiskCell
@@ -907,7 +917,7 @@ private struct TelemetryInspectorSheet: View {
             Text("Risque maladie")
                 .font(.caption2)
                 .foregroundStyle(NoopTheme.textMuted)
-            Text(ctx.illnessRiskLevel.labelFr)
+            Text(ctx.illnessRiskLevel.label)
                 .font(.caption.weight(.semibold).monospacedDigit())
                 .foregroundStyle(illnessInspectorColor(ctx.illnessRiskLevel))
             if !ctx.illnessTriggers.isEmpty {

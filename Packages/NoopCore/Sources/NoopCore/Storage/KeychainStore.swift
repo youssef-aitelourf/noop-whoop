@@ -8,9 +8,9 @@ public enum KeychainStoreError: LocalizedError, Sendable, Equatable {
     public var errorDescription: String? {
         switch self {
         case .encodingFailed:
-            return "Impossible d'encoder la valeur en UTF-8 pour le trousseau iOS."
+            return coreText("Impossible d'encoder la valeur en UTF-8 pour le trousseau iOS.")
         case .unexpectedStatus(let status):
-            return "Erreur Keychain iOS (OSStatus \(status))."
+            return coreText("Erreur Keychain iOS (OSStatus \(String(status))).")
         }
     }
 }

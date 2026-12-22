@@ -10,13 +10,13 @@ public enum NoopSQLiteError: LocalizedError, Sendable, Equatable {
     public var errorDescription: String? {
         switch self {
         case .databaseUnavailable(let msg):
-            return "SQLite indisponible : \(msg)"
+            return coreText("SQLite indisponible : \(msg)")
         case .executionFailed(let code, let msg):
-            return "Erreur d'exécution SQLite (\(code)) : \(msg)"
+            return coreText("Erreur d'exécution SQLite (\(code)) : \(msg)")
         case .prepareFailed(let code, let msg):
-            return "Erreur de préparation SQLite (\(code)) : \(msg)"
+            return coreText("Erreur de préparation SQLite (\(code)) : \(msg)")
         case .stepFailed(let code, let msg):
-            return "Erreur d'écriture SQLite (\(code)) : \(msg)"
+            return coreText("Erreur d'écriture SQLite (\(code)) : \(msg)")
         }
     }
 }
@@ -499,7 +499,7 @@ public final class NoopSQLiteStore: @unchecked Sendable {
     }
 
     private func lastErrorMessage(on handle: OpaquePointer) -> String {
-        guard let cStr = sqlite3_errmsg(handle) else { return "Erreur SQLite inconnue" }
+        guard let cStr = sqlite3_errmsg(handle) else { return coreText("Erreur SQLite inconnue") }
         return String(cString: cStr)
     }
 

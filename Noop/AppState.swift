@@ -31,13 +31,13 @@ private enum WhoopAuthError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .missingCredentials: "Renseigne le Client ID et le Client Secret WHOOP dans Réglages."
-        case .missingRefreshToken: "Jeton de rafraîchissement WHOOP manquant. Reconnecte-toi."
-        case .invalidAuthorizationURL: "URL d'autorisation WHOOP invalide."
-        case .cancelled: "Connexion WHOOP annulée."
-        case .stateMismatch: "Réponse OAuth invalide (state différent). Réessaie."
-        case .missingCode: "Code d'autorisation WHOOP introuvable dans la réponse."
-        case .providerError(let message): "WHOOP a refusé la connexion : \(message)"
+        case .missingCredentials: String(localized: "Renseigne le Client ID et le Client Secret WHOOP dans Réglages.")
+        case .missingRefreshToken: String(localized: "Jeton de rafraîchissement WHOOP manquant. Reconnecte-toi.")
+        case .invalidAuthorizationURL: String(localized: "URL d'autorisation WHOOP invalide.")
+        case .cancelled: String(localized: "Connexion WHOOP annulée.")
+        case .stateMismatch: String(localized: "Réponse OAuth invalide (state différent). Réessaie.")
+        case .missingCode: String(localized: "Code d'autorisation WHOOP introuvable dans la réponse.")
+        case .providerError(let message): String(localized: "WHOOP a refusé la connexion : \(message)")
         }
     }
 }
@@ -351,7 +351,7 @@ final class AppState {
     func saveSession(_ session: ManualSession) {
         sessions = (sessions.filter { $0.id != session.id } + [session]).sorted { $0.start < $1.start }
         persist()
-        showStatus("Séance enregistrée")
+        showStatus(String(localized: "Séance enregistrée"))
     }
 
     func deleteSession(id: UUID) {
@@ -396,7 +396,7 @@ final class AppState {
         guard WeightLog.validRange.contains(kilograms) else { return }
         weights = WeightLog.upserting(WeightEntry(date: date, kilograms: kilograms), into: weights)
         applyWeightChange()
-        showStatus("Poids enregistré")
+        showStatus(String(localized: "Poids enregistré"))
     }
 
     func deleteWeight(on date: String) {
@@ -437,7 +437,7 @@ final class AppState {
         mode = .synthetic
         rebuildSnapshot()
         persist()
-        showStatus("Scénario « \(scenario.titleFr) » généré")
+        showStatus(String(localized: "Scénario « \(scenario.title) » généré"))
     }
 
     func setDataMode(_ mode: DataMode) {
@@ -446,7 +446,7 @@ final class AppState {
             refreshBluetoothDataset()
             refreshExampleData()
             if bluetoothDataset == nil {
-                showStatus("En attente des premières données du bracelet. L'app affiche des exemples d'ici là.")
+                showStatus(String(localized: "En attente des premières données du bracelet. L'app affiche des exemples d'ici là."))
             }
             persist()
             return
@@ -456,7 +456,7 @@ final class AppState {
                 self.mode = .live
                 Task { await syncWhoop() }
             } else {
-                showError("Connecte d'abord ton compte WHOOP dans Réglages.")
+                showError(String(localized: "Connecte d'abord ton compte WHOOP dans Réglages."))
                 return
             }
         } else {
@@ -479,7 +479,7 @@ final class AppState {
         journalEntries[date] = entry
         rebuildSnapshot()
         persist()
-        showStatus("Journal enregistré")
+        showStatus(String(localized: "Journal enregistré"))
     }
 
     // MARK: Coach
@@ -537,7 +537,7 @@ final class AppState {
         switch proposal.action {
         case .goals(let targets):
             try await nutrition.saveGoal(targets)
-            showStatus("Objectif changé")
+            showStatus(String(localized: "Objectif changé"))
         case .weight(let kilograms):
             saveWeight(kilograms, on: LocalDay.today)
         case .food:
@@ -571,9 +571,9 @@ final class AppState {
             try NoopSQLiteStore.shared.saveMemoryItem(CoachMemoryItem(category: category, content: text))
             reloadCoachMemory()
             backup.scheduleSync()
-            showStatus("Mémoire du coach mise à jour")
+            showStatus(String(localized: "Mémoire du coach mise à jour"))
         } catch {
-            showError("Impossible d'enregistrer la mémoire : \(error.localizedDescription)")
+            showError(String(localized: "Impossible d'enregistrer la mémoire : \(error.localizedDescription)"))
         }
     }
 
@@ -583,7 +583,7 @@ final class AppState {
             reloadCoachMemory()
             backup.scheduleSync()
         } catch {
-            showError("Impossible de supprimer la mémoire : \(error.localizedDescription)")
+            showError(String(localized: "Impossible de supprimer la mémoire : \(error.localizedDescription)"))
         }
     }
 
@@ -600,7 +600,7 @@ final class AppState {
     func forgetStrap() {
         bleManager.forgetPairedStrap()
         discoveredStraps = []
-        showStatus("Bracelet oublié")
+        showStatus(String(localized: "Bracelet oublié"))
     }
 
     func triggerHistorySync() { bleManager.triggerHistorySync() }
@@ -619,12 +619,12 @@ final class AppState {
                 try KeychainStore.shared.save(apiKey, forKey: KeychainStore.Keys.aiApiKey)
                 cachedAiApiKey = apiKey
             } catch {
-                showError("Impossible d'enregistrer la clé dans le Keychain : \(error.localizedDescription)")
+                showError(String(localized: "Impossible d'enregistrer la clé dans le Keychain : \(error.localizedDescription)"))
                 return
             }
         }
         persist()
-        showStatus("Réglages IA enregistrés")
+        showStatus(String(localized: "Réglages IA enregistrés"))
     }
 
     func saveWhoopCredentials(clientId: String, clientSecret: String?, redirectUri: String) {
@@ -643,11 +643,11 @@ final class AppState {
                 cachedWhoopClientSecret = secret
             }
         } catch {
-            showError("Impossible d'enregistrer dans le Keychain : \(error.localizedDescription)")
+            showError(String(localized: "Impossible d'enregistrer dans le Keychain : \(error.localizedDescription)"))
             return
         }
         persist()
-        showStatus("Identifiants WHOOP enregistrés")
+        showStatus(String(localized: "Identifiants WHOOP enregistrés"))
     }
 
     // MARK: WHOOP OAuth & sync
@@ -684,7 +684,7 @@ final class AppState {
     func syncWhoop() async {
         guard !isSyncingWhoop else { return }
         guard var tokens = cachedWhoopTokens else {
-            showError("WHOOP non connecté.")
+            showError(String(localized: "WHOOP non connecté."))
             return
         }
         isSyncingWhoop = true
@@ -709,9 +709,9 @@ final class AppState {
             mode = .live
             rebuildSnapshot()
             persist()
-            showStatus("Synchronisation WHOOP terminée")
+            showStatus(String(localized: "Synchronisation WHOOP terminée"))
         } catch {
-            showError("Synchronisation WHOOP impossible : \(error.localizedDescription)")
+            showError(String(localized: "Synchronisation WHOOP impossible : \(error.localizedDescription)"))
         }
     }
 
@@ -724,7 +724,7 @@ final class AppState {
         rebuildSnapshot()
         refreshExampleData()
         persist()
-        showStatus("WHOOP déconnecté")
+        showStatus(String(localized: "WHOOP déconnecté"))
     }
 
     func dismissBanner() {
@@ -807,7 +807,7 @@ final class AppState {
         strapStatus = status
         if wasSyncing && status.state != .syncingHistory {
             refreshBluetoothDataset()
-            if status.state.isOnline { showStatus("Synchro du bracelet terminée") }
+            if status.state.isOnline { showStatus(String(localized: "Synchro du bracelet terminée")) }
         }
     }
 

@@ -7,7 +7,7 @@ struct WorkoutSummary: View {
     var body: some View {
         let sport = WhoopSports.meta(for: workout.sportId, fallbackName: workout.sportName)
         VStack(alignment: .leading, spacing: 10) {
-            Label(sport.nameFr, systemImage: sport.sfSymbol)
+            Label(sport.localizedName, systemImage: sport.sfSymbol)
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(NoopTheme.strainCyan)
                 .accessibilityAddTraits(.isHeader)

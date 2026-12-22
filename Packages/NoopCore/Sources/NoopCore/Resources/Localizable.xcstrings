@@ -1,0 +1,1956 @@
+{
+  "sourceLanguage" : "fr",
+  "strings" : {
+    " (alerte monotonie > 2.0 : varie l'intensité)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : " (monotony alert > 2.0: vary the intensity)"
+          }
+        }
+      }
+    },
+    " | Note : \"%@\"" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : " | Note: \"%@\""
+          }
+        }
+      }
+    },
+    "### Analyse Sommeil & Heure de coucher (%@)\n\n- **Durée effective** : **%@** sur **%@** requis (**Performance %@%%**, efficacité **%@**)\n- **Sommeil réparateur (SWS + REM)** : **%@** soit **%@%%** de ta nuit (SWS profond %@ min + REM %@ min)\n- **Dette & Régularité circadienne** : Dette **%@** | Dérive médiane 7j : **%@** (moyenne 30j : %@/nuit)\n\n**Protocole pour cette nuit (Recovery actuelle %@%%) :**\n1. **Extinction des feux conseillée vers %@** (pour un réveil à 07h00 en couvrant ton besoin + efficacité au lit).\n2. Coupe la caféine après 15h et évite tout repas lourd dans les 2h précédant le coucher pour maximiser ton premier cycle de **sommeil profond (SWS)**.\n3. Si ta dette dépasse 45 min, une **sieste flash de 20–30 min avant 15h30** réduira ton besoin nocturne sans décaler l'endormissement.%@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "### Sleep & bedtime analysis (%@)\n\n- **Time asleep**: **%@** out of **%@** needed (**Performance %@%%**, efficiency **%@**)\n- **Restorative sleep (SWS + REM)**: **%@**, or **%@%%** of your night (deep SWS %@ min + REM %@ min)\n- **Debt & circadian regularity**: debt **%@** | 7-day median drift: **%@** (30-day average: %@/night)\n\n**Plan for tonight (current Recovery %@%%):**\n1. **Lights out around %@** (to wake at 07:00 with your need covered, allowing for time awake in bed).\n2. Stop caffeine after 3 pm and avoid heavy meals in the 2h before bed, to get the most from your first **deep sleep (SWS)** cycle.\n3. If your debt is over 45 min, a **20–30 min power nap before 3:30 pm** lowers tonight's need without delaying sleep.%@"
+          }
+        }
+      }
+    },
+    "### Analyse VFC, FC Repos & Health Monitor\n\n- **Aujourd'hui (%@)** : Recovery **%@%%**, VFC **%@ ms** (z-score **%@**), FC repos **%@ bpm**\n- **Tendance 7j vs 30j** : VFC **%@ ms** (30j : %@ ms) | **HRV CV 7j : %@** | FC repos **%@ bpm** (30j : %@ bpm) | **ACWR : %@**\n\n%@\n\n**Diagnostic :** %@%@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "### HRV, resting HR & Health Monitor analysis\n\n- **Today (%@)**: Recovery **%@%%**, HRV **%@ ms** (z-score **%@**), resting HR **%@ bpm**\n- **7-day vs 30-day trend**: HRV **%@ ms** (30d: %@ ms) | **HRV CV 7d: %@** | resting HR **%@ bpm** (30d: %@ bpm) | **ACWR: %@**\n\n%@\n\n**Diagnosis:** %@%@"
+          }
+        }
+      }
+    },
+    "### Analyse d'Impact de ton Journal (Recovery actuelle : %@%%)\n\nVoici les facteurs qui influencent le plus ta récupération à **J+1** sur les 30 derniers jours :\n\n**Accélérateurs de récupération :**\n%@\n\n**Freins physiologiques mesurés :**\n%@\n\n**Conseil du soir :** empile tes 2 meilleurs leviers positifs et élimine ton frein principal ce soir pour maximiser ton rebond de VFC demain matin.%@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "### Journal impact analysis (current Recovery: %@%%)\n\nThese are the factors with the most effect on your recovery the **next day** over the last 30 days:\n\n**Recovery boosters:**\n%@\n\n**Measured setbacks:**\n%@\n\n**Tonight's advice:** stack your 2 best positive levers and drop your main setback tonight to get the most HRV rebound tomorrow morning.%@"
+          }
+        }
+      }
+    },
+    "### Bilan physiologique du %@ — %@\n\n- **Recovery : %@%% (%@)** — VFC à **%@ ms** (%@%@ ms vs baseline 30j de %@ ms) | **HRV CV 7j : %@** | FC repos à **%@ bpm** (%@%@ bpm vs %@ bpm).\n- **Strain & Charge (Gabbett/Foster)** : Strain actuel à **%@** (cible **%@–%@** — *%@*) | **ACWR : %@** | **Monotonie 7j : %@**.\n- **Sommeil** : **%@** dormi pour **%@** requis (dette actuelle : **%@**).\n\n%@%@\n\n**Plan d'action aujourd'hui :**\n1. %@\n2. Viser au moins **%@** au lit ce soir pour résorber la dette de sommeil.%@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "### Physiological check for %@ — %@\n\n- **Recovery: %@%% (%@)** — HRV at **%@ ms** (%@%@ ms vs 30-day baseline of %@ ms) | **HRV CV 7d: %@** | resting HR at **%@ bpm** (%@%@ bpm vs %@ bpm).\n- **Strain & Load (Gabbett/Foster)**: current Strain at **%@** (target **%@–%@** — *%@*) | **ACWR: %@** | **Monotony 7d: %@**.\n- **Sleep**: **%@** slept out of **%@** needed (current debt: **%@**).\n\n%@%@\n\n**Today's action plan:**\n1. %@\n2. Aim for at least **%@** in bed tonight to pay down sleep debt.%@"
+          }
+        }
+      }
+    },
+    "### Prescription Entraînement & Strain (%@)\n\nAvec une **Recovery à %@%% (%@)** et une **VFC de %@ ms** (%@%@ ms vs ta moyenne 30j de %@ ms) :\n\n- **Cible Strain du jour** : **%@–%@** (*%@*)\n- **Strain déjà accumulé** : **%@** (marge restante avant plafond : **%@**)\n- **Charge & Polarisation 7j** : **ACWR %@** (*%@*) | **Monotonie %@**%@ | **Z1+Z2 : %@**%@\n\n%@%@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "### Training & Strain plan (%@)\n\nWith **Recovery at %@%% (%@)** and **HRV of %@ ms** (%@%@ ms vs your 30-day average of %@ ms):\n\n- **Today's Strain target**: **%@–%@** (*%@*)\n- **Strain already built up**: **%@** (room left before the cap: **%@**)\n- **Load & Polarization 7d**: **ACWR %@** (*%@*) | **Monotony %@**%@ | **Z1+Z2: %@**%@\n\n%@%@"
+          }
+        }
+      }
+    },
+    "%@ (%@%% Recovery, %@ ms VFC)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ (%@%% Recovery, %@ ms HRV)"
+          }
+        }
+      }
+    },
+    "%@ kcal, protéines %@ g, glucides nets %@ g, lipides %@ g" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ kcal, protein %@ g, net carbs %@ g, fat %@ g"
+          }
+        }
+      }
+    },
+    "**Mémoire athlète prise en compte :**" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "**Athlete memory taken into account:**"
+          }
+        }
+      }
+    },
+    ", impacts du Journal" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : ", Journal impacts"
+          }
+        }
+      }
+    },
+    "- %@ (%@ min) : Strain %@, FC moy %@ bpm / max %@ bpm, %@ kcal, Z4-Z5 %@ min" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "- %@ (%@ min): Strain %@, avg HR %@ bpm / max %@ bpm, %@ kcal, Z4-Z5 %@ min"
+          }
+        }
+      }
+    },
+    "- %@ (%@x) : %@%@%% Recovery, %@%@ ms VFC" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "- %@ (%@x): %@%@%% Recovery, %@%@ ms HRV"
+          }
+        }
+      }
+    },
+    "- %@ (score en attente)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "- %@ (score pending)"
+          }
+        }
+      }
+    },
+    "- %@ : %@ %@ (baseline %@ %@, écart %@%@, statut : %@)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "- %@: %@ %@ (baseline %@ %@, difference %@%@, status: %@)"
+          }
+        }
+      }
+    },
+    "- %@ : rien de noté (ne pas en conclure que rien n'a été mangé)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "- %@: nothing logged (do not conclude that nothing was eaten)"
+          }
+        }
+      }
+    },
+    "- **%@** : %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "- **%@**: %@"
+          }
+        }
+      }
+    },
+    "- **%@** : %@ %@ (%@%@ vs %@ %@) — *%@*" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "- **%@**: %@ %@ (%@%@ vs %@ %@) — *%@*"
+          }
+        }
+      }
+    },
+    "- **%@** : **%@%% Recovery** et **%@ ms VFC** (%@ jours)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "- **%@**: **%@%% Recovery** and **%@ ms HRV** (%@ days)"
+          }
+        }
+      }
+    },
+    "- **%@** : **+%@%% Recovery** et **+%@ ms VFC** (%@ jours)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "- **%@**: **+%@%% Recovery** and **+%@ ms HRV** (%@ days)"
+          }
+        }
+      }
+    },
+    "- **Vigilance Biométrique (%@)** : %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "- **Biometric watch (%@)**: %@"
+          }
+        }
+      }
+    },
+    "- Aucun facteur pénalisant significatif isolé pour l'instant." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "- No significant setback isolated for now."
+          }
+        }
+      }
+    },
+    "- Continue de logger tes habitudes positives (au moins 2 occurrences requises)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "- Keep logging your helpful habits (at least 2 occurrences needed)."
+          }
+        }
+      }
+    },
+    "=== IMPACTS MESURÉS DU JOURNAL (CORRÉLATIONS J+1) ===" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "=== MEASURED JOURNAL IMPACTS (NEXT-DAY CORRELATIONS) ==="
+          }
+        }
+      }
+    },
+    "=== NUTRITION (AUJOURD'HUI : %@, JOURNÉE EN COURS) ===" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "=== NUTRITION (TODAY: %@, DAY IN PROGRESS) ==="
+          }
+        }
+      }
+    },
+    "=== PROPOSITIONS ===\nTu ne peux rien modifier toi-même. Tu peux proposer un changement, que l'athlète accepte ou refuse avec un bouton. Propose seulement s'il le demande, ou s'il dit ce qu'il a mangé ou combien il pèse aujourd'hui. Écris d'abord une phrase d'explication, puis à la fin, sur sa propre ligne :\n<action>{\"type\":\"goals\",\"protein\":160,\"net_carbs\":200,\"fat\":70}</action> pour un nouvel objectif, toujours avec les trois macros en grammes ;\n<action>{\"type\":\"weight\",\"kilograms\":74.8}</action> pour le poids d'aujourd'hui ;\n<action>{\"type\":\"food\",\"foods\":\"2 œufs et une tranche de pain complet au petit-déjeuner\"}</action> pour des aliments mangés aujourd'hui, avec ses mots.\nCalories = 4 x protéines + 4 x glucides nets + 9 x lipides. Ne donne pas de valeurs nutritionnelles inventées pour un aliment : l'app les cherche dans sa base. Ne dis jamais que c'est enregistré : c'est l'athlète qui décide. Ne parle pas de ces balises." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "=== SUGGESTIONS ===\nYou cannot change anything yourself. You can suggest a change, which the athlete accepts or declines with a button. Only suggest one if they ask, or if they say what they ate or what they weigh today. First write one sentence of explanation, then at the end, on its own line:\n<action>{\"type\":\"goals\",\"protein\":160,\"net_carbs\":200,\"fat\":70}</action> for a new goal, always with all three macros in grams;\n<action>{\"type\":\"weight\",\"kilograms\":74.8}</action> for today's weight;\n<action>{\"type\":\"food\",\"foods\":\"2 eggs and a slice of wholemeal bread for breakfast\"}</action> for foods eaten today, in their own words.\nCalories = 4 x protein + 4 x net carbs + 9 x fat. Do not give made-up nutrition values for a food: the app looks them up in its food base. Never say it is saved: the athlete decides. Do not talk about these tags."
+          }
+        }
+      }
+    },
+    "API Cloud" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cloud API"
+          }
+        }
+      }
+    },
+    "Adresse invalide. Exemple : noop.example.com" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invalid address. Example: noop.example.com"
+          }
+        }
+      }
+    },
+    "Alcool" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alcohol"
+          }
+        }
+      }
+    },
+    "Alerte **Risque Biologique %@** (%@) : privilégie le repos complet, l'hydratation et surveille tes symptômes pendant 48h." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "**Biological risk alert: %@** (%@): favor full rest and hydration, and watch your symptoms for 48h."
+          }
+        }
+      }
+    },
+    "Alerte **Risque Biologique %@** : %@ — privilégie l'assimilation, l'hydratation et réduis l'intensité." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "**Biological risk alert: %@**: %@. Favor recovery and hydration, and lower the intensity."
+          }
+        }
+      }
+    },
+    "Aliment introuvable." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Food not found."
+          }
+        }
+      }
+    },
+    "Aliments d'aujourd'hui : %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Today's foods: %@"
+          }
+        }
+      }
+    },
+    "All Out / Pic" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All out / Peak"
+          }
+        }
+      }
+    },
+    "Attention sur le **Health Monitor** : %@ s'écarte de ta baseline — privilégie l'assimilation et l'hydratation." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Watch the **Health Monitor**: %@ moved away from your baseline. Favor recovery and hydration."
+          }
+        }
+      }
+    },
+    "Aucun déclencheur actif" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No active trigger"
+          }
+        }
+      }
+    },
+    "Aucune copie." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No copy."
+          }
+        }
+      }
+    },
+    "Aucune habitude cochée" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No habit ticked"
+          }
+        }
+      }
+    },
+    "Aucune note persistante enregistrée." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No lasting note saved."
+          }
+        }
+      }
+    },
+    "Aucune séance enregistrée sur cette journée." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No session recorded on this day."
+          }
+        }
+      }
+    },
+    "Aujourd'hui, noté jusqu'ici" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Today, logged so far"
+          }
+        }
+      }
+    },
+    "Auto-détection" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auto-detect"
+          }
+        }
+      }
+    },
+    "Blessure / Douleur" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Injury / Pain"
+          }
+        }
+      }
+    },
+    "Bloc intensif, strain 15–19 et VFC solide" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hard block, strain 15–19 and solid HRV"
+          }
+        }
+      }
+    },
+    "Bluetooth indisponible" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bluetooth unavailable"
+          }
+        }
+      }
+    },
+    "Bonne **homéostasie autonome** : ta balance parasympathique 7j (HRV CV %@, z-score %@) et ton ACWR (%@) sont alignés avec ta baseline." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Good **autonomic balance**: your 7-day parasympathetic balance (HRV CV %@, z-score %@) and your ACWR (%@) are in line with your baseline."
+          }
+        }
+      }
+    },
+    "Bonne hydratation tout au long de la journée" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Good hydration through the day"
+          }
+        }
+      }
+    },
+    "Bonne séance de %@, sensations solides malgré la charge." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Good %@ session, felt solid despite the load."
+          }
+        }
+      }
+    },
+    "Café, thé fort ou pré-workout tardif" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Coffee, strong tea or late pre-workout"
+          }
+        }
+      }
+    },
+    "Caféine après 15h" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Caffeine after 3 pm"
+          }
+        }
+      }
+    },
+    "Calories dépensées jusqu'à maintenant : %@ kcal (%@)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Calories burned so far: %@ kcal (%@)"
+          }
+        }
+      }
+    },
+    "Choisis une période de 1 à %lld jours." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose a period of 1 to %lld days."
+          }
+        }
+      }
+    },
+    "Client ID, Client Secret et code OAuth requis." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Client ID, Client Secret and OAuth code required."
+          }
+        }
+      }
+    },
+    "Cohérence cardiaque ou méditation 10+ min" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cardiac coherence or meditation 10+ min"
+          }
+        }
+      }
+    },
+    "Configuration WHOOP invalide : %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invalid WHOOP configuration: %@"
+          }
+        }
+      }
+    },
+    "Connecté" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connected"
+          }
+        }
+      }
+    },
+    "Connexion requise." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign-in required."
+          }
+        }
+      }
+    },
+    "Connexion…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connecting…"
+          }
+        }
+      }
+    },
+    "Consommation d'alcool en soirée" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drinking alcohol in the evening"
+          }
+        }
+      }
+    },
+    "Continue à renseigner ton Journal chaque soir pour affiner tes corrélations personnelles." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep filling in your Journal every evening to sharpen your own correlations."
+          }
+        }
+      }
+    },
+    "Dans la norme" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Within range"
+          }
+        }
+      }
+    },
+    "Date de copie dans le futur. Vérifie l'heure de ton iPhone." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The copy date is in the future. Check your iPhone's clock."
+          }
+        }
+      }
+    },
+    "Date impossible." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible date."
+          }
+        }
+      }
+    },
+    "Deload, sommeil réparateur, récupérations 75–95%" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deload, restorative sleep, recoveries of 75–95%"
+          }
+        }
+      }
+    },
+    "Demande invalide." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invalid request."
+          }
+        }
+      }
+    },
+    "Dernier poids saisi : %@ kg" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last weight entered: %@ kg"
+          }
+        }
+      }
+    },
+    "Données insuffisantes (< 2 occurrences par habitude)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not enough data (< 2 occurrences per habit)."
+          }
+        }
+      }
+    },
+    "Décodage des données WHOOP v2 impossible : %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not read the WHOOP v2 data: %@"
+          }
+        }
+      }
+    },
+    "Déconnecté" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disconnected"
+          }
+        }
+      }
+    },
+    "Dîner lourd moins de 2h avant le coucher" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heavy dinner less than 2h before bed"
+          }
+        }
+      }
+    },
+    "E-mail ou mot de passe incorrect." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wrong email or password."
+          }
+        }
+      }
+    },
+    "En attente" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waiting"
+          }
+        }
+      }
+    },
+    "Envoi trop volumineux." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The upload is too large."
+          }
+        }
+      }
+    },
+    "Erreur Keychain iOS (OSStatus %@)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOS Keychain error (OSStatus %@)."
+          }
+        }
+      }
+    },
+    "Erreur SQLite inconnue" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unknown SQLite error"
+          }
+        }
+      }
+    },
+    "Erreur WHOOP (HTTP %lld) : %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WHOOP error (HTTP %lld): %@"
+          }
+        }
+      }
+    },
+    "Erreur d'exécution SQLite (%d) : %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SQLite execution error (%d): %@"
+          }
+        }
+      }
+    },
+    "Erreur d'écriture SQLite (%d) : %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SQLite write error (%d): %@"
+          }
+        }
+      }
+    },
+    "Erreur de préparation SQLite (%d) : %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SQLite preparation error (%d): %@"
+          }
+        }
+      }
+    },
+    "Erreur serveur WHOOP (HTTP %lld)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WHOOP server error (HTTP %lld)."
+          }
+        }
+      }
+    },
+    "FC Repos" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resting HR"
+          }
+        }
+      }
+    },
+    "FC au repos nettement plus haute que d'habitude" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resting heart rate clearly higher than usual"
+          }
+        }
+      }
+    },
+    "Faible" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Low"
+          }
+        }
+      }
+    },
+    "Fais-moi un bilan physiologique du jour." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Give me a physiological check for today."
+          }
+        }
+      }
+    },
+    "Feu vert pour une séance exigeante afin de viser **%@–%@** de Strain (actuel : %@)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Green light for a demanding session, aiming for **%@–%@** of Strain (current: %@)."
+          }
+        }
+      }
+    },
+    "Fréquence cardiaque au repos" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resting heart rate"
+          }
+        }
+      }
+    },
+    "Fréquence respiratoire" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Breathing rate"
+          }
+        }
+      }
+    },
+    "Fréquence respiratoire plus haute que d'habitude (+%@ par minute)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Breathing rate higher than usual (+%@ per minute)"
+          }
+        }
+      }
+    },
+    "Heure impossible." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible time."
+          }
+        }
+      }
+    },
+    "Hors norme" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Out of range"
+          }
+        }
+      }
+    },
+    "Hydratation 2.5L+" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Water 2.5L+"
+          }
+        }
+      }
+    },
+    "Impossible d'encoder la valeur en UTF-8 pour le trousseau iOS." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not encode the value in UTF-8 for the iOS Keychain."
+          }
+        }
+      }
+    },
+    "Initialisation…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Starting…"
+          }
+        }
+      }
+    },
+    "Jambes lourdes et fatigue nerveuse accumulée en fin de bloc." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heavy legs and nervous fatigue built up at the end of the block."
+          }
+        }
+      }
+    },
+    "Journal du jour : %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Today's journal: %@"
+          }
+        }
+      }
+    },
+    "Journée calme orientée mobilité et cohérence cardiaque." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quiet day focused on mobility and cardiac coherence."
+          }
+        }
+      }
+    },
+    "Journée de régénération active : plafonne ton Strain sous **%@** (actuel : %@)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Active recovery day: cap your Strain under **%@** (current: %@)."
+          }
+        }
+      }
+    },
+    "Journée mentalement intense ou charge forte" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mentally intense day or heavy load"
+          }
+        }
+      }
+    },
+    "La saisie en phrase n'est pas activée sur ton serveur. Cherche l'aliment dans la base." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sentence entry is not turned on on your server. Search for the food in the food base."
+          }
+        }
+      }
+    },
+    "Le modèle ne répond pas. Réessaie, ou cherche l'aliment dans la base." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The model is not answering. Try again, or search for the food in the food base."
+          }
+        }
+      }
+    },
+    "Le serveur a refusé la demande (%lld)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The server refused the request (%lld)."
+          }
+        }
+      }
+    },
+    "Le serveur a répondu quelque chose d'inattendu." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The server answered something unexpected."
+          }
+        }
+      }
+    },
+    "Le serveur a une copie plus récente." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The server has a newer copy."
+          }
+        }
+      }
+    },
+    "Les macros dépassent 100 g pour 100 g. Vérifie les valeurs." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The macros add up to more than 100 g per 100 g. Check the values."
+          }
+        }
+      }
+    },
+    "Levier n°1 de ton Journal : **%@** est associé à **+%@%% de Recovery** le lendemain." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Top lever in your Journal: **%@** goes with **+%@%% Recovery** the next day."
+          }
+        }
+      }
+    },
+    "Limite de phrases atteinte pour aujourd'hui. Cherche l'aliment dans la base." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You reached today's sentence limit. Search for the food in the food base."
+          }
+        }
+      }
+    },
+    "Limite de requêtes WHOOP atteinte (429). Réessaie dans un instant." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WHOOP request limit reached (429). Try again in a moment."
+          }
+        }
+      }
+    },
+    "Magnésium bisglycinate avant le coucher" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Magnesium bisglycinate before bed"
+          }
+        }
+      }
+    },
+    "Magnésium le soir" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Magnesium in the evening"
+          }
+        }
+      }
+    },
+    "Maintien actif" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Active maintenance"
+          }
+        }
+      }
+    },
+    "Modéré" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Moderate"
+          }
+        }
+      }
+    },
+    "Non renseigné" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not filled in"
+          }
+        }
+      }
+    },
+    "Note" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Note"
+          }
+        }
+      }
+    },
+    "Objectif" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Goal"
+          }
+        }
+      }
+    },
+    "Objectif quotidien : %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Daily goal: %@"
+          }
+        }
+      }
+    },
+    "Objectif quotidien : non défini" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Daily goal: not set"
+          }
+        }
+      }
+    },
+    "Optimal élevé" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "High optimal"
+          }
+        }
+      }
+    },
+    "Oxygène du sang (SpO2) bas : %@ %%" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Low blood oxygen (SpO2): %@%%"
+          }
+        }
+      }
+    },
+    "Oxygène sanguin (SpO2)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blood oxygen (SpO2)"
+          }
+        }
+      }
+    },
+    "Physiologie" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Physiology"
+          }
+        }
+      }
+    },
+    "Pic d'entraînement" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peak training"
+          }
+        }
+      }
+    },
+    "Produit inconnu." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unknown product."
+          }
+        }
+      }
+    },
+    "Profil à compléter." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Profile to complete."
+          }
+        }
+      }
+    },
+    "Protocole récupération complet : sauna + magnésium avant le coucher." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Full recovery routine: sauna + magnesium before bed."
+          }
+        }
+      }
+    },
+    "Préférence" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preference"
+          }
+        }
+      }
+    },
+    "Recherche WHOOP 4.0…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Searching for WHOOP 4.0…"
+          }
+        }
+      }
+    },
+    "Refresh token, Client ID et Client Secret requis." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Refresh token, Client ID and Client Secret required."
+          }
+        }
+      }
+    },
+    "Repas introuvable." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meal not found."
+          }
+        }
+      }
+    },
+    "Repas tardif (< 2h)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Late meal (< 2h)"
+          }
+        }
+      }
+    },
+    "Respiration / Calme" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Breathing / Calm"
+          }
+        }
+      }
+    },
+    "Routine sportive régulière, majorité verte et jaune" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Regular sport routine, mostly green and yellow"
+          }
+        }
+      }
+    },
+    "Récupération" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recovery"
+          }
+        }
+      }
+    },
+    "Récupération active" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Active recovery"
+          }
+        }
+      }
+    },
+    "Réponse réseau invalide du serveur WHOOP." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invalid network answer from the WHOOP server."
+          }
+        }
+      }
+    },
+    "SQLite indisponible : %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SQLite unavailable: %@"
+          }
+        }
+      }
+    },
+    "Sauna / Récupération" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sauna / Recovery"
+          }
+        }
+      }
+    },
+    "Serveur injoignable. Vérifie ta connexion, puis réessaie." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cannot reach the server. Check your connection, then try again."
+          }
+        }
+      }
+    },
+    "Session WHOOP expirée ou non autorisée (401). Reconnecte ton compte." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WHOOP session expired or not authorized (401). Reconnect your account."
+          }
+        }
+      }
+    },
+    "Session expirée. Reconnecte-toi." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Session expired. Sign in again."
+          }
+        }
+      }
+    },
+    "Session terminée." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Session ended."
+          }
+        }
+      }
+    },
+    "Signal clair de surcharge ou de récupération incomplète : évite tout travail haute intensité (Z4–Z5). Opte pour **30–40 min de marche active, mobilité, yoga ou sauna** sous **%@ bpm** afin de rester sous **%@ de Strain**." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear sign of overload or incomplete recovery: avoid any high-intensity work (Z4–Z5). Go for **30–40 min of brisk walking, mobility, yoga or sauna** under **%@ bpm** to stay under **%@ of Strain**."
+          }
+        }
+      }
+    },
+    "Simulateur physiologique (%@)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Physiology simulator (%@)"
+          }
+        }
+      }
+    },
+    "Soirée tardive, hydratation à surveiller demain." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Late night, watch your hydration tomorrow."
+          }
+        }
+      }
+    },
+    "Sommeil : %@ dormi sur %@ requis (Performance %@%%, Efficacité %@, Dette %@, Resp. %@). Stades : SWS profond %@ min, REM paradoxal %@ min, Léger %@ min, Éveil %@ min (%@ perturbations)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sleep: %@ slept out of %@ needed (Performance %@%%, Efficiency %@, Debt %@, Resp. %@). Stages: deep SWS %@ min, REM %@ min, Light %@ min, Awake %@ min (%@ disturbances)."
+          }
+        }
+      }
+    },
+    "Sommeil : Aucune nuit complète enregistrée pour cette date." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sleep: no full night recorded for this date."
+          }
+        }
+      }
+    },
+    "Stress élevé" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "High stress"
+          }
+        }
+      }
+    },
+    "Surentraînement" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Overreaching"
+          }
+        }
+      }
+    },
+    "Synchro mémoire…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Syncing memory…"
+          }
+        }
+      }
+    },
+    "Synthétique" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Example data"
+          }
+        }
+      }
+    },
+    "Séance de sauna, mobilité ou bain froid" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sauna, mobility or ice bath session"
+          }
+        }
+      }
+    },
+    "Séance maîtrisée en endurance ou technique pour rester dans **%@–%@** de Strain (actuel : %@)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Controlled endurance or technique session to stay within **%@–%@** of Strain (current: %@)."
+          }
+        }
+      }
+    },
+    "Ta disponibilité nerveuse est intermédiaire : privilégie l'endurance fondamentale (**Zone 2 à %@–%@ bpm**) ou une séance technique/musculation contrôlée sans aller à l'échec, pour stabiliser ton Strain dans la cible **%@–%@**." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your nervous readiness is middling: favor base endurance (**Zone 2 at %@–%@ bpm**) or a controlled technique or strength session without going to failure, to keep your Strain within **%@–%@**."
+          }
+        }
+      }
+    },
+    "Température cutanée" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skin temperature"
+          }
+        }
+      }
+    },
+    "Température cutanée plus haute que d'habitude (+%@ °C)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skin temperature higher than usual (+%@ °C)"
+          }
+        }
+      }
+    },
+    "Tendance de **fatigue autonome / surmenage** détectée (HRV CV 7j : %@, ACWR : %@) : programme 48 à 72h d'allègement (Strain < 10) avec sommeil prioritaire." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trend of **autonomic fatigue / overreaching** detected (HRV CV 7d: %@, ACWR: %@): plan 48 to 72h of lighter training (Strain < 10) with sleep first."
+          }
+        }
+      }
+    },
+    "Tes **5 biomarqueurs Health Monitor** (FC repos, VFC, fréquence respiratoire, SpO2, température cutanée) sont dans ta norme à 30 jours (risque maladie : *%@*)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your **5 Health Monitor biomarkers** (resting HR, HRV, breathing rate, SpO2, skin temperature) are within your 30-day normal (illness risk: *%@*)."
+          }
+        }
+      }
+    },
+    "Ton système autonome est prêt à encaisser de l'intensité : tu peux programmer une séance clé (intervalles VO2max / HIIT en **Zone 4–5 à %@–%@ bpm**, Padel soutenu ou séance force lourde) afin d'atteindre un Strain total entre **%@ et %@**." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your autonomic system is ready for intensity: you can plan a key session (VO2max / HIIT intervals in **Zone 4–5 at %@–%@ bpm**, a hard padel match or a heavy strength session) to reach a total Strain between **%@ and %@**."
+          }
+        }
+      }
+    },
+    "Trop d'essais. Attends quelques minutes." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Too many tries. Wait a few minutes."
+          }
+        }
+      }
+    },
+    "Tu as atteint la limite de produits ajoutés." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You reached the limit of added products."
+          }
+        }
+      }
+    },
+    "Tu es un coach de performance physiologique et de récupération basé sur les données WHOOP 4.0 et la science du sport (Plews/Buchheit, Gabbett, Foster, Seiler).\nRéponds exclusivement en français naturel, précis, athlétique et directement exploitable.\nAppuie systématiquement tes conseils sur les chiffres réels du dossier ci-dessous (Recovery, Strain, VFC/HRV, ln(rMSSD), CV VFC, ACWR, Monotonie, Polarisation 80/20, SWS, REM, dérive circadienne, risques biométriques%@ et mémoire athlète).\n\n=== PROFIL ATHLÈTE & SOURCE ===\nAthlète : %@ %@\nMensurations : %@, %@, FC max %@ bpm\nSource des données : %@\n\n=== JOURNÉE SÉLECTIONNÉE (%@) ===\nRecovery : %@ (%@) | VFC : %@ | FC repos : %@ | SpO2 : %@ | Temp. cutanée : %@\nCible Strain recommandée : %@–%@ (%@)\nStrain du cycle : %@ | Dépense : %@ kcal\n%@%@\n\n=== TÉLÉMÉTRIE PHYSIOLOGIQUE AVANCÉE (SPORTS SCIENCE) ===\n- Système Nerveux Autonome (Plews & Buchheit) : ln(rMSSD) jour %@ | moy 7j %@ | baseline 28j %@ | HRV z-score %@ | HRV CV 7j %@ (stable < 8%%) | RHR z-score %@\n- Charge & Adaptation (Gabbett / Foster) : Charge aiguë 7j %@ | Charge chronique 28j %@ | ACWR %@ (zone optimale 0.8–1.3 ; >1.5 surcharge) | Indice de monotonie 7j %@ (alerte >2.0) | Séances 7j : %@\n- Polarisation 7j (Seiler 80/20) : Z1 %@ min, Z2 %@ min, Z3 %@ min, Z4 %@ min, Z5 %@ min | Basse intensité (Z1+Z2) : %@\n- Architecture Sommeil & Circadienne : SWS profond %@ (cible 15–22%%) | REM %@ (cible 20–25%%) | Dérive circadienne 7j (midpoint drift) : %@ | Perturbations : %@\n- Détection Précoce Maladie & Stress : Risque %@ | Écart Temp. %@ | Écart Resp. %@ | SpO2 %@ | Déclencheurs : %@\n\n=== MÉMOIRE ATHLÈTE (OBJECTIFS, BLESSURES, PRÉFÉRENCES) ===\n%@\n\n=== SÉANCES DU JOUR ===\n%@\n\n=== HEALTH MONITOR WHOOP 4.0 (DERNIER JOUR) ===\n%@\n\n=== TENDANCES 7 JOURS VS BASELINE 30 JOURS ===\n- Recovery moyenne : 7j %@ vs 30j %@\n- VFC (HRV) moyenne : 7j %@ vs 30j %@ (±%@ ms)\n- FC repos (RHR) moyenne : 7j %@ vs 30j %@ (±%@ bpm)\n- Strain moyen : 7j %@ vs 30j %@\n- Sommeil moyen 30j : %@ (Perf. %@) | Dette moyenne 7j : %@ min%@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You are a physiological performance and recovery coach, working from WHOOP 4.0 data and sport science (Plews/Buchheit, Gabbett, Foster, Seiler).\nAnswer only in English: natural, precise, athletic and directly usable.\nAlways base your advice on the real numbers of the file below (Recovery, Strain, HRV, ln(rMSSD), HRV CV, ACWR, Monotony, 80/20 polarization, SWS, REM, circadian drift, biometric risks%@ and athlete memory).\n\n=== ATHLETE PROFILE & SOURCE ===\nAthlete: %@ %@\nMeasurements: %@, %@, max HR %@ bpm\nData source: %@\n\n=== SELECTED DAY (%@) ===\nRecovery: %@ (%@) | HRV: %@ | Resting HR: %@ | SpO2: %@ | Skin temp.: %@\nRecommended Strain target: %@–%@ (%@)\nCycle Strain: %@ | Energy burned: %@ kcal\n%@%@\n\n=== ADVANCED PHYSIOLOGICAL TELEMETRY (SPORTS SCIENCE) ===\n- Autonomic Nervous System (Plews & Buchheit): ln(rMSSD) day %@ | 7d avg %@ | 28d baseline %@ | HRV z-score %@ | HRV CV 7d %@ (steady < 8%%) | RHR z-score %@\n- Load & Adaptation (Gabbett / Foster): acute load 7d %@ | chronic load 28d %@ | ACWR %@ (optimal zone 0.8–1.3; >1.5 overload) | monotony index 7d %@ (alert >2.0) | sessions 7d: %@\n- Polarization 7d (Seiler 80/20): Z1 %@ min, Z2 %@ min, Z3 %@ min, Z4 %@ min, Z5 %@ min | Low intensity (Z1+Z2): %@\n- Sleep Architecture & Circadian: deep SWS %@ (target 15–22%%) | REM %@ (target 20–25%%) | circadian drift 7d (midpoint drift): %@ | Disturbances: %@\n- Early Illness & Stress Detection: Risk %@ | Temp. gap %@ | Resp. gap %@ | SpO2 %@ | Triggers: %@\n\n=== ATHLETE MEMORY (GOALS, INJURIES, PREFERENCES) ===\n%@\n\n=== TODAY'S SESSIONS ===\n%@\n\n=== WHOOP 4.0 HEALTH MONITOR (LAST DAY) ===\n%@\n\n=== 7-DAY TRENDS VS 30-DAY BASELINE ===\n- Average Recovery: 7d %@ vs 30d %@\n- Average HRV: 7d %@ vs 30d %@ (±%@ ms)\n- Average resting HR: 7d %@ vs 30d %@ (±%@ bpm)\n- Average Strain: 7d %@ vs 30d %@\n- Average sleep 30d: %@ (Perf. %@) | Average debt 7d: %@ min%@"
+          }
+        }
+      }
+    },
+    "URL WHOOP invalide : %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invalid WHOOP URL: %@"
+          }
+        }
+      }
+    },
+    "Un objectif commence aujourd'hui." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A goal starts today."
+          }
+        }
+      }
+    },
+    "Une portion a besoin d'un nom et d'un poids." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A serving needs a name and a weight."
+          }
+        }
+      }
+    },
+    "VFC" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HRV"
+          }
+        }
+      }
+    },
+    "VFC en baisse, FC repos élevée, dette de sommeil" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HRV falling, high resting HR, sleep debt"
+          }
+        }
+      }
+    },
+    "VFC nettement plus basse que d'habitude" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HRV clearly lower than usual"
+          }
+        }
+      }
+    },
+    "Variabilité FC (RMSSD)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heart rate variability (RMSSD)"
+          }
+        }
+      }
+    },
+    "Vigilance" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Watch"
+          }
+        }
+      }
+    },
+    "Voici ma proposition." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Here is my suggestion."
+          }
+        }
+      }
+    },
+    "Vérifie ta date de naissance." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check your date of birth."
+          }
+        }
+      }
+    },
+    "WHOOP 4.0 Live (API officielle v2)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WHOOP 4.0 Live (official API v2)"
+          }
+        }
+      }
+    },
+    "Zone Jaune" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yellow zone"
+          }
+        }
+      }
+    },
+    "Zone Rouge" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Red zone"
+          }
+        }
+      }
+    },
+    "Zone Verte" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Green zone"
+          }
+        }
+      }
+    },
+    "[Proposition %@ : %@]" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "[Suggestion %@: %@]"
+          }
+        }
+      }
+    },
+    "_Note : API %@ momentanément indisponible — réponse générée par le moteur physiologique local._" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "_Note: the %@ API is unavailable for now. This answer comes from the local physiology engine._"
+          }
+        }
+      }
+    },
+    "acceptée" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "accepted"
+          }
+        }
+      }
+    },
+    "aliments « %@ »" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "foods “%@”"
+          }
+        }
+      }
+    },
+    "déjeuner" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "lunch"
+          }
+        }
+      }
+    },
+    "dîner" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "dinner"
+          }
+        }
+      }
+    },
+    "estimées" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "estimated"
+          }
+        }
+      }
+    },
+    "mesurées" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "measured"
+          }
+        }
+      }
+    },
+    "objectif %@ g de protéines, %@ g de glucides nets, %@ g de lipides" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "goal %@ g of protein, %@ g of net carbs, %@ g of fat"
+          }
+        }
+      }
+    },
+    "petit-déjeuner" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "breakfast"
+          }
+        }
+      }
+    },
+    "poids %@ kg" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "weight %@ kg"
+          }
+        }
+      }
+    },
+    "refusée" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "declined"
+          }
+        }
+      }
+    },
+    "sans réponse" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "no answer"
+          }
+        }
+      }
+    },
+    "sous-charge (< 0.80 — marge de progression)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "underload (< 0.80 — room to progress)"
+          }
+        }
+      }
+    },
+    "sweet spot (0.80–1.30)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "sweet spot (0.80–1.30)"
+          }
+        }
+      }
+    },
+    "zone de surcharge (> 1.50 — réduis le volume)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "overload zone (> 1.50 — cut the volume)"
+          }
+        }
+      }
+    },
+    "À surveiller" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To watch"
+          }
+        }
+      }
+    },
+    "Écrans dans la dernière heure avant de dormir" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Screens in the last hour before sleep"
+          }
+        }
+      }
+    },
+    "Écrans tardifs" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Late screens"
+          }
+        }
+      }
+    },
+    "Élevé" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "High"
+          }
+        }
+      }
+    },
+    "Équilibré" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Balanced"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}
