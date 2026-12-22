@@ -1,0 +1,844 @@
+{
+  "sourceLanguage" : "fr",
+  "strings" : {
+    "— bpm" : {
+
+    },
+    "·" : {
+
+    },
+    "%@ : %@" : {
+
+    },
+    "%@ %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ %2$@"
+          }
+        }
+      }
+    },
+    "%@ à %@" : {
+
+    },
+    "%@ au-dessus de ta moyenne" : {
+
+    },
+    "%@ kcal" : {
+
+    },
+    "%@ sous ta moyenne" : {
+
+    },
+    "%@, %lld jours" : {
+
+    },
+    "%@, le %@" : {
+
+    },
+    "%@%@" : {
+
+    },
+    "%lld" : {
+
+    },
+    "%lld %@" : {
+
+    },
+    "%lld bpm" : {
+
+    },
+    "%lld dBm" : {
+
+    },
+    "%lld jours" : {
+
+    },
+    "%lld notes" : {
+
+    },
+    "1 note" : {
+
+    },
+    "1. Crée une application sur developer-dashboard.whoop.com." : {
+
+    },
+    "2. Colle dans son champ « Redirect URI » cette adresse, qui permet à WHOOP de te renvoyer vers Noop." : {
+
+    },
+    "3. Recopie ci-dessous l'identifiant (Client ID) et le secret (Client Secret) donnés par WHOOP, puis enregistre." : {
+
+    },
+    "4. Touche « Connecter mon compte WHOOP » et autorise l'accès." : {
+
+    },
+    "À quelle heure me coucher ce soir ?" : {
+
+    },
+    "Accès aux pas refusé" : {
+
+    },
+    "Activé" : {
+
+    },
+    "Activer" : {
+
+    },
+    "Activer le journal" : {
+
+    },
+    "Activer les pas" : {
+
+    },
+    "Activités" : {
+
+    },
+    "Ajouter à la mémoire" : {
+
+    },
+    "Analyse d'Impact" : {
+
+    },
+    "Annuler" : {
+
+    },
+    "Application" : {
+
+    },
+    "Arrêter la recherche" : {
+
+    },
+    "Aucun événement BLE pour l’instant." : {
+
+    },
+    "Aucun score pour ce jour." : {
+
+    },
+    "Aucune carte sélectionnée." : {
+
+    },
+    "Aucune clé" : {
+
+    },
+    "Aucune donnée sur cette période." : {
+
+    },
+    "Aucune nuit analysée pour ce jour." : {
+
+    },
+    "Aucune saisie pour l'instant. Tes poids enregistrés apparaîtront ici." : {
+
+    },
+    "Aucune séance enregistrée ce jour-là." : {
+
+    },
+    "Aucune synchro mémoire pour l’instant." : {
+
+    },
+    "Avec / Sans" : {
+
+    },
+    "Base habituelle" : {
+
+    },
+    "batterie %lld %%" : {
+
+    },
+    "Besoin de sommeil" : {
+
+    },
+    "Bluetooth indisponible" : {
+
+    },
+    "Bracelet" : {
+
+    },
+    "Bracelet connecté" : {
+
+    },
+    "Bracelet et données" : {
+
+    },
+    "Bracelet non connecté" : {
+
+    },
+    "Bracelet, en attente" : {
+
+    },
+    "Bracelets détectés" : {
+
+    },
+    "Calculé à partir de ta récupération du jour." : {
+
+    },
+    "Ce sont des repères d'entraînement, pas un avis médical." : {
+
+    },
+    "Cet appareil ne compte pas les pas." : {
+
+    },
+    "Charge et vigilance" : {
+
+    },
+    "Charge récente" : {
+
+    },
+    "Choisir un autre scénario ou en créer un nouveau affiche les exemples. Ton journal et ton poids ne changent pas." : {
+
+    },
+    "Choisis ce que tu veux voir sur Vitals." : {
+
+    },
+    "Choisis d'où viennent les chiffres affichés dans l'app." : {
+
+    },
+    "Cible du jour" : {
+
+    },
+    "Clé d'accès (API)" : {
+
+    },
+    "Clé enregistrée" : {
+
+    },
+    "Client ID" : {
+
+    },
+    "Client Secret" : {
+
+    },
+    "Coach" : {
+
+    },
+    "Coach IA" : {
+
+    },
+    "Coach local. Ajouter une clé" : {
+
+    },
+    "Comme ta moyenne" : {
+
+    },
+    "Comment faire" : {
+
+    },
+    "Compte connecté" : {
+
+    },
+    "Compte tes pas" : {
+
+    },
+    "Compte WHOOP" : {
+
+    },
+    "Connecté" : {
+
+    },
+    "Connecter" : {
+
+    },
+    "Connecter mon compte WHOOP" : {
+
+    },
+    "Connexion au bracelet…" : {
+
+    },
+    "Connexion directe à ta WHOOP 4.0 en Bluetooth, sans abonnement." : {
+
+    },
+    "Copié" : {
+
+    },
+    "Copié !" : {
+
+    },
+    "Copier" : {
+
+    },
+    "Copier le JSON" : {
+
+    },
+    "Créer 30 nouveaux jours d'exemple" : {
+
+    },
+    "Cycles de sommeil" : {
+
+    },
+    "Déconnecter" : {
+
+    },
+    "Déjà enregistré" : {
+
+    },
+    "Dernière synchro mémoire : %@" : {
+
+    },
+    "Dernière synchronisation : %@" : {
+
+    },
+    "Des données inventées, pour découvrir l'app sans bracelet." : {
+
+    },
+    "Désactivé" : {
+
+    },
+    "Dette de sommeil" : {
+
+    },
+    "Dette et besoin" : {
+
+    },
+    "Données" : {
+
+    },
+    "Données affichées" : {
+
+    },
+    "Données d'exemple" : {
+
+    },
+    "Durée et besoin" : {
+
+    },
+    "Effacer la conversation" : {
+
+    },
+    "Effet moyen sur ta récupération et ta VFC du lendemain" : {
+
+    },
+    "Efficacité" : {
+
+    },
+    "Effort en hausse" : {
+
+    },
+    "Effort équilibré" : {
+
+    },
+    "Effort récent" : {
+
+    },
+    "En attendant les premières données du bracelet, l'app affiche des exemples." : {
+
+    },
+    "En attente" : {
+
+    },
+    "Énergie dépensée" : {
+
+    },
+    "Enregistre d'abord ton identifiant et ton secret, plus bas sur cette page." : {
+
+    },
+    "Enregistré sur cet iPhone" : {
+
+    },
+    "Enregistrer" : {
+
+    },
+    "Enregistrer le journal" : {
+
+    },
+    "Enregistrer les identifiants" : {
+
+    },
+    "Entre un poids entre 30 et 300 kg." : {
+
+    },
+    "Envoyer" : {
+
+    },
+    "Est-ce que je montre des signes de surentraînement ?" : {
+
+    },
+    "Éveillé" : {
+
+    },
+    "Exemples" : {
+
+    },
+    "Facultatif. Il faut un abonnement WHOOP pour récupérer les données de ton compte." : {
+
+    },
+    "Fais-moi un bilan de ma récupération aujourd'hui" : {
+
+    },
+    "Fait durable sur l'athlète…" : {
+
+    },
+    "FC au repos" : {
+
+    },
+    "Fermer" : {
+
+    },
+    "Fournisseur" : {
+
+    },
+    "Fournisseur, modèle et clé" : {
+
+    },
+    "Fréquence cardiaque au repos" : {
+
+    },
+    "Fréquence cardiaque maximale" : {
+
+    },
+    "Fréquence cardiaque moyenne" : {
+
+    },
+    "Hausse brusque de l'effort" : {
+
+    },
+    "Historique" : {
+
+    },
+    "Ils sont gardés dans le trousseau sécurisé de l'iPhone (Keychain)." : {
+
+    },
+    "Inspecteur télémétrie JSON" : {
+
+    },
+    "Instable" : {
+
+    },
+    "Je connais ta récupération, ton sommeil et ton sport des 30 derniers jours." : {
+
+    },
+    "Jour" : {
+
+    },
+    "Jour précédent" : {
+
+    },
+    "Jour suivant" : {
+
+    },
+    "Journal" : {
+
+    },
+    "Journal enregistré" : {
+
+    },
+    "kcal dépensées" : {
+
+    },
+    "L'écart de temps entre deux battements. Plus haut que d'habitude est bon signe." : {
+
+    },
+    "La clé reste dans le trousseau sécurisé de l'iPhone (Keychain)." : {
+
+    },
+    "La nuit" : {
+
+    },
+    "La part de ton besoin de sommeil que tu as couverte." : {
+
+    },
+    "Le bracelet apprend encore à te connaître : ce score peut beaucoup bouger." : {
+
+    },
+    "Le journal sert à noter tes habitudes du jour. Désactivé, le coach ne les reçoit pas, et tes entrées restent enregistrées." : {
+
+    },
+    "Le manque de sommeil accumulé, ajouté à ton besoin de cette nuit." : {
+
+    },
+    "Le reste de ton besoin :" : {
+
+    },
+    "Le score de ce jour n'est pas encore calculé." : {
+
+    },
+    "Lecture impossible" : {
+
+    },
+    "Léger" : {
+
+    },
+    "Les données de ton compte WHOOP, avec un abonnement." : {
+
+    },
+    "Les mesures au repos" : {
+
+    },
+    "Les mesures de ta WHOOP 4.0, reçues en Bluetooth." : {
+
+    },
+    "Les pas ne comptent que quand ton iPhone est sur toi." : {
+
+    },
+    "Les zones vont de 0 (très léger) à 5 (maximal), selon ta fréquence cardiaque." : {
+
+    },
+    "Mémoire" : {
+
+    },
+    "Mémoire Coach" : {
+
+    },
+    "Mémoires enregistrées" : {
+
+    },
+    "Messages techniques du bracelet" : {
+
+    },
+    "Mesures du bracelet : %lld" : {
+
+    },
+    "Mesures gardées sur l'iPhone" : {
+
+    },
+    "Mise à jour SideStore" : {
+
+    },
+    "Mode d’emploi appairage" : {
+
+    },
+    "Modèle (facultatif)" : {
+
+    },
+    "Modèle du coach" : {
+
+    },
+    "Modèle par défaut" : {
+
+    },
+    "Modifier" : {
+
+    },
+    "Non connecté" : {
+
+    },
+    "Non saisi" : {
+
+    },
+    "Noop peut lire les pas comptés par ton iPhone. iOS te demandera ton accord." : {
+
+    },
+    "Notes dans la mémoire du coach : %lld" : {
+
+    },
+    "Notes du jour" : {
+
+    },
+    "Nouvelle entrée" : {
+
+    },
+    "Option" : {
+
+    },
+    "Oublier le bracelet" : {
+
+    },
+    "Ouvre la page du bracelet" : {
+
+    },
+    "Ouvrir le journal" : {
+
+    },
+    "Ouvrir les réglages" : {
+
+    },
+    "Oxygène du sang" : {
+
+    },
+    "Paradoxal (rêves)" : {
+
+    },
+    "Pas" : {
+
+    },
+    "Pas assez d'historique" : {
+
+    },
+    "Pas assez de mesures" : {
+
+    },
+    "Pas de cible : il n'y a pas de score de récupération pour ce jour." : {
+
+    },
+    "Pas de données" : {
+
+    },
+    "Pas de mesures ce jour-là" : {
+
+    },
+    "Pas de podomètre ici" : {
+
+    },
+    "Pas du %@" : {
+
+    },
+    "Pas encore assez de données journalières pour estimer les impacts." : {
+
+    },
+    "Payload JSON (prompt IA)" : {
+
+    },
+    "Phases" : {
+
+    },
+    "Plus basse que d'habitude est bon signe." : {
+
+    },
+    "Plus léger que d'habitude" : {
+
+    },
+    "Plusieurs signaux inhabituels" : {
+
+    },
+    "Poids" : {
+
+    },
+    "Poids du %@" : {
+
+    },
+    "Poids en kilogrammes" : {
+
+    },
+    "Pose une question au coach..." : {
+
+    },
+    "Pour choisir le compte WHOOP, connecte-le d'abord depuis la page « Compte WHOOP »." : {
+
+    },
+    "Pour l'autoriser, ouvre les réglages d'iOS, puis Noop, et active « Mouvement et forme »." : {
+
+    },
+    "Préparation du bracelet…" : {
+
+    },
+    "Profil" : {
+
+    },
+    "Profond" : {
+
+    },
+    "Quelle séance me conseilles-tu aujourd'hui ?" : {
+
+    },
+    "Quelles habitudes de mon journal jouent le plus sur ma récupération ?" : {
+
+    },
+    "Recherche du bracelet…" : {
+
+    },
+    "Rechercher ma WHOOP 4.0" : {
+
+    },
+    "Récupération" : {
+
+    },
+    "Récupération basse : privilégie le repos." : {
+
+    },
+    "Récupération moyenne : dose ton effort." : {
+
+    },
+    "Redirect URI" : {
+
+    },
+    "Réessayer" : {
+
+    },
+    "Réglages" : {
+
+    },
+    "Régularité de la variabilité cardiaque" : {
+
+    },
+    "Respiration" : {
+
+    },
+    "Respirations par minute" : {
+
+    },
+    "Ressenti, niveau d'énergie, douleurs, contexte..." : {
+
+    },
+    "Réveils et agitations" : {
+
+    },
+    "Rien d'inhabituel" : {
+
+    },
+    "Rien de saisi ce jour-là. Valeur proposée : ta saisie du %@." : {
+
+    },
+    "Rien de saisi jusqu'à ce jour. Valeur proposée : ta saisie du %@." : {
+
+    },
+    "Risque maladie" : {
+
+    },
+    "Sans clé" : {
+
+    },
+    "Sans clé, le coach répond avec son moteur intégré à l'app. Avec une clé, il utilise le service d'IA de ton choix." : {
+
+    },
+    "Scénarios d'exemple" : {
+
+    },
+    "Score en attente." : {
+
+    },
+    "Section" : {
+
+    },
+    "Série" : {
+
+    },
+    "Service utilisé : %@" : {
+
+    },
+    "SideStore installe Noop sur ton iPhone. Ajoute-lui cette adresse comme source pour installer les nouvelles versions." : {
+
+    },
+    "Siestes" : {
+
+    },
+    "Signaux du corps" : {
+
+    },
+    "Sommeil" : {
+
+    },
+    "Source des données" : {
+
+    },
+    "Stable" : {
+
+    },
+    "Strain" : {
+
+    },
+    "Strain conseillé" : {
+
+    },
+    "Supprimer" : {
+
+    },
+    "Supprimer cette saisie ?" : {
+
+    },
+    "Supprimer la clé" : {
+
+    },
+    "Supprimer la saisie du %@" : {
+
+    },
+    "Synchronisation du bracelet…" : {
+
+    },
+    "Synchroniser la mémoire du bracelet" : {
+
+    },
+    "Synchroniser maintenant" : {
+
+    },
+    "Télémétrie" : {
+
+    },
+    "Température" : {
+
+    },
+    "Température de la peau" : {
+
+    },
+    "Température, respiration et cœur comparés à ta normale. Oxygène signalé sous 95 %." : {
+
+    },
+    "Temps au lit passé à dormir" : {
+
+    },
+    "Temps dormi" : {
+
+    },
+    "Terminé" : {
+
+    },
+    "Ton coach" : {
+
+    },
+    "Ton corps a bien récupéré : tu peux y aller fort." : {
+
+    },
+    "Ton effort a dépassé la cible de ce jour." : {
+
+    },
+    "Ton effort cumulé de la journée, sur 21." : {
+
+    },
+    "Ton effort est dans la cible du jour." : {
+
+    },
+    "Ton effort est resté sous la cible de ce jour." : {
+
+    },
+    "Ton effort moyen des 7 derniers jours comparé à celui des 28 derniers. 1 veut dire comme d'habitude. Nom technique : ACWR." : {
+
+    },
+    "Ton iPhone n'a pas donné tes pas pour l'instant." : {
+
+    },
+    "Toucher pour fermer" : {
+
+    },
+    "Tu as dépassé la cible du jour : pense à récupérer." : {
+
+    },
+    "Tu as dormi %@ sur les %@ dont tu avais besoin." : {
+
+    },
+    "Tu as saisi ce poids pour ce jour." : {
+
+    },
+    "Tu es sous la cible du jour : il te reste de la marge." : {
+
+    },
+    "Tu n'as encore rien saisi. Cette valeur est celle par défaut de l'app." : {
+
+    },
+    "Tu n'as encore rien saisi. Cette valeur vient de ton profil WHOOP." : {
+
+    },
+    "Tu n'as encore rien saisi. Cette valeur vient des données d'exemple." : {
+
+    },
+    "Un indice calculé à partir de ta VFC des 7 derniers jours. Moins de 8 % est stable. Nom technique : coefficient de variation." : {
+
+    },
+    "Un signal inhabituel" : {
+
+    },
+    "Variabilité cardiaque (VFC)" : {
+
+    },
+    "Version %@" : {
+
+    },
+    "VFC" : {
+
+    },
+    "VFC J+1" : {
+
+    },
+    "Vide" : {
+
+    },
+    "Vitals" : {
+
+    },
+    "WHOOP 4.0 · Bluetooth" : {
+
+    },
+    "Zone %lld" : {
+
+    }
+  },
+  "version" : "1.0"
+}

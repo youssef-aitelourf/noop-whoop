@@ -6,7 +6,7 @@ import SwiftUI
 import UIKit
 
 enum NoopTab: Hashable {
-    case overview, trends, journal, coach, settings
+    case vitals, coach
 }
 
 // MARK: - Web auth presentation anchor
@@ -31,11 +31,11 @@ private enum WhoopAuthError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .missingCredentials: "Renseignez le Client ID et le Client Secret WHOOP dans Réglages."
-        case .missingRefreshToken: "Jeton de rafraîchissement WHOOP manquant. Veuillez vous reconnecter."
+        case .missingCredentials: "Renseigne le Client ID et le Client Secret WHOOP dans Réglages."
+        case .missingRefreshToken: "Jeton de rafraîchissement WHOOP manquant. Reconnecte-toi."
         case .invalidAuthorizationURL: "URL d'autorisation WHOOP invalide."
         case .cancelled: "Connexion WHOOP annulée."
-        case .stateMismatch: "Réponse OAuth invalide (state différent). Réessayez."
+        case .stateMismatch: "Réponse OAuth invalide (state différent). Réessaie."
         case .missingCode: "Code d'autorisation WHOOP introuvable dans la réponse."
         case .providerError(let message): "WHOOP a refusé la connexion : \(message)"
         }
@@ -48,7 +48,8 @@ private enum WhoopAuthError: LocalizedError {
 @MainActor
 final class AppState {
     // MARK: Navigation & data
-    var selectedTab: NoopTab = .overview
+    var selectedTab: NoopTab = .vitals
+    var showSettings = false
     var snapshot: DashboardSnapshot
     var selectedDate: String
     var coachMessages: [CoachMessage]
@@ -58,6 +59,12 @@ final class AppState {
     var discoveredStraps: [DiscoveredStrap] = []
     var coachMemory: [CoachMemoryItem] = []
     var bluetoothDataset: WhoopDataset?
+
+    // MARK: Vitals & personal log
+    private(set) var weights: [WeightEntry] = []
+    private(set) var stepsByDay: [String: Int] = [:]
+    private(set) var vitalsTiles: [VitalsTile] = VitalsTile.defaults
+    private(set) var journalEnabled = false
 
     // MARK: Transient UI state
     var isSendingCoach: Bool = false
@@ -103,16 +110,12 @@ final class AppState {
 
         let scenario = persisted.scenario
         let syntheticDataset: WhoopDataset
-        var journal = persisted.journal
+        let journal = persisted.journal
 
         if let savedSynthetic = persisted.syntheticDataset {
             syntheticDataset = savedSynthetic
         } else {
-            let generated = SyntheticWhoopGenerator.generate(scenario: scenario, seed: 42)
-            syntheticDataset = generated.dataset
-            if journal.isEmpty {
-                journal = generated.journal
-            }
+            syntheticDataset = SyntheticWhoopGenerator.generate(scenario: scenario, seed: 42).dataset
         }
 
         let live = persisted.liveDataset
@@ -136,7 +139,8 @@ final class AppState {
             tokens = try? Self.decoder.decode(WhoopOAuthTokens.self, from: data)
         }
 
-        let storedBluetooth = Self.loadBluetoothDataset()
+        let savedWeight = persisted.weights?.last?.kilograms
+        let storedBluetooth = Self.loadBluetoothDataset(weight: savedWeight)
         let resolvedMode: DataMode
         switch persisted.mode {
         case .live: resolvedMode = (live != nil && tokens != nil) ? .live : .synthetic
@@ -162,6 +166,10 @@ final class AppState {
         self.journalEntries = journal
         self.bluetoothDataset = storedBluetooth
         self.coachMemory = NoopSQLiteStore.shared.loadMemory()
+        self.weights = persisted.weights ?? []
+        self.stepsByDay = persisted.stepsByDay ?? [:]
+        self.vitalsTiles = VitalsTile.visible(from: persisted.vitalsTiles)
+        self.journalEnabled = persisted.journalEnabled ?? false
 
         let activeDataset: WhoopDataset
         switch resolvedMode {
@@ -170,8 +178,8 @@ final class AppState {
         case .synthetic: activeDataset = syntheticDataset
         }
         let initial = NoopAnalyticsEngine.buildSnapshot(
-            dataset: activeDataset,
-            journal: journal,
+            dataset: savedWeight.map(activeDataset.replacingWeight) ?? activeDataset,
+            journal: persisted.journalEnabled == true ? journal : [:],
             scenario: scenario
         )
         self.snapshot = initial
@@ -183,14 +191,13 @@ final class AppState {
         }
 
         configureBluetoothCallbacks()
+        refreshExampleData()
 
         if let tabOverride = env["NOOP_INITIAL_TAB"]?.lowercased() {
             switch tabOverride {
-            case "overview": self.selectedTab = .overview
-            case "trends": self.selectedTab = .trends
-            case "journal": self.selectedTab = .journal
+            case "vitals": self.selectedTab = .vitals
             case "coach": self.selectedTab = .coach
-            case "settings": self.selectedTab = .settings
+            case "settings": self.showSettings = true
             default: break
             }
         }
@@ -199,7 +206,19 @@ final class AppState {
     // MARK: Computed
 
     var selectedDay: DaySummary {
-        snapshot.days.first(where: { $0.date == selectedDate }) ?? snapshot.latestDay
+        if let day = snapshot.days.first(where: { $0.date == selectedDate }) { return day }
+        return selectableDates.contains(selectedDate)
+            ? NoopAnalyticsEngine.emptyDay(date: selectedDate, journal: journalEnabled ? journalEntries : [:])
+            : snapshot.latestDay
+    }
+
+    /// The coach needs measurements: on a day without any, it talks about the latest one.
+    var coachDay: DaySummary {
+        snapshot.days.first { $0.date == selectedDate } ?? snapshot.latestDay
+    }
+
+    private var selectableDates: [String] {
+        DaySelection.available(dataDays: snapshot.days.map(\.date), today: LocalDay.today)
     }
 
     var aiHasKey: Bool { cachedAiApiKey != nil }
@@ -229,8 +248,120 @@ final class AppState {
     // MARK: Selection & mode
 
     func selectDate(_ date: String) {
-        guard snapshot.days.contains(where: { $0.date == date }) else { return }
+        guard selectableDates.contains(date) else { return }
         selectedDate = date
+    }
+
+    private var selectedDayIndex: Int? {
+        selectableDates.firstIndex(of: selectedDay.date)
+    }
+
+    var canGoToPreviousDay: Bool { (selectedDayIndex ?? 0) > 0 }
+
+    var canGoToNextDay: Bool {
+        selectedDayIndex.map { $0 < selectableDates.count - 1 } ?? false
+    }
+
+    func goToPreviousDay() {
+        guard canGoToPreviousDay, let index = selectedDayIndex else { return }
+        selectedDate = selectableDates[index - 1]
+    }
+
+    func goToNextDay() {
+        guard canGoToNextDay, let index = selectedDayIndex else { return }
+        selectedDate = selectableDates[index + 1]
+    }
+
+    /// Called when the app comes back on screen, possibly on a new day.
+    func refreshIfStale() {
+        if mode == .bluetooth { refreshBluetoothDataset() }
+        refreshExampleData()
+    }
+
+    /// Example data is generated once and saved. Regenerate it when its last day is over; the journal is kept.
+    private func refreshExampleData() {
+        guard snapshot.mode == .synthetic,
+              SyntheticWhoopGenerator.isStale(latestDay: snapshot.latestDay.date)
+        else { return }
+        syntheticDataset = SyntheticWhoopGenerator.generate(scenario: scenario, seed: 42).dataset
+        rebuildSnapshot()
+        persist()
+    }
+
+    // MARK: Vitals
+
+    func tileValue(_ tile: VitalsTile, on date: String) -> Double? {
+        switch tile {
+        case .steps:
+            return stepsByDay[date].map(Double.init)
+        case .weight:
+            return WeightLog.value(on: date, in: weights) ?? snapshot.bodyMeasurement.weightKilogram
+        default:
+            return snapshot.days.first { $0.date == date }.flatMap { VitalsReader.value(tile, in: $0) }
+        }
+    }
+
+    func trend(for metric: VitalsMetric, days: Int) -> [TrendPoint] {
+        let byDate = daysByDate
+        return TrendSeries.points(ending: selectedDay.date, count: days) { date in
+            guard let day = byDate[date], case .value(let value) = VitalsReader.reading(metric, in: day) else { return nil }
+            return value
+        }
+    }
+
+    /// Weight only has points on the days it was entered.
+    func trend(for tile: VitalsTile, days: Int, ending: String? = nil) -> [TrendPoint] {
+        let byDate = daysByDate
+        return TrendSeries.points(ending: ending ?? selectedDay.date, count: days) { date in
+            switch tile {
+            case .steps: self.stepsByDay[date].map(Double.init)
+            case .weight: self.weights.first { $0.date == date }?.kilograms
+            default: byDate[date].flatMap { VitalsReader.value(tile, in: $0) }
+            }
+        }
+    }
+
+    private var daysByDate: [String: DaySummary] {
+        Dictionary(snapshot.days.map { ($0.date, $0) }, uniquingKeysWith: { _, last in last })
+    }
+
+    func setTile(_ tile: VitalsTile, visible: Bool) {
+        vitalsTiles = VitalsTile.allCases.filter { $0 == tile ? visible : vitalsTiles.contains($0) }
+        persist()
+    }
+
+    // MARK: Personal log
+
+    /// The only entry point for saving a weight; the coach will reuse it.
+    func saveWeight(_ kilograms: Double, on date: String) {
+        guard WeightLog.validRange.contains(kilograms) else { return }
+        weights = WeightLog.upserting(WeightEntry(date: date, kilograms: kilograms), into: weights)
+        applyWeightChange()
+        showStatus("Poids enregistré")
+    }
+
+    func deleteWeight(on date: String) {
+        weights.removeAll { $0.date == date }
+        applyWeightChange()
+    }
+
+    private func applyWeightChange() {
+        // Reading the strap samples back is slow; the other sources do not use them.
+        if mode == .bluetooth { refreshBluetoothDataset() } else { rebuildSnapshot() }
+        persist()
+    }
+
+    func mergeSteps(_ steps: [String: Int]) {
+        let merged = stepsByDay.merging(steps) { _, new in new }
+        guard merged != stepsByDay else { return }
+        stepsByDay = merged
+        persist()
+    }
+
+    func setJournalEnabled(_ enabled: Bool) {
+        journalEnabled = enabled
+        rebuildSnapshot()
+        persist()
     }
 
     func switchScenario(_ scenario: SyntheticScenario, regenerate: Bool = false) {
@@ -242,7 +373,6 @@ final class AppState {
         let seed: UInt64 = regenerate ? (syntheticSeedCounter ^ UInt64(Date().timeIntervalSince1970)) : 42
         let generated = SyntheticWhoopGenerator.generate(scenario: scenario, seed: seed)
         syntheticDataset = generated.dataset
-        journalEntries = generated.journal
         mode = .synthetic
         rebuildSnapshot()
         persist()
@@ -253,8 +383,9 @@ final class AppState {
         if mode == .bluetooth {
             self.mode = .bluetooth
             refreshBluetoothDataset()
+            refreshExampleData()
             if bluetoothDataset == nil {
-                showStatus("En attente des premières données du bracelet — affichage synthétique en attendant")
+                showStatus("En attente des premières données du bracelet. L'app affiche des exemples d'ici là.")
             }
             persist()
             return
@@ -264,13 +395,14 @@ final class AppState {
                 self.mode = .live
                 Task { await syncWhoop() }
             } else {
-                showError("Connectez d'abord votre WHOOP 4.0 dans Réglages.")
+                showError("Connecte d'abord ton compte WHOOP dans Réglages.")
                 return
             }
         } else {
             self.mode = mode
         }
         rebuildSnapshot()
+        refreshExampleData()
         persist()
     }
 
@@ -312,11 +444,6 @@ final class AppState {
         )
         coachMessages.append(reply)
         persist()
-    }
-
-    func askCoachFromOverview(_ prompt: String) {
-        selectedTab = .coach
-        Task { await sendCoachMessage(prompt) }
     }
 
     func clearCoachHistory() {
@@ -481,6 +608,7 @@ final class AppState {
         whoopLastSyncedAt = nil
         mode = .synthetic
         rebuildSnapshot()
+        refreshExampleData()
         persist()
         showStatus("WHOOP déconnecté")
     }
@@ -579,7 +707,7 @@ final class AppState {
 
     private func refreshBluetoothDataset() {
         lastBluetoothRefreshAt = Date()
-        bluetoothDataset = Self.loadBluetoothDataset()
+        bluetoothDataset = Self.loadBluetoothDataset(weight: weights.last?.kilograms)
         strapStatus.totalStoredSamples = NoopSQLiteStore.shared.totalSampleCount()
         if mode == .bluetooth {
             rebuildSnapshot()
@@ -590,7 +718,7 @@ final class AppState {
         coachMemory = NoopSQLiteStore.shared.loadMemory()
     }
 
-    private static func loadBluetoothDataset() -> WhoopDataset? {
+    private static func loadBluetoothDataset(weight: Double?) -> WhoopDataset? {
         let samples = NoopSQLiteStore.shared.fetchSamples(daysBack: 35)
         guard !samples.isEmpty else { return nil }
         let profile = WhoopProfile(
@@ -601,7 +729,7 @@ final class AppState {
         )
         let body = WhoopBodyMeasurement(
             heightMeter: 1.79,
-            weightKilogram: 75.4,
+            weightKilogram: weight ?? 75.4,
             maxHeartRate: 193
         )
         return LocalBiometricScorer.buildDataset(
@@ -619,14 +747,18 @@ final class AppState {
         case .synthetic: dataset = syntheticDataset
         }
         let rebuilt = NoopAnalyticsEngine.buildSnapshot(
-            dataset: dataset,
-            journal: journalEntries,
+            dataset: weights.last.map { dataset.replacingWeight($0.kilograms) } ?? dataset,
+            journal: journalEnabled ? journalEntries : [:],
             scenario: scenario
         )
+        let previousLatest = snapshot.latestDay.date
         snapshot = rebuilt
-        if !rebuilt.days.contains(where: { $0.date == selectedDate }) {
-            selectedDate = rebuilt.latestDay.date
-        }
+        selectedDate = DaySelection.afterRefresh(
+            selected: selectedDate,
+            previousLatest: previousLatest,
+            dataDays: rebuilt.days.map(\.date),
+            today: LocalDay.today
+        )
     }
 
     private func persist() {
@@ -640,7 +772,11 @@ final class AppState {
             syntheticDataset: syntheticDataset,
             liveDataset: liveDataset,
             journal: journalEntries,
-            coachMessages: coachMessages
+            coachMessages: coachMessages,
+            weights: weights,
+            stepsByDay: stepsByDay,
+            vitalsTiles: vitalsTiles.map(\.rawValue),
+            journalEnabled: journalEnabled
         )
         try? NoopPersistence.shared.saveState(state)
     }

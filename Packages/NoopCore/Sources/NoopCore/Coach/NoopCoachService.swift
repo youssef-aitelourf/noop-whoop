@@ -221,7 +221,8 @@ public struct NoopCoachService: Sendable {
             return "- \(m.shortLabel) : \(m.value) \(m.unit) (baseline \(m.baseline) \(m.unit), écart \(sign)\(m.delta), statut : \(m.status.labelFr))"
         }.joined(separator: "\n")
 
-        // Journal & top habit impacts
+        // Journal & top habit impacts. Without any entry (journal turned off), the coach does not mention it.
+        let hasJournal = Self.hasJournalData(snapshot)
         let activeHabitsToday: String
         if let entry = day.journal {
             let checked = NoopHabits.definitions
@@ -245,6 +246,11 @@ public struct NoopCoachService: Sendable {
                 return "- \(imp.labelFr) (\(imp.occurrences)x) : \(recSign)\(String(format: "%.1f", dRec))% Recovery, \(hrvSign)\(String(format: "%.1f", dHrv)) ms VFC"
             }
             .joined(separator: "\n")
+
+        let impactsBlock = hasJournal
+            ? "\n\n=== IMPACTS MESURÉS DU JOURNAL (CORRÉLATIONS J+1) ===\n"
+                + (topImpacts.isEmpty ? "Données insuffisantes (< 2 occurrences par habitude)." : topImpacts)
+            : ""
 
         // Sports-science telemetry block
         let lnTodayStr = telemetry.lnRmssdToday.map { String(format: "%.2f", $0) } ?? "N/A"
@@ -278,7 +284,7 @@ public struct NoopCoachService: Sendable {
         return """
         Tu es un coach de performance physiologique et de récupération basé sur les données WHOOP 4.0 et la science du sport (Plews/Buchheit, Gabbett, Foster, Seiler).
         Réponds exclusivement en français naturel, précis, athlétique et directement exploitable.
-        Appuie systématiquement tes conseils sur les chiffres réels du dossier ci-dessous (Recovery, Strain, VFC/HRV, ln(rMSSD), CV VFC, ACWR, Monotonie, Polarisation 80/20, SWS, REM, dérive circadienne, risques biométriques, impacts du Journal et mémoire athlète).
+        Appuie systématiquement tes conseils sur les chiffres réels du dossier ci-dessous (Recovery, Strain, VFC/HRV, ln(rMSSD), CV VFC, ACWR, Monotonie, Polarisation 80/20, SWS, REM, dérive circadienne, risques biométriques\(hasJournal ? ", impacts du Journal" : "") et mémoire athlète).
 
         === PROFIL ATHLÈTE & SOURCE ===
         Athlète : \(snapshot.profile.firstName) \(snapshot.profile.lastName)
@@ -289,8 +295,7 @@ public struct NoopCoachService: Sendable {
         Recovery : \(recScoreText) (\(day.recoveryZone.labelFr)) | VFC : \(hrvText) | FC repos : \(rhrText) | SpO2 : \(spo2Text) | Temp. cutanée : \(skinText)
         Cible Strain recommandée : \(String(format: "%.1f", day.strainTarget.min))–\(String(format: "%.1f", day.strainTarget.max)) (\(day.strainTarget.labelFr))
         Strain du cycle : \(strainText) | Dépense : \(day.caloriesBurned) kcal
-        \(sleepLine)
-        Journal du jour : \(activeHabitsToday)
+        \(sleepLine)\(hasJournal ? "\nJournal du jour : \(activeHabitsToday)" : "")
 
         === TÉLÉMÉTRIE PHYSIOLOGIQUE AVANCÉE (SPORTS SCIENCE) ===
         - Système Nerveux Autonome (Plews & Buchheit) : ln(rMSSD) jour \(lnTodayStr) | moy 7j \(ln7Str) | baseline 28j \(ln28Str) | HRV z-score \(hrvZStr) | HRV CV 7j \(hrvCVStr) (stable < 8%) | RHR z-score \(rhrZStr)
@@ -313,10 +318,7 @@ public struct NoopCoachService: Sendable {
         - VFC (HRV) moyenne : 7j \(String(format: "%.1f ms", avgHrv7)) vs 30j \(String(format: "%.1f ms", b.avgHrv)) (±\(String(format: "%.1f", b.hrvStdDev)) ms)
         - FC repos (RHR) moyenne : 7j \(String(format: "%.1f bpm", avgRhr7)) vs 30j \(String(format: "%.1f bpm", b.avgRhr)) (±\(String(format: "%.1f", b.rhrStdDev)) bpm)
         - Strain moyen : 7j \(String(format: "%.1f", avgStrain7)) vs 30j \(String(format: "%.1f", b.avgStrain))
-        - Sommeil moyen 30j : \(String(format: "%.2f h", b.avgSleepHours)) (Perf. \(String(format: "%.0f%%", b.avgSleepPerformance))) | Dette moyenne 7j : \(avgDebt7Min) min
-
-        === IMPACTS MESURÉS DU JOURNAL (CORRÉLATIONS J+1) ===
-        \(topImpacts.isEmpty ? "Données insuffisantes (< 2 occurrences par habitude)." : topImpacts)
+        - Sommeil moyen 30j : \(String(format: "%.2f h", b.avgSleepHours)) (Perf. \(String(format: "%.0f%%", b.avgSleepPerformance))) | Dette moyenne 7j : \(avgDebt7Min) min\(impactsBlock)
         """
     }
 
@@ -784,7 +786,7 @@ public struct NoopCoachService: Sendable {
         if asksSleep {
             return buildLocalSleepAdvice(day: day, baselines: b, recScore: recScore, telemetry: telemetry)
         }
-        if asksHabits {
+        if asksHabits, Self.hasJournalData(snapshot) {
             return buildLocalHabitAdvice(day: day, snapshot: snapshot, recScore: recScore, telemetry: telemetry)
         }
         if asksHrvOrOverreach {
@@ -832,6 +834,8 @@ public struct NoopCoachService: Sendable {
         let habitTip: String
         if let best = bestPositive, let delta = best.deltaRecovery {
             habitTip = "Levier n°1 de ton Journal : **\(best.labelFr)** est associé à **+\(String(format: "%.1f", delta))% de Recovery** le lendemain."
+        } else if !Self.hasJournalData(snapshot) {
+            habitTip = ""
         } else {
             habitTip = "Continue à renseigner ton Journal chaque soir pour affiner tes corrélations personnelles."
         }
@@ -850,8 +854,7 @@ public struct NoopCoachService: Sendable {
 
         **Plan d'action aujourd'hui :**
         1. \(trainingActionLine(zone: day.recoveryZone, target: day.strainTarget, currentStrain: strain))
-        2. Viser au moins **\(Self.formatHoursMinutes(milli: max(27_000_000, day.sleepNeededMilli)))** au lit ce soir pour résorber la dette de sommeil.
-        3. \(habitTip)
+        2. Viser au moins **\(Self.formatHoursMinutes(milli: max(27_000_000, day.sleepNeededMilli)))** au lit ce soir pour résorber la dette de sommeil.\(habitTip.isEmpty ? "" : "\n3. \(habitTip)")
         """
     }
 
@@ -1072,6 +1075,10 @@ public struct NoopCoachService: Sendable {
     }
 
     // MARK: - Formatting Helpers
+
+    private static func hasJournalData(_ snapshot: DashboardSnapshot) -> Bool {
+        snapshot.days.contains { $0.journal != nil } || snapshot.habitImpacts.contains { $0.deltaRecovery != nil }
+    }
 
     private static func formatHoursMinutes(milli: Int) -> String {
         let totalMinutes = max(0, Int((Double(milli) / 60_000.0).rounded()))

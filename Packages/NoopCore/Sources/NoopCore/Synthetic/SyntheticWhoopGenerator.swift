@@ -58,6 +58,15 @@ public enum SyntheticWhoopGenerator {
         }
     }
 
+    // MARK: - Freshness
+
+    /// Whether data ending on `latestDay` is older than the generator's current day (+01:00, as in `generate`).
+    public static func isStale(latestDay: String, now: Date = Date()) -> Bool {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 3600)!
+        return latestDay < formatLocalDate(now, calendar: calendar)
+    }
+
     // MARK: - Public Generator
 
     public static func generate(

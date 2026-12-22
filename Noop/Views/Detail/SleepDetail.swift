@@ -1,0 +1,73 @@
+import NoopCore
+import SwiftUI
+
+struct SleepDetail: View {
+    let day: DaySummary
+
+    var body: some View {
+        if let score = day.sleep?.score {
+            duration
+            stages(score.stageSummary)
+            efficiency(score.sleepEfficiencyPercentage)
+            need(score.sleepNeeded)
+        } else {
+            DetailSection(title: "La nuit") {
+                DetailNote("Aucune nuit analysée pour ce jour.")
+            }
+        }
+    }
+
+    private var duration: some View {
+        DetailSection(title: "Durée et besoin") {
+            DetailRow(name: String(localized: "Temps dormi"), value: time(day.sleepDurationMilli))
+            DetailRow(name: String(localized: "Besoin de sommeil"), value: time(day.sleepNeededMilli))
+        }
+    }
+
+    private func stages(_ summary: WhoopSleepStageSummary) -> some View {
+        let phases: [(name: String, milli: Int, color: Color)] = [
+            (String(localized: "Éveillé"), summary.totalAwakeTimeMilli, NoopTheme.textMuted),
+            (String(localized: "Léger"), summary.totalLightSleepTimeMilli, NoopTheme.sleepLavender.opacity(0.45)),
+            (String(localized: "Profond"), summary.totalSlowWaveSleepTimeMilli, NoopTheme.sleepLavender),
+            (String(localized: "Paradoxal (rêves)"), summary.totalRemSleepTimeMilli, NoopTheme.strainCyan),
+        ]
+        return DetailSection(title: "Phases") {
+            SegmentBar(segments: phases.map { ($0.milli, $0.color) })
+            ForEach(phases, id: \.name) { phase in
+                LegendItem(name: phase.name, value: time(phase.milli), color: phase.color)
+            }
+            DetailRow(name: String(localized: "Cycles de sommeil"), value: "\(summary.sleepCycleCount)")
+            DetailRow(name: String(localized: "Réveils et agitations"), value: "\(summary.disturbanceCount)")
+        }
+    }
+
+    private func efficiency(_ percentage: Double) -> some View {
+        DetailSection(title: "Efficacité") {
+            DetailRow(
+                name: String(localized: "Temps au lit passé à dormir"),
+                value: VitalsMetric.sleep.format(percentage)
+            )
+        }
+    }
+
+    private func need(_ needed: WhoopSleepNeeded) -> some View {
+        DetailSection(title: "Dette et besoin") {
+            DetailRow(
+                name: String(localized: "Dette de sommeil"),
+                value: time(day.sleepDebtMilli),
+                explanation: String(localized: "Le manque de sommeil accumulé, ajouté à ton besoin de cette nuit.")
+            )
+            Divider().overlay(NoopTheme.border)
+            DetailNote("Le reste de ton besoin :")
+            DetailRow(name: String(localized: "Base habituelle"), value: time(needed.baselineMilli))
+            DetailRow(name: String(localized: "Effort récent"), value: time(needed.needFromRecentStrainMilli))
+            DetailRow(name: String(localized: "Siestes"), value: time(needed.needFromRecentNapMilli))
+        }
+    }
+
+    /// A nap lowers the need, so the amount can be negative.
+    private func time(_ milli: Int) -> String {
+        let text = NoopTheme.formatDuration(milli: abs(milli))
+        return milli < 0 ? "−\(text)" : text
+    }
+}

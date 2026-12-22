@@ -246,6 +246,7 @@ final class CoachTelemetryAndOpenRouterTests: XCTestCase {
         XCTAssertTrue(sickCtx.illnessTriggers.contains(where: { $0.contains("Température cutanée") }))
         XCTAssertTrue(sickCtx.illnessTriggers.contains(where: { $0.contains("Fréquence respiratoire") }))
         XCTAssertTrue(sickCtx.illnessTriggers.contains(where: { $0.contains("SpO2") }))
+        XCTAssertFalse(sickCtx.illnessTriggers.contains(where: { $0.contains("z =") || $0.contains("vs base") }))
         XCTAssertEqual(try XCTUnwrap(sickCtx.skinTempDeltaC), 0.6, accuracy: 0.01)
         XCTAssertEqual(try XCTUnwrap(sickCtx.respiratoryRateDeltaRpm), 1.8, accuracy: 0.01)
     }
