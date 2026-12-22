@@ -44,6 +44,7 @@ targets:
         NSSpeechRecognitionUsageDescription: Noop transforme ta voix en texte pour noter ton repas.
         NSHealthShareUsageDescription: Noop lit ton poids, tes pas et tes séances depuis Apple Santé pour compléter Vitals et tes dépenses.
         NSHealthUpdateUsageDescription: Noop enregistre ton poids et tes repas (calories et macros) dans Apple Santé.
+        NoopDefaultServerURL: $(NOOP_DEFAULT_SERVER_URL)
         UIFileSharingEnabled: true
         LSSupportsOpeningDocumentsInPlace: true
         NSAppTransportSecurity:
@@ -60,6 +61,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.youssefaitelourf.noop
         MARKETING_VERSION: "0.1.0"
         CURRENT_PROJECT_VERSION: "1"
+        NOOP_DEFAULT_SERVER_URL: ""
         SWIFT_VERSION: "6.0"
         SWIFT_EMIT_LOC_STRINGS: YES
         TARGETED_DEVICE_FAMILY: "1"

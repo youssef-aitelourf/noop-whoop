@@ -7,7 +7,7 @@ struct NoopLoginForm: View {
     let onConnected: () -> Void
 
     @Environment(AppState.self) private var appState
-    @State private var address = ""
+    @State private var address = Self.defaultServerAddress
     @State private var email = ""
     @State private var password = ""
     @State private var isSending = false
@@ -16,6 +16,14 @@ struct NoopLoginForm: View {
 
     private enum Field {
         case address, email, password
+    }
+
+    /// Optional server host injected at build time via `NOOP_SERVER_URL` so the repo stays public.
+    private static var defaultServerAddress: String {
+        guard let raw = Bundle.main.object(forInfoDictionaryKey: "NoopDefaultServerURL") as? String else { return "" }
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, !trimmed.hasPrefix("$(") else { return "" }
+        return trimmed
     }
 
     private var expiredAccount: NutritionStore.Account? {

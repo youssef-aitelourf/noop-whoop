@@ -59,6 +59,8 @@
 	<string>Noop lit les pas comptés par ton iPhone pour les afficher dans Vitals.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
 	<string>Noop transforme ta voix en texte pour noter ton repas.</string>
+	<key>NoopDefaultServerURL</key>
+	<string>$(NOOP_DEFAULT_SERVER_URL)</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>bluetooth-central</string>
