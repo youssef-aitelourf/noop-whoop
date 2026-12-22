@@ -33,6 +33,8 @@ final class NutritionStore {
 
     /// Lets the data copy clean up after an account, whichever screen signs out.
     @ObservationIgnored var onAccountClosed: () -> Void = {}
+    @ObservationIgnored var onEntrySaved: (NutritionEntry) -> Void = { _ in }
+    @ObservationIgnored var onEntryDeleted: (UUID) -> Void = { _ in }
     @ObservationIgnored private var token: String?
     @ObservationIgnored private let file: URL
 
@@ -177,6 +179,7 @@ final class NutritionStore {
     func add(_ draft: EntryDraft) async throws -> NutritionEntry {
         let entry = try await call { try await $0.add(draft) }
         await place(entry)
+        onEntrySaved(entry)
         return entry
     }
 
@@ -186,6 +189,7 @@ final class NutritionStore {
             days[entry.date] = previous.removing(entry.id)
         }
         await place(changed)
+        onEntrySaved(changed)
     }
 
     func delete(_ entry: NutritionEntry) async throws {
@@ -196,6 +200,7 @@ final class NutritionStore {
         }
         days[entry.date] = days[entry.date]?.removing(entry.id)
         save()
+        onEntryDeleted(entry.id)
     }
 
     private func place(_ entry: NutritionEntry) async {

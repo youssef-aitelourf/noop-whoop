@@ -18,6 +18,7 @@ mkdir -p "${PAYLOAD_DIR}"
 VERSION_FLAGS=()
 [[ -n "${APP_VERSION:-}" ]] && VERSION_FLAGS+=(MARKETING_VERSION="${APP_VERSION}")
 [[ -n "${BUILD_NUMBER:-}" ]] && VERSION_FLAGS+=(CURRENT_PROJECT_VERSION="${BUILD_NUMBER}")
+[[ -n "${NOOP_SERVER_URL:-}" ]] && VERSION_FLAGS+=(NOOP_DEFAULT_SERVER_URL="${NOOP_SERVER_URL}")
 
 xcodebuild \
   -project "${APP_NAME}.xcodeproj" \
@@ -40,7 +41,9 @@ if [[ -d "${PAYLOAD_DIR}/${APP_NAME}.app/PlugIns" ]]; then
   find "${PAYLOAD_DIR}/${APP_NAME}.app/PlugIns" -maxdepth 1 -name "*.appex" \
     -exec codesign --force --sign "-" --timestamp=none {} +
 fi
-codesign --force --sign "-" --timestamp=none "${PAYLOAD_DIR}/${APP_NAME}.app"
+codesign --force --sign "-" --timestamp=none \
+  --entitlements "${ROOT_DIR}/Noop/Resources/Noop.entitlements" \
+  "${PAYLOAD_DIR}/${APP_NAME}.app"
 
 ( cd "${BUILD_DIR}" && zip -qry "${IPA_PATH}" Payload )
 rm -rf "${PAYLOAD_DIR}"

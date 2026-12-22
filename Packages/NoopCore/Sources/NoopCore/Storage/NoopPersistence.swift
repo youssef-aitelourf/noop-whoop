@@ -18,6 +18,7 @@ public struct PersistedNoopState: Codable, Sendable, Equatable {
     public var journalEnabled: Bool?
     public var metersByDay: [String: Double]?
     public var sessions: [ManualSession]?
+    public var healthKit: HealthKitSyncPreferences?
 
     public init(
         mode: DataMode = .synthetic,
@@ -35,7 +36,8 @@ public struct PersistedNoopState: Codable, Sendable, Equatable {
         vitalsTiles: [String]? = nil,
         journalEnabled: Bool? = nil,
         metersByDay: [String: Double]? = nil,
-        sessions: [ManualSession]? = nil
+        sessions: [ManualSession]? = nil,
+        healthKit: HealthKitSyncPreferences? = nil
     ) {
         self.mode = mode
         self.scenario = scenario
@@ -53,6 +55,7 @@ public struct PersistedNoopState: Codable, Sendable, Equatable {
         self.journalEnabled = journalEnabled
         self.metersByDay = metersByDay
         self.sessions = sessions
+        self.healthKit = healthKit
     }
 }
 

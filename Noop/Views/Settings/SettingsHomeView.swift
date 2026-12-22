@@ -19,6 +19,8 @@ struct SettingsHomeView: View {
                     link("Source des données", value: dataSourceValue) { DataSourceSettingsView() }
                     Divider()
                     link("Compte WHOOP", value: whoopValue) { WhoopAccountSettingsView() }
+                    Divider()
+                    link("Apple Santé", value: healthKitValue) { HealthKitSettingsView() }
                 }
                 SettingsGroup("Profil") {
                     link("Poids", value: weightValue) { WeightView(date: LocalDay.today) }
@@ -101,6 +103,11 @@ struct SettingsHomeView: View {
 
     private var whoopValue: String {
         appState.whoopConnected ? String(localized: "Connecté") : String(localized: "Non connecté")
+    }
+
+    private var healthKitValue: String {
+        if !HealthKitService.isAvailable { return String(localized: "Indisponible") }
+        return appState.healthKit.isEnabled ? String(localized: "Activé") : String(localized: "Désactivé")
     }
 
     private var weightValue: String {

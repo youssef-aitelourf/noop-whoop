@@ -37,13 +37,17 @@ source = {
         "downloadURL": f"{base}/{APP_NAME}.ipa",
         "size": size,
         "appPermissions": {
-            "entitlements": [],
+            "entitlements": [
+                "com.apple.developer.healthkit",
+            ],
             "privacy": {
                 "NSBluetoothAlwaysUsageDescription": "Noop se connecte à ton bracelet WHOOP 4.0 pour récupérer tes mesures.",
                 "NSMotionUsageDescription": "Noop lit les pas comptés par ton iPhone pour les afficher dans Vitals.",
                 "NSCameraUsageDescription": "Noop utilise l'appareil photo pour lire un code-barres ou une étiquette nutritionnelle.",
                 "NSMicrophoneUsageDescription": "Noop utilise le micro quand tu dictes ce que tu as mangé.",
                 "NSSpeechRecognitionUsageDescription": "Noop transforme ta voix en texte pour noter ton repas.",
+                "NSHealthShareUsageDescription": "Noop lit ton poids, tes pas et tes séances depuis Apple Santé pour compléter Vitals et tes dépenses.",
+                "NSHealthUpdateUsageDescription": "Noop enregistre ton poids et tes repas (calories et macros) dans Apple Santé.",
             },
         },
         "versions": [{
