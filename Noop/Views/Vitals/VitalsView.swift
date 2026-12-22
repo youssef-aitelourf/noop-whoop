@@ -267,6 +267,8 @@ private struct VitalsTileCard: View {
     let value: Double?
     let stepsAuthorized: Bool
 
+    @Environment(AppState.self) private var appState
+
     var body: some View {
         NavigationLink {
             destination
@@ -276,7 +278,7 @@ private struct VitalsTileCard: View {
                     .font(.custom("AvenirNextCondensed-Bold", size: 30, relativeTo: .title))
                     .monospacedDigit()
                     .foregroundStyle(NoopTheme.textPrimary)
-                Text(tile.title)
+                Text(title)
                     .font(.custom("AvenirNextCondensed-Regular", size: 17, relativeTo: .body))
                     .foregroundStyle(NoopTheme.textSecondary)
             }
@@ -289,12 +291,18 @@ private struct VitalsTileCard: View {
             .contentShape(shape)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(tile.title)
+        .accessibilityLabel(title)
         .accessibilityValue(value == nil && !needsActivation ? String(localized: "Pas de données") : valueText)
     }
 
     private var shape: RoundedRectangle {
         RoundedRectangle(cornerRadius: 18, style: .continuous)
+    }
+
+    private var title: String {
+        guard tile == .calories, appState.energyBurned(on: appState.selectedDay.date)?.isEstimated == true
+        else { return tile.title }
+        return String(localized: "kcal estimées")
     }
 
     private var needsActivation: Bool {
@@ -311,6 +319,7 @@ private struct VitalsTileCard: View {
         switch tile {
         case .weight: WeightView()
         case .steps: StepsView()
+        case .calories: EnergyView(date: appState.selectedDay.date)
         default: TileDetailView(tile: tile)
         }
     }
