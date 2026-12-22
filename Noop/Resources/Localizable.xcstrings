@@ -931,6 +931,16 @@
         }
       }
     },
+    "Aucun aliment trouvé." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No food found."
+          }
+        }
+      }
+    },
     "Aucun aliment trouvé. Essaie un nom plus court." : {
       "localizations" : {
         "en" : {
@@ -1361,12 +1371,32 @@
         }
       }
     },
+    "Chercher un autre aliment…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search another food…"
+          }
+        }
+      }
+    },
     "Chiffres du code-barres" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Barcode digits"
+          }
+        }
+      }
+    },
+    "Choisir cet aliment" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose this food"
           }
         }
       }
@@ -2251,6 +2281,26 @@
         }
       }
     },
+    "Détail de %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Details for %@"
+          }
+        }
+      }
+    },
+    "Détail de l'aliment" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Food details"
+          }
+        }
+      }
+    },
     "Dîner" : {
       "localizations" : {
         "en" : {
@@ -2701,6 +2751,16 @@
         }
       }
     },
+    "G %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "C %@"
+          }
+        }
+      }
+    },
     "Garder celles de cet iPhone" : {
       "localizations" : {
         "en" : {
@@ -3127,6 +3187,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Journal saved"
+          }
+        }
+      }
+    },
+    "L %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "F %@"
           }
         }
       }
@@ -4171,6 +4241,16 @@
         }
       }
     },
+    "P %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "P %@"
+          }
+        }
+      }
+    },
     "Paradoxal (rêves)" : {
       "localizations" : {
         "en" : {
@@ -4651,12 +4731,32 @@
         }
       }
     },
+    "Quantité : %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quantity: %@"
+          }
+        }
+      }
+    },
     "Quantité en grammes" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Quantity in grams"
+          }
+        }
+      }
+    },
+    "Quantité en ml" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quantity in ml"
           }
         }
       }
@@ -5991,6 +6091,16 @@
         }
       }
     },
+    "Toucher pour chercher un aliment" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap to search for a food"
+          }
+        }
+      }
+    },
     "Toucher pour fermer" : {
       "localizations" : {
         "en" : {
@@ -6177,6 +6287,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Values per"
+          }
+        }
+      }
+    },
+    "Valeurs pour 100 g" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Values per 100 g"
+          }
+        }
+      }
+    },
+    "Valeurs pour 100 ml" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Values per 100 ml"
           }
         }
       }

@@ -31,6 +31,14 @@ CANDIDATES = 400
 STOPWORDS = frozenset("a au aux d de des du en et l la le les un une".split())
 # What French adds to a word without changing it ("grec", "grecque"). "lait" + "ue" is another word.
 ENDINGS = frozenset({"", "e", "he", "le", "ne", "te", "que"})
+# English words commonly seen on French packaging, mapped to their French catalog equivalents.
+WORD_SYNONYMS = {
+    "crunchy": "croustillant",
+    "chocolate": "chocolat",
+    "oat": "avoine",
+    "chicken": "poulet",
+    "potato": "pomme terre",
+}
 
 
 def normalize(text: str) -> str:
@@ -48,6 +56,47 @@ def significant(words: list[str]) -> list[str]:
 def _same(word: str, query_word: str) -> bool:
     """The same word, give or take its ending."""
     return word.startswith(query_word) and word[len(query_word):] in ENDINGS
+
+
+def _kcal_incoherent(row: sqlite3.Row) -> bool:
+    """True when an Open Food Facts product reports energy well below its 4/4/9 macro floor."""
+    if row["source"] == "ciqual":
+        return False
+    macro_kcal = 4 * row["protein"] + 4 * row["net_carbs"] + 9 * row["fat"] + 7 * row["alcohol"]
+    if macro_kcal <= 10:
+        return False
+    return row["kcal"] < macro_kcal * 0.85 and (macro_kcal - row["kcal"]) > 8
+
+
+def _query_variants(words: list[str]) -> list[list[str]]:
+    """Canonical French culinary variants so everyday phrasing finds basic Ciqual/OFF foods."""
+    variants: list[list[str]] = []
+    # In French, "patate" (without "douce") means potato ("pomme de terre"), not sweet potato:
+    # replace directly so "Patate douce" does not outrank "Pomme de terre".
+    if "patate" in words and "douce" not in words:
+        expanded: list[str] = []
+        for w in words:
+            expanded.extend(["pomme", "terre"] if w == "patate" else [w])
+        return [expanded[:MAX_QUERY_WORDS]]
+    # "poitrine de poulet" or fresh "blanc de poulet" maps to Ciqual "Poulet, filet".
+    if "poulet" in words and ("poitrine" in words or "blanc" in words) and not {"tranche", "jambon"}.intersection(words):
+        variants.append(["filet" if w in ("poitrine", "blanc") else w for w in words][:MAX_QUERY_WORDS])
+    # Common English packaging terms -> French equivalents.
+    if any(w in WORD_SYNONYMS for w in words):
+        translated: list[str] = []
+        for w in words:
+            translated.extend(WORD_SYNONYMS[w].split() if w in WORD_SYNONYMS else [w])
+        if translated != words:
+            variants.append(translated[:MAX_QUERY_WORDS])
+    variants.append(words)
+    seen: set[tuple[str, ...]] = set()
+    unique: list[list[str]] = []
+    for variant in variants:
+        key = tuple(variant)
+        if key not in seen:
+            seen.add(key)
+            unique.append(variant)
+    return unique
 
 
 def _rank(row: sqlite3.Row, query: list[str]) -> tuple:
@@ -70,9 +119,10 @@ def _rank(row: sqlite3.Row, query: list[str]) -> tuple:
     if match == 2 and row["source"] == "ciqual" and row["popularity"]:
         match = 1
     # A basic food whose name starts like the query comes before brand products; one that only
-    # mentions the words further on does not. Then the most common or the most scanned.
+    # mentions the words further on does not. Then coherent kcal before corrupted OFF entries,
+    # then the most common or the most scanned.
     return (missing, inexact > 0, match >= 2, row["source"] != "ciqual", match,
-            -row["popularity"], len(name), row["rowid"])
+            _kcal_incoherent(row), -row["popularity"], len(name), row["rowid"])
 
 
 class SQLiteFoodSource:
@@ -108,10 +158,28 @@ class SQLiteFoodSource:
             return []
         if len(words) > 1:
             words = [word for word in words if len(word) > 1] or words
-        rows = self._candidates(words, " AND ") or self._candidates(words, " OR ")
+        variants = _query_variants(words)
+        rows_by_id: dict[int, sqlite3.Row] = {}
+        for variant in variants:
+            for row in self._candidates(variant, " AND "):
+                rows_by_id[row["rowid"]] = row
+        if not rows_by_id:
+            for variant in variants:
+                for row in self._candidates(variant, " OR "):
+                    rows_by_id[row["rowid"]] = row
+        rows = list(rows_by_id.values())
         results: list[Food] = []
         seen = set()
-        for row in sorted(rows, key=lambda row: _rank(row, words)):
+
+        def best_rank(row: sqlite3.Row) -> tuple:
+            return min(
+                (index, _rank(row, variant)) if variants[0] != words and variant != words else (len(variants), _rank(row, variant))
+                for index, variant in enumerate(variants)
+            )[1] if len(variants) == 1 else min(
+                (_rank(row, variant), index) for index, variant in enumerate(variants)
+            )
+
+        for row in sorted(rows, key=best_rank):
             # The same product is often scanned under several barcodes.
             key = (row["search_text"], row["search_brand"])
             if key in seen:
