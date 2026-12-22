@@ -10,7 +10,8 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 from app.config import Settings, get_settings
 from app.deps import current_user
 from app.foods import FoodSource, open_food_source
-from app.routers import auth, backup, foods, goals, meals
+from app.language_model import LanguageModel, open_language_model
+from app.routers import auth, backup, foods, goals, meals, sentences
 from app.store import Store
 
 MAX_BODY_BYTES = 64 * 1024
@@ -53,7 +54,11 @@ class BodyLimit:
         await self.app(scope, replay, send)
 
 
-def create_app(settings: Settings | None = None, food_source: FoodSource | None = None) -> FastAPI:
+def create_app(
+    settings: Settings | None = None,
+    food_source: FoodSource | None = None,
+    language_model: LanguageModel | None = None,
+) -> FastAPI:
     settings = settings or get_settings()
 
     @asynccontextmanager
@@ -65,6 +70,7 @@ def create_app(settings: Settings | None = None, food_source: FoodSource | None 
     app.state.settings = settings
     app.state.store = Store(settings.database_path)
     app.state.foods = food_source or open_food_source(settings.foods_path)
+    app.state.language_model = language_model or open_language_model(settings)
     app.add_middleware(BodyLimit)
 
     @app.exception_handler(RequestValidationError)
@@ -82,6 +88,6 @@ def create_app(settings: Settings | None = None, food_source: FoodSource | None 
 
     app.include_router(auth.router)
     # `meals` comes before `foods`: /v1/foods/recent must not be read as a food identifier.
-    for module in (meals, goals, foods, backup):
+    for module in (meals, goals, foods, backup, sentences):
         app.include_router(module.router, dependencies=[Depends(current_user)])
     return app

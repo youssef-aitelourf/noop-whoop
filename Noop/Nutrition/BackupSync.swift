@@ -89,13 +89,13 @@ final class BackupSync {
     /// First copy with this account. False when the user has to choose first.
     private func attach(to account: NutritionStore.Account, source: AppState) async throws -> Bool {
         let copies = try await nutrition.call { try await $0.backupList() }
-        if !copies.isEmpty {
-            if source.hasPersonalData {
-                needsChoice = true
-                return false
-            }
-            source.restore(try await download(copies))
+        // Data already copied to another account never goes to this one without being asked for.
+        let belongsToAnother = saved.account != nil
+        if source.hasPersonalData, belongsToAnother || !copies.isEmpty {
+            needsChoice = true
+            return false
         }
+        source.restore(try await download(copies))
         saved = Saved(account: account)
         save()
         return true
@@ -111,15 +111,24 @@ final class BackupSync {
     func useAccountCopy() async throws {
         guard let account = nutrition.account, let source else { return }
         let copies = try await nutrition.call { try await $0.backupList() }
-        let data = try await download(copies)
+        var data = try await download(copies)
+        // Replaces, never mixes: what the account does not have is emptied here.
+        data.weights = data.weights ?? []
+        data.workouts = data.workouts ?? []
+        data.journal = data.journal ?? [:]
+        data.coachMemory = data.coachMemory ?? []
         saved = Saved(account: account)
         needsChoice = false
         source.restore(data)
     }
 
+    /// Keeps which account the data was copied to, to notice a different one later.
     func accountClosed() {
         scheduled?.cancel()
         needsChoice = false
+        try? FileManager.default.removeItem(at: Self.automaticExport)
+        saved.lastExportedAt = nil
+        save()
     }
 
     // MARK: Blocks
@@ -169,20 +178,27 @@ final class BackupSync {
 
     // MARK: Weekly export
 
-    /// Visible in the Files app, in case the server is lost.
+    /// Visible in the Files app, in case the server is lost. Removed when signing out.
+    private static let automaticExport = URL.documentsDirectory.appending(path: "Noop - copie automatique.json")
+
     private func exportIfDue() async throws {
         if let last = saved.lastExportedAt, Date().timeIntervalSince(last) < Self.exportInterval { return }
-        try await export()
-    }
-
-    @discardableResult
-    func export() async throws -> URL {
-        let data = try await nutrition.call { try await $0.export() }
-        let url = URL.documentsDirectory.appending(path: "Noop - copie du compte.json")
-        try data.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+        try await writeExport(to: Self.automaticExport)
         saved.lastExportedAt = Date()
         save()
+    }
+
+    /// A copy the user asked for. It stays until they delete it.
+    @discardableResult
+    func export() async throws -> URL {
+        let url = URL.documentsDirectory.appending(path: "Noop - copie du \(LocalDay.today).json")
+        try await writeExport(to: url)
         return url
+    }
+
+    private func writeExport(to url: URL) async throws {
+        let data = try await nutrition.call { try await $0.export() }
+        try data.write(to: url, options: [.atomic, .completeFileProtection])
     }
 
     private func save() {
