@@ -77,6 +77,35 @@ def test_name_that_starts_with_the_query_wins(source):
     assert ids(source.search("riz")) == ["ciqual:4", "ciqual:5"]
 
 
+def test_basic_food_with_words_apart_beats_brand_products(tmp_path):
+    path = tmp_path / "bread.db"
+    build_foods.write_database(path, [
+        (food("off:1", "Pain complet aux noix", "Exemple"), 900),
+        (food("ciqual:1", "Pain de mie complet"), 0),
+        (food("ciqual:2", "Farine pour pain complet"), 0),
+    ])
+    assert ids(SQLiteFoodSource(path).search("pain complet")) == ["ciqual:1", "off:1", "ciqual:2"]
+
+
+def test_another_word_is_not_an_ending(tmp_path):
+    path = tmp_path / "milk.db"
+    build_foods.write_database(path, [
+        (food("ciqual:1", "Laitue, crue"), 9),
+        (food("off:1", "Lait entier", "Exemple"), 5),
+    ])
+    assert ids(SQLiteFoodSource(path).search("lait")) == ["off:1", "ciqual:1"]
+
+
+def test_common_basic_food_found_after_its_family_name(tmp_path):
+    path = tmp_path / "steak.db"
+    build_foods.write_database(path, [
+        (food("off:1", "Steak haché", "Exemple"), 900),
+        (food("ciqual:1", "Boeuf, steak haché 15% MG cuit"), 5),
+        (food("ciqual:2", "Sauce pour steak haché"), 0),
+    ])
+    assert ids(SQLiteFoodSource(path).search("steak haché")) == ["ciqual:1", "off:1", "ciqual:2"]
+
+
 def test_common_basic_food_first(source):
     assert ids(source.search("yaourt"))[:2] == ["ciqual:2", "ciqual:1"]
 

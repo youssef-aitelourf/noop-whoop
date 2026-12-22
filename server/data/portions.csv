@@ -22,6 +22,8 @@ ciqual_code,label,grams
 19050,bol,250
 13005,banane,120
 13039,pomme,150
+13620,pomme,150
+13122,pomme,150
 13034,orange,150
 13024,clémentine,70
 13021,kiwi,80
@@ -43,6 +45,8 @@ ciqual_code,label,grams
 9104,cuillère à soupe,20
 9811,assiette,200
 9811,portion,180
+9810,portion,80
+9816,portion,180
 9103,portion,180
 9125,portion,180
 9124,portion,180
@@ -83,6 +87,7 @@ ciqual_code,label,grams
 28925,tranche,45
 28812,tranche,15
 28964,tranche,40
+28963,tranche,40
 26036,pavé,125
 26038,pavé,125
 26037,tranche,35
@@ -114,6 +119,7 @@ ciqual_code,label,grams
 31006,cuillère à soupe,20
 31032,cuillère à soupe,15
 31005,carré,10
+31074,carré,10
 31004,carré,10
 15000,poignée,30
 15005,poignée,30
@@ -135,6 +141,8 @@ ciqual_code,label,grams
 25621,cuillère à soupe,20
 20904,portion,100
 13038,pot,100
+18066,verre,200
+18066,bouteille,500
 2070,verre,200
 2013,verre,200
 2074,verre,200
