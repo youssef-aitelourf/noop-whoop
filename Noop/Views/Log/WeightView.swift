@@ -30,7 +30,7 @@ private struct WeightEntryCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Poids du \(LogDayLabel.long(date))")
+            Text("Poids du \(DayKey.inSentence(date))")
                 .font(.headline)
                 .foregroundStyle(NoopTheme.textPrimary)
 
@@ -76,10 +76,10 @@ private struct WeightEntryCard: View {
             return Text("Tu as saisi ce poids pour ce jour.")
         }
         if let earlier = appState.weights.last(where: { $0.date < date }) {
-            return Text("Rien de saisi ce jour-là. Valeur proposée : ta saisie du \(LogDayLabel.full(earlier.date)).")
+            return Text("Rien de saisi ce jour-là. Valeur proposée : ta saisie du \(DayKey.withYear(earlier.date)).")
         }
         if let latest = appState.weights.last {
-            return Text("Rien de saisi jusqu'à ce jour. Valeur proposée : ta saisie du \(LogDayLabel.full(latest.date)).")
+            return Text("Rien de saisi jusqu'à ce jour. Valeur proposée : ta saisie du \(DayKey.withYear(latest.date)).")
         }
         return switch appState.snapshot.mode {
         case .synthetic: Text("Tu n'as encore rien saisi. Cette valeur vient des données d'exemple.")
@@ -148,7 +148,7 @@ private struct WeightHistoryCard: View {
             Button("Supprimer", role: .destructive) { appState.deleteWeight(on: entry.date) }
             Button("Annuler", role: .cancel) {}
         } message: { entry in
-            Text("\(VitalsTile.weight.format(entry.kilograms)), le \(LogDayLabel.full(entry.date))")
+            Text("\(VitalsTile.weight.format(entry.kilograms)), le \(DayKey.withYear(entry.date))")
         }
     }
 }
@@ -163,7 +163,7 @@ private struct WeightRow: View {
                 Text(VitalsTile.weight.format(entry.kilograms))
                     .font(.body.weight(.semibold))
                     .foregroundStyle(NoopTheme.textPrimary)
-                Text(LogDayLabel.full(entry.date))
+                Text(DayKey.withYear(entry.date))
                     .font(.footnote)
                     .foregroundStyle(NoopTheme.textSecondary)
             }
@@ -175,29 +175,7 @@ private struct WeightRow: View {
                     .frame(minWidth: 44, minHeight: 44)
                     .contentShape(Rectangle())
             }
-            .accessibilityLabel("Supprimer la saisie du \(LogDayLabel.full(entry.date))")
+            .accessibilityLabel("Supprimer la saisie du \(DayKey.withYear(entry.date))")
         }
-    }
-}
-
-/// Day keys are plain calendar dates: read and written in the same fixed time zone, they never shift.
-enum LogDayLabel {
-    static func long(_ key: String) -> String {
-        format(key) { $0.weekday(.wide).day().month(.wide) }
-    }
-
-    static func full(_ key: String) -> String {
-        format(key) { $0.day().month(.wide).year() }
-    }
-
-    private static func format(_ key: String, _ fields: (Date.FormatStyle) -> Date.FormatStyle) -> String {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = .gmt
-        let parts = key.split(separator: "-").compactMap { Int($0) }
-        guard parts.count == 3,
-              let date = calendar.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2]))
-        else { return key }
-        let base = Date.FormatStyle(locale: AppLocale.current, calendar: calendar, timeZone: .gmt)
-        return date.formatted(fields(base))
     }
 }

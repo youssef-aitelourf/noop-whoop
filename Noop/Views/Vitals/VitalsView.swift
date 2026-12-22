@@ -63,7 +63,7 @@ private struct VitalsDayRow: View {
             arrow("chevron.left", label: "Jour précédent", enabled: appState.canGoToPreviousDay) {
                 appState.goToPreviousDay()
             }
-            Text(dateText)
+            Text(DayKey.long(appState.selectedDay.date))
                 .font(.subheadline)
                 .foregroundStyle(NoopTheme.textSecondary)
                 .multilineTextAlignment(.center)
@@ -72,15 +72,6 @@ private struct VitalsDayRow: View {
                 appState.goToNextDay()
             }
         }
-    }
-
-    private var dateText: String {
-        let key = appState.selectedDay.date
-        guard let date = try? Date.ISO8601FormatStyle(timeZone: .gmt).year().month().day().parse(key) else {
-            return key
-        }
-        let style = Date.FormatStyle(locale: AppLocale.current, timeZone: .gmt, capitalizationContext: .beginningOfSentence)
-        return date.formatted(style.weekday(.wide).day().month(.wide))
     }
 
     private func arrow(

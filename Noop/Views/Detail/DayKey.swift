@@ -10,8 +10,16 @@ enum DayKey {
         return date.formatted(style)
     }
 
+    static func inSentence(_ key: String) -> String {
+        format(key, .dateTime.weekday(.wide).day().month(.wide))
+    }
+
+    static func withYear(_ key: String) -> String {
+        format(key, .dateTime.day().month(.wide).year())
+    }
+
     static func long(_ key: String) -> String {
-        let text = format(key, .dateTime.weekday(.wide).day().month(.wide))
+        let text = inSentence(key)
         return text.prefix(1).uppercased() + text.dropFirst()
     }
 }

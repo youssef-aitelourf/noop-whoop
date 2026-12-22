@@ -80,9 +80,6 @@ struct LoadVigilanceSection: View {
                     .font(.footnote)
                     .foregroundStyle(NoopTheme.textPrimary)
             }
-            if context.illnessTriggers.contains(where: { $0.contains("z =") }) {
-                DetailNote("« z » mesure l'écart à ta normale : au-delà de 1,5, il est net.")
-            }
         }
     }
 }

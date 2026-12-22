@@ -90,7 +90,7 @@ private struct StepsSummaryCard: View {
                 Text(value)
                     .font(.largeTitle.weight(.semibold))
                     .foregroundStyle(NoopTheme.textPrimary)
-                Text("Pas du \(LogDayLabel.long(appState.selectedDay.date))")
+                Text("Pas du \(DayKey.inSentence(appState.selectedDay.date))")
                     .font(.subheadline)
                     .foregroundStyle(NoopTheme.textSecondary)
             }

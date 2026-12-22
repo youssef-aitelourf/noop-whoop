@@ -73,12 +73,17 @@ struct MetricDetailView: View {
         guard day.recovery?.score != nil else {
             return String(localized: "Ton effort cumulé de la journée, sur 21.")
         }
+        let isToday = day.date == appState.snapshot.latestDay.date
         return if strain < day.strainTarget.min {
-            String(localized: "Tu es sous la cible du jour : il te reste de la marge.")
+            isToday
+                ? String(localized: "Tu es sous la cible du jour : il te reste de la marge.")
+                : String(localized: "Ton effort est resté sous la cible de ce jour.")
         } else if strain > day.strainTarget.max {
-            String(localized: "Tu as dépassé la cible du jour : pense à récupérer.")
+            isToday
+                ? String(localized: "Tu as dépassé la cible du jour : pense à récupérer.")
+                : String(localized: "Ton effort a dépassé la cible de ce jour.")
         } else {
-            String(localized: "Tu es dans la cible du jour.")
+            String(localized: "Ton effort est dans la cible du jour.")
         }
     }
 

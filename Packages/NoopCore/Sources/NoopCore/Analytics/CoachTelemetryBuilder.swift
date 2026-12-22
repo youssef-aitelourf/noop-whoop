@@ -154,19 +154,19 @@ public enum CoachTelemetryBuilder {
 
         var illnessTriggers: [String] = []
         if let tempDelta = skinTempDeltaC, tempDelta >= 0.5 {
-            illnessTriggers.append(String(format: "Température cutanée +%.1f°C vs base", tempDelta))
+            illnessTriggers.append("Température cutanée plus haute que d'habitude (+\(frenchDecimal(tempDelta)) °C)")
         }
         if let respDelta = respiratoryRateDeltaRpm, respDelta >= 1.5 {
-            illnessTriggers.append(String(format: "Fréquence respiratoire +%.1f rpm vs base", respDelta))
+            illnessTriggers.append("Fréquence respiratoire plus haute que d'habitude (+\(frenchDecimal(respDelta)) par minute)")
         }
         if let spo2 = spo2Pct, spo2 < 95.0 {
-            illnessTriggers.append(String(format: "SpO2 basse à %.1f%%", spo2))
+            illnessTriggers.append("Oxygène du sang (SpO2) bas : \(frenchDecimal(spo2)) %")
         }
-        if let rhrZ = rhrZScore, rhrZ >= 1.5 {
-            illnessTriggers.append(String(format: "FC repos élevée (z = +%.1f)", rhrZ))
+        if let rhrZScore, rhrZScore >= 1.5 {
+            illnessTriggers.append("FC au repos nettement plus haute que d'habitude")
         }
-        if let hrvZ = hrvZScore, hrvZ <= -1.5 {
-            illnessTriggers.append(String(format: "VFC fortement diminuée (z = %.1f)", hrvZ))
+        if let hrvZScore, hrvZScore <= -1.5 {
+            illnessTriggers.append("VFC nettement plus basse que d'habitude")
         }
 
         let illnessRiskLevel: IllnessRiskLevel
@@ -396,5 +396,9 @@ public enum CoachTelemetryBuilder {
         let mins = parts.count > 1 ? (Int(parts[1]) ?? 0) : 0
         let totalSeconds = sign * (hours * 3600 + mins * 60)
         return TimeZone(secondsFromGMT: totalSeconds) ?? TimeZone(secondsFromGMT: 0)!
+    }
+
+    private static func frenchDecimal(_ value: Double) -> String {
+        String(format: "%.1f", value).replacingOccurrences(of: ".", with: ",")
     }
 }
