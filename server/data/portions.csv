@@ -24,6 +24,8 @@ ciqual_code,label,grams
 19050,1 bol,250
 13005,1 banane,120
 13039,1 pomme,150
+13620,1 pomme,150
+13122,1 pomme,150
 13034,1 orange,150
 13024,1 clémentine,70
 13021,1 kiwi,80
@@ -45,6 +47,8 @@ ciqual_code,label,grams
 9104,1 cuillère à soupe,20
 9811,1 assiette,200
 9811,1 portion,180
+9810,1 portion,80
+9816,1 portion,180
 9103,1 portion,180
 9125,1 portion,180
 9124,1 portion,180
@@ -85,6 +89,7 @@ ciqual_code,label,grams
 28925,1 tranche,45
 28812,1 tranche,15
 28964,1 tranche,40
+28963,1 tranche,40
 26036,1 pavé,125
 26038,1 pavé,125
 26037,1 tranche,35
@@ -116,6 +121,7 @@ ciqual_code,label,grams
 31006,1 cuillère à soupe,20
 31032,1 cuillère à soupe,15
 31005,1 carré,10
+31074,1 carré,10
 31004,1 carré,10
 15000,1 poignée,30
 15005,1 poignée,30
@@ -137,6 +143,8 @@ ciqual_code,label,grams
 25621,1 cuillère à soupe,20
 20904,1 portion,100
 13038,1 pot,100
+18066,1 verre,200
+18066,1 bouteille,500
 2070,1 verre,200
 2013,1 verre,200
 2074,1 verre,200

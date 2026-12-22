@@ -154,6 +154,11 @@ def test_off_energy_from_kilojoules_fibre_and_alcohol(built):
     assert (beer.unit, beer.alcohol) == ("ml", 3.95)  # % vol becomes grams
 
 
+def test_off_names_are_cleaned(built):
+    food = built([product("1", name="Huile d\\'olive &quot;bio&quot;")]).get("off:1")
+    assert food.name == "Huile d'olive \"bio\""
+
+
 def test_off_oil_is_counted_per_100_ml(built):
     oil = {"energy-kcal": 900, "proteins": 0, "carbohydrates": 0, "fat": 100}
     food = built([product("1", name="Huile de colza", nutriments=oil, serving_quantity="10")]).get("off:1")

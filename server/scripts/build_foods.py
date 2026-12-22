@@ -8,10 +8,12 @@ Both sources are untrusted data: they are only read, never run.
 import argparse
 import csv
 import datetime as dt
+import html
 import math
 import os
 import re
 import sqlite3
+import urllib.request
 import xml.etree.ElementTree as ET
 from collections.abc import Iterable, Iterator
 from pathlib import Path
@@ -125,12 +127,21 @@ def read_ciqual(folder: Path, portions: dict[str, list[Portion]]) -> list[Entry]
     return entries
 
 
+def resolve(url: str) -> str:
+    """Follows the redirect once. Hugging Face limits calls to its own address, and each range read
+    would count as one; the signed address it redirects to (valid about an hour) is not limited so."""
+    with urllib.request.urlopen(urllib.request.Request(url, headers={"Range": "bytes=0-0"}), timeout=60) as answer:
+        return answer.geturl()
+
+
 def extract_off(source: str, destination: Path) -> None:
     """Keeps the products sold in France, and only the columns used here. Reads remote files by range."""
     db = open_duckdb()
     if source.startswith("http"):
         db.execute("INSTALL httpfs; LOAD httpfs")
-        db.execute("SET http_retries = 8; SET http_retry_wait_ms = 2000; SET http_timeout = 120")
+        db.execute("SET http_retries = 5; SET http_retry_wait_ms = 2000; SET http_retry_backoff = 2")
+        db.execute("SET http_timeout = 120; SET enable_http_metadata_cache = true")
+        source = resolve(source)
     names = ", ".join(f"'{name}'" for name in NUTRIMENTS)
     partial = destination.with_name(destination.name + ".partial")
     db.execute(
@@ -179,7 +190,8 @@ def read_off(path: Path, min_scans: int = 0) -> Iterator[Entry]:
 
 
 def clean(text: str | None, length: int) -> str:
-    return " ".join((text or "").split())[:length].strip()
+    text = html.unescape(text or "").replace("\\'", "'").replace('\\"', '"')
+    return " ".join(text.split())[:length].strip()
 
 
 def off_food(record: dict) -> Food | None:

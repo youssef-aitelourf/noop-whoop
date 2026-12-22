@@ -29,6 +29,8 @@ MAX_QUERY_WORDS = 8
 CANDIDATES = 400
 # Ignored in queries and when comparing names: "yaourt a la grecque" reads "yaourt grecque".
 STOPWORDS = frozenset("a au aux d de des du en et l la le les un une".split())
+# What French adds to a word without changing it ("grec", "grecque"). "lait" + "ue" is another word.
+ENDINGS = frozenset({"", "e", "he", "le", "ne", "te", "que"})
 
 
 def normalize(text: str) -> str:
@@ -44,8 +46,8 @@ def significant(words: list[str]) -> list[str]:
 
 
 def _same(word: str, query_word: str) -> bool:
-    """A whole word, give or take a short ending: "grec" and "grecque"."""
-    return word.startswith(query_word) and len(word) - len(query_word) <= 3
+    """The same word, give or take its ending."""
+    return word.startswith(query_word) and word[len(query_word):] in ENDINGS
 
 
 def _rank(row: sqlite3.Row, query: list[str]) -> tuple:
@@ -64,8 +66,13 @@ def _rank(row: sqlite3.Row, query: list[str]) -> tuple:
         match = 2
     else:
         match = 3
-    # Basic foods come before brand products, then the most common or the most scanned.
-    return (missing, inexact > 0, match, row["source"] != "ciqual", -row["popularity"], len(name), row["rowid"])
+    # Ciqual starts with the family ("Boeuf, steak haché"): a common food counts from any place.
+    if match == 2 and row["source"] == "ciqual" and row["popularity"]:
+        match = 1
+    # A basic food whose name starts like the query comes before brand products; one that only
+    # mentions the words further on does not. Then the most common or the most scanned.
+    return (missing, inexact > 0, match >= 2, row["source"] != "ciqual", match,
+            -row["popularity"], len(name), row["rowid"])
 
 
 class SQLiteFoodSource:
