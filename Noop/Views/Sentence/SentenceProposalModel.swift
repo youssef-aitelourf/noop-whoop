@@ -92,7 +92,8 @@ final class SentenceProposalModel: Identifiable {
 
     private func apply(_ proposal: FoodProposal) {
         rows = proposal.items.map { Row(item: $0) }
-        let meals = Set(proposal.items.map(\.meal))
+        // After a correction, a new food without a meal joins the meal already chosen.
+        let meals = Set(proposal.items.map { hasProposal ? $0.meal ?? meal : $0.meal })
         keepsOwnMeals = meals.count > 1
         if meals.count == 1, let given = meals.first ?? nil { meal = given }
         hasProposal = true

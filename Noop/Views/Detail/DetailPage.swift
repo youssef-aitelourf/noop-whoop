@@ -9,6 +9,7 @@ struct DetailPage<Detail: View>: View {
     var sentence: String?
     let color: Color
     let format: (Double) -> String
+    var chartStartsAtZero = false
     let points: (Int) -> [TrendPoint]
     @ViewBuilder var detail: Detail
 
@@ -20,7 +21,7 @@ struct DetailPage<Detail: View>: View {
             VStack(alignment: .leading, spacing: 16) {
                 header
                 PeriodPicker(days: $days)
-                TrendChart(points: points(days), color: color, label: title, format: format)
+                TrendChart(points: points(days), color: color, label: title, format: format, startsAtZero: chartStartsAtZero)
                     .noopCard()
                 detail
             }

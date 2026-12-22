@@ -17,6 +17,7 @@ struct EnergyView: View {
             sentence: sentence(energy, hasValue: value != nil),
             color: NoopTheme.strainCyan,
             format: VitalsTile.calories.format,
+            chartStartsAtZero: true,
             points: { appState.trend(for: .calories, days: $0, ending: date) }
         ) {
             if let energy {

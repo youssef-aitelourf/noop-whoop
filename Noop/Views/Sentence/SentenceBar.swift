@@ -47,6 +47,11 @@ struct SentenceBar: View {
         .padding(.vertical, 8)
         .background(NoopTheme.background)
         .onChange(of: text) {
+            // The Return key of a multi-line field adds a line: here it sends.
+            if text.contains(where: \.isNewline) {
+                text = text.split(whereSeparator: \.isNewline).joined(separator: " ")
+                if !sentence.isEmpty, !dictation.isActive { send() }
+            }
             if text.count > Self.limit { text = String(text.prefix(Self.limit)) }
         }
         .onChange(of: dictation.isSentToApple) { _, isSent in

@@ -131,4 +131,20 @@ final class NutritionTests: XCTestCase {
         XCTAssertEqual(NutritionGoal.applying(on: "2026-12-25", from: goals.reversed())?.protein, 160)
         XCTAssertNil(NutritionGoal.applying(on: "2026-12-25", from: []))
     }
+
+    func testAChangedEntryKeepsItsPlace() throws {
+        func entry(_ name: String, grams: Double, id: UUID = UUID()) throws -> NutritionEntry {
+            let json = """
+            {"id":"\(id)","date":"2026-12-22","meal":"dinner","eaten_at":"2026-12-22T19:00:00Z","food_id":"ciqual:1",
+             "food_name":"\(name)","source":"ciqual","quantity":\(grams),"portion_label":"g","grams":\(grams),
+             "kcal":\(grams),"protein":0,"net_carbs":0,"fat":0,"alcohol":0}
+            """
+            return try NoopServerClient.decoder.decode(NutritionEntry.self, from: Data(json.utf8))
+        }
+        let id = UUID()
+        let day = try NutritionDay(date: "2026-12-22", entries: [entry("A", grams: 10, id: id), entry("B", grams: 20)])
+        let changed = try day.replacing(entry("A", grams: 30, id: id))
+        XCTAssertEqual(changed.entries.map(\.grams), [30, 20])
+        XCTAssertEqual(changed.totals.kcal, 50)
+    }
 }

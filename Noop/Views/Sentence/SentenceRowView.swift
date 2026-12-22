@@ -6,6 +6,8 @@ struct SentenceRowView: View {
     let model: SentenceProposalModel
     let row: SentenceProposalModel.Row
 
+    @Environment(\.dynamicTypeSize) private var typeSize
+
     private var item: ProposedFood { row.item }
 
     private var canChange: Bool { !row.isAdded && !SentenceProposalModel.candidates(of: item).isEmpty }
@@ -38,16 +40,13 @@ struct SentenceRowView: View {
     @ViewBuilder
     private var content: some View {
         if let food = item.food {
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 12) {
-                    description(of: food)
-                    Spacer(minLength: 0)
-                    energy(of: food)
-                }
-                VStack(alignment: .leading, spacing: 4) {
-                    description(of: food)
-                    energy(of: food)
-                }
+            let layout = typeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+                : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 12))
+            layout {
+                description(of: food)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                energy(of: food)
             }
             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
             .contentShape(Rectangle())

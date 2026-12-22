@@ -275,8 +275,15 @@ public struct NutritionDay: Codable, Equatable, Sendable {
 
     /// The day once this entry has been added, changed, or moved to another day.
     public func replacing(_ entry: NutritionEntry) -> NutritionDay {
-        let others = entries.filter { $0.id != entry.id }
-        return NutritionDay(date: date, entries: entry.date == date ? others + [entry] : others, goal: goal)
+        guard entry.date == date else { return removing(entry.id) }
+        // A changed entry keeps its place among those eaten at the same time.
+        var changed = entries
+        if let index = changed.firstIndex(where: { $0.id == entry.id }) {
+            changed[index] = entry
+        } else {
+            changed.append(entry)
+        }
+        return NutritionDay(date: date, entries: changed, goal: goal)
     }
 
     public func removing(_ id: UUID) -> NutritionDay {

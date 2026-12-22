@@ -42,7 +42,11 @@ struct SentenceProposalView: View {
                 }
             }
             .safeAreaInset(edge: .bottom) {
-                if model.pendingCount > 0 { addButton }
+                if hasCorrection {
+                    correctButton
+                } else if model.pendingCount > 0 {
+                    addButton
+                }
             }
             .navigationDestination(for: SentenceProposalModel.Row.ID.self) { id in
                 SentenceFoodView(model: model, rowID: id)
@@ -185,20 +189,39 @@ struct SentenceProposalView: View {
                 .frame(minHeight: 44)
                 .noopCard(padding: 8)
                 .onChange(of: model.correction) {
+                    // The Return key of a multi-line field adds a line: here it sends.
+                    if model.correction.contains(where: \.isNewline) {
+                        model.correction = model.correction.split(whereSeparator: \.isNewline).joined(separator: " ")
+                        if hasCorrection { correct() }
+                    }
                     if model.correction.count > 500 { model.correction = String(model.correction.prefix(500)) }
                 }
 
-            if model.isLoading {
-                ProgressView("Je corrige…")
-            } else if !model.correction.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                Button("Corriger") {
-                    Task { await model.correct(using: appState.nutrition) }
-                }
-                .buttonStyle(.bordered)
-                .frame(minHeight: 44)
-                .disabled(model.isBusy)
-            }
+            if model.isLoading { ProgressView("Je corrige…") }
         }
+    }
+
+    private var hasCorrection: Bool {
+        model.addedCount == 0 && !model.correction.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    /// Takes the place of "Ajouter", so that a correction being typed is never left out.
+    private var correctButton: some View {
+        Button(action: correct) {
+            Text("Corriger")
+                .frame(maxWidth: .infinity, minHeight: 32)
+                .filledButtonLabel()
+        }
+        .buttonStyle(.borderedProminent)
+        .disabled(model.isBusy)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 8)
+        .background(NoopTheme.background)
+    }
+
+    private func correct() {
+        guard !model.isBusy else { return }
+        Task { await model.correct(using: appState.nutrition) }
     }
 
     private var addButton: some View {
