@@ -1,0 +1,43 @@
+# Noop server on the shared VPS. No Caddy here: the shared Caddy (network deploy_pepsi_net)
+# terminates TLS and reverse-proxies to noop-api:8000, see deploy/Caddyfile.noop-snippet.
+
+# Never remove: the default project name is the folder name, "app", which TalkFlow already uses.
+# Compose would then take the two servers for one and replace one with the other.
+name: noop
+
+services:
+  # Not "api": on the shared network a service name is also a DNS name, and another stack uses it.
+  noop-api:
+    build: .
+    container_name: noop-api
+    restart: unless-stopped
+    # PID 1 = tini: reaps orphaned healthcheck processes, which otherwise pile up until pids_limit.
+    init: true
+    read_only: true
+    tmpfs:
+      - /tmp:noexec,nosuid,size=64m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 512m
+    pids_limit: 100
+    env_file:
+      - /opt/noop/.env
+    volumes:
+      - /opt/noop/data:/data
+    # Reachable only from containers on the edge network. No published ports.
+    expose:
+      - "8000"
+    networks:
+      - edge
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+networks:
+  edge:
+    external: true
+    name: deploy_pepsi_net
