@@ -4,7 +4,7 @@ import SwiftUI
 /// Locale of the language the app is shown in, not of the iPhone's region.
 enum AppLocale {
     static var current: Locale {
-        Locale(identifier: Bundle.main.preferredLocalizations.first ?? "fr")
+        AppLanguage.current.locale
     }
 }
 

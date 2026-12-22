@@ -76,10 +76,10 @@ struct SessionEditorView: View {
                 label("Sport")
                 Picker("Sport", selection: $sportId) {
                     ForEach(EnergyExpenditure.sports, id: \.id) { sport in
-                        Text(verbatim: sport.nameFr).tag(sport.id)
+                        Text(verbatim: sport.localizedName).tag(sport.id)
                     }
                     if !EnergyExpenditure.sports.contains(where: { $0.id == sportId }) {
-                        Text(verbatim: WhoopSports.meta(for: sportId).nameFr).tag(sportId)
+                        Text(verbatim: WhoopSports.meta(for: sportId).localizedName).tag(sportId)
                     }
                 }
                 .labelsHidden()
@@ -171,7 +171,7 @@ struct SessionEditorView: View {
                     note("Elle finit le lendemain à \(SessionTime.text(end)) et compte pour le jour du début.")
                 }
                 if let other = overlapped(until: end) {
-                    warning("Elle chevauche une autre séance : \(WhoopSports.meta(for: other.sportId).nameFr), \(SessionTime.text(other.start)).")
+                    warning("Elle chevauche une autre séance : \(WhoopSports.meta(for: other.sportId).localizedName), \(SessionTime.text(other.start)).")
                 }
             } else {
                 warning("Entre une durée entre 5 et 600 minutes.")

@@ -5,6 +5,7 @@ struct SettingsHomeView: View {
     @Environment(AppState.self) private var appState
 
     @State private var showMemory = false
+    @State private var language = LanguagePreference.stored
 
     var body: some View {
         NavigationStack {
@@ -13,7 +14,7 @@ struct SettingsHomeView: View {
                     link("Connexion et copie", value: accountValue) { NoopAccountSettingsView() }
                 }
                 SettingsGroup("Bracelet et données") {
-                    link("Bracelet", value: appState.strapStatus.state.labelFr) { StrapSettingsView() }
+                    link("Bracelet", value: appState.strapStatus.state.label) { StrapSettingsView() }
                     Divider()
                     link("Source des données", value: dataSourceValue) { DataSourceSettingsView() }
                     Divider()
@@ -38,6 +39,10 @@ struct SettingsHomeView: View {
                     }
                 }
                 SettingsGroup("Application") {
+                    link("Langue", value: language.title) {
+                        LanguageSettingsView().onDisappear { language = .stored }
+                    }
+                    Divider()
                     link("Journal", value: journalValue) { JournalSettingsView() }
                     Divider()
                     link("Mise à jour SideStore", value: versionValue) { UpdateSettingsView() }
@@ -113,7 +118,6 @@ struct SettingsHomeView: View {
     private var memoryValue: String {
         switch appState.coachMemory.count {
         case 0: String(localized: "Vide")
-        case 1: String(localized: "1 note")
         case let count: String(localized: "\(count) notes")
         }
     }

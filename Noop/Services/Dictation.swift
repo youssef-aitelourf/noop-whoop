@@ -1,4 +1,5 @@
 import AVFoundation
+import NoopCore
 import Observation
 import Speech
 import UIKit
@@ -49,6 +50,9 @@ final class Dictation {
     @ObservationIgnored private var segment = ""
     @ObservationIgnored private var segmentEnded = false
 
+    private static var spokenLanguage: Locale {
+        Locale(identifier: AppLanguage.current == .english ? "en-US" : "fr-FR")
+    }
     private static let pauseBeforeFirstWord = Duration.seconds(5)
     private static let pauseBetweenWords = Duration.seconds(2)
     private static let longest = Duration.seconds(60)
@@ -90,7 +94,7 @@ final class Dictation {
         guard microphone else { return end(.denied) }
         // A permission answered after the user has left the app must not open the microphone.
         guard UIApplication.shared.applicationState != .background else { return end() }
-        guard let recognizer = SFSpeechRecognizer(locale: Locale(identifier: "fr-FR")), recognizer.isAvailable else {
+        guard let recognizer = SFSpeechRecognizer(locale: Self.spokenLanguage), recognizer.isAvailable else {
             return end(.unavailable)
         }
         do {

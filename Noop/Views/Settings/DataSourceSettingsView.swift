@@ -75,8 +75,8 @@ struct DataSourceSettingsView: View {
 
             ForEach(SyntheticScenario.allCases) { scenario in
                 SettingsChoiceCard(
-                    title: scenario.titleFr,
-                    detail: scenario.subtitleFr,
+                    title: scenario.title,
+                    detail: scenario.subtitle,
                     isSelected: appState.scenario == scenario
                 ) {
                     appState.switchScenario(scenario, regenerate: false)

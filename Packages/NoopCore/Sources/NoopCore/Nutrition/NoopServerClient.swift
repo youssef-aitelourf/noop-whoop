@@ -10,10 +10,10 @@ public enum NoopServerError: LocalizedError, Equatable, Sendable {
 
     public var errorDescription: String? {
         switch self {
-        case .invalidAddress: String(localized: "Adresse invalide. Exemple : noop.example.com")
-        case .offline: String(localized: "Serveur injoignable. Vérifie ta connexion, puis réessaie.")
-        case .unauthorized(let message), .refused(_, let message): message
-        case .unexpectedAnswer: String(localized: "Le serveur a répondu quelque chose d'inattendu.")
+        case .invalidAddress: coreText("Adresse invalide. Exemple : noop.example.com")
+        case .offline: coreText("Serveur injoignable. Vérifie ta connexion, puis réessaie.")
+        case .unauthorized(let message), .refused(_, let message): ServerMessage.localized(message)
+        case .unexpectedAnswer: coreText("Le serveur a répondu quelque chose d'inattendu.")
         }
     }
 }
@@ -286,12 +286,12 @@ public struct NoopServerClient: Sendable {
         struct Failure: Decodable { let detail: String }
         let message = (try? JSONDecoder().decode(Failure.self, from: answer.data))?.detail
         switch status {
-        case 401: throw NoopServerError.unauthorized(message ?? String(localized: "Session terminée."))
+        case 401: throw NoopServerError.unauthorized(message ?? coreText("Session terminée."))
         // The proxy answers these when the server behind it is stopped.
         case 502...504 where message == nil: throw NoopServerError.offline
         default:
             throw NoopServerError.refused(
-                status: status, message: message ?? String(localized: "Le serveur a refusé la demande (\(status)).")
+                status: status, message: message ?? coreText("Le serveur a refusé la demande (\(status)).")
             )
         }
     }

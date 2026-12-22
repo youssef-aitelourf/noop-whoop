@@ -66,60 +66,9 @@ enum NoopTheme {
             .formatted(.units(allowed: [.hours, .minutes], width: .narrow).locale(AppLocale.current))
     }
 
-    private static let monthsShortFr = [
-        "janv.", "févr.", "mars", "avr.", "mai", "juin",
-        "juil.", "août", "sept.", "oct.", "nov.", "déc.",
-    ]
-    private static let monthsLongFr = [
-        "janvier", "février", "mars", "avril", "mai", "juin",
-        "juillet", "août", "septembre", "octobre", "novembre", "décembre",
-    ]
-    /// Indexé par `Calendar.weekday - 1` (1 = dimanche).
-    private static let weekdaysLongFr = [
-        "Dimanche", "Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi",
-    ]
-    private static let weekdaysShortFr = ["Dim", "Lun", "Mar", "Mer", "Jeu", "Ven", "Sam"]
-
-    private struct YMD {
-        let year: Int
-        let month: Int
-        let day: Int
-    }
-
-    private static func parse(_ isoDate: String) -> YMD? {
-        let head = isoDate.prefix(10).split(separator: "-")
-        guard head.count == 3,
-              let y = Int(head[0]), let m = Int(head[1]), let d = Int(head[2]),
-              (1...12).contains(m), (1...31).contains(d)
-        else { return nil }
-        return YMD(year: y, month: m, day: d)
-    }
-
-    /// Index 0…6 (dimanche = 0) du jour de la semaine pour une date du calendrier grégorien.
-    private static func weekdayIndex(_ ymd: YMD) -> Int {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = TimeZone(identifier: "UTC") ?? .gmt
-        let comps = DateComponents(year: ymd.year, month: ymd.month, day: ymd.day, hour: 12)
-        guard let date = calendar.date(from: comps) else { return 0 }
-        return calendar.component(.weekday, from: date) - 1
-    }
-
-    /// `"15 déc."`
+    /// "15 déc." or "Dec 15".
     static func formatShortDate(_ isoDate: String) -> String {
-        guard let ymd = parse(isoDate) else { return isoDate }
-        return "\(ymd.day) \(monthsShortFr[ymd.month - 1])"
-    }
-
-    /// `"Mar"`
-    static func formatWeekdayShort(_ isoDate: String) -> String {
-        guard let ymd = parse(isoDate) else { return isoDate }
-        return weekdaysShortFr[weekdayIndex(ymd)]
-    }
-
-    /// `"Mardi 15 décembre"`
-    static func formatFullDateFr(_ isoDate: String) -> String {
-        guard let ymd = parse(isoDate) else { return isoDate }
-        return "\(weekdaysLongFr[weekdayIndex(ymd)]) \(ymd.day) \(monthsLongFr[ymd.month - 1])"
+        DayKey.format(isoDate, .dateTime.day().month(.abbreviated))
     }
 }
 

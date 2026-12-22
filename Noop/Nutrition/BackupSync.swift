@@ -128,7 +128,7 @@ final class BackupSync {
     private func accountClosed() {
         scheduled?.cancel()
         needsChoice = false
-        try? FileManager.default.removeItem(at: Self.automaticExport)
+        Self.removeAutomaticExports()
         saved.lastExportedAt = nil
         save()
     }
@@ -181,11 +181,29 @@ final class BackupSync {
     // MARK: Weekly export
 
     /// Visible in the Files app, in case the server is lost. Removed when signing out.
-    private static let automaticExport = URL.documentsDirectory.appending(path: "Noop - copie automatique.json")
+    private static var automaticExport: URL {
+        URL.documentsDirectory.appending(path: automaticName(AppLanguage.current))
+    }
+
+    /// The name in each language, so that a change of language leaves no copy behind.
+    private static func automaticName(_ language: AppLanguage) -> String {
+        switch language {
+        case .french: "Noop - copie automatique.json"
+        case .english: "Noop - automatic copy.json"
+        }
+    }
+
+    private static func removeAutomaticExports(keeping kept: URL? = nil) {
+        for language in AppLanguage.allCases {
+            let url = URL.documentsDirectory.appending(path: automaticName(language))
+            if url != kept { try? FileManager.default.removeItem(at: url) }
+        }
+    }
 
     private func exportIfDue() async throws {
         if let last = saved.lastExportedAt, Date().timeIntervalSince(last) < Self.exportInterval { return }
         try await writeExport(to: Self.automaticExport)
+        Self.removeAutomaticExports(keeping: Self.automaticExport)
         saved.lastExportedAt = Date()
         save()
     }
@@ -193,7 +211,7 @@ final class BackupSync {
     /// A copy the user asked for. It stays until they delete it.
     @discardableResult
     func export() async throws -> URL {
-        let url = URL.documentsDirectory.appending(path: "Noop - copie du \(LocalDay.today).json")
+        let url = URL.documentsDirectory.appending(path: String(localized: "Noop - copie du \(LocalDay.today).json"))
         try await writeExport(to: url)
         return url
     }

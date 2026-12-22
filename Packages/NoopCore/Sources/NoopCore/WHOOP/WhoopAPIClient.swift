@@ -12,22 +12,22 @@ public enum WhoopAPIError: LocalizedError, Sendable, Equatable {
     public var errorDescription: String? {
         switch self {
         case .invalidConfiguration(let detail):
-            return "Configuration WHOOP invalide : \(detail)"
+            return coreText("Configuration WHOOP invalide : \(detail)")
         case .invalidURL(let raw):
-            return "URL WHOOP invalide : \(raw)"
+            return coreText("URL WHOOP invalide : \(raw)")
         case .invalidResponse:
-            return "Réponse réseau invalide du serveur WHOOP."
+            return coreText("Réponse réseau invalide du serveur WHOOP.")
         case .unauthorized:
-            return "Session WHOOP expirée ou non autorisée (401). Reconnecte ton compte."
+            return coreText("Session WHOOP expirée ou non autorisée (401). Reconnecte ton compte.")
         case .rateLimited:
-            return "Limite de requêtes WHOOP atteinte (429). Réessaie dans un instant."
+            return coreText("Limite de requêtes WHOOP atteinte (429). Réessaie dans un instant.")
         case .httpError(let code, let message):
             let trimmed = message.trimmingCharacters(in: .whitespacesAndNewlines)
             return trimmed.isEmpty
-                ? "Erreur serveur WHOOP (HTTP \(code))."
-                : "Erreur WHOOP (HTTP \(code)) : \(trimmed)"
+                ? coreText("Erreur serveur WHOOP (HTTP \(code)).")
+                : coreText("Erreur WHOOP (HTTP \(code)) : \(trimmed)")
         case .decodingFailed(let detail):
-            return "Décodage des données WHOOP v2 impossible : \(detail)"
+            return coreText("Décodage des données WHOOP v2 impossible : \(detail)")
         }
     }
 }
@@ -85,7 +85,7 @@ public struct WhoopAPIClient: Sendable {
         let trimmedRedirect = redirectURI.trimmingCharacters(in: .whitespacesAndNewlines)
 
         guard !trimmedCode.isEmpty, !trimmedClientId.isEmpty, !trimmedSecret.isEmpty else {
-            throw WhoopAPIError.invalidConfiguration("Client ID, Client Secret et code OAuth requis.")
+            throw WhoopAPIError.invalidConfiguration(coreText("Client ID, Client Secret et code OAuth requis."))
         }
 
         let params: [(String, String)] = [
@@ -109,7 +109,7 @@ public struct WhoopAPIClient: Sendable {
         let trimmedSecret = clientSecret.trimmingCharacters(in: .whitespacesAndNewlines)
 
         guard !trimmedRefresh.isEmpty, !trimmedClientId.isEmpty, !trimmedSecret.isEmpty else {
-            throw WhoopAPIError.invalidConfiguration("Refresh token, Client ID et Client Secret requis.")
+            throw WhoopAPIError.invalidConfiguration(coreText("Refresh token, Client ID et Client Secret requis."))
         }
 
         let params: [(String, String)] = [

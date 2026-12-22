@@ -89,7 +89,7 @@ struct StrapConnectionCard: View {
                 if let onWrist = status.onWrist {
                     metricPill(
                         icon: onWrist ? "hand.raised.fill" : "hand.raised.slash",
-                        text: onWrist ? "Au poignet" : "Hors poignet",
+                        text: onWrist ? String(localized: "Au poignet") : String(localized: "Hors poignet"),
                         tint: onWrist ? NoopTheme.recoveryGreen : NoopTheme.textMuted
                     )
                 }
@@ -291,17 +291,17 @@ struct StrapConnectionCard: View {
 
             HStack(alignment: .firstTextBaseline, spacing: 16) {
                 statItem(
-                    label: "Échantillons",
+                    label: String(localized: "Échantillons"),
                     value: "\(status.totalStoredSamples)"
                 )
                 statItem(
-                    label: "Session",
+                    label: String(localized: "Session"),
                     value: "+\(status.historyRecordsSyncedThisSession)"
                 )
             }
 
             if let lastSync = status.lastHistorySyncAt {
-                Text("Dernière synchro mémoire : \(relativeFrench(lastSync))")
+                Text("Dernière synchro mémoire : \(relative(lastSync))")
                     .font(.caption2)
                     .foregroundStyle(NoopTheme.textSecondary)
             } else {
@@ -334,24 +334,24 @@ struct StrapConnectionCard: View {
             VStack(alignment: .leading, spacing: 10) {
                 pairingStep(
                     number: 1,
-                    text: """
+                    text: String(localized: """
                     Fermer complètement l’app officielle WHOOP (et oublier le bracelet dans \
                     Réglages iOS → Bluetooth s’il était déjà appairé).
-                    """
+                    """)
                 )
                 pairingStep(
                     number: 2,
-                    text: """
+                    text: String(localized: """
                     Retirer le bracelet et tapoter fermement le dessus jusqu’à ce que la LED \
                     clignote en bleu (mode appairage).
-                    """
+                    """)
                 )
                 pairingStep(
                     number: 3,
-                    text: """
+                    text: String(localized: """
                     Cliquer sur « Rechercher ma WHOOP 4.0 » ci-dessus — la reconnexion et la \
                     synchro en arrière-plan seront ensuite automatiques.
-                    """
+                    """)
                 )
             }
             .padding(.top, 8)
@@ -424,17 +424,17 @@ struct StrapConnectionCard: View {
     private func badgeSpec(for state: StrapConnectionState) -> BadgeSpec {
         switch state {
         case .connected:
-            BadgeSpec(title: "Connecté", color: NoopTheme.recoveryGreen, pulse: true)
+            BadgeSpec(title: String(localized: "Connecté"), color: NoopTheme.recoveryGreen, pulse: true)
         case .syncingHistory:
-            BadgeSpec(title: "Synchro mémoire…", color: NoopTheme.strainCyan, pulse: true)
+            BadgeSpec(title: String(localized: "Synchro mémoire…"), color: NoopTheme.strainCyan, pulse: true)
         case .scanning:
-            BadgeSpec(title: "Recherche…", color: NoopTheme.recoveryYellow, pulse: true)
+            BadgeSpec(title: String(localized: "Recherche…"), color: NoopTheme.recoveryYellow, pulse: true)
         case .connecting:
-            BadgeSpec(title: "Connexion…", color: NoopTheme.recoveryYellow, pulse: true)
+            BadgeSpec(title: String(localized: "Connexion…"), color: NoopTheme.recoveryYellow, pulse: true)
         case .handshaking:
-            BadgeSpec(title: "Initialisation…", color: NoopTheme.recoveryYellow, pulse: true)
+            BadgeSpec(title: String(localized: "Initialisation…"), color: NoopTheme.recoveryYellow, pulse: true)
         case .disconnected, .bluetoothUnavailable:
-            BadgeSpec(title: "Déconnecté", color: NoopTheme.textMuted, pulse: false)
+            BadgeSpec(title: String(localized: "Déconnecté"), color: NoopTheme.textMuted, pulse: false)
         }
     }
 
@@ -466,9 +466,9 @@ struct StrapConnectionCard: View {
         return NoopTheme.textMuted
     }
 
-    private func relativeFrench(_ date: Date) -> String {
+    private func relative(_ date: Date) -> String {
         let formatter = RelativeDateTimeFormatter()
-        formatter.locale = Locale(identifier: "fr_FR")
+        formatter.locale = AppLocale.current
         formatter.unitsStyle = .full
         return formatter.localizedString(for: date, relativeTo: Date())
     }

@@ -54,7 +54,7 @@ struct EnergySessionsSection: View {
             Button("Supprimer", role: .destructive) { appState.deleteSession(id: session.id) }
             Button("Annuler", role: .cancel) {}
         } message: { session in
-            Text("\(WhoopSports.meta(for: session.sportId).nameFr), \(SessionTime.text(session.start))")
+            Text("\(WhoopSports.meta(for: session.sportId).localizedName), \(SessionTime.text(session.start))")
         }
     }
 }
@@ -67,7 +67,7 @@ private struct SessionRow: View {
     @Environment(AppState.self) private var appState
 
     var body: some View {
-        let sport = WhoopSports.meta(for: session.sportId).nameFr
+        let sport = WhoopSports.meta(for: session.sportId).localizedName
         HStack(spacing: 12) {
             Button(action: onEdit) {
                 VStack(alignment: .leading, spacing: 2) {
