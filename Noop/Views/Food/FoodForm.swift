@@ -12,6 +12,7 @@ struct FoodForm: View {
     @Environment(AppState.self) private var appState
     @Environment(\.dismiss) private var dismiss
     @Environment(\.foodAdded) private var foodAdded
+    @Environment(\.foodDeleted) private var foodDeleted
 
     @State private var food: Food?
     @State private var choice: ServingChoice
@@ -23,6 +24,7 @@ struct FoodForm: View {
     @State private var isDeleting = false
     @State private var isStarring = false
     @State private var confirmsDeletion = false
+    @State private var confirmsProductDeletion = false
     @State private var errorMessage: String?
     @FocusState private var isEditingQuantity: Bool
 
@@ -103,6 +105,14 @@ struct FoodForm: View {
             Button("Supprimer", role: .destructive) { delete() }
             Button("Annuler", role: .cancel) {}
         }
+        .confirmationDialog(
+            "Supprimer ce produit ?", isPresented: $confirmsProductDeletion, titleVisibility: .visible
+        ) {
+            Button("Supprimer", role: .destructive) { deleteProduct() }
+            Button("Annuler", role: .cancel) {}
+        } message: {
+            Text("Les repas déjà enregistrés gardent leurs valeurs.")
+        }
         .task { await loadFood() }
     }
 
@@ -172,6 +182,18 @@ struct FoodForm: View {
                 }
                 .accessibilityLabel(isFavorite ? Text("Retirer des favoris") : Text("Ajouter aux favoris"))
                 .disabled(isStarring || accountMessage != nil)
+            }
+        }
+        if entry == nil, food?.source == .custom {
+            ToolbarItem(placement: .primaryAction) {
+                Menu {
+                    Button("Supprimer ce produit", role: .destructive) { confirmsProductDeletion = true }
+                } label: {
+                    Image(systemName: "ellipsis.circle")
+                        .frame(minWidth: 44, minHeight: 44)
+                }
+                .accessibilityLabel(Text("Autres actions"))
+                .disabled(isBusy || accountMessage != nil)
             }
         }
         ToolbarItemGroup(placement: .keyboard) {
@@ -263,6 +285,23 @@ struct FoodForm: View {
         Task {
             defer { isDeleting = false }
             if await attempt({ try await nutrition.delete(entry) }) { finish() }
+        }
+    }
+
+    private func deleteProduct() {
+        guard let food, !isBusy else { return }
+        isDeleting = true
+        errorMessage = nil
+        Task {
+            defer { isDeleting = false }
+            let deleted = await attempt {
+                do {
+                    try await nutrition.deleteCustomFood(id: food.id)
+                } catch NoopServerError.refused(status: 404, _) {
+                    // Already deleted, by a first try whose answer was lost.
+                }
+            }
+            if deleted { foodDeleted(food.id) }
         }
     }
 

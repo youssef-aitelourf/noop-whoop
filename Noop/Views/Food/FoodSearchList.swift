@@ -26,6 +26,16 @@ struct FoodSearchList: View {
         func hash(into hasher: inout Hasher) { hasher.combine(food.id) }
     }
 
+    private struct NewProduct: Hashable {
+        let id = UUID()
+        let barcode: String?
+    }
+
+    private enum Scanned {
+        case found(Food)
+        case unknown(String)
+    }
+
     @Environment(AppState.self) private var appState
 
     @State private var query = ""
@@ -43,6 +53,10 @@ struct FoodSearchList: View {
     @State private var listAttempt = 0
     @State private var picked: Picked?
     @State private var hasFocused = false
+    @State private var isScanning = false
+    /// Acted on once the scanner has closed.
+    @State private var scanned: Scanned?
+    @State private var newProduct: NewProduct?
     @FocusState private var isTyping: Bool
 
     private var nutrition: NutritionStore { appState.nutrition }
@@ -94,6 +108,16 @@ struct FoodSearchList: View {
                 mode: .add(picked.food, serving: picked.serving, meal: picked.meal, date: date),
                 onDone: close
             )
+            .environment(\.foodDeleted, forget)
+        }
+        .navigationDestination(item: $newProduct) { product in
+            ProductEditorView(
+                barcode: product.barcode, meal: meal, date: date,
+                close: close, onSaved: refresh, onDeleted: forget
+            )
+        }
+        .fullScreenCover(isPresented: $isScanning, onDismiss: openScanned) {
+            BarcodeScannerView(onFound: { scanned = .found($0) }, onCreate: { scanned = .unknown($0) })
         }
         .task(id: SearchKey(text: text, isShown: tab == .all, attempt: searchAttempt)) { await search() }
         .task(id: listAttempt) { await loadLists() }
@@ -107,29 +131,19 @@ struct FoodSearchList: View {
 
     private var controls: some View {
         VStack(spacing: 12) {
-            HStack(spacing: 4) {
-                TextField("Nom de l'aliment", text: $query)
-                    .focused($isTyping)
-                    .autocorrectionDisabled()
-                    .submitLabel(.search)
-                    .foregroundStyle(NoopTheme.textPrimary)
-                    .padding(.leading, 12)
-                    .frame(minHeight: 44)
-                if !query.isEmpty {
-                    Button {
-                        query = ""
-                        isTyping = true
-                    } label: {
-                        Image(systemName: "xmark.circle.fill")
-                            .foregroundStyle(NoopTheme.textSecondary)
-                            .frame(minWidth: 44, minHeight: 44)
-                            .contentShape(Rectangle())
-                    }
-                    .accessibilityLabel(Text("Effacer la recherche"))
+            HStack(spacing: 8) {
+                searchField
+                Button {
+                    isTyping = false
+                    isScanning = true
+                } label: {
+                    Image(systemName: "barcode.viewfinder")
+                        .font(.title2)
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(Rectangle())
                 }
+                .accessibilityLabel(Text("Scanner un code-barres"))
             }
-            .background(NoopTheme.cardElevated)
-            .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
 
             Picker("Liste", selection: $tab) {
                 Text("Tous").tag(Tab.all)
@@ -139,6 +153,74 @@ struct FoodSearchList: View {
             .pickerStyle(.segmented)
         }
         .padding(16)
+    }
+
+    private var searchField: some View {
+        HStack(spacing: 4) {
+            TextField("Nom de l'aliment", text: $query)
+                .focused($isTyping)
+                .autocorrectionDisabled()
+                .submitLabel(.search)
+                .foregroundStyle(NoopTheme.textPrimary)
+                .padding(.leading, 12)
+                .frame(minHeight: 44)
+            if !query.isEmpty {
+                Button {
+                    query = ""
+                    isTyping = true
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .foregroundStyle(NoopTheme.textSecondary)
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(Rectangle())
+                }
+                .accessibilityLabel(Text("Effacer la recherche"))
+            }
+        }
+        .background(NoopTheme.cardElevated)
+        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+    }
+
+    // MARK: Products
+
+    private var createRow: some View {
+        Button {
+            isTyping = false
+            newProduct = NewProduct(barcode: nil)
+        } label: {
+            Text("Créer un produit")
+                .foregroundStyle(NoopTheme.strainCyan)
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func openScanned() {
+        switch scanned {
+        case let .found(food):
+            let last = recents?.first { $0.id == food.id }
+            picked = Picked(food: food, serving: last, meal: meal ?? Meal.suggested(at: Date()))
+        case let .unknown(barcode):
+            newProduct = NewProduct(barcode: barcode)
+        case nil:
+            break
+        }
+        scanned = nil
+    }
+
+    /// The results no longer match the user's products: they are asked again.
+    private func refresh() {
+        results = []
+        answered = nil
+    }
+
+    private func forget(_ foodId: String) {
+        picked = nil
+        newProduct = nil
+        recents?.removeAll { $0.id == foodId }
+        refresh()
+        searchAttempt += 1
     }
 
     // MARK: Lists
@@ -157,6 +239,9 @@ struct FoodSearchList: View {
         }
         ForEach(results) { food in
             row(food)
+        }
+        if answered != nil, searchError == nil, !isSearching {
+            createRow
         }
     }
 
