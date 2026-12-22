@@ -152,4 +152,15 @@ final class NutritionLabelTests: XCTestCase {
         ])
         assert(label, kcal: 46, protein: 3.3, netCarbs: 4.8, fat: 1.6, per100ml: true)
     }
+
+    func testAMisreadColumnNeverGivesAWrongEnergy() {
+        let header = "Valeurs nutritionnelles moyennes Par portion (30 g) Pour 100 g"
+        let energy = "Énergie 576 kJ / 137 kca|920 kJ / 457 kcal"
+        let label = NutritionLabelReader.read([
+            header, energy, "Matières grasses 5,1 g 17 g", "Glucides 18,6 g 62 g", "Protéines 3,0 g 10 g",
+        ])
+        XCTAssertEqual(label.kcal, 457)
+        // Without the macros, nothing tells which column the remaining figure belongs to.
+        XCTAssertNil(NutritionLabelReader.read([header, energy]).kcal)
+    }
 }

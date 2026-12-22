@@ -102,9 +102,6 @@ struct ProductEditorView: View {
                 .font(.footnote)
                 .foregroundStyle(NoopTheme.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
-            if draft.caloriesLookWrong {
-                FormMessage(text: String(localized: "Les calories ne correspondent pas aux macros. Vérifie les valeurs."))
-            }
         }
     }
 
@@ -113,6 +110,10 @@ struct ProductEditorView: View {
         let messages = [errorMessage ?? accountMessage].compactMap { $0 } + draft.problems
         return VStack(alignment: .leading, spacing: 8) {
             ForEach(messages, id: \.self) { FormMessage(text: $0) }
+            // Kept beside the button: under the fields, it could be out of sight.
+            if draft.caloriesLookWrong {
+                FormMessage(text: String(localized: "Les calories ne correspondent pas aux macros. Vérifie les valeurs."))
+            }
             if product == nil, draft.problems.isEmpty, focus == nil {
                 Text("Le nom, les calories et les trois macros sont nécessaires.")
                     .font(.footnote)

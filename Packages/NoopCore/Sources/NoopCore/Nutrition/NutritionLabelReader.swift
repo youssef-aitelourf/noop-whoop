@@ -17,12 +17,14 @@ public enum NutritionLabelReader {
     public static func read(_ lines: [String]) -> NutritionLabel {
         let lines = lines.map(Line.init)
         let columns = columns(of: lines)
+        let protein = macro(.protein, in: lines, columns: columns)
+        let netCarbs = macro(.carbs, in: lines, columns: columns)
+        let fat = macro(.fat, in: lines, columns: columns)
+        var expected: Double?
+        if let protein, let netCarbs, let fat { expected = 4 * protein + 4 * netCarbs + 9 * fat }
         return NutritionLabel(
-            kcal: energy(in: lines, columns: columns),
-            protein: macro(.protein, in: lines, columns: columns),
-            netCarbs: macro(.carbs, in: lines, columns: columns),
-            fat: macro(.fat, in: lines, columns: columns),
-            isPer100ml: isPer100ml(lines)
+            kcal: energy(in: lines, columns: columns, expected: expected),
+            protein: protein, netCarbs: netCarbs, fat: fat, isPer100ml: isPer100ml(lines)
         )
     }
 
@@ -206,7 +208,8 @@ public enum NutritionLabelReader {
         return value
     }
 
-    private static func energy(in lines: [Line], columns: Columns) -> Double? {
+    /// `expected` comes from the macros. It only settles which figure is the right one when some are unreadable.
+    private static func energy(in lines: [Line], columns: Columns, expected: Double?) -> Double? {
         let usable = lines.filter { !$0.isFootnote }
         let hasUnit = "\\d ?(kcal|kj)\\b"
         guard let first = usable.firstIndex(where: { $0.segment(of: .energy) != nil })
@@ -239,7 +242,15 @@ public enum NutritionLabelReader {
             }
         }
 
-        let value = columns.pick(kcal) ?? columns.pick(kilojoules).map { ($0 / 4.184).rounded() }
+        let value: Double?
+        if let picked = columns.pick(kcal) {
+            value = picked
+        } else if kcal.isEmpty {
+            value = columns.pick(kilojoules).map { ($0 / 4.184).rounded() }
+        } else {
+            // One of the two columns was misread: the kilojoules beside it cannot be trusted either.
+            value = expected.flatMap { expected in kcal.first { abs($0 - expected) <= expected * 0.15 } }
+        }
         guard let value, (0...1000).contains(value) else { return nil }
         return value
     }
