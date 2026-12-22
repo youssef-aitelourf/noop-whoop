@@ -34,7 +34,7 @@ targets:
           - arm64
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
-        NSBluetoothAlwaysUsageDescription: Connexion Bluetooth directe au bracelet WHOOP 4.0 pour synchroniser vos données biométriques en temps réel et hors ligne.
+        NSBluetoothAlwaysUsageDescription: Noop se connecte à ton bracelet WHOOP 4.0 pour récupérer tes mesures.
         NSMotionUsageDescription: Noop lit les pas comptés par ton iPhone pour les afficher dans Vitals.
         UIBackgroundModes:
           - bluetooth-central

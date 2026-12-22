@@ -272,16 +272,20 @@ public enum NoopAnalyticsEngine {
     private static func fallbackEmptyDay(journal: [String: JournalEntry]) -> DaySummary {
         var cal = Calendar(identifier: .gregorian)
         cal.timeZone = TimeZone(secondsFromGMT: 3600)!
-        let today = formatDate(Date(), calendar: cal)
-        return DaySummary(
-            date: today,
+        return emptyDay(date: formatDate(Date(), calendar: cal), journal: journal)
+    }
+
+    /// A day the sensors know nothing about.
+    public static func emptyDay(date: String, journal: [String: JournalEntry] = [:]) -> DaySummary {
+        DaySummary(
+            date: date,
             cycleId: 0,
             recovery: nil,
             cycle: nil,
             sleep: nil,
             naps: [],
             workouts: [],
-            journal: journal[today],
+            journal: journal[date],
             recoveryZone: .yellow,
             strainTarget: strainTarget(for: 55.0),
             sleepDurationMilli: 0,

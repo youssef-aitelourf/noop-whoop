@@ -110,6 +110,7 @@ private struct VitalsSourceLine: View {
         .accessibilityHint("Ouvre la page du bracelet")
         .sheet(isPresented: $showStrap) {
             StrapConnectionSheet()
+                .statusToast()
         }
     }
 

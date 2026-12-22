@@ -100,6 +100,40 @@ final class VitalsTests: XCTestCase {
         XCTAssertEqual(VitalsReader.fraction(.sleep, value: .nan), 0)
     }
 
+    // MARK: Day selection
+
+    func testTodayStaysReachableWithoutSensorData() {
+        let days = ["2025-12-11", "2025-12-12"]
+        XCTAssertEqual(DaySelection.available(dataDays: days, today: "2025-12-15"), days + ["2025-12-15"])
+        XCTAssertEqual(DaySelection.available(dataDays: days, today: "2025-12-12"), days)
+        XCTAssertEqual(DaySelection.available(dataDays: [], today: "2025-12-15"), ["2025-12-15"])
+    }
+
+    func testSelectionFollowsTheLatestDayButKeepsAPastOne() {
+        func after(_ selected: String, today: String = "2025-12-13") -> String {
+            DaySelection.afterRefresh(
+                selected: selected, previousLatest: "2025-12-12",
+                dataDays: ["2025-12-11", "2025-12-12", "2025-12-13"], today: today
+            )
+        }
+        XCTAssertEqual(after("2025-12-12"), "2025-12-13")
+        XCTAssertEqual(after("2025-12-11"), "2025-12-11")
+        XCTAssertEqual(after("2025-12-15", today: "2025-12-15"), "2025-12-15")
+        XCTAssertEqual(after("2025-12-14", today: "2025-12-15"), "2025-12-13")
+    }
+
+    func testLocalDayUsesTheGivenTimeZone() {
+        let lateEvening = Date(timeIntervalSince1970: 1_765_839_600) // 2025-12-15 23:00 UTC
+        XCTAssertEqual(LocalDay.key(for: lateEvening, timeZone: .gmt), "2025-12-15")
+        XCTAssertEqual(LocalDay.key(for: lateEvening, timeZone: TimeZone(secondsFromGMT: 3600)!), "2025-12-16")
+    }
+
+    func testEmptyDayHasNoReading() {
+        let day = NoopAnalyticsEngine.emptyDay(date: "2025-12-15")
+        XCTAssertEqual(day.date, "2025-12-15")
+        XCTAssertTrue(VitalsMetric.allCases.allSatisfy { VitalsReader.reading($0, in: day) == .missing })
+    }
+
     // MARK: Example data freshness
 
     func testExampleDataGoesStaleOvernight() {

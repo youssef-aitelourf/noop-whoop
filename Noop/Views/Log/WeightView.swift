@@ -2,13 +2,19 @@ import NoopCore
 import SwiftUI
 
 struct WeightView: View {
+    /// Day being logged. Without one, the day open on Vitals.
+    var date: String?
+
+    @Environment(AppState.self) private var appState
     @State private var days = 7
+
+    private var loggedDate: String { date ?? appState.selectedDay.date }
 
     var body: some View {
         ScrollView {
             VStack(spacing: 16) {
-                WeightEntryCard()
-                WeightTrendCard(days: $days)
+                WeightEntryCard(date: loggedDate)
+                WeightTrendCard(date: loggedDate, days: $days)
                 WeightHistoryCard()
             }
             .padding(16)
@@ -21,11 +27,12 @@ struct WeightView: View {
 }
 
 private struct WeightEntryCard: View {
+    let date: String
+
     @Environment(AppState.self) private var appState
     @State private var text = ""
     @FocusState private var isEditing: Bool
 
-    private var date: String { appState.selectedDay.date }
     private var kilograms: Double? { WeightLog.parse(text) }
 
     var body: some View {
@@ -100,6 +107,8 @@ private struct WeightEntryCard: View {
 }
 
 private struct WeightTrendCard: View {
+    let date: String
+
     @Environment(AppState.self) private var appState
     @Binding var days: Int
 
@@ -107,7 +116,7 @@ private struct WeightTrendCard: View {
         VStack(alignment: .leading, spacing: 12) {
             PeriodPicker(days: $days)
             TrendChart(
-                points: appState.trend(for: .weight, days: days),
+                points: appState.trend(for: .weight, days: days, ending: date),
                 color: NoopTheme.textPrimary,
                 label: VitalsTile.weight.title,
                 format: VitalsTile.weight.format

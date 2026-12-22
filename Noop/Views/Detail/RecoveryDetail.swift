@@ -7,7 +7,7 @@ struct RecoveryDetail: View {
     let baselines: BaselineMetrics
 
     var body: some View {
-        DetailSection(title: "Les mesures de la nuit") {
+        DetailSection(title: "Les mesures au repos") {
             row(.hrv, name: String(localized: "Variabilité cardiaque (VFC)"),
                 explanation: String(localized: "L'écart de temps entre deux battements. Plus haut que d'habitude est bon signe."),
                 baseline: baselines.avgHrv, higherIsBetter: true)

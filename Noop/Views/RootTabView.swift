@@ -78,7 +78,7 @@ private struct StatusToast: ViewModifier {
             Image(systemName: symbol)
                 .foregroundStyle(color)
             Text(text)
-                .font(.system(size: 13, weight: .medium, design: .rounded))
+                .font(.footnote.weight(.medium))
                 .foregroundStyle(NoopTheme.textPrimary)
                 .multilineTextAlignment(.leading)
                 .lineLimit(3)

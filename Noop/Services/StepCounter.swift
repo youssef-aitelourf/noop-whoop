@@ -1,5 +1,6 @@
 import CoreMotion
 import Foundation
+import NoopCore
 
 /// Daily step totals from the iPhone's pedometer, which only keeps about seven days.
 /// The first query is what makes iOS ask for the permission.
@@ -33,7 +34,8 @@ enum StepCounter {
             do {
                 guard let steps = try await steps(from: start, to: min(nextDay, now), using: pedometer)
                 else { continue }
-                totals[key(for: start, in: calendar)] = steps
+                // The pedometer answers 0 for days it did not record.
+                if steps > 0 { totals[LocalDay.key(for: start)] = steps }
             } catch {
                 failure = error
             }
@@ -53,10 +55,5 @@ enum StepCounter {
                 }
             }
         }
-    }
-
-    private static func key(for day: Date, in calendar: Calendar) -> String {
-        let parts = calendar.dateComponents([.year, .month, .day], from: day)
-        return String(format: "%04d-%02d-%02d", parts.year ?? 0, parts.month ?? 0, parts.day ?? 0)
     }
 }

@@ -34,7 +34,7 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSBluetoothAlwaysUsageDescription</key>
-	<string>Connexion Bluetooth directe au bracelet WHOOP 4.0 pour synchroniser vos données biométriques en temps réel et hors ligne.</string>
+	<string>Noop se connecte à ton bracelet WHOOP 4.0 pour récupérer tes mesures.</string>
 	<key>NSMotionUsageDescription</key>
 	<string>Noop lit les pas comptés par ton iPhone pour les afficher dans Vitals.</string>
 	<key>UIBackgroundModes</key>

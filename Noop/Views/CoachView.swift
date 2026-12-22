@@ -104,6 +104,7 @@ struct CoachView: View {
             }
             .sheet(isPresented: $showMemorySheet) {
                 CoachMemorySheet()
+                    .statusToast()
             }
             .sheet(isPresented: $showTelemetrySheet) {
                 TelemetryInspectorSheet()
@@ -121,38 +122,38 @@ struct CoachView: View {
                 HStack(spacing: 8) {
                     metricChip(
                         title: "Date",
-                        value: NoopTheme.formatShortDate(appState.selectedDay.date),
+                        value: NoopTheme.formatShortDate(appState.coachDay.date),
                         valueColor: NoopTheme.textPrimary
                     )
-                    if let recovery = appState.selectedDay.recovery?.score?.recoveryScore {
+                    if let recovery = appState.coachDay.recovery?.score?.recoveryScore {
                         metricChip(
                             title: "Recovery",
                             value: "\(Int(recovery.rounded()))%",
-                            valueColor: NoopTheme.recoveryColor(for: appState.selectedDay.recoveryZone)
+                            valueColor: NoopTheme.recoveryColor(for: appState.coachDay.recoveryZone)
                         )
                     }
-                    if let strain = appState.selectedDay.cycle?.score?.strain {
+                    if let strain = appState.coachDay.cycle?.score?.strain {
                         metricChip(
                             title: "Strain",
                             value: String(format: "%.1f", strain),
                             valueColor: NoopTheme.strainCyan
                         )
                     }
-                    if let hrv = appState.selectedDay.recovery?.score?.hrvRmssdMilli {
+                    if let hrv = appState.coachDay.recovery?.score?.hrvRmssdMilli {
                         metricChip(
                             title: "VFC",
                             value: "\(Int(hrv.rounded())) ms",
                             valueColor: NoopTheme.textPrimary
                         )
                     }
-                    if let rhr = appState.selectedDay.recovery?.score?.restingHeartRate {
+                    if let rhr = appState.coachDay.recovery?.score?.restingHeartRate {
                         metricChip(
                             title: "RHR",
                             value: "\(Int(rhr.rounded())) bpm",
                             valueColor: NoopTheme.textPrimary
                         )
                     }
-                    if let sleep = appState.selectedDay.sleep?.score?.sleepPerformancePercentage {
+                    if let sleep = appState.coachDay.sleep?.score?.sleepPerformancePercentage {
                         metricChip(
                             title: "Sommeil",
                             value: "\(Int(sleep.rounded()))%",
@@ -314,7 +315,7 @@ struct CoachView: View {
                     .foregroundStyle(NoopTheme.textPrimary)
 
                 Text(
-                    "Je connais ta récupération, ton sommeil et ton sport des 30 derniers jours, ainsi que ton poids."
+                    "Je connais ta récupération, ton sommeil et ton sport des 30 derniers jours."
                 )
                 .font(.subheadline)
                 .foregroundStyle(NoopTheme.textSecondary)
@@ -686,25 +687,19 @@ struct CoachMemorySheet: View {
                             Text("Mémoires enregistrées")
                                 .font(.subheadline.weight(.semibold))
                                 .foregroundStyle(NoopTheme.textSecondary)
-                            List {
-                                ForEach(appState.coachMemory) { item in
+                            ForEach(appState.coachMemory) { item in
+                                HStack(spacing: 4) {
                                     memoryRow(item)
-                                        .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
-                                        .listRowSeparator(.hidden)
-                                        .listRowBackground(Color.clear)
-                                        .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-                                            Button(role: .destructive) {
-                                                appState.deleteCoachMemory(id: item.id)
-                                            } label: {
-                                                Label("Supprimer", systemImage: "trash")
-                                            }
-                                        }
+                                    Button(role: .destructive) {
+                                        appState.deleteCoachMemory(id: item.id)
+                                    } label: {
+                                        Image(systemName: "trash")
+                                            .frame(minWidth: 44, minHeight: 44)
+                                            .contentShape(Rectangle())
+                                    }
+                                    .accessibilityLabel("Supprimer")
                                 }
                             }
-                            .listStyle(.plain)
-                            .scrollContentBackground(.hidden)
-                            .scrollDisabled(true)
-                            .frame(height: CGFloat(appState.coachMemory.count) * 92)
                         }
                     }
                 }

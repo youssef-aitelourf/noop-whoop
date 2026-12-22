@@ -99,7 +99,7 @@ Données                          Modifier
 - **Décidé :** pouvoir enregistrer son poids.
 - **Mon choix :** toucher la carte Poids ouvre l'historique et la saisie. Une valeur par jour, la nouvelle remplace l'ancienne. Virgule et point acceptés, entre 30 et 300 kg.
 - Le dernier poids saisi remplace celui des données (75,4 kg codé en dur avec le bracelet) partout : affichage, coach et calcul du bracelet. Dans ce calcul, le poids ne joue que sur la dépense au repos des périodes sans mesure ; changer la formule est hors de cette étape.
-- **Mon choix :** le dernier poids sert pour tous les jours. Les calories déjà calculées par WHOOP ou par les données d'exemple ne changent pas.
+- **Mon choix :** les calculs et le coach utilisent le dernier poids pour tous les jours. Sur un jour passé, la carte montre le poids connu ce jour-là. Les calories déjà calculées par WHOOP ou par les données d'exemple ne changent pas.
 
 ## Pas
 

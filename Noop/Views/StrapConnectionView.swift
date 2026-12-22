@@ -283,7 +283,7 @@ struct StrapConnectionCard: View {
 
     private var sqliteBufferStats: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text("Tampon local (SQLite)")
+            Text("Mesures gardées sur l'iPhone")
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(NoopTheme.textMuted)
 
@@ -404,7 +404,7 @@ struct StrapConnectionCard: View {
             )
             .padding(.top, 8)
         } label: {
-            Text("Journal BLE en direct")
+            Text("Messages techniques du bracelet")
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(NoopTheme.textPrimary)
         }

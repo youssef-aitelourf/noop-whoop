@@ -19,10 +19,6 @@ struct JournalView: View {
     @State private var draftNotes: String = ""
     @State private var showSavedConfirmation = false
 
-    private var sortedDates: [String] {
-        appState.snapshot.days.map(\.date).sorted()
-    }
-
     private var positiveHabits: [HabitDefinition] {
         NoopHabits.definitions.filter { $0.category == .positive }
     }
@@ -81,14 +77,14 @@ struct JournalView: View {
 
         habitGroup(
             title: "Habitudes favorables",
-            subtitle: "Cochez ce que vous avez fait aujourd'hui",
+            subtitle: "Coche ce que tu as fait ce jour-là",
             habits: positiveHabits,
             activeColor: NoopTheme.recoveryGreen
         )
 
         habitGroup(
             title: "Facteurs de stress / freins",
-            subtitle: "Signalez ce qui a pesé sur votre journée",
+            subtitle: "Signale ce qui a pesé sur ta journée",
             habits: negativeHabits,
             activeColor: NoopTheme.recoveryRed,
             inactiveAccent: NoopTheme.recoveryYellow
@@ -298,7 +294,7 @@ struct JournalView: View {
             Text("Analyse d'Impact")
                 .font(.headline)
                 .foregroundStyle(NoopTheme.textPrimary)
-            Text("Impact moyen sur votre Récupération et VFC du lendemain (J+1)")
+            Text("Effet moyen sur ta récupération et ta VFC du lendemain")
                 .font(.subheadline)
                 .foregroundStyle(NoopTheme.textSecondary)
         }
@@ -382,16 +378,11 @@ struct JournalView: View {
     }
 
     private func canShiftDate(by offset: Int) -> Bool {
-        guard let index = sortedDates.firstIndex(of: appState.selectedDate) else { return false }
-        let newIndex = index + offset
-        return sortedDates.indices.contains(newIndex)
+        offset < 0 ? appState.canGoToPreviousDay : appState.canGoToNextDay
     }
 
     private func shiftDate(by offset: Int) {
-        guard let index = sortedDates.firstIndex(of: appState.selectedDate) else { return }
-        let newIndex = index + offset
-        guard sortedDates.indices.contains(newIndex) else { return }
-        appState.selectDate(sortedDates[newIndex])
+        if offset < 0 { appState.goToPreviousDay() } else { appState.goToNextDay() }
     }
 
     private func formattedRecoveryDelta(_ delta: Double?) -> String {

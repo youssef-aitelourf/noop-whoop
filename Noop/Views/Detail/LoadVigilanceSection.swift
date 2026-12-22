@@ -50,7 +50,7 @@ struct LoadVigilanceSection: View {
                 ?? String(localized: "Pas assez de mesures"),
             remarkColor: stable.map { $0 ? NoopTheme.recoveryGreen : NoopTheme.recoveryYellow }
                 ?? NoopTheme.textSecondary,
-            explanation: String(localized: "De combien ta VFC a varié sur 7 jours. Moins de 8 % est stable. Nom technique : coefficient de variation.")
+            explanation: String(localized: "Un indice calculé à partir de ta VFC des 7 derniers jours. Moins de 8 % est stable. Nom technique : coefficient de variation.")
         )
     }
 
@@ -73,7 +73,7 @@ struct LoadVigilanceSection: View {
                 value: measured ? "\(context.illnessTriggers.count)" : "–",
                 remark: status.0,
                 remarkColor: status.1,
-                explanation: String(localized: "Température, respiration, oxygène et cœur comparés à ta normale.")
+                explanation: String(localized: "Température, respiration et cœur comparés à ta normale, oxygène sous 95 %.")
             )
             ForEach(context.illnessTriggers, id: \.self) { trigger in
                 Text(verbatim: "• \(trigger)")

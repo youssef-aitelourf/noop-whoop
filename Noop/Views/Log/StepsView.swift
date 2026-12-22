@@ -29,7 +29,8 @@ struct StepsView: View {
         .navigationTitle(VitalsTile.steps.title)
         .navigationBarTitleDisplayMode(.inline)
         .task {
-            if access == .authorized { await load() }
+            // Opening this page is the request: iOS asks for the permission the first time.
+            if access == .authorized || access == .notAsked { await load() }
         }
         // Coming back from the permission alert or from iOS Settings.
         .onChange(of: scenePhase) { _, phase in

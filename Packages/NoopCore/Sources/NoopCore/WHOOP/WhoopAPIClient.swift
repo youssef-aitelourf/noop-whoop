@@ -18,9 +18,9 @@ public enum WhoopAPIError: LocalizedError, Sendable, Equatable {
         case .invalidResponse:
             return "Réponse réseau invalide du serveur WHOOP."
         case .unauthorized:
-            return "Session WHOOP expirée ou non autorisée (401). Veuillez reconnecter votre compte."
+            return "Session WHOOP expirée ou non autorisée (401). Reconnecte ton compte."
         case .rateLimited:
-            return "Limite de requêtes WHOOP atteinte (429). Réessayez dans un instant."
+            return "Limite de requêtes WHOOP atteinte (429). Réessaie dans un instant."
         case .httpError(let code, let message):
             let trimmed = message.trimmingCharacters(in: .whitespacesAndNewlines)
             return trimmed.isEmpty

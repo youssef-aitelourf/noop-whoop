@@ -17,7 +17,7 @@ struct SettingsHomeView: View {
                     link("Compte WHOOP", value: whoopValue) { WhoopAccountSettingsView() }
                 }
                 SettingsGroup("Profil") {
-                    link("Poids", value: weightValue) { WeightView() }
+                    link("Poids", value: weightValue) { WeightView(date: LocalDay.today) }
                 }
                 SettingsGroup("Coach") {
                     link("Fournisseur, modèle et clé", value: coachValue) { CoachProviderSettingsView() }

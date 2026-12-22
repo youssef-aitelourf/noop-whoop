@@ -59,16 +59,11 @@ enum NoopTheme {
 
     // MARK: Formatting
 
-    /// `7h42`, `45m`, `0m`.
+    /// "7h 42min" in French, "7h 42m" in English.
     static func formatDuration(milli: Int) -> String {
-        let totalMinutes = Swift.max(0, Int((Double(milli) / 60_000.0).rounded()))
-        let hours = totalMinutes / 60
-        let minutes = totalMinutes % 60
-        if hours > 0 {
-            let mm = minutes < 10 ? "0\(minutes)" : "\(minutes)"
-            return "\(hours)h\(mm)"
-        }
-        return "\(minutes)m"
+        let minutes = Swift.max(0, Int((Double(milli) / 60_000.0).rounded()))
+        return Duration.seconds(minutes * 60)
+            .formatted(.units(allowed: [.hours, .minutes], width: .narrow).locale(AppLocale.current))
     }
 
     private static let monthsShortFr = [
