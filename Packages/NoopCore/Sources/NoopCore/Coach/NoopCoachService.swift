@@ -332,7 +332,8 @@ public struct NoopCoachService: Sendable {
         apiKey: String?,
         provider: AiProvider = .auto,
         customModel: String? = nil,
-        athleteMemory: [CoachMemoryItem] = []
+        athleteMemory: [CoachMemoryItem] = [],
+        nutrition: CoachNutritionContext? = nil
     ) async -> CoachMessage {
         let trimmedMessage = userMessage.trimmingCharacters(in: .whitespacesAndNewlines)
         let effectiveQuestion = trimmedMessage.isEmpty ? "Fais-moi un bilan physiologique du jour." : trimmedMessage
@@ -345,7 +346,7 @@ public struct NoopCoachService: Sendable {
             snapshot: snapshot,
             selectedDate: selectedDate,
             telemetry: telemetry
-        )
+        ) + (nutrition.map { "\n\n" + $0.promptBlock } ?? "")
 
         guard let resolvedProvider = Self.detectProvider(apiKey: apiKey, preferred: provider),
               let trimmedKey = apiKey?.trimmingCharacters(in: .whitespacesAndNewlines),
@@ -416,11 +417,15 @@ public struct NoopCoachService: Sendable {
                 )
             }
 
+            let answer = CoachActionParser.split(responseText)
+            // Without an account there is nothing to change.
+            let proposals = nutrition == nil ? [] : answer.actions.map { CoachProposal(action: $0) }
             return CoachMessage(
                 role: .assistant,
-                content: responseText,
+                content: answer.text.isEmpty && !proposals.isEmpty ? "Voici ma proposition." : answer.text,
                 providerUsed: resolvedProvider.rawValue,
-                modelUsed: activeModel
+                modelUsed: activeModel,
+                proposals: proposals.isEmpty ? nil : proposals
             )
         } catch {
             let localContent = generateLocalReply(
@@ -465,7 +470,9 @@ public struct NoopCoachService: Sendable {
 
         var turns: [NormalizedTurn] = []
         for msg in slice {
-            let text = msg.content.trimmingCharacters(in: .whitespacesAndNewlines)
+            let text = ([msg.content] + (msg.proposals ?? []).map(\.historyNote))
+                .joined(separator: "\n")
+                .trimmingCharacters(in: .whitespacesAndNewlines)
             guard !text.isEmpty else { continue }
             // Anthropic & Gemini require conversation turns to begin with a user turn
             if turns.isEmpty && msg.role == .assistant {

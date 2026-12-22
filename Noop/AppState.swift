@@ -493,6 +493,7 @@ final class AppState {
         isSendingCoach = true
         defer { isSendingCoach = false }
 
+        let nutritionContext = await coachNutritionContext()
         let reply = await coachService.reply(
             userMessage: trimmed,
             history: priorHistory,
@@ -501,9 +502,59 @@ final class AppState {
             apiKey: cachedAiApiKey,
             provider: aiProvider,
             customModel: Self.nonEmpty(aiModel),
-            athleteMemory: coachMemory
+            athleteMemory: coachMemory,
+            nutrition: nutritionContext
         )
         coachMessages.append(reply)
+        persist()
+    }
+
+    /// Nil without a usable account: the coach then says nothing about meals and proposes nothing.
+    private func coachNutritionContext() async -> CoachNutritionContext? {
+        guard nutrition.isConnected, !nutrition.needsPassword else { return nil }
+        let today = LocalDay.today
+        async let loadedDay: Void? = try? nutrition.loadDay(today)
+        async let loadedTotals = try? nutrition.recentTotals()
+        let (_, totals) = await (loadedDay, loadedTotals)
+        // Offline: the days kept on the iPhone.
+        let saved = nutrition.days.values.sorted { $0.date < $1.date }.suffix(7).map {
+            NutritionDayTotals(date: $0.date, totals: $0.totals, goal: $0.goal, entryCount: $0.entries.count)
+        }
+        return CoachNutritionContext(
+            today: today,
+            targets: nutrition.goal(on: today)?.targets,
+            days: totals ?? saved,
+            todayEntries: nutrition.days[today]?.entries ?? [],
+            burnedToday: energyBurned(on: today),
+            weightKilograms: weights.last?.kilograms
+        )
+    }
+
+    // MARK: Coach proposals
+
+    /// Applies a goal or a weight the user accepted. Foods go through the food proposal screen first.
+    func accept(_ proposal: CoachProposal, in message: CoachMessage) async throws {
+        switch proposal.action {
+        case .goals(let targets):
+            try await nutrition.saveGoal(targets)
+            showStatus("Objectif changé")
+        case .weight(let kilograms):
+            saveWeight(kilograms, on: LocalDay.today)
+        case .food:
+            break
+        }
+        setStatus(.accepted, of: proposal, in: message)
+    }
+
+    func refuse(_ proposal: CoachProposal, in message: CoachMessage) {
+        setStatus(.refused, of: proposal, in: message)
+    }
+
+    private func setStatus(_ status: CoachProposal.Status, of proposal: CoachProposal, in message: CoachMessage) {
+        guard let place = coachMessages.firstIndex(where: { $0.id == message.id }),
+              let index = coachMessages[place].proposals?.firstIndex(where: { $0.id == proposal.id })
+        else { return }
+        coachMessages[place].proposals?[index].status = status
         persist()
     }
 

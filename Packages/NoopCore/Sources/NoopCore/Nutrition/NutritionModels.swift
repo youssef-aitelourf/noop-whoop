@@ -289,6 +289,13 @@ public struct NutritionDayTotals: Codable, Equatable, Sendable {
     public let totals: Nutrients
     public let goal: NutritionGoal?
     public let entryCount: Int
+
+    public init(date: String, totals: Nutrients, goal: NutritionGoal?, entryCount: Int) {
+        self.date = date
+        self.totals = totals
+        self.goal = goal
+        self.entryCount = entryCount
+    }
 }
 
 public struct RecentFood: Codable, Equatable, Identifiable, Sendable {
