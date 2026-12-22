@@ -13,14 +13,18 @@ struct CoachView: View {
         appState.telemetryContext
     }
 
-    private static let emptySuggestions: [String] = [
-        "Fais-moi un bilan complet de ma récupération aujourd'hui",
-        "Quel strain et quelle séance me conseilles-tu aujourd'hui ?",
-        "Analyse l'évolution de ma VFC (HRV) sur les 7 derniers jours",
-        "À quelle heure me coucher ce soir pour combler ma dette de sommeil ?",
-        "Quelles habitudes de mon journal impactent le plus ma récupération ?",
-        "Est-ce que je montre des signes de surentraînement ?"
-    ]
+    private var emptySuggestions: [String] {
+        var suggestions = [
+            String(localized: "Fais-moi un bilan de ma récupération aujourd'hui"),
+            String(localized: "Quelle séance me conseilles-tu aujourd'hui ?"),
+            String(localized: "À quelle heure me coucher ce soir ?"),
+            String(localized: "Est-ce que je montre des signes de surentraînement ?"),
+        ]
+        if appState.journalEnabled {
+            suggestions.append(String(localized: "Quelles habitudes de mon journal jouent le plus sur ma récupération ?"))
+        }
+        return suggestions
+    }
 
     private static let quickSuggestions: [String] = [
         "Résume ma journée en 3 points",
@@ -88,6 +92,14 @@ struct CoachView: View {
                     }
                     .disabled(appState.coachMessages.isEmpty)
                     .accessibilityLabel("Effacer la conversation")
+
+                    Button {
+                        appState.showSettings = true
+                    } label: {
+                        Image(systemName: "slider.horizontal.3")
+                            .foregroundStyle(NoopTheme.textPrimary)
+                    }
+                    .accessibilityLabel("Réglages")
                 }
             }
             .sheet(isPresented: $showMemorySheet) {
@@ -178,7 +190,6 @@ struct CoachView: View {
                 Circle()
                     .fill(NoopTheme.recoveryGreen)
                     .frame(width: 7, height: 7)
-                    .shadow(color: NoopTheme.recoveryGreen.opacity(0.8), radius: 4)
                 Text("\(provider)\(modelSuffix)")
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(NoopTheme.textPrimary)
@@ -187,20 +198,11 @@ struct CoachView: View {
             .padding(.vertical, 6)
             .background(
                 Capsule()
-                    .fill(
-                        LinearGradient(
-                            colors: [
-                                NoopTheme.recoveryGreen.opacity(0.22),
-                                NoopTheme.strainCyan.opacity(0.18)
-                            ],
-                            startPoint: .leading,
-                            endPoint: .trailing
-                        )
-                    )
+                    .fill(NoopTheme.card)
             )
             .overlay(
                 Capsule()
-                    .strokeBorder(NoopTheme.strainCyan.opacity(0.35), lineWidth: 1)
+                    .strokeBorder(NoopTheme.border, lineWidth: 1)
             )
         } else {
             Button {
@@ -209,7 +211,7 @@ struct CoachView: View {
                 HStack(spacing: 6) {
                     Image(systemName: "cpu")
                         .font(.caption2.weight(.semibold))
-                    Text("Moteur local · Ajouter clé API →")
+                    Text("Coach local. Ajouter une clé")
                         .font(.caption.weight(.medium))
                 }
                 .foregroundStyle(NoopTheme.recoveryYellow)
@@ -302,39 +304,17 @@ struct CoachView: View {
     private var emptyState: some View {
         VStack(spacing: 20) {
             VStack(spacing: 12) {
-                ZStack {
-                    Circle()
-                        .fill(
-                            RadialGradient(
-                                colors: [
-                                    NoopTheme.strainCyan.opacity(0.35),
-                                    NoopTheme.sleepLavender.opacity(0.15),
-                                    .clear
-                                ],
-                                center: .center,
-                                startRadius: 8,
-                                endRadius: 44
-                            )
-                        )
-                        .frame(width: 88, height: 88)
-                    Image(systemName: "sparkles")
-                        .font(.system(size: 36, weight: .semibold))
-                        .foregroundStyle(
-                            LinearGradient(
-                                colors: [NoopTheme.strainCyan, NoopTheme.sleepLavender],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            )
-                        )
-                        .symbolRenderingMode(.hierarchical)
-                }
+                Image(systemName: "sparkles")
+                    .font(.largeTitle.weight(.semibold))
+                    .foregroundStyle(NoopTheme.sleepLavender)
+                    .accessibilityHidden(true)
 
-                Text("Coach performance IA")
+                Text("Ton coach")
                     .font(.title3.weight(.semibold))
                     .foregroundStyle(NoopTheme.textPrimary)
 
                 Text(
-                    "J'ai accès à tes 30 derniers jours, au Health Monitor, à ta dette de sommeil et aux corrélations du journal pour des conseils personnalisés."
+                    "Je connais ta récupération, ton sommeil et ton sport des 30 derniers jours, ainsi que ton poids."
                 )
                 .font(.subheadline)
                 .foregroundStyle(NoopTheme.textSecondary)
@@ -344,7 +324,7 @@ struct CoachView: View {
             .padding(.top, 24)
 
             VStack(spacing: 10) {
-                ForEach(Self.emptySuggestions, id: \.self) { prompt in
+                ForEach(emptySuggestions, id: \.self) { prompt in
                     suggestionCard(prompt, style: .prominent)
                 }
             }

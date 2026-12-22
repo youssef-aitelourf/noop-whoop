@@ -33,7 +33,18 @@ struct RootTabView: View {
                 .statusToast()
         }
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active { appState.refreshIfStale() }
+            guard phase == .active else { return }
+            appState.refreshIfStale()
+            refreshSteps()
+        }
+    }
+
+    /// Never triggers the permission prompt: it only runs once the user has allowed step counting.
+    private func refreshSteps() {
+        guard StepCounter.isAuthorized else { return }
+        Task {
+            guard let steps = try? await StepCounter.lastWeek() else { return }
+            appState.mergeSteps(steps)
         }
     }
 }
