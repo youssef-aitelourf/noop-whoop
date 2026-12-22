@@ -1,0 +1,32 @@
+import SwiftUI
+
+/// Scrolling layout shared by the settings home and its pages.
+struct SettingsPage<Content: View>: View {
+    private let title: LocalizedStringKey
+    private let titleDisplayMode: NavigationBarItem.TitleDisplayMode
+    private let content: Content
+
+    init(
+        _ title: LocalizedStringKey,
+        titleDisplayMode: NavigationBarItem.TitleDisplayMode = .inline,
+        @ViewBuilder content: () -> Content
+    ) {
+        self.title = title
+        self.titleDisplayMode = titleDisplayMode
+        self.content = content()
+    }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 20) {
+                content
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(16)
+        }
+        .scrollDismissesKeyboard(.interactively)
+        .background(NoopTheme.background.ignoresSafeArea())
+        .navigationTitle(title)
+        .navigationBarTitleDisplayMode(titleDisplayMode)
+    }
+}
