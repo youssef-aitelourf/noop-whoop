@@ -75,6 +75,8 @@ final class AppState {
     // MARK: Transient UI state
     var isSendingCoach: Bool = false
     var isSyncingWhoop: Bool = false
+    var isSyncingHealthKit: Bool = false
+    var healthKitError: String?
     var statusMessage: String?
     var errorMessage: String?
 
@@ -86,6 +88,7 @@ final class AppState {
     var whoopClientId: String
     var whoopRedirectUri: String
     var whoopLastSyncedAt: Date?
+    private(set) var healthKit: HealthKitSyncPreferences
 
     // MARK: Cached Keychain values (observable, instant)
     private var cachedAiApiKey: String?
@@ -102,6 +105,7 @@ final class AppState {
     private var lastBluetoothRefreshAt: Date = .distantPast
     private let whoopClient = WhoopAPIClient()
     private let coachService = NoopCoachService()
+    private let healthKitService = HealthKitService()
     private let presentationProvider = WebAuthPresentationProvider()
     private var authSession: ASWebAuthenticationSession?
     private var statusDismissTask: Task<Void, Never>?
@@ -178,6 +182,7 @@ final class AppState {
         self.journalEnabled = persisted.journalEnabled ?? false
         self.metersByDay = persisted.metersByDay ?? [:]
         self.sessions = persisted.sessions ?? []
+        self.healthKit = persisted.healthKit ?? .default
         let nutrition = NutritionStore()
         self.nutrition = nutrition
         self.backup = BackupSync(nutrition: nutrition)
@@ -202,6 +207,7 @@ final class AppState {
         }
 
         configureBluetoothCallbacks()
+        configureHealthKitCallbacks()
         backup.source = self
         refreshExampleData()
 
@@ -397,6 +403,10 @@ final class AppState {
         weights = WeightLog.upserting(WeightEntry(date: date, kilograms: kilograms), into: weights)
         applyWeightChange()
         showStatus(String(localized: "Poids enregistré"))
+        if healthKit.isEnabled, healthKit.syncWeight {
+            let service = healthKitService
+            Task { try? await service.saveWeight(kilograms, on: date) }
+        }
     }
 
     func deleteWeight(on date: String) {
@@ -417,6 +427,117 @@ final class AppState {
         stepsByDay = mergedSteps
         metersByDay = mergedMeters
         persist()
+    }
+
+    // MARK: Apple Health (HealthKit)
+
+    private func configureHealthKitCallbacks() {
+        nutrition.onEntrySaved = { [weak self] entry in
+            guard let self, self.healthKit.isEnabled, self.healthKit.syncNutrition else { return }
+            let service = self.healthKitService
+            Task { try? await service.saveNutritionEntry(entry) }
+        }
+        nutrition.onEntryDeleted = { [weak self] id in
+            guard let self, self.healthKit.isEnabled, self.healthKit.syncNutrition else { return }
+            let service = self.healthKitService
+            Task { try? await service.deleteNutritionEntry(id: id) }
+        }
+    }
+
+    func enableHealthKit() async {
+        guard !isSyncingHealthKit else { return }
+        isSyncingHealthKit = true
+        healthKitError = nil
+        defer { isSyncingHealthKit = false }
+
+        do {
+            try await healthKitService.requestAuthorization(preferences: healthKit)
+            healthKit.isEnabled = true
+            persist()
+            await performHealthKitSync(silent: false)
+        } catch {
+            let message = error.localizedDescription
+            healthKitError = message
+            showError(message)
+        }
+    }
+
+    func disableHealthKit() {
+        healthKit.isEnabled = false
+        healthKitError = nil
+        persist()
+        showStatus(String(localized: "Apple Santé désactivé"))
+    }
+
+    func updateHealthKitPreference(_ update: (inout HealthKitSyncPreferences) -> Void) {
+        update(&healthKit)
+        persist()
+        if healthKit.isEnabled {
+            Task {
+                try? await healthKitService.requestAuthorization(preferences: healthKit)
+                await syncHealthKit(silent: true)
+            }
+        }
+    }
+
+    func syncHealthKit(silent: Bool = false) async {
+        guard healthKit.isEnabled, !isSyncingHealthKit else { return }
+        isSyncingHealthKit = true
+        healthKitError = nil
+        defer { isSyncingHealthKit = false }
+        await performHealthKitSync(silent: silent)
+    }
+
+    private func performHealthKitSync(silent: Bool) async {
+        do {
+            let imported = try await healthKitService.fetchRecentData(days: 30, preferences: healthKit)
+            var changed = false
+            var weightsChanged = false
+
+            if healthKit.syncSteps {
+                let mergedSteps = HealthKitSyncLogic.mergeSteps(local: stepsByDay, imported: imported.steps)
+                let mergedMeters = HealthKitSyncLogic.mergeMeters(local: metersByDay, imported: imported.meters)
+                if mergedSteps != stepsByDay || mergedMeters != metersByDay {
+                    stepsByDay = mergedSteps
+                    metersByDay = mergedMeters
+                    changed = true
+                }
+            }
+
+            if healthKit.syncWeight {
+                let mergedWeights = HealthKitSyncLogic.mergeWeights(local: weights, imported: imported.weights)
+                if mergedWeights != weights {
+                    weights = mergedWeights
+                    weightsChanged = true
+                    changed = true
+                }
+            }
+
+            if healthKit.syncWorkouts {
+                let mergedWorkouts = HealthKitSyncLogic.mergeWorkouts(local: sessions, imported: imported.workouts)
+                if mergedWorkouts != sessions {
+                    sessions = mergedWorkouts
+                    changed = true
+                }
+            }
+
+            healthKit.lastSyncedAt = Date()
+            if weightsChanged {
+                if mode == .bluetooth { refreshBluetoothDataset() } else { rebuildSnapshot() }
+            }
+            if changed || !silent {
+                persist()
+            }
+            if !silent {
+                showStatus(String(localized: "Apple Santé synchronisé"))
+            }
+        } catch {
+            let message = error.localizedDescription
+            healthKitError = message
+            if !silent {
+                showError(message)
+            }
+        }
     }
 
     func setJournalEnabled(_ enabled: Bool) {
@@ -892,7 +1013,8 @@ final class AppState {
             vitalsTiles: vitalsTiles.map(\.rawValue),
             journalEnabled: journalEnabled,
             metersByDay: metersByDay,
-            sessions: sessions
+            sessions: sessions,
+            healthKit: healthKit
         )
         try? NoopPersistence.shared.saveState(state)
         backup.scheduleSync()

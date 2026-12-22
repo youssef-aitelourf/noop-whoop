@@ -40,7 +40,9 @@ if [[ -d "${PAYLOAD_DIR}/${APP_NAME}.app/PlugIns" ]]; then
   find "${PAYLOAD_DIR}/${APP_NAME}.app/PlugIns" -maxdepth 1 -name "*.appex" \
     -exec codesign --force --sign "-" --timestamp=none {} +
 fi
-codesign --force --sign "-" --timestamp=none "${PAYLOAD_DIR}/${APP_NAME}.app"
+codesign --force --sign "-" --timestamp=none \
+  --entitlements "${ROOT_DIR}/Noop/Resources/Noop.entitlements" \
+  "${PAYLOAD_DIR}/${APP_NAME}.app"
 
 ( cd "${BUILD_DIR}" && zip -qry "${IPA_PATH}" Payload )
 rm -rf "${PAYLOAD_DIR}"

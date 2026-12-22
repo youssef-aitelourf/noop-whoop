@@ -48,6 +48,9 @@ struct RootTabView: View {
             appState.nutrition.refreshToday()
             appState.backup.scheduleSync(after: .seconds(1))
             refreshSteps()
+            if appState.healthKit.isEnabled {
+                Task { await appState.syncHealthKit(silent: true) }
+            }
         }
     }
 

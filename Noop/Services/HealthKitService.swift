@@ -1,0 +1,389 @@
+import Foundation
+import HealthKit
+import NoopCore
+
+struct HealthKitSnapshot: Sendable {
+    var steps: [String: Int] = [:]
+    var meters: [String: Double] = [:]
+    var weights: [WeightEntry] = []
+    var workouts: [ManualSession] = []
+}
+
+enum HealthKitError: LocalizedError, Sendable {
+    case unavailable
+    case missingEntitlement
+    case authorizationDenied
+    case failed(String)
+
+    var errorDescription: String? {
+        switch self {
+        case .unavailable:
+            String(localized: "Apple Santé n'est pas disponible sur cet appareil.")
+        case .missingEntitlement:
+            String(localized: "Le profil de signature de cette app ne contient pas l'autorisation HealthKit. Signe l'app via Xcode ou un compte Apple Developer pour activer Apple Santé.")
+        case .authorizationDenied:
+            String(localized: "Accès à Apple Santé refusé. Vérifie les autorisations dans Réglages iOS → Santé → Accès aux données et appareils → Noop.")
+        case .failed(let message):
+            String(localized: "Erreur Apple Santé : \(message)")
+        }
+    }
+}
+
+/// Native Apple Health (HealthKit) bridge. Isolated in an actor so `HKHealthStore` stays thread-safe
+/// under Swift 6 strict concurrency and is never instantiated until the user enables Apple Health.
+actor HealthKitService {
+    private static let entryIdMetadataKey = "NoopEntryID"
+
+    private var store: HKHealthStore?
+
+    nonisolated static var isAvailable: Bool {
+        HKHealthStore.isHealthDataAvailable()
+    }
+
+    private func healthStore() throws -> HKHealthStore {
+        guard HKHealthStore.isHealthDataAvailable() else {
+            throw HealthKitError.unavailable
+        }
+        if let store { return store }
+        let created = HKHealthStore()
+        self.store = created
+        return created
+    }
+
+    // MARK: Authorization
+
+    func requestAuthorization(preferences: HealthKitSyncPreferences) async throws {
+        let store = try healthStore()
+        let readTypes = Self.readTypes(for: preferences)
+        let shareTypes = Self.shareTypes(for: preferences)
+        guard !readTypes.isEmpty || !shareTypes.isEmpty else { return }
+
+        do {
+            try await store.requestAuthorization(toShare: shareTypes, read: readTypes)
+        } catch {
+            throw Self.mapError(error)
+        }
+    }
+
+    // MARK: Read
+
+    func fetchRecentData(days: Int = 30, preferences: HealthKitSyncPreferences) async throws -> HealthKitSnapshot {
+        let store = try healthStore()
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .current
+        let now = Date()
+        let todayStart = calendar.startOfDay(for: now)
+        let start = calendar.date(byAdding: .day, value: -(max(1, days) - 1), to: todayStart) ?? todayStart
+
+        var snapshot = HealthKitSnapshot()
+
+        do {
+            if preferences.syncSteps {
+                snapshot.steps = try await fetchDailyCumulativeInts(
+                    store: store,
+                    identifier: .stepCount,
+                    unit: .count(),
+                    start: start,
+                    end: now,
+                    calendar: calendar
+                )
+                snapshot.meters = try await fetchDailyCumulativeDoubles(
+                    store: store,
+                    identifier: .distanceWalkingRunning,
+                    unit: .meter(),
+                    start: start,
+                    end: now,
+                    calendar: calendar
+                )
+            }
+
+            if preferences.syncWeight {
+                snapshot.weights = try await fetchDailyWeights(
+                    store: store,
+                    start: start,
+                    end: now
+                )
+            }
+
+            if preferences.syncWorkouts {
+                snapshot.workouts = try await fetchWorkouts(
+                    store: store,
+                    start: start,
+                    end: now
+                )
+            }
+        } catch {
+            throw Self.mapError(error)
+        }
+
+        return snapshot
+    }
+
+    // MARK: Write
+
+    func saveWeight(_ kilograms: Double, on date: String) async throws {
+        guard WeightLog.validRange.contains(kilograms) else { return }
+        let store = try healthStore()
+        guard let type = HKQuantityType.quantityType(forIdentifier: .bodyMass) else { return }
+
+        let sampleDate = HealthKitSyncLogic.weightSampleDate(for: date)
+        let quantity = HKQuantity(unit: .gramUnit(with: .kilo), doubleValue: kilograms)
+        let metadata: [String: Any] = [
+            HKMetadataKeySyncIdentifier: HealthKitSyncLogic.weightSyncIdentifier(for: date),
+            HKMetadataKeySyncVersion: Self.syncVersion(),
+        ]
+        let sample = HKQuantitySample(type: type, quantity: quantity, start: sampleDate, end: sampleDate, metadata: metadata)
+        do {
+            try await store.save(sample)
+        } catch {
+            throw Self.mapError(error)
+        }
+    }
+
+    func saveNutritionEntry(_ entry: NutritionEntry) async throws {
+        let store = try healthStore()
+        let payload = HealthKitSyncLogic.nutritionPayload(for: entry)
+        let version = Self.syncVersion()
+
+        let specs: [(HKQuantityTypeIdentifier, HKUnit, Double, String)] = [
+            (.dietaryEnergyConsumed, .kilocalorie(), payload.kcal, "kcal"),
+            (.dietaryProtein, .gram(), payload.proteinGrams, "protein"),
+            (.dietaryCarbohydrates, .gram(), payload.carbsGrams, "carbs"),
+            (.dietaryFatTotal, .gram(), payload.fatGrams, "fat"),
+        ]
+
+        var samples: [HKQuantitySample] = []
+        for (identifier, unit, value, key) in specs where value > 0 {
+            guard let type = HKQuantityType.quantityType(forIdentifier: identifier) else { continue }
+            let metadata: [String: Any] = [
+                HKMetadataKeySyncIdentifier: payload.syncIdentifier(nutrient: key),
+                HKMetadataKeySyncVersion: version,
+                HKMetadataKeyFoodType: payload.foodName,
+                Self.entryIdMetadataKey: payload.entryId,
+            ]
+            let sample = HKQuantitySample(
+                type: type,
+                quantity: HKQuantity(unit: unit, doubleValue: value),
+                start: payload.date,
+                end: payload.date,
+                metadata: metadata
+            )
+            samples.append(sample)
+        }
+        guard !samples.isEmpty else { return }
+
+        do {
+            try await store.save(samples)
+        } catch {
+            throw Self.mapError(error)
+        }
+    }
+
+    func deleteNutritionEntry(id: UUID) async throws {
+        let store = try healthStore()
+        let entryId = id.uuidString.lowercased()
+        let identifiers: [HKQuantityTypeIdentifier] = [
+            .dietaryEnergyConsumed,
+            .dietaryProtein,
+            .dietaryCarbohydrates,
+            .dietaryFatTotal,
+        ]
+        let byEntry = HKQuery.predicateForObjects(withMetadataKey: Self.entryIdMetadataKey, allowedValues: [entryId])
+        let byApp = HKQuery.predicateForObjects(from: HKSource.default())
+        let predicate = NSCompoundPredicate(andPredicateWithSubpredicates: [byEntry, byApp])
+
+        for identifier in identifiers {
+            guard let type = HKQuantityType.quantityType(forIdentifier: identifier) else { continue }
+            do {
+                _ = try await store.deleteObjects(of: type, predicate: predicate)
+            } catch {
+                // Deleting an entry that was never synced to HealthKit is not a user-facing error.
+                continue
+            }
+        }
+    }
+
+    // MARK: Private queries
+
+    private func fetchDailyCumulativeInts(
+        store: HKHealthStore,
+        identifier: HKQuantityTypeIdentifier,
+        unit: HKUnit,
+        start: Date,
+        end: Date,
+        calendar: Calendar
+    ) async throws -> [String: Int] {
+        guard let type = HKQuantityType.quantityType(forIdentifier: identifier) else { return [:] }
+        let predicate = HKQuery.predicateForSamples(withStart: start, end: end, options: .strictStartDate)
+        let descriptor = HKStatisticsCollectionQueryDescriptor(
+            predicate: .quantitySample(type: type, predicate: predicate),
+            options: .cumulativeSum,
+            anchorDate: start,
+            intervalComponents: DateComponents(day: 1)
+        )
+        let collection = try await descriptor.result(for: store)
+        var totals: [String: Int] = [:]
+        collection.enumerateStatistics(from: start, to: end) { statistics, _ in
+            guard let sum = statistics.sumQuantity() else { return }
+            let value = Int(sum.doubleValue(for: unit).rounded())
+            if value > 0 {
+                totals[LocalDay.key(for: statistics.startDate, timeZone: calendar.timeZone)] = value
+            }
+        }
+        return totals
+    }
+
+    private func fetchDailyCumulativeDoubles(
+        store: HKHealthStore,
+        identifier: HKQuantityTypeIdentifier,
+        unit: HKUnit,
+        start: Date,
+        end: Date,
+        calendar: Calendar
+    ) async throws -> [String: Double] {
+        guard let type = HKQuantityType.quantityType(forIdentifier: identifier) else { return [:] }
+        let predicate = HKQuery.predicateForSamples(withStart: start, end: end, options: .strictStartDate)
+        let descriptor = HKStatisticsCollectionQueryDescriptor(
+            predicate: .quantitySample(type: type, predicate: predicate),
+            options: .cumulativeSum,
+            anchorDate: start,
+            intervalComponents: DateComponents(day: 1)
+        )
+        let collection = try await descriptor.result(for: store)
+        var totals: [String: Double] = [:]
+        collection.enumerateStatistics(from: start, to: end) { statistics, _ in
+            guard let sum = statistics.sumQuantity() else { return }
+            let value = sum.doubleValue(for: unit)
+            if value > 0 {
+                totals[LocalDay.key(for: statistics.startDate, timeZone: calendar.timeZone)] = value
+            }
+        }
+        return totals
+    }
+
+    private func fetchDailyWeights(
+        store: HKHealthStore,
+        start: Date,
+        end: Date
+    ) async throws -> [WeightEntry] {
+        guard let type = HKQuantityType.quantityType(forIdentifier: .bodyMass) else { return [] }
+        let predicate = HKQuery.predicateForSamples(withStart: start, end: end, options: .strictStartDate)
+        let descriptor = HKSampleQueryDescriptor(
+            predicates: [.quantitySample(type: type, predicate: predicate)],
+            sortDescriptors: [SortDescriptor(\.endDate, order: .forward)]
+        )
+        let samples = try await descriptor.result(for: store)
+        var byDay: [String: WeightEntry] = [:]
+        for sample in samples {
+            let kg = sample.quantity.doubleValue(for: .gramUnit(with: .kilo))
+            guard WeightLog.validRange.contains(kg) else { continue }
+            let day = LocalDay.key(for: sample.endDate)
+            byDay[day] = WeightEntry(date: day, kilograms: (kg * 10).rounded() / 10)
+        }
+        return byDay.values.sorted { $0.date < $1.date }
+    }
+
+    private func fetchWorkouts(
+        store: HKHealthStore,
+        start: Date,
+        end: Date
+    ) async throws -> [ManualSession] {
+        let predicate = HKQuery.predicateForSamples(withStart: start, end: end, options: .strictStartDate)
+        let descriptor = HKSampleQueryDescriptor(
+            predicates: [.workout(predicate)],
+            sortDescriptors: [SortDescriptor(\.startDate, order: .forward)]
+        )
+        let workouts = try await descriptor.result(for: store)
+        return workouts.compactMap { workout in
+            let minutes = Int((workout.duration / 60).rounded())
+            guard minutes > 0 else { return nil }
+            let day = LocalDay.key(for: workout.startDate)
+            let sportId = Self.whoopSportId(for: workout.workoutActivityType)
+            return ManualSession(
+                id: workout.uuid,
+                date: day,
+                sportId: sportId,
+                start: workout.startDate,
+                minutes: minutes,
+                steps: 0
+            )
+        }
+    }
+
+    // MARK: Types & mapping
+
+    private static func readTypes(for preferences: HealthKitSyncPreferences) -> Set<HKObjectType> {
+        var types: Set<HKObjectType> = []
+        if preferences.syncWeight, let bodyMass = HKObjectType.quantityType(forIdentifier: .bodyMass) {
+            types.insert(bodyMass)
+        }
+        if preferences.syncSteps {
+            if let steps = HKObjectType.quantityType(forIdentifier: .stepCount) { types.insert(steps) }
+            if let distance = HKObjectType.quantityType(forIdentifier: .distanceWalkingRunning) { types.insert(distance) }
+        }
+        if preferences.syncWorkouts {
+            types.insert(HKObjectType.workoutType())
+            if let activeEnergy = HKObjectType.quantityType(forIdentifier: .activeEnergyBurned) {
+                types.insert(activeEnergy)
+            }
+        }
+        return types
+    }
+
+    private static func shareTypes(for preferences: HealthKitSyncPreferences) -> Set<HKSampleType> {
+        var types: Set<HKSampleType> = []
+        if preferences.syncWeight, let bodyMass = HKObjectType.quantityType(forIdentifier: .bodyMass) {
+            types.insert(bodyMass)
+        }
+        if preferences.syncNutrition {
+            let dietary: [HKQuantityTypeIdentifier] = [
+                .dietaryEnergyConsumed,
+                .dietaryProtein,
+                .dietaryCarbohydrates,
+                .dietaryFatTotal,
+            ]
+            for id in dietary {
+                if let type = HKObjectType.quantityType(forIdentifier: id) { types.insert(type) }
+            }
+        }
+        return types
+    }
+
+    private static func whoopSportId(for activity: HKWorkoutActivityType) -> Int {
+        switch activity {
+        case .running, .trackAndField: return 0
+        case .cycling, .handCycling: return 1
+        case .basketball: return 16
+        case .rowing: return 17
+        case .swimming, .waterFitness: return 33
+        case .tennis, .tableTennis, .badminton, .squash, .racquetball, .pickleball: return 34
+        case .boxing, .kickboxing, .martialArts: return 39
+        case .functionalStrengthTraining, .coreTraining: return 43
+        case .yoga, .pilates, .flexibility, .barre: return 44
+        case .traditionalStrengthTraining: return 45
+        case .crossTraining, .mixedCardio: return 48
+        case .hiking, .climbing: return 52
+        case .walking: return 63
+        case .mindAndBody: return 70
+        case .highIntensityIntervalTraining: return 96
+        default: return 71
+        }
+    }
+
+    private static func syncVersion() -> NSNumber {
+        NSNumber(value: Int64(Date().timeIntervalSince1970 * 1000))
+    }
+
+    private static func mapError(_ error: Error) -> HealthKitError {
+        if let hk = error as? HealthKitError { return hk }
+        let nsError = error as NSError
+        let message = nsError.localizedDescription
+        if message.localizedCaseInsensitiveContains("entitlement") {
+            return .missingEntitlement
+        }
+        if nsError.domain == HKErrorDomain, nsError.code == HKError.errorAuthorizationDenied.rawValue {
+            return .authorizationDenied
+        }
+        return .failed(message)
+    }
+}

@@ -501,6 +501,16 @@
         }
       }
     },
+    "Accès à Apple Santé refusé. Vérifie les autorisations dans Réglages iOS → Santé → Accès aux données et appareils → Noop." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Health access was denied. Check permissions in iOS Settings → Health → Data Access & Devices → Noop."
+          }
+        }
+      }
+    },
     "Activer" : {
       "localizations" : {
         "en" : {
@@ -817,6 +827,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cancel"
+          }
+        }
+      }
+    },
+    "Apple Santé" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Health"
+          }
+        }
+      }
+    },
+    "Apple Santé désactivé" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Health turned off"
+          }
+        }
+      }
+    },
+    "Apple Santé n'est pas disponible sur cet appareil." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Health is not available on this device."
+          }
+        }
+      }
+    },
+    "Apple Santé synchronisé" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Health synced"
           }
         }
       }
@@ -1671,6 +1721,16 @@
         }
       }
     },
+    "Connecter Apple Santé" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connect Apple Health"
+          }
+        }
+      }
+    },
     "Connecter mon compte WHOOP" : {
       "localizations" : {
         "en" : {
@@ -1911,6 +1971,16 @@
         }
       }
     },
+    "Dernière synchro : %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last sync: %@"
+          }
+        }
+      }
+    },
     "Dernière synchro mémoire : %@" : {
       "localizations" : {
         "en" : {
@@ -2041,6 +2111,16 @@
         }
       }
     },
+    "Données synchronisées" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Synced data"
+          }
+        }
+      }
+    },
     "Durée" : {
       "localizations" : {
         "en" : {
@@ -2137,6 +2217,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Circadian drift"
+          }
+        }
+      }
+    },
+    "Désactiver Apple Santé" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn off Apple Health"
           }
         }
       }
@@ -2417,6 +2507,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Send"
+          }
+        }
+      }
+    },
+    "Erreur Apple Santé : %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Health error: %@"
           }
         }
       }
@@ -2861,6 +2961,16 @@
         }
       }
     },
+    "Indisponible" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unavailable"
+          }
+        }
+      }
+    },
     "Initialisation…" : {
       "localizations" : {
         "en" : {
@@ -3237,6 +3347,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "A serving weighs more than 0 and at most 5,000 g."
+          }
+        }
+      }
+    },
+    "Le profil de signature de cette app ne contient pas l'autorisation HealthKit. Signe l'app via Xcode ou un compte Apple Developer pour activer Apple Santé." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This app's signing profile does not include the HealthKit entitlement. Sign the app with Xcode or an Apple Developer account to enable Apple Health."
           }
         }
       }
@@ -3821,6 +3941,16 @@
         }
       }
     },
+    "Noop utilise Apple Santé pour compléter ton poids, tes pas (30 jours) et tes séances, et pour y enregistrer tes repas. Les données restent sur ton iPhone." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noop uses Apple Health to complete your weight, steps (30 days), and workouts, and to save your meals there. Data stays on your iPhone."
+          }
+        }
+      }
+    },
     "Note ce que tu manges et suis tes objectifs." : {
       "localizations" : {
         "en" : {
@@ -4141,6 +4271,16 @@
         }
       }
     },
+    "Pas et distance (30 jours)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Steps and distance (30 days)"
+          }
+        }
+      }
+    },
     "Pas plus de 5 000 g à la fois." : {
       "localizations" : {
         "en" : {
@@ -4247,6 +4387,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Weight"
+          }
+        }
+      }
+    },
+    "Poids (lecture et écriture)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weight (read and write)"
           }
         }
       }
@@ -4637,6 +4787,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Meal"
+          }
+        }
+      }
+    },
+    "Repas (calories et macros → Santé)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meals (calories and macros → Health)"
           }
         }
       }
@@ -5511,6 +5671,16 @@
         }
       }
     },
+    "Séances de sport (lecture)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Workouts (read)"
+          }
+        }
+      }
+    },
     "Série" : {
       "localizations" : {
         "en" : {
@@ -5841,16 +6011,6 @@
         }
       }
     },
-    "Tu peux les copier sur ce compte. Rien n'est effacé." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "You can copy them to this account. Nothing is erased."
-          }
-        }
-      }
-    },
     "Tu as dormi %@ sur les %@ dont tu avais besoin." : {
       "localizations" : {
         "en" : {
@@ -5917,6 +6077,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "You have not entered anything yet. This value comes from the example data."
+          }
+        }
+      }
+    },
+    "Tu peux les copier sur ce compte. Rien n'est effacé." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You can copy them to this account. Nothing is erased."
           }
         }
       }
