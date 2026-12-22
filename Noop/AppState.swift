@@ -456,9 +456,7 @@ final class AppState {
             persist()
             await performHealthKitSync(silent: false)
         } catch {
-            let message = error.localizedDescription
-            healthKitError = message
-            showError(message)
+            healthKitError = error.localizedDescription
         }
     }
 

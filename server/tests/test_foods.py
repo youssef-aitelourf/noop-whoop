@@ -162,6 +162,31 @@ def test_search_route(api):
     assert api.get("/v1/foods/search", params={"q": '"*'}).json() == []
 
 
+def test_culinary_synonyms_find_potato_and_chicken_breast(tmp_path):
+    path = tmp_path / "synonyms.db"
+    build_foods.write_database(path, [
+        (food("ciqual:1", "Pomme de terre, sans peau, crue"), 10),
+        (food("ciqual:2", "Patate douce, crue"), 10),
+        (food("ciqual:3", "Poulet, filet sans peau grillé/poêlé"), 20),
+        (food("off:1", "Poitrine de poulet", "Charcuterie"), 5),
+        (food("off:2", "Croustillant Chocolat", "Bjorg"), 100),
+    ])
+    src = SQLiteFoodSource(path)
+    assert ids(src.search("patate crue"))[0] == "ciqual:1"
+    assert ids(src.search("patate douce crue"))[0] == "ciqual:2"
+    assert ids(src.search("poitrine de poulet"))[0] == "ciqual:3"
+    assert ids(src.search("crunchy chocolate bjorg"))[0] == "off:2"
+
+
+def test_coherent_off_kcal_ranks_above_underreported_duplicate(tmp_path):
+    path = tmp_path / "skyr.db"
+    bad = Food(id="off:bad", source="off", name="Skyr nature", brand="Danone", kcal=41.1, protein=9.0, net_carbs=3.4, fat=0.1)
+    good = Food(id="off:good", source="off", name="Skyr nature", brand="Danone", kcal=57.0, protein=10.0, net_carbs=3.9, fat=0.2)
+    build_foods.write_database(path, [(bad, 200), (good, 50)])
+    results = SQLiteFoodSource(path).search("skyr nature danone")
+    assert [item.id for item in results] == ["off:good"]
+
+
 @pytest.mark.parametrize("limit", [0, 61])
 def test_search_limit_bounds(api, limit):
     assert api.get("/v1/foods/search", params={"q": "riz", "limit": limit}).status_code == 422

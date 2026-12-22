@@ -1,19 +1,21 @@
 import NoopCore
 import SwiftUI
 
-/// One food of a proposal. Touching it changes it, the cross removes it.
+/// One food of a proposal. Touching it changes it, the info button shows its full detail, the cross removes it.
 struct SentenceRowView: View {
     let model: SentenceProposalModel
     let row: SentenceProposalModel.Row
 
     @Environment(\.dynamicTypeSize) private var typeSize
+    @State private var showsDetail = false
 
     private var item: ProposedFood { row.item }
 
-    private var canChange: Bool { !row.isAdded && !SentenceProposalModel.candidates(of: item).isEmpty }
+    /// Even an unfound food can be opened to search and pick a replacement from the database.
+    private var canChange: Bool { !row.isAdded }
 
     var body: some View {
-        HStack(alignment: .center, spacing: 8) {
+        HStack(alignment: .center, spacing: 4) {
             if canChange {
                 NavigationLink(value: row.id) { content }
                     .buttonStyle(.plain)
@@ -21,6 +23,17 @@ struct SentenceRowView: View {
                     .accessibilityHint("Toucher pour changer")
             } else {
                 content
+            }
+
+            if let food = item.food {
+                Button { showsDetail = true } label: {
+                    Image(systemName: "info.circle")
+                        .foregroundStyle(NoopTheme.strainCyan)
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(Rectangle())
+                }
+                .disabled(model.isBusy)
+                .accessibilityLabel("Détail de \(food.name)")
             }
 
             if !row.isAdded {
@@ -35,6 +48,11 @@ struct SentenceRowView: View {
             }
         }
         .noopCard(padding: 12)
+        .sheet(isPresented: $showsDetail) {
+            if let food = item.food {
+                SentenceFoodDetailSheet(food: food, grams: item.grams, isChosen: true)
+            }
+        }
     }
 
     @ViewBuilder
@@ -42,7 +60,7 @@ struct SentenceRowView: View {
         if let food = item.food {
             let layout = typeSize.isAccessibilitySize
                 ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
-                : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 12))
+                : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 10))
             layout {
                 description(of: food)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -52,15 +70,21 @@ struct SentenceRowView: View {
             .contentShape(Rectangle())
             .accessibilityElement(children: .combine)
         } else {
-            Text("Introuvable dans la base : « \(item.query) »")
-                .foregroundStyle(NoopTheme.textSecondary)
-                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                .contentShape(Rectangle())
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Introuvable dans la base : « \(item.query) »")
+                    .foregroundStyle(NoopTheme.textSecondary)
+                Text("Toucher pour chercher un aliment")
+                    .font(.footnote)
+                    .foregroundStyle(NoopTheme.strainCyan)
+            }
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            .contentShape(Rectangle())
         }
     }
 
     private func description(of food: Food) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
+        let nutrients = food.nutrients(grams: item.grams)
+        return VStack(alignment: .leading, spacing: 3) {
             Text(verbatim: food.name)
                 .font(.body.weight(.semibold))
                 .foregroundStyle(NoopTheme.textPrimary)
@@ -79,6 +103,7 @@ struct SentenceRowView: View {
             .font(.footnote)
             .foregroundStyle(NoopTheme.textSecondary)
             .monospacedDigit()
+            macroLine(nutrients)
             if model.keepsOwnMeals {
                 Text(model.meal(of: item).title)
                     .font(.footnote)
@@ -93,8 +118,22 @@ struct SentenceRowView: View {
         .multilineTextAlignment(.leading)
     }
 
+    private func macroLine(_ nutrients: Nutrients) -> some View {
+        HStack(spacing: 8) {
+            Text("P \(nutrients.protein.gramsText)")
+                .foregroundStyle(Macro.protein.color)
+            Text("G \(nutrients.netCarbs.gramsText)")
+                .foregroundStyle(Macro.netCarbs.color)
+            Text("L \(nutrients.fat.gramsText)")
+                .foregroundStyle(Macro.fat.color)
+        }
+        .font(.caption.weight(.medium))
+        .monospacedDigit()
+    }
+
     private func energy(of food: Food) -> some View {
         Text(food.nutrients(grams: item.grams).kcal.kcalText)
+            .font(.subheadline.weight(.semibold))
             .foregroundStyle(NoopTheme.textPrimary)
             .monospacedDigit()
             .fixedSize()

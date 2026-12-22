@@ -134,6 +134,7 @@ def test_off_keeps_a_complete_french_product(built):
     {"nutriments": {k: v for k, v in GOOD.items() if k != "fat"}},
     {"nutriments": {"energy-kcal": 500, "proteins": 40, "carbohydrates": 40, "fat": 30}},
     {"nutriments": GOOD | {"energy-kcal": 400}},
+    {"nutriments": {"energy-kcal": 41.1, "proteins": 9.0, "carbohydrates": 3.4, "fat": 0.1}},
     {"nutriments": GOOD | {"fat": -1}},
 ])
 def test_off_drops_incomplete_or_incoherent_products(built, change):

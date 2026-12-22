@@ -196,3 +196,31 @@ def test_openrouter_request(settings):
 def test_openrouter_failures(settings, response):
     with pytest.raises(ModelUnavailable):
         openrouter(settings, lambda request: response).answer("a", "b", {})
+
+
+def test_brand_candidates_prioritize_matching_brand(settings, model, tmp_path):
+    from app.foods import SQLiteFoodSource
+    from scripts import build_foods
+
+    wrong_brand = Food(id="off:10", source="off", name="Crunchy Oats Chocolate", brand="Other", kcal=470, protein=8, net_carbs=60, fat=19)
+    right_brand = Food(id="off:11", source="off", name="Croustillant Chocolat", brand="Bjorg", kcal=433, protein=9.7, net_carbs=62, fat=14)
+    db_path = tmp_path / "brand.db"
+    build_foods.write_database(db_path, [(wrong_brand, 500), (right_brand, 100)])
+    app = create_app(settings, SQLiteFoodSource(db_path), model)
+    client = sign_in(app, app.state.store, "alice@example.com")
+    model.answers = [
+        {"items": [read("crunchy chocolate oat", brand="Bjorg", amount=60, unit="g", grams_each=1)]},
+        choices(0),
+    ]
+    item = parse(client, "60g crunchy chocolate oat Bjorg").json()["items"][0]
+    assert item["food"]["id"] == "off:11"
+
+
+def test_choose_retries_once_on_empty_choices(client, model):
+    model.answers = [
+        {"items": [read("pain complet", amount=50, unit="g", grams_each=1)]},
+        {"choices": []},
+        choices(0),
+    ]
+    item = parse(client, "50g de pain complet").json()["items"][0]
+    assert item["food"]["id"] == "ciqual:2"

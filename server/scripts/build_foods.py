@@ -223,6 +223,8 @@ def off_food(record: dict) -> Food | None:
     gaps = [(abs(kcal - energy), energy) for energy in (computed, computed + 2 * fiber)]
     if all(gap > 20 and gap > 0.25 * energy for gap, energy in gaps):
         return None
+    if computed > 10 and kcal < computed * 0.85 and (computed - kcal) > 8:
+        return None
 
     unit = "ml" if (record["product_quantity_unit"] or "").lower() in ("ml", "l") else "g"
     density = 1.0
