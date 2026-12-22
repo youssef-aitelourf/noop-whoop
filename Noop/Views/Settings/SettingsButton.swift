@@ -9,24 +9,26 @@ struct SettingsButton: View {
 
     var body: some View {
         if isProminent {
-            button.buttonStyle(.borderedProminent)
+            button(label.filledButtonLabel()).buttonStyle(.borderedProminent)
         } else {
-            button.buttonStyle(.bordered)
+            button(label).buttonStyle(.bordered)
         }
     }
 
-    private var button: some View {
-        Button(role: role, action: action) {
-            HStack(spacing: 8) {
-                if isBusy {
-                    ProgressView()
-                }
-                Text(title)
-                    .font(.subheadline.weight(.semibold))
-                    .multilineTextAlignment(.center)
+    private var label: some View {
+        HStack(spacing: 8) {
+            if isBusy {
+                ProgressView()
             }
-            .frame(maxWidth: .infinity, minHeight: 32)
+            Text(title)
+                .font(.subheadline.weight(.semibold))
+                .multilineTextAlignment(.center)
         }
-        .tint(role == .destructive ? NoopTheme.recoveryRed : NoopTheme.strainCyan)
+        .frame(maxWidth: .infinity, minHeight: 32)
+    }
+
+    private func button(_ label: some View) -> some View {
+        Button(role: role, action: action) { label }
+            .tint(role == .destructive ? NoopTheme.recoveryRed : NoopTheme.strainCyan)
     }
 }

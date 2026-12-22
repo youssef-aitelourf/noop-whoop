@@ -66,6 +66,21 @@ extension VitalsTile {
     }
 }
 
+extension View {
+    /// Label of a filled button. White is hard to read on the bright accent colors.
+    func filledButtonLabel() -> some View { modifier(FilledButtonLabel()) }
+}
+
+private struct FilledButtonLabel: ViewModifier {
+    @Environment(\.isEnabled) private var isEnabled
+
+    func body(content: Content) -> some View {
+        content
+            .fontWeight(.semibold)
+            .foregroundStyle(isEnabled ? NoopTheme.background : NoopTheme.textSecondary)
+    }
+}
+
 struct ThinBar: View {
     let fraction: Double
     let color: Color

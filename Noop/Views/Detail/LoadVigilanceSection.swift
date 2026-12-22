@@ -73,7 +73,7 @@ struct LoadVigilanceSection: View {
                 value: measured ? "\(context.illnessTriggers.count)" : "–",
                 remark: status.0,
                 remarkColor: status.1,
-                explanation: String(localized: "Température, respiration et cœur comparés à ta normale, oxygène sous 95 %.")
+                explanation: String(localized: "Température, respiration et cœur comparés à ta normale. Oxygène signalé sous 95 %.")
             )
             ForEach(context.illnessTriggers, id: \.self) { trigger in
                 Text(verbatim: "• \(trigger)")

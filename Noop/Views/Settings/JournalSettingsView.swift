@@ -25,7 +25,7 @@ struct JournalSettingsView: View {
             SettingsNote("Le journal sert à noter tes habitudes du jour. Désactivé, le coach ne les reçoit pas, et tes entrées restent enregistrées.")
         }
         .sheet(isPresented: $showJournal) {
-            JournalSheet()
+            JournalView()
                 .statusToast()
         }
     }

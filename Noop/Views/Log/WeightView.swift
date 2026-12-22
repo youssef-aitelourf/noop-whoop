@@ -47,6 +47,7 @@ private struct WeightEntryCard: View {
                     .focused($isEditing)
                     .font(.largeTitle.weight(.semibold))
                     .foregroundStyle(NoopTheme.textPrimary)
+                    .fixedSize()
                     .frame(minHeight: 44)
                     .accessibilityLabel("Poids en kilogrammes")
                 Text(verbatim: "kg")
@@ -54,6 +55,9 @@ private struct WeightEntryCard: View {
                     .foregroundStyle(NoopTheme.textSecondary)
                     .accessibilityHidden(true)
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
+            .onTapGesture { isEditing = true }
 
             origin
                 .font(.footnote)
@@ -68,6 +72,7 @@ private struct WeightEntryCard: View {
             Button(action: save) {
                 Text("Enregistrer")
                     .frame(maxWidth: .infinity, minHeight: 32)
+                    .filledButtonLabel()
             }
             .buttonStyle(.borderedProminent)
             .disabled(kilograms == nil)

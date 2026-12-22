@@ -52,12 +52,14 @@ struct TrendChart: View {
         .chartXScale(domain: points.map(\.date))
         .chartYScale(domain: domain)
         .chartXAxis {
-            AxisMarks(values: labelledDates) { axisValue in
-                AxisValueLabel(collisionResolution: .greedy) {
-                    if let date = axisValue.as(String.self) {
+            // Charts thins out string axes by itself unless every day gets a mark: choose the labels here.
+            AxisMarks(preset: .aligned, values: points.map(\.date)) { axisValue in
+                AxisValueLabel(collisionResolution: .disabled) {
+                    if let date = axisValue.as(String.self), labelledDates.contains(date) {
                         Text(verbatim: axisLabel(date))
                             .font(.caption)
                             .foregroundStyle(NoopTheme.textSecondary)
+                            .fixedSize()
                     }
                 }
             }
@@ -119,9 +121,9 @@ struct TrendChart: View {
     }
 
     /// Counted back from the displayed day, so it always has a label.
-    private var labelledDates: [String] {
+    private var labelledDates: Set<String> {
         let step = points.count <= 7 ? 1 : (points.count <= 14 ? 3 : 7)
-        return points.reversed().enumerated().filter { $0.offset % step == 0 }.map(\.element.date)
+        return Set(points.reversed().enumerated().filter { $0.offset % step == 0 }.map(\.element.date))
     }
 
     private func axisLabel(_ date: String) -> String {

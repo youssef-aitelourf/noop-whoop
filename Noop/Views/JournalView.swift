@@ -5,14 +5,15 @@ import UIKit
 #endif
 
 private enum JournalSection: String, CaseIterable, Identifiable {
-    case checkIn = "Check-in"
-    case impacts = "Impacts J+1"
+    case checkIn = "Ma journée"
+    case impacts = "Effets"
 
     var id: String { rawValue }
 }
 
 struct JournalView: View {
     @Environment(AppState.self) private var appState
+    @Environment(\.dismiss) private var dismiss
 
     @State private var section: JournalSection = .checkIn
     @State private var draftHabits: [HabitKey: Bool] = [:]
@@ -61,7 +62,12 @@ struct JournalView: View {
             }
             .background(NoopTheme.background.ignoresSafeArea())
             .navigationTitle("Journal")
-            .navigationBarTitleDisplayMode(.large)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Fermer") { dismiss() }
+                }
+            }
             .onAppear { syncDraftFromSelectedDay() }
             .onChange(of: appState.selectedDate) { _, _ in
                 syncDraftFromSelectedDay()
@@ -114,7 +120,7 @@ struct JournalView: View {
                     .multilineTextAlignment(.center)
 
                 if let recovery = appState.selectedDay.recovery?.score?.recoveryScore {
-                    Text("\(Int(recovery.rounded()))% Recovery")
+                    Text("\(VitalsMetric.recovery.title) \(VitalsMetric.recovery.format(recovery))")
                         .font(.caption.weight(.bold))
                         .monospacedDigit()
                         .foregroundStyle(NoopTheme.recoveryColor(for: recovery))

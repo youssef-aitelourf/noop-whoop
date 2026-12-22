@@ -181,6 +181,7 @@ struct StrapConnectionCard: View {
                 .font(.subheadline.weight(.semibold))
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 14)
+                .filledButtonLabel()
         }
         .buttonStyle(.borderedProminent)
         .tint(scanning ? NoopTheme.recoveryYellow : NoopTheme.strainCyan)
@@ -249,6 +250,7 @@ struct StrapConnectionCard: View {
                 }
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 12)
+                .filledButtonLabel()
             }
             .buttonStyle(.borderedProminent)
             .tint(NoopTheme.strainCyan)

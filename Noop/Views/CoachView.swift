@@ -127,36 +127,36 @@ struct CoachView: View {
                     )
                     if let recovery = appState.coachDay.recovery?.score?.recoveryScore {
                         metricChip(
-                            title: "Recovery",
-                            value: "\(Int(recovery.rounded()))%",
+                            title: VitalsMetric.recovery.title,
+                            value: VitalsMetric.recovery.format(recovery),
                             valueColor: NoopTheme.recoveryColor(for: appState.coachDay.recoveryZone)
                         )
                     }
                     if let strain = appState.coachDay.cycle?.score?.strain {
                         metricChip(
                             title: "Strain",
-                            value: String(format: "%.1f", strain),
+                            value: VitalsMetric.strain.format(strain),
                             valueColor: NoopTheme.strainCyan
                         )
                     }
                     if let hrv = appState.coachDay.recovery?.score?.hrvRmssdMilli {
                         metricChip(
                             title: "VFC",
-                            value: "\(Int(hrv.rounded())) ms",
+                            value: VitalsTile.hrv.format(hrv),
                             valueColor: NoopTheme.textPrimary
                         )
                     }
                     if let rhr = appState.coachDay.recovery?.score?.restingHeartRate {
                         metricChip(
-                            title: "RHR",
-                            value: "\(Int(rhr.rounded())) bpm",
+                            title: VitalsTile.rhr.title,
+                            value: VitalsTile.rhr.format(rhr),
                             valueColor: NoopTheme.textPrimary
                         )
                     }
                     if let sleep = appState.coachDay.sleep?.score?.sleepPerformancePercentage {
                         metricChip(
                             title: "Sommeil",
-                            value: "\(Int(sleep.rounded()))%",
+                            value: VitalsMetric.sleep.format(sleep),
                             valueColor: NoopTheme.sleepLavender
                         )
                     }
@@ -166,8 +166,8 @@ struct CoachView: View {
                         valueColor: NoopTheme.textSecondary
                     )
                     metricChip(
-                        title: "ACWR",
-                        value: String(format: "%.2f", telemetry.acwr),
+                        title: "Charge récente",
+                        value: telemetry.acwr.appFormatted(decimals: 2),
                         valueColor: acwrColor(telemetry.acwr)
                     )
                     if telemetry.illnessRiskLevel != .low {
@@ -419,7 +419,7 @@ struct CoachView: View {
                     .foregroundStyle(NoopTheme.textMuted)
                 }
                 .padding(14)
-                .background(Color(red: 0x11 / 255, green: 0x13 / 255, blue: 0x19 / 255))
+                .background(NoopTheme.card)
                 .overlay(
                     RoundedRectangle(cornerRadius: 16, style: .continuous)
                         .strokeBorder(NoopTheme.border, lineWidth: 1)
@@ -432,7 +432,12 @@ struct CoachView: View {
 
     @ViewBuilder
     private func coachMarkdownText(_ content: String) -> some View {
-        if let attributed = try? AttributedString(markdown: content) {
+        // Full Markdown parsing drops line breaks in a `Text`: keep them, and turn headings and bullets into text.
+        let readable = content
+            .replacing(/(?m)^#{1,6}\s+(.+)$/) { "**\($0.output.1)**" }
+            .replacing(/(?m)^(\s*)[-*]\s+/) { "\($0.output.1)• " }
+        let options = AttributedString.MarkdownParsingOptions(interpretedSyntax: .inlineOnlyPreservingWhitespace)
+        if let attributed = try? AttributedString(markdown: readable, options: options) {
             Text(attributed)
         } else {
             Text(content)
@@ -449,7 +454,7 @@ struct CoachView: View {
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 12)
-            .background(Color(red: 0x11 / 255, green: 0x13 / 255, blue: 0x19 / 255))
+            .background(NoopTheme.card)
             .overlay(
                 RoundedRectangle(cornerRadius: 16, style: .continuous)
                     .strokeBorder(NoopTheme.border, lineWidth: 1)

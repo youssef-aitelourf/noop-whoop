@@ -122,6 +122,7 @@ private struct StepsActivationCard: View {
             Button(action: activate) {
                 Text("Activer les pas")
                     .frame(maxWidth: .infinity, minHeight: 32)
+                    .filledButtonLabel()
             }
             .buttonStyle(.borderedProminent)
             .disabled(isLoading)
@@ -142,6 +143,7 @@ private struct StepsDeniedCard: View {
             } label: {
                 Text("Ouvrir les réglages")
                     .frame(maxWidth: .infinity, minHeight: 32)
+                    .filledButtonLabel()
             }
             .buttonStyle(.borderedProminent)
         }
