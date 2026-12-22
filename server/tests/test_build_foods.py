@@ -68,7 +68,7 @@ def write_off(path: Path, products: list[dict]) -> Path:
 
 @pytest.fixture
 def built(tmp_path: Path):
-    def build(products: list[dict], portions: str = "ciqual_code,label,grams\n13005,1 banane,120\n17270,1 cuillère à soupe,9\n"):
+    def build(products: list[dict], portions: str = "ciqual_code,label,grams\n13005,banane,120\n17270,cuillère à soupe,9\n"):
         (tmp_path / "portions.csv").write_text(portions, encoding="utf-8")
         output = tmp_path / "foods.db"
         build_foods.build(
@@ -84,7 +84,7 @@ def test_ciqual_values(built):
     source = built([])
     banana = source.get("ciqual:13005")
     assert (banana.kcal, banana.protein, banana.net_carbs, banana.fat) == (90.5, 1.06, 19.7, 0.25)
-    assert [(p.label, p.grams) for p in banana.portions] == [("1 banane", 120)]
+    assert [(p.label, p.grams) for p in banana.portions] == [("banane", 120)]
     assert source.get("ciqual:2000") is None  # "-" means unknown
 
 

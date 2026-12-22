@@ -22,7 +22,7 @@ def food(food_id, name, brand=None, portions=()):
 FOODS = [
     (food("ciqual:1", "Yaourt à la grecque, nature"), 5),
     (food("ciqual:2", "Yaourt au lait entier, nature"), 9),
-    (food("ciqual:3", "Oeuf, cru", portions=[Portion(label="1 œuf", grams=55)]), 3),
+    (food("ciqual:3", "Oeuf, cru", portions=[Portion(label="œuf", grams=55)]), 3),
     (food("ciqual:4", "Riz blanc, cuit"), 2),
     (food("ciqual:5", "Gâteau de riz"), 0),
     (food("off:1", "Yaourt grec", "Exemple"), 50),
@@ -129,7 +129,7 @@ def test_search_route(api):
     response = api.get("/v1/foods/search", params={"q": "œuf", "limit": 1})
     assert response.status_code == 200
     assert [item["id"] for item in response.json()] == ["ciqual:3"]
-    assert response.json()[0]["portions"] == [{"label": "1 œuf", "grams": 55}]
+    assert response.json()[0]["portions"] == [{"label": "œuf", "grams": 55}]
     assert api.get("/v1/foods/search", params={"q": '"*'}).json() == []
 
 
