@@ -6,7 +6,7 @@ import SwiftUI
 import UIKit
 
 enum NoopTab: Hashable {
-    case vitals, coach
+    case vitals, nutrition, coach
 }
 
 // MARK: - Web auth presentation anchor
@@ -31,13 +31,13 @@ private enum WhoopAuthError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .missingCredentials: "Renseigne le Client ID et le Client Secret WHOOP dans Réglages."
-        case .missingRefreshToken: "Jeton de rafraîchissement WHOOP manquant. Reconnecte-toi."
-        case .invalidAuthorizationURL: "URL d'autorisation WHOOP invalide."
-        case .cancelled: "Connexion WHOOP annulée."
-        case .stateMismatch: "Réponse OAuth invalide (state différent). Réessaie."
-        case .missingCode: "Code d'autorisation WHOOP introuvable dans la réponse."
-        case .providerError(let message): "WHOOP a refusé la connexion : \(message)"
+        case .missingCredentials: String(localized: "Renseigne le Client ID et le Client Secret WHOOP dans Réglages.")
+        case .missingRefreshToken: String(localized: "Jeton de rafraîchissement WHOOP manquant. Reconnecte-toi.")
+        case .invalidAuthorizationURL: String(localized: "URL d'autorisation WHOOP invalide.")
+        case .cancelled: String(localized: "Connexion WHOOP annulée.")
+        case .stateMismatch: String(localized: "Réponse OAuth invalide (state différent). Réessaie.")
+        case .missingCode: String(localized: "Code d'autorisation WHOOP introuvable dans la réponse.")
+        case .providerError(let message): String(localized: "WHOOP a refusé la connexion : \(message)")
         }
     }
 }
@@ -65,6 +65,12 @@ final class AppState {
     private(set) var stepsByDay: [String: Int] = [:]
     private(set) var vitalsTiles: [VitalsTile] = VitalsTile.defaults
     private(set) var journalEnabled = false
+    private(set) var metersByDay: [String: Double] = [:]
+    private(set) var sessions: [ManualSession] = []
+
+    // MARK: Server account
+    let nutrition: NutritionStore
+    let backup: BackupSync
 
     // MARK: Transient UI state
     var isSendingCoach: Bool = false
@@ -170,6 +176,11 @@ final class AppState {
         self.stepsByDay = persisted.stepsByDay ?? [:]
         self.vitalsTiles = VitalsTile.visible(from: persisted.vitalsTiles)
         self.journalEnabled = persisted.journalEnabled ?? false
+        self.metersByDay = persisted.metersByDay ?? [:]
+        self.sessions = persisted.sessions ?? []
+        let nutrition = NutritionStore()
+        self.nutrition = nutrition
+        self.backup = BackupSync(nutrition: nutrition)
 
         let activeDataset: WhoopDataset
         switch resolvedMode {
@@ -191,11 +202,13 @@ final class AppState {
         }
 
         configureBluetoothCallbacks()
+        backup.source = self
         refreshExampleData()
 
         if let tabOverride = env["NOOP_INITIAL_TAB"]?.lowercased() {
             switch tabOverride {
             case "vitals": self.selectedTab = .vitals
+            case "nutrition": self.selectedTab = .nutrition
             case "coach": self.selectedTab = .coach
             case "settings": self.showSettings = true
             default: break
@@ -296,9 +309,54 @@ final class AppState {
             return stepsByDay[date].map(Double.init)
         case .weight:
             return WeightLog.value(on: date, in: weights) ?? snapshot.bodyMeasurement.weightKilogram
+        case .calories:
+            // Without a profile, the example or the strap's own figure.
+            return energyBurned(on: date)?.total ?? sensorValue(tile, on: date)
         default:
-            return snapshot.days.first { $0.date == date }.flatMap { VitalsReader.value(tile, in: $0) }
+            return sensorValue(tile, on: date)
         }
+    }
+
+    private func sensorValue(_ tile: VitalsTile, on date: String) -> Double? {
+        snapshot.days.first { $0.date == date }.flatMap { VitalsReader.value(tile, in: $0) }
+    }
+
+    /// Example data never counts as a measurement. Nil when nothing real is known.
+    func energyBurned(on date: String, now: Date = Date()) -> EnergyBurned? {
+        EnergyExpenditure.best(measured: measuredEnergy(on: date), estimated: estimatedEnergy(on: date, now: now))
+    }
+
+    private func measuredEnergy(on date: String) -> EnergyBurned? {
+        guard snapshot.mode != .synthetic, let day = snapshot.days.first(where: { $0.date == date }) else { return nil }
+        return EnergyExpenditure.measured(
+            cycleKilojoules: day.cycle?.score?.kilojoules ?? 0,
+            workoutKilojoules: day.workouts.compactMap { $0.score?.kilojoules }
+        )
+    }
+
+    private func estimatedEnergy(on date: String, now: Date) -> EnergyBurned? {
+        guard let profile = nutrition.profile, date <= LocalDay.today,
+              let kilograms = WeightLog.value(on: date, in: weights) ?? weights.first?.kilograms
+        else { return nil }
+        return EnergyExpenditure.estimated(
+            profile: profile, kilograms: kilograms, date: date, now: now,
+            steps: stepsByDay[date] ?? 0, meters: metersByDay[date], sessions: sessions.filter { $0.date == date }
+        )
+    }
+
+    func sessions(on date: String) -> [ManualSession] {
+        sessions.filter { $0.date == date }
+    }
+
+    func saveSession(_ session: ManualSession) {
+        sessions = (sessions.filter { $0.id != session.id } + [session]).sorted { $0.start < $1.start }
+        persist()
+        showStatus(String(localized: "Séance enregistrée"))
+    }
+
+    func deleteSession(id: UUID) {
+        sessions.removeAll { $0.id == id }
+        persist()
     }
 
     func trend(for metric: VitalsMetric, days: Int) -> [TrendPoint] {
@@ -316,6 +374,7 @@ final class AppState {
             switch tile {
             case .steps: self.stepsByDay[date].map(Double.init)
             case .weight: self.weights.first { $0.date == date }?.kilograms
+            case .calories: self.tileValue(.calories, on: date)
             default: byDate[date].flatMap { VitalsReader.value(tile, in: $0) }
             }
         }
@@ -337,7 +396,7 @@ final class AppState {
         guard WeightLog.validRange.contains(kilograms) else { return }
         weights = WeightLog.upserting(WeightEntry(date: date, kilograms: kilograms), into: weights)
         applyWeightChange()
-        showStatus("Poids enregistré")
+        showStatus(String(localized: "Poids enregistré"))
     }
 
     func deleteWeight(on date: String) {
@@ -351,10 +410,12 @@ final class AppState {
         persist()
     }
 
-    func mergeSteps(_ steps: [String: Int]) {
-        let merged = stepsByDay.merging(steps) { _, new in new }
-        guard merged != stepsByDay else { return }
-        stepsByDay = merged
+    func mergeSteps(_ steps: [String: Int], meters: [String: Double] = [:]) {
+        let mergedSteps = stepsByDay.merging(steps) { _, new in new }
+        let mergedMeters = metersByDay.merging(meters) { _, new in new }
+        guard mergedSteps != stepsByDay || mergedMeters != metersByDay else { return }
+        stepsByDay = mergedSteps
+        metersByDay = mergedMeters
         persist()
     }
 
@@ -376,7 +437,7 @@ final class AppState {
         mode = .synthetic
         rebuildSnapshot()
         persist()
-        showStatus("Scénario « \(scenario.titleFr) » généré")
+        showStatus(String(localized: "Scénario « \(scenario.title) » généré"))
     }
 
     func setDataMode(_ mode: DataMode) {
@@ -385,7 +446,7 @@ final class AppState {
             refreshBluetoothDataset()
             refreshExampleData()
             if bluetoothDataset == nil {
-                showStatus("En attente des premières données du bracelet. L'app affiche des exemples d'ici là.")
+                showStatus(String(localized: "En attente des premières données du bracelet. L'app affiche des exemples d'ici là."))
             }
             persist()
             return
@@ -395,7 +456,7 @@ final class AppState {
                 self.mode = .live
                 Task { await syncWhoop() }
             } else {
-                showError("Connecte d'abord ton compte WHOOP dans Réglages.")
+                showError(String(localized: "Connecte d'abord ton compte WHOOP dans Réglages."))
                 return
             }
         } else {
@@ -418,7 +479,7 @@ final class AppState {
         journalEntries[date] = entry
         rebuildSnapshot()
         persist()
-        showStatus("Journal enregistré")
+        showStatus(String(localized: "Journal enregistré"))
     }
 
     // MARK: Coach
@@ -432,6 +493,7 @@ final class AppState {
         isSendingCoach = true
         defer { isSendingCoach = false }
 
+        let nutritionContext = await coachNutritionContext()
         let reply = await coachService.reply(
             userMessage: trimmed,
             history: priorHistory,
@@ -440,9 +502,59 @@ final class AppState {
             apiKey: cachedAiApiKey,
             provider: aiProvider,
             customModel: Self.nonEmpty(aiModel),
-            athleteMemory: coachMemory
+            athleteMemory: coachMemory,
+            nutrition: nutritionContext
         )
         coachMessages.append(reply)
+        persist()
+    }
+
+    /// Nil without a usable account: the coach then says nothing about meals and proposes nothing.
+    private func coachNutritionContext() async -> CoachNutritionContext? {
+        guard nutrition.isConnected, !nutrition.needsPassword else { return nil }
+        let today = LocalDay.today
+        async let loadedDay: Void? = try? nutrition.loadDay(today)
+        async let loadedTotals = try? nutrition.recentTotals()
+        let (_, totals) = await (loadedDay, loadedTotals)
+        // Offline: the days kept on the iPhone.
+        let saved = nutrition.days.values.sorted { $0.date < $1.date }.suffix(7).map {
+            NutritionDayTotals(date: $0.date, totals: $0.totals, goal: $0.goal, entryCount: $0.entries.count)
+        }
+        return CoachNutritionContext(
+            today: today,
+            targets: nutrition.goal(on: today)?.targets,
+            days: totals ?? saved,
+            todayEntries: nutrition.days[today]?.entries ?? [],
+            burnedToday: energyBurned(on: today),
+            weightKilograms: weights.last?.kilograms
+        )
+    }
+
+    // MARK: Coach proposals
+
+    /// Applies a goal or a weight the user accepted. Foods go through the food proposal screen first.
+    func accept(_ proposal: CoachProposal, in message: CoachMessage) async throws {
+        switch proposal.action {
+        case .goals(let targets):
+            try await nutrition.saveGoal(targets)
+            showStatus(String(localized: "Objectif changé"))
+        case .weight(let kilograms):
+            saveWeight(kilograms, on: LocalDay.key(for: message.timestamp))
+        case .food:
+            break
+        }
+        setStatus(.accepted, of: proposal, in: message)
+    }
+
+    func refuse(_ proposal: CoachProposal, in message: CoachMessage) {
+        setStatus(.refused, of: proposal, in: message)
+    }
+
+    private func setStatus(_ status: CoachProposal.Status, of proposal: CoachProposal, in message: CoachMessage) {
+        guard let place = coachMessages.firstIndex(where: { $0.id == message.id }),
+              let index = coachMessages[place].proposals?.firstIndex(where: { $0.id == proposal.id })
+        else { return }
+        coachMessages[place].proposals?[index].status = status
         persist()
     }
 
@@ -458,9 +570,10 @@ final class AppState {
         do {
             try NoopSQLiteStore.shared.saveMemoryItem(CoachMemoryItem(category: category, content: text))
             reloadCoachMemory()
-            showStatus("Mémoire du coach mise à jour")
+            backup.scheduleSync()
+            showStatus(String(localized: "Mémoire du coach mise à jour"))
         } catch {
-            showError("Impossible d'enregistrer la mémoire : \(error.localizedDescription)")
+            showError(String(localized: "Impossible d'enregistrer la mémoire : \(error.localizedDescription)"))
         }
     }
 
@@ -468,8 +581,9 @@ final class AppState {
         do {
             try NoopSQLiteStore.shared.deleteMemoryItem(id: id)
             reloadCoachMemory()
+            backup.scheduleSync()
         } catch {
-            showError("Impossible de supprimer la mémoire : \(error.localizedDescription)")
+            showError(String(localized: "Impossible de supprimer la mémoire : \(error.localizedDescription)"))
         }
     }
 
@@ -486,7 +600,7 @@ final class AppState {
     func forgetStrap() {
         bleManager.forgetPairedStrap()
         discoveredStraps = []
-        showStatus("Bracelet oublié")
+        showStatus(String(localized: "Bracelet oublié"))
     }
 
     func triggerHistorySync() { bleManager.triggerHistorySync() }
@@ -505,12 +619,12 @@ final class AppState {
                 try KeychainStore.shared.save(apiKey, forKey: KeychainStore.Keys.aiApiKey)
                 cachedAiApiKey = apiKey
             } catch {
-                showError("Impossible d'enregistrer la clé dans le Keychain : \(error.localizedDescription)")
+                showError(String(localized: "Impossible d'enregistrer la clé dans le Keychain : \(error.localizedDescription)"))
                 return
             }
         }
         persist()
-        showStatus("Réglages IA enregistrés")
+        showStatus(String(localized: "Réglages IA enregistrés"))
     }
 
     func saveWhoopCredentials(clientId: String, clientSecret: String?, redirectUri: String) {
@@ -529,11 +643,11 @@ final class AppState {
                 cachedWhoopClientSecret = secret
             }
         } catch {
-            showError("Impossible d'enregistrer dans le Keychain : \(error.localizedDescription)")
+            showError(String(localized: "Impossible d'enregistrer dans le Keychain : \(error.localizedDescription)"))
             return
         }
         persist()
-        showStatus("Identifiants WHOOP enregistrés")
+        showStatus(String(localized: "Identifiants WHOOP enregistrés"))
     }
 
     // MARK: WHOOP OAuth & sync
@@ -570,7 +684,7 @@ final class AppState {
     func syncWhoop() async {
         guard !isSyncingWhoop else { return }
         guard var tokens = cachedWhoopTokens else {
-            showError("WHOOP non connecté.")
+            showError(String(localized: "WHOOP non connecté."))
             return
         }
         isSyncingWhoop = true
@@ -595,9 +709,9 @@ final class AppState {
             mode = .live
             rebuildSnapshot()
             persist()
-            showStatus("Synchronisation WHOOP terminée")
+            showStatus(String(localized: "Synchronisation WHOOP terminée"))
         } catch {
-            showError("Synchronisation WHOOP impossible : \(error.localizedDescription)")
+            showError(String(localized: "Synchronisation WHOOP impossible : \(error.localizedDescription)"))
         }
     }
 
@@ -610,7 +724,7 @@ final class AppState {
         rebuildSnapshot()
         refreshExampleData()
         persist()
-        showStatus("WHOOP déconnecté")
+        showStatus(String(localized: "WHOOP déconnecté"))
     }
 
     func dismissBanner() {
@@ -693,7 +807,7 @@ final class AppState {
         strapStatus = status
         if wasSyncing && status.state != .syncingHistory {
             refreshBluetoothDataset()
-            if status.state.isOnline { showStatus("Synchro du bracelet terminée") }
+            if status.state.isOnline { showStatus(String(localized: "Synchro du bracelet terminée")) }
         }
     }
 
@@ -776,14 +890,60 @@ final class AppState {
             weights: weights,
             stepsByDay: stepsByDay,
             vitalsTiles: vitalsTiles.map(\.rawValue),
-            journalEnabled: journalEnabled
+            journalEnabled: journalEnabled,
+            metersByDay: metersByDay,
+            sessions: sessions
         )
         try? NoopPersistence.shared.saveState(state)
+        backup.scheduleSync()
+    }
+
+    // MARK: - Copy on the server
+
+    /// What the user entered on this iPhone. Steps come back by themselves and tiles are a preference.
+    var hasPersonalData: Bool {
+        !weights.isEmpty || !sessions.isEmpty || !journalEntries.isEmpty || !coachMemory.isEmpty
+    }
+
+    var personalData: PersonalData {
+        PersonalData(
+            weights: weights,
+            steps: StepHistory(steps: stepsByDay, meters: metersByDay),
+            workouts: sessions,
+            journal: journalEntries,
+            coachMemory: coachMemory,
+            tiles: TileSettings(tiles: vitalsTiles.map(\.rawValue), journalEnabled: journalEnabled),
+            whoopDays: snapshot.mode == .synthetic ? nil : snapshot.days
+        )
+    }
+
+    /// Replaces this iPhone's data with the copy. A part missing from the copy is left as it is.
+    func restore(_ data: PersonalData, replacingSteps: Bool = false) {
+        if let weights = data.weights { self.weights = weights.sorted { $0.date < $1.date } }
+        if let steps = data.steps {
+            if replacingSteps { (stepsByDay, metersByDay) = ([:], [:]) }
+            // The iPhone's own count is more recent than the copy.
+            stepsByDay = steps.steps.merging(stepsByDay) { _, own in own }
+            metersByDay = steps.meters.merging(metersByDay) { _, own in own }
+        }
+        if let workouts = data.workouts { sessions = workouts }
+        if let journal = data.journal { journalEntries = journal }
+        if let tiles = data.tiles {
+            vitalsTiles = VitalsTile.visible(from: tiles.tiles)
+            journalEnabled = tiles.journalEnabled
+        }
+        if let memory = data.coachMemory {
+            for item in coachMemory { try? NoopSQLiteStore.shared.deleteMemoryItem(id: item.id) }
+            for item in memory { try? NoopSQLiteStore.shared.saveMemoryItem(item) }
+            reloadCoachMemory()
+        }
+        rebuildSnapshot()
+        persist()
     }
 
     // MARK: - Private: banners
 
-    private func showStatus(_ message: String) {
+    func showStatus(_ message: String) {
         errorMessage = nil
         statusMessage = message
         statusDismissTask?.cancel()
@@ -794,7 +954,7 @@ final class AppState {
         }
     }
 
-    private func showError(_ message: String) {
+    func showError(_ message: String) {
         statusMessage = nil
         errorMessage = message
         errorDismissTask?.cancel()

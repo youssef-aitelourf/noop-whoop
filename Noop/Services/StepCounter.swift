@@ -2,6 +2,12 @@ import CoreMotion
 import Foundation
 import NoopCore
 
+struct StepWeek: Sendable {
+    /// Per local day, keyed `yyyy-MM-dd`. A day without data is left out.
+    var steps: [String: Int] = [:]
+    var meters: [String: Double] = [:]
+}
+
 /// Daily step totals from the iPhone's pedometer, which only keeps about seven days.
 /// The first query is what makes iOS ask for the permission.
 enum StepCounter {
@@ -13,8 +19,7 @@ enum StepCounter {
         return status == .denied || status == .restricted
     }
 
-    /// Steps per local day for the last seven days, keyed `yyyy-MM-dd`. A day without data is left out.
-    static func lastWeek() async throws -> [String: Int] {
+    static func lastWeek() async throws -> StepWeek {
         let pedometer = CMPedometer()
         // The pedometer must outlive every pending callback.
         defer { withExtendedLifetime(pedometer) {} }
@@ -25,33 +30,44 @@ enum StepCounter {
         let now = Date()
         let today = calendar.startOfDay(for: now)
 
-        var totals: [String: Int] = [:]
+        var week = StepWeek()
         var failure: (any Error)?
         for offset in 0..<7 {
             guard let start = calendar.date(byAdding: .day, value: -offset, to: today),
                   let nextDay = calendar.date(byAdding: .day, value: 1, to: start)
             else { continue }
             do {
-                guard let steps = try await steps(from: start, to: min(nextDay, now), using: pedometer)
-                else { continue }
+                let walk = try await walk(from: start, to: min(nextDay, now), using: pedometer)
                 // The pedometer answers 0 for days it did not record.
-                if steps > 0 { totals[LocalDay.key(for: start)] = steps }
+                guard walk.steps > 0 else { continue }
+                week.steps[LocalDay.key(for: start)] = walk.steps
+                week.meters[LocalDay.key(for: start)] = walk.meters
             } catch {
                 failure = error
             }
         }
-        if totals.isEmpty, let failure { throw failure }
-        return totals
+        if week.steps.isEmpty, let failure { throw failure }
+        return week
     }
 
-    private static func steps(from start: Date, to end: Date, using pedometer: CMPedometer) async throws -> Int? {
+    /// Steps counted during a session. 0 when the pedometer cannot tell.
+    static func steps(from start: Date, to end: Date) async -> Int {
+        guard isAuthorized, end > start else { return 0 }
+        let pedometer = CMPedometer()
+        defer { withExtendedLifetime(pedometer) {} }
+        return (try? await walk(from: start, to: end, using: pedometer).steps) ?? 0
+    }
+
+    private static func walk(
+        from start: Date, to end: Date, using pedometer: CMPedometer
+    ) async throws -> (steps: Int, meters: Double?) {
         try await withCheckedThrowingContinuation { continuation in
             // Core Motion calls back on its own queue.
             pedometer.queryPedometerData(from: start, to: end) { @Sendable data, error in
                 if let error {
                     continuation.resume(throwing: error)
                 } else {
-                    continuation.resume(returning: data?.numberOfSteps.intValue)
+                    continuation.resume(returning: (data?.numberOfSteps.intValue ?? 0, data?.distance?.doubleValue))
                 }
             }
         }

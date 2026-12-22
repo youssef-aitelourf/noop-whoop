@@ -1,0 +1,13 @@
+**/.env
+**/*.db
+**/*.db-*
+**/*.db.partial
+**/*.age
+**/*.key
+**/.venv
+**/__pycache__
+**/.pytest_cache
+build/
+upload/
+logs/
+tests/

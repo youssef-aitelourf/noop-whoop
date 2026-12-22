@@ -9,6 +9,13 @@ private enum JournalSection: String, CaseIterable, Identifiable {
     case impacts = "Effets"
 
     var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .checkIn: String(localized: "Ma journée")
+        case .impacts: String(localized: "Effets")
+        }
+    }
 }
 
 struct JournalView: View {
@@ -45,7 +52,7 @@ struct JournalView: View {
                 VStack(alignment: .leading, spacing: 20) {
                     Picker("Section", selection: $section) {
                         ForEach(JournalSection.allCases) { item in
-                            Text(item.rawValue).tag(item)
+                            Text(item.title).tag(item)
                         }
                     }
                     .pickerStyle(.segmented)
@@ -82,15 +89,15 @@ struct JournalView: View {
         dateNavigator
 
         habitGroup(
-            title: "Habitudes favorables",
-            subtitle: "Coche ce que tu as fait ce jour-là",
+            title: String(localized: "Habitudes favorables"),
+            subtitle: String(localized: "Coche ce que tu as fait ce jour-là"),
             habits: positiveHabits,
             activeColor: NoopTheme.recoveryGreen
         )
 
         habitGroup(
-            title: "Facteurs de stress / freins",
-            subtitle: "Signale ce qui a pesé sur ta journée",
+            title: String(localized: "Facteurs de stress / freins"),
+            subtitle: String(localized: "Signale ce qui a pesé sur ta journée"),
             habits: negativeHabits,
             activeColor: NoopTheme.recoveryRed,
             inactiveAccent: NoopTheme.recoveryYellow
@@ -114,7 +121,7 @@ struct JournalView: View {
             .foregroundStyle(canShiftDate(by: -1) ? NoopTheme.textPrimary : NoopTheme.textMuted)
 
             VStack(spacing: 6) {
-                Text(NoopTheme.formatFullDateFr(appState.selectedDate))
+                Text(DayKey.long(appState.selectedDate))
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(NoopTheme.textPrimary)
                     .multilineTextAlignment(.center)
@@ -196,7 +203,7 @@ struct JournalView: View {
                     Image(systemName: isOn ? "checkmark.circle.fill" : "circle")
                         .foregroundStyle(isOn ? activeColor : NoopTheme.textMuted)
                 }
-                Text(habit.labelFr)
+                Text(habit.label)
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(NoopTheme.textPrimary)
                     .multilineTextAlignment(.leading)
@@ -213,7 +220,7 @@ struct JournalView: View {
             }
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(habit.labelFr)
+        .accessibilityLabel(habit.label)
         .accessibilityValue(isOn ? "Activé" : "Désactivé")
     }
 
@@ -324,7 +331,7 @@ struct JournalView: View {
     private func habitImpactRow(_ impact: HabitImpact) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .firstTextBaseline) {
-                Text(impact.labelFr)
+                Text(impact.label)
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(NoopTheme.textPrimary)
                 Spacer()

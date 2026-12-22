@@ -1,0 +1,91 @@
+# Serveur Noop
+
+FastAPI et SQLite : comptes, aliments, repas, objectifs, copie des données de l'iPhone. `noop.db` contient les données personnelles, `foods.db` les aliments. Sur le VPS, un conteneur `noop-api` sans port publié, derrière le Caddy partagé.
+
+Dépôt public : ni secret, ni vraie adresse, ni vrai e-mail ici. `foods.db` et les fichiers sources ne sont jamais commités ni publiés (ODbL).
+
+Les commandes partent du dossier `server/`, sauf mention contraire.
+
+## Tests et serveur local
+
+```bash
+uv run --no-project --python 3.12 --with-requirements requirements-dev.txt pytest -q
+./scripts/dev.sh   # http://localhost:8765, compte de test décrit dans le script
+```
+
+## Construire `foods.db`
+
+Il faut les fichiers XML de la table Ciqual 2025 (`doi:10.5281/zenodo.17550133`) dans `build/ciqual2025/`. Les produits Open Food Facts sont lus en ligne la première fois, puis gardés dans `build/off-fr.parquet`.
+
+```bash
+uv run --no-project --python 3.12 --with-requirements requirements-dev.txt \
+  python -m scripts.build_foods --ciqual build/ciqual2025 --off-cache build/off-fr.parquet
+```
+
+## Première mise en ligne
+
+Sur le VPS, une seule fois, avec l'utilisateur qui déploiera (il doit pouvoir lancer Docker) :
+
+```bash
+sudo install -d -m 755 -o "$USER" -g "$(id -gn)" /opt/noop /opt/noop/app
+sudo install -d -m 700 -o 10001 -g 10001 /opt/noop/data
+install -m 600 /dev/null /opt/noop/.env
+```
+
+Remplir `/opt/noop/.env` à partir de `.env.example` : `DOMAIN`, `BACKUP_AGE_RECIPIENT`, `OPENROUTER_API_KEY` (sans elle, la saisie en phrase est désactivée).
+
+Depuis le Mac, avec `noop-vps` défini dans `~/.ssh/config` :
+
+```bash
+NOOP_HOST=noop-vps ./scripts/deploy.sh --foods   # la première fois, et après chaque nouvelle base
+NOOP_HOST=noop-vps ./scripts/deploy.sh           # code seul
+```
+
+Créer le compte, sur le VPS (mot de passe demandé sans écho, 12 caractères au moins) :
+
+```bash
+cd /opt/noop/app
+docker compose exec noop-api python -m app.admin create-user --email someone@example.com
+```
+
+Aussi : `reset-password`, `disable-user`, `enable-user`.
+
+## Caddy
+
+Ajouter le bloc de `deploy/Caddyfile.noop-snippet` au Caddyfile partagé, avec le vrai sous-domaine à la place de `noop.example.com`. Avant : sauvegarder le fichier et le vérifier avec `caddy validate`. L'administration du Caddy partagé est coupée, il faut donc le redémarrer : les autres sites sont coupés quelques secondes. `deploy.sh` ne le fait jamais.
+
+## Sauvegardes
+
+Créer la paire de clés sur le Mac. La clé privée n'en sort pas ; seule la clé publique (`age1...`) va dans `.env`. Sans la clé privée, les sauvegardes sont illisibles : en garder une copie ailleurs. `-pq=false` crée une clé X25519 classique, compatible avec `pyrage` 1.3 (`age` 1.4+ génère par défaut une clé post-quantique refusée par `pyrage`).
+
+```bash
+brew install age
+mkdir -p ~/.config/noop && age-keygen -pq=false -o ~/.config/noop/age.key
+```
+
+Chaque nuit, par la crontab du VPS (`crontab -e`). La commande écrit `/opt/noop/data/backups/noop-AAAA-MM-JJ.db.age` et garde 14 fichiers.
+
+```cron
+15 3 * * * cd /opt/noop/app && docker compose exec -T noop-api python -m app.nightly >> /opt/noop/backup.log 2>&1
+```
+
+## Restauration
+
+Depuis le Mac, rapporter une copie puis la vérifier. Le script la déchiffre, l'ouvre avec SQLite et affiche seulement le nombre de lignes par table.
+
+```bash
+ssh noop-vps 'cd /opt/noop/app && docker compose exec -T noop-api ls /data/backups'
+mkdir -p build
+ssh noop-vps 'cd /opt/noop/app && docker compose exec -T noop-api cat /data/backups/noop-AAAA-MM-JJ.db.age' > build/noop.db.age
+uv run --no-project --python 3.12 --with-requirements requirements.txt \
+  python -m scripts.restore_check build/noop.db.age --identity ~/.config/noop/age.key
+```
+
+Pour remettre la base en service, ajouter `--output build/restored.db` à la dernière commande, puis :
+
+```bash
+ssh noop-vps 'cd /opt/noop/app && docker compose stop noop-api && docker compose run --rm --no-deps -T noop-api sh -c "umask 077 && cat > /data/noop.db.partial && rm -f /data/noop.db-wal /data/noop.db-shm && mv /data/noop.db.partial /data/noop.db" && docker compose up -d' < build/restored.db
+rm build/restored.db   # copie en clair
+```
+
+Les sessions ne sont pas sauvegardées : il faut se reconnecter après une restauration.

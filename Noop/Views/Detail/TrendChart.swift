@@ -7,6 +7,8 @@ struct TrendChart: View {
     let color: Color
     let label: String
     let format: (Double) -> String
+    /// Totals such as calories always start at zero.
+    var startsAtZero = false
 
     @ScaledMetric(relativeTo: .body) private var height = 200.0
 
@@ -29,7 +31,7 @@ struct TrendChart: View {
     // Bars start at zero, so they flatten values that all sit within 10 % of the highest one
     // (weight, temperature, oxygen): those get a line and points on a tight scale instead.
     private var usesLine: Bool {
-        guard let low = values.min(), let high = values.max() else { return false }
+        guard !startsAtZero, let low = values.min(), let high = values.max() else { return false }
         return low > high * 0.9
     }
 

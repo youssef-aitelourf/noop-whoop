@@ -880,16 +880,6 @@ public enum AiProvider: String, Codable, Sendable, Equatable, CaseIterable, Iden
     case openai
 
     public var id: String { rawValue }
-
-    public var displayName: String {
-        switch self {
-        case .auto: "Auto-détection"
-        case .gemini: "Google Gemini"
-        case .openrouter: "OpenRouter"
-        case .anthropic: "Anthropic (Claude)"
-        case .openai: "OpenAI (GPT)"
-        }
-    }
 }
 
 public enum CoachRole: String, Codable, Sendable, Equatable {
@@ -904,6 +894,8 @@ public struct CoachMessage: Codable, Sendable, Equatable, Identifiable {
     public let timestamp: Date
     public let providerUsed: String?
     public let modelUsed: String?
+    /// Optional: conversations saved by older versions do not have it.
+    public var proposals: [CoachProposal]?
 
     public init(
         id: String = UUID().uuidString,
@@ -911,7 +903,8 @@ public struct CoachMessage: Codable, Sendable, Equatable, Identifiable {
         content: String,
         timestamp: Date = Date(),
         providerUsed: String? = nil,
-        modelUsed: String? = nil
+        modelUsed: String? = nil,
+        proposals: [CoachProposal]? = nil
     ) {
         self.id = id
         self.role = role
@@ -919,6 +912,7 @@ public struct CoachMessage: Codable, Sendable, Equatable, Identifiable {
         self.timestamp = timestamp
         self.providerUsed = providerUsed
         self.modelUsed = modelUsed
+        self.proposals = proposals
     }
 }
 

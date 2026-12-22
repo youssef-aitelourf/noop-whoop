@@ -16,6 +16,8 @@ public struct PersistedNoopState: Codable, Sendable, Equatable {
     public var stepsByDay: [String: Int]?
     public var vitalsTiles: [String]?
     public var journalEnabled: Bool?
+    public var metersByDay: [String: Double]?
+    public var sessions: [ManualSession]?
 
     public init(
         mode: DataMode = .synthetic,
@@ -31,7 +33,9 @@ public struct PersistedNoopState: Codable, Sendable, Equatable {
         weights: [WeightEntry]? = nil,
         stepsByDay: [String: Int]? = nil,
         vitalsTiles: [String]? = nil,
-        journalEnabled: Bool? = nil
+        journalEnabled: Bool? = nil,
+        metersByDay: [String: Double]? = nil,
+        sessions: [ManualSession]? = nil
     ) {
         self.mode = mode
         self.scenario = scenario
@@ -47,6 +51,8 @@ public struct PersistedNoopState: Codable, Sendable, Equatable {
         self.stepsByDay = stepsByDay
         self.vitalsTiles = vitalsTiles
         self.journalEnabled = journalEnabled
+        self.metersByDay = metersByDay
+        self.sessions = sessions
     }
 }
 

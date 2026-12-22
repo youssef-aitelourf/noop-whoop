@@ -1,0 +1,24 @@
+import NoopCore
+import SwiftUI
+
+struct NoopAccountSettingsView: View {
+    @Environment(AppState.self) private var appState
+
+    var body: some View {
+        SettingsPage("Compte Noop") {
+            if appState.backup.needsChoice {
+                BackupChoiceCard(confirms: true)
+            }
+            if let account = appState.nutrition.account {
+                NoopConnectedAccount(account: account)
+            } else {
+                SettingsNote("Le compte Noop garde tes repas sur ton serveur, avec une copie des données de cet iPhone. Vitals et Coach marchent sans compte.")
+                NoopLoginForm(onConnected: connected)
+            }
+        }
+    }
+
+    private func connected() {
+        appState.backup.scheduleSync(after: .zero)
+    }
+}

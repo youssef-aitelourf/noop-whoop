@@ -154,19 +154,19 @@ public enum CoachTelemetryBuilder {
 
         var illnessTriggers: [String] = []
         if let tempDelta = skinTempDeltaC, tempDelta >= 0.5 {
-            illnessTriggers.append("Température cutanée plus haute que d'habitude (+\(frenchDecimal(tempDelta)) °C)")
+            illnessTriggers.append(coreText("Température cutanée plus haute que d'habitude (+\(decimal(tempDelta)) °C)"))
         }
         if let respDelta = respiratoryRateDeltaRpm, respDelta >= 1.5 {
-            illnessTriggers.append("Fréquence respiratoire plus haute que d'habitude (+\(frenchDecimal(respDelta)) par minute)")
+            illnessTriggers.append(coreText("Fréquence respiratoire plus haute que d'habitude (+\(decimal(respDelta)) par minute)"))
         }
         if let spo2 = spo2Pct, spo2 < 95.0 {
-            illnessTriggers.append("Oxygène du sang (SpO2) bas : \(frenchDecimal(spo2)) %")
+            illnessTriggers.append(coreText("Oxygène du sang (SpO2) bas : \(decimal(spo2)) %"))
         }
         if let rhrZScore, rhrZScore >= 1.5 {
-            illnessTriggers.append("FC au repos nettement plus haute que d'habitude")
+            illnessTriggers.append(coreText("FC au repos nettement plus haute que d'habitude"))
         }
         if let hrvZScore, hrvZScore <= -1.5 {
-            illnessTriggers.append("VFC nettement plus basse que d'habitude")
+            illnessTriggers.append(coreText("VFC nettement plus basse que d'habitude"))
         }
 
         let illnessRiskLevel: IllnessRiskLevel
@@ -335,7 +335,7 @@ public enum CoachTelemetryBuilder {
         let dHrv = impact.deltaHrv ?? 0.0
         let recText = formatSigned(dRec)
         let hrvText = formatSigned(dHrv)
-        return "\(impact.labelFr) (\(recText)% Recovery, \(hrvText) ms VFC)"
+        return coreText("\(impact.label) (\(recText)% Recovery, \(hrvText) ms VFC)")
     }
 
     private static func formatSigned(_ value: Double) -> String {
@@ -398,7 +398,9 @@ public enum CoachTelemetryBuilder {
         return TimeZone(secondsFromGMT: totalSeconds) ?? TimeZone(secondsFromGMT: 0)!
     }
 
-    private static func frenchDecimal(_ value: Double) -> String {
-        String(format: "%.1f", value).replacingOccurrences(of: ".", with: ",")
+    /// One decimal, with the decimal mark of the app's language.
+    private static func decimal(_ value: Double) -> String {
+        let text = String(format: "%.1f", value)
+        return AppLanguage.current == .french ? text.replacingOccurrences(of: ".", with: ",") : text
     }
 }

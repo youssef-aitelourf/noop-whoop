@@ -4,6 +4,7 @@ import UIKit
 struct RootTabView: View {
     @Environment(AppState.self) private var appState
     @Environment(\.scenePhase) private var scenePhase
+    @State private var showSetup = false
 
     init() {
         let appearance = UITabBarAppearance()
@@ -22,6 +23,10 @@ struct RootTabView: View {
                 .tabItem { Label("Vitals", systemImage: "waveform.path.ecg") }
                 .tag(NoopTab.vitals)
 
+            NutritionView()
+                .tabItem { Label("Nutrition", systemImage: "fork.knife") }
+                .tag(NoopTab.nutrition)
+
             CoachView()
                 .tabItem { Label("Coach", systemImage: "sparkles") }
                 .tag(NoopTab.coach)
@@ -32,9 +37,16 @@ struct RootTabView: View {
             SettingsHomeView()
                 .statusToast()
         }
+        .fullScreenCover(isPresented: $showSetup) {
+            SetupView()
+                .statusToast()
+        }
+        .onAppear { showSetup = appState.nutrition.shouldOfferSetup }
         .onChange(of: scenePhase) { _, phase in
             guard phase == .active else { return }
             appState.refreshIfStale()
+            appState.nutrition.refreshToday()
+            appState.backup.scheduleSync(after: .seconds(1))
             refreshSteps()
         }
     }
@@ -43,8 +55,8 @@ struct RootTabView: View {
     private func refreshSteps() {
         guard StepCounter.isAuthorized else { return }
         Task {
-            guard let steps = try? await StepCounter.lastWeek() else { return }
-            appState.mergeSteps(steps)
+            guard let week = try? await StepCounter.lastWeek() else { return }
+            appState.mergeSteps(week.steps, meters: week.meters)
         }
     }
 }

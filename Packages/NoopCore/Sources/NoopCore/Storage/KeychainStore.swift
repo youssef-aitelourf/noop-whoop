@@ -8,9 +8,9 @@ public enum KeychainStoreError: LocalizedError, Sendable, Equatable {
     public var errorDescription: String? {
         switch self {
         case .encodingFailed:
-            return "Impossible d'encoder la valeur en UTF-8 pour le trousseau iOS."
+            return coreText("Impossible d'encoder la valeur en UTF-8 pour le trousseau iOS.")
         case .unexpectedStatus(let status):
-            return "Erreur Keychain iOS (OSStatus \(status))."
+            return coreText("Erreur Keychain iOS (OSStatus \(String(status))).")
         }
     }
 }
@@ -21,6 +21,7 @@ public final class KeychainStore: Sendable {
         public static let whoopClientId = "noop.whoop.client_id"
         public static let whoopClientSecret = "noop.whoop.client_secret"
         public static let whoopTokens = "noop.whoop.oauth_tokens"
+        public static let serverToken = "noop.server.token"
     }
 
     public static let shared = KeychainStore()

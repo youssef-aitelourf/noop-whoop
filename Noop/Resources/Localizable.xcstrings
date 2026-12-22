@@ -1,843 +1,6355 @@
 {
   "sourceLanguage" : "fr",
   "strings" : {
-    "— bpm" : {
-
+    "" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : ""
+          }
+        }
+      }
     },
-    "·" : {
-
-    },
-    "%@ : %@" : {
-
+    "%@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@"
+          }
+        }
+      }
     },
     "%@ %@" : {
       "localizations" : {
-        "fr" : {
+        "en" : {
           "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@ %2$@"
+            "state" : "translated",
+            "value" : "%@ %@"
+          }
+        }
+      }
+    },
+    "%@ : %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: %@"
+          }
+        }
+      }
+    },
+    "%@ au-dessus de ta moyenne" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ above your average"
+          }
+        }
+      }
+    },
+    "%@ dépensées" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ burned"
+          }
+        }
+      }
+    },
+    "%@ g au-dessus" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ g over"
+          }
+        }
+      }
+    },
+    "%@ kcal" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ kcal"
+          }
+        }
+      }
+    },
+    "%@ kcal au-dessus" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ kcal over"
+          }
+        }
+      }
+    },
+    "%@ pour %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ for %@"
+          }
+        }
+      }
+    },
+    "%@ sous ta moyenne" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ below your average"
+          }
+        }
+      }
+    },
+    "%@ sur %@ kcal" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ of %@ kcal"
           }
         }
       }
     },
     "%@ à %@" : {
-
-    },
-    "%@ au-dessus de ta moyenne" : {
-
-    },
-    "%@ kcal" : {
-
-    },
-    "%@ sous ta moyenne" : {
-
-    },
-    "%@, %lld jours" : {
-
-    },
-    "%@, le %@" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ to %@"
+          }
+        }
+      }
     },
     "%@%@" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@%@"
+          }
+        }
+      }
+    },
+    "%@, %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, %@"
+          }
+        }
+      }
+    },
+    "%@, %lld aliments" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, %lld foods"
+          }
+        }
+      }
+    },
+    "%@, %lld jours" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, %#@days@"
+          },
+          "substitutions" : {
+            "days" : {
+              "argNum" : 2,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg day"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg days"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, %#@days@"
+          },
+          "substitutions" : {
+            "days" : {
+              "argNum" : 2,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg jour"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg jours"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%@, 1 aliment" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, 1 food"
+          }
+        }
+      }
+    },
+    "%@, en grammes" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, in grams"
+          }
+        }
+      }
+    },
+    "%@, estimé" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, estimated"
+          }
+        }
+      }
+    },
+    "%@, le %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ on %@"
+          }
+        }
+      }
     },
     "%lld" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld"
+          }
+        }
+      }
     },
     "%lld %@" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld %@"
+          }
+        }
+      }
+    },
+    "%lld aliments ajoutés" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld foods added"
+          }
+        }
+      }
     },
     "%lld bpm" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld bpm"
+          }
+        }
+      }
     },
     "%lld dBm" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld dBm"
+          }
+        }
+      }
     },
     "%lld jours" : {
-
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld day"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld days"
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld jour"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld jours"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "%lld notes" : {
-
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld note"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld notes"
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld note"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld notes"
+                }
+              }
+            }
+          }
+        }
+      }
     },
-    "1 note" : {
-
+    "1 aliment ajouté" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 food added"
+          }
+        }
+      }
     },
     "1. Crée une application sur developer-dashboard.whoop.com." : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1. Create an app at developer-dashboard.whoop.com."
+          }
+        }
+      }
     },
     "2. Colle dans son champ « Redirect URI » cette adresse, qui permet à WHOOP de te renvoyer vers Noop." : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2. Paste this address into its “Redirect URI” field, so that WHOOP can send you back to Noop."
+          }
+        }
+      }
     },
     "3. Recopie ci-dessous l'identifiant (Client ID) et le secret (Client Secret) donnés par WHOOP, puis enregistre." : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3. Copy the Client ID and Client Secret given by WHOOP below, then save."
+          }
+        }
+      }
     },
     "4. Touche « Connecter mon compte WHOOP » et autorise l'accès." : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "4. Tap “Connect my WHOOP account” and allow access."
+          }
+        }
+      }
     },
-    "À quelle heure me coucher ce soir ?" : {
-
+    "5 minutes de moins" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "5 minutes less"
+          }
+        }
+      }
+    },
+    "5 minutes de plus" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "5 minutes more"
+          }
+        }
+      }
+    },
+    "ACWR (7j/28j)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ACWR (7d/28d)"
+          }
+        }
+      }
+    },
+    "Accepter" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accept"
+          }
+        }
+      }
+    },
+    "Accepté" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accepted"
+          }
+        }
+      }
     },
     "Accès aux pas refusé" : {
-
-    },
-    "Activé" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Access to steps denied"
+          }
+        }
+      }
     },
     "Activer" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn on"
+          }
+        }
+      }
     },
     "Activer le journal" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn on the journal"
+          }
+        }
+      }
     },
     "Activer les pas" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn on steps"
+          }
+        }
+      }
     },
     "Activités" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activities"
+          }
+        }
+      }
+    },
+    "Activé" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On"
+          }
+        }
+      }
+    },
+    "Adresse du serveur" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Server address"
+          }
+        }
+      }
+    },
+    "Ajout en cours" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adding"
+          }
+        }
+      }
+    },
+    "Ajoute ton poids pour voir l'estimation." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add your weight to see the estimate."
+          }
+        }
+      }
+    },
+    "Ajouter" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add"
+          }
+        }
+      }
+    },
+    "Ajouter %lld aliments" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add %lld foods"
+          }
+        }
+      }
+    },
+    "Ajouter 1 aliment" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add 1 food"
+          }
+        }
+      }
+    },
+    "Ajouter 5 g de glucides nets" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add 5 g of net carbs"
+          }
+        }
+      }
+    },
+    "Ajouter 5 g de lipides" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add 5 g of fat"
+          }
+        }
+      }
+    },
+    "Ajouter 5 g de protéines" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add 5 g of protein"
+          }
+        }
+      }
+    },
+    "Ajouter : %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add: %@"
+          }
+        }
+      }
+    },
+    "Ajouter aux favoris" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add to favorites"
+          }
+        }
+      }
+    },
+    "Ajouter mon poids" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add my weight"
+          }
+        }
+      }
+    },
+    "Ajouter un aliment" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add a food"
+          }
+        }
+      }
+    },
+    "Ajouter un aliment, %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add a food, %@"
+          }
+        }
+      }
+    },
+    "Ajouter une séance" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add a session"
+          }
+        }
+      }
     },
     "Ajouter à la mémoire" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add to memory"
+          }
+        }
+      }
+    },
+    "Ajouté" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Added"
+          }
+        }
+      }
+    },
+    "Ajouté au déjeuner" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Added to lunch"
+          }
+        }
+      }
+    },
+    "Ajouté au dîner" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Added to dinner"
+          }
+        }
+      }
+    },
+    "Ajouté au petit-déjeuner" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Added to breakfast"
+          }
+        }
+      }
+    },
+    "Ajouté aux snacks" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Added to snacks"
+          }
+        }
+      }
+    },
+    "Ajouté par toi" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Added by you"
+          }
+        }
+      }
+    },
+    "Alcool" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alcohol"
+          }
+        }
+      }
+    },
+    "Aliment supprimé" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Food deleted"
+          }
+        }
+      }
+    },
+    "Aliments à noter" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Foods to log"
+          }
+        }
+      }
     },
     "Analyse d'Impact" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impact analysis"
+          }
+        }
+      }
     },
     "Annuler" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancel"
+          }
+        }
+      }
     },
     "Application" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App"
+          }
+        }
+      }
+    },
+    "Arrêter la dictée" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop dictation"
+          }
+        }
+      }
     },
     "Arrêter la recherche" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop searching"
+          }
+        }
+      }
     },
-    "Aucun événement BLE pour l’instant." : {
-
+    "Au poignet" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On the wrist"
+          }
+        }
+      }
+    },
+    "Aucun aliment reconnu." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No food recognized."
+          }
+        }
+      }
+    },
+    "Aucun aliment récent ne correspond." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No recent food matches."
+          }
+        }
+      }
+    },
+    "Aucun aliment trouvé. Essaie un nom plus court." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No food found. Try a shorter name."
+          }
+        }
+      }
+    },
+    "Aucun favori ne correspond." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No favorite matches."
+          }
+        }
+      }
+    },
+    "Aucun micro disponible. Tu peux écrire ta phrase." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No microphone available. You can type your sentence."
+          }
+        }
+      }
     },
     "Aucun score pour ce jour." : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No score for this day."
+          }
+        }
+      }
+    },
+    "Aucun événement BLE pour l’instant." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No BLE event yet."
+          }
+        }
+      }
     },
     "Aucune carte sélectionnée." : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No card selected."
+          }
+        }
+      }
     },
     "Aucune clé" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No key"
+          }
+        }
+      }
     },
     "Aucune donnée sur cette période." : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No data for this period."
+          }
+        }
+      }
     },
     "Aucune nuit analysée pour ce jour." : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No night analyzed for this day."
+          }
+        }
+      }
     },
     "Aucune saisie pour l'instant. Tes poids enregistrés apparaîtront ici." : {
-
-    },
-    "Aucune séance enregistrée ce jour-là." : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No entry yet. The weights you save will show up here."
+          }
+        }
+      }
     },
     "Aucune synchro mémoire pour l’instant." : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No memory sync yet."
+          }
+        }
+      }
+    },
+    "Aucune séance ce jour-là." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No session that day."
+          }
+        }
+      }
+    },
+    "Aucune séance enregistrée ce jour-là." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No session saved that day."
+          }
+        }
+      }
+    },
+    "Augmenter la quantité" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Increase the quantity"
+          }
+        }
+      }
+    },
+    "Autoriser" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allow"
+          }
+        }
+      }
+    },
+    "Autres actions" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "More actions"
+          }
+        }
+      }
     },
     "Avec / Sans" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "With / Without"
+          }
+        }
+      }
     },
     "Base habituelle" : {
-
-    },
-    "batterie %lld %%" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usual baseline"
+          }
+        }
+      }
     },
     "Besoin de sommeil" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sleep need"
+          }
+        }
+      }
     },
     "Bluetooth indisponible" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bluetooth unavailable"
+          }
+        }
+      }
     },
     "Bracelet" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Strap"
+          }
+        }
+      }
     },
     "Bracelet connecté" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Strap connected"
+          }
+        }
+      }
     },
     "Bracelet et données" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Strap and data"
+          }
+        }
+      }
     },
     "Bracelet non connecté" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Strap not connected"
+          }
+        }
+      }
+    },
+    "Bracelet oublié" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Strap forgotten"
+          }
+        }
+      }
     },
     "Bracelet, en attente" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Strap, waiting"
+          }
+        }
+      }
     },
     "Bracelets détectés" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Straps found"
+          }
+        }
+      }
     },
     "Calculé à partir de ta récupération du jour." : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Worked out from today's recovery."
+          }
+        }
+      }
+    },
+    "Calories" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Calories"
+          }
+        }
+      }
+    },
+    "Calories (kcal)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Calories (kcal)"
+          }
+        }
+      }
+    },
+    "Calories dépensées" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Calories burned"
+          }
+        }
+      }
+    },
+    "Ce code n'est pas valide. Vérifie les chiffres." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This code is not valid. Check the digits."
+          }
+        }
+      }
+    },
+    "Ce jour n'est pas gardé sur cet iPhone." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This day is not kept on this iPhone."
+          }
+        }
+      }
     },
     "Ce sont des repères d'entraînement, pas un avis médical." : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "These are training guides, not medical advice."
+          }
+        }
+      }
+    },
+    "Ces informations servent à estimer les calories que tu dépenses." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This information is used to estimate the calories you burn."
+          }
+        }
+      }
     },
     "Cet appareil ne compte pas les pas." : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This device does not count steps."
+          }
+        }
+      }
+    },
+    "Cet appareil ne peut pas scanner de code-barres. Saisis les chiffres écrits sous le code." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This device cannot scan barcodes. Type the digits printed under the code."
+          }
+        }
+      }
+    },
+    "Cet iPhone a des données. Ce compte n'en a pas encore." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This iPhone has data. This account does not yet."
+          }
+        }
+      }
+    },
+    "Cet iPhone et ton compte ont tous les deux des données." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This iPhone and your account both have data."
+          }
+        }
+      }
     },
     "Charge et vigilance" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Load and watch"
+          }
+        }
+      }
     },
     "Charge récente" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recent load"
+          }
+        }
+      }
+    },
+    "Chercher" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search"
+          }
+        }
+      }
+    },
+    "Chercher dans la base" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search the food base"
+          }
+        }
+      }
+    },
+    "Chiffres du code-barres" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Barcode digits"
+          }
+        }
+      }
     },
     "Choisir un autre scénario ou en créer un nouveau affiche les exemples. Ton journal et ton poids ne changent pas." : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choosing another scenario or creating a new one shows the examples. Your journal and weight do not change."
+          }
+        }
+      }
+    },
+    "Choisir une date" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose a date"
+          }
+        }
+      }
+    },
+    "Choisir une photo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose a photo"
+          }
+        }
+      }
+    },
+    "Choisis au moins quelques grammes." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose at least a few grams."
+          }
+        }
+      }
     },
     "Choisis ce que tu veux voir sur Vitals." : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose what you want to see on Vitals."
+          }
+        }
+      }
     },
     "Choisis d'où viennent les chiffres affichés dans l'app." : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose where the numbers shown in the app come from."
+          }
+        }
+      }
+    },
+    "Choisis lesquelles garder. Les poids, les séances, le journal et la mémoire du coach de l'autre côté sont remplacés." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose which to keep. The weights, sessions, journal and coach memory on the other side are replaced."
+          }
+        }
+      }
     },
     "Cible du jour" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Target for the day"
+          }
+        }
+      }
     },
-    "Clé d'accès (API)" : {
-
-    },
-    "Clé enregistrée" : {
-
+    "Ciqual (Anses)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ciqual (Anses)"
+          }
+        }
+      }
     },
     "Client ID" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Client ID"
+          }
+        }
+      }
     },
     "Client Secret" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Client Secret"
+          }
+        }
+      }
+    },
+    "Cliquer sur « Rechercher ma WHOOP 4.0 » ci-dessus — la reconnexion et la synchro en arrière-plan seront ensuite automatiques." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap “Search for my WHOOP 4.0” above. Reconnecting and syncing in the background are then automatic."
+          }
+        }
+      }
+    },
+    "Clé d'accès (API)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Access key (API)"
+          }
+        }
+      }
+    },
+    "Clé enregistrée" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Key saved"
+          }
+        }
+      }
     },
     "Coach" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Coach"
+          }
+        }
+      }
     },
     "Coach IA" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI Coach"
+          }
+        }
+      }
     },
     "Coach local. Ajouter une clé" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Local coach. Add a key"
+          }
+        }
+      }
+    },
+    "Coche ce que tu as fait ce jour-là" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tick what you did that day"
+          }
+        }
+      }
+    },
+    "Code d'autorisation WHOOP introuvable dans la réponse." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The answer has no WHOOP authorization code."
+          }
+        }
+      }
+    },
+    "Code-barres" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Barcode"
+          }
+        }
+      }
+    },
+    "Code-barres : %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Barcode: %@"
+          }
+        }
+      }
     },
     "Comme ta moyenne" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Same as your average"
+          }
+        }
+      }
+    },
+    "Comment améliorer ma recovery demain ?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How can I improve my recovery tomorrow?"
+          }
+        }
+      }
     },
     "Comment faire" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How to do it"
+          }
+        }
+      }
     },
-    "Compte connecté" : {
-
+    "Compléter mon profil" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Complete my profile"
+          }
+        }
+      }
     },
-    "Compte tes pas" : {
-
+    "Compte Noop" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noop account"
+          }
+        }
+      }
     },
     "Compte WHOOP" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WHOOP account"
+          }
+        }
+      }
     },
-    "Connecté" : {
-
+    "Compte connecté" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Account connected"
+          }
+        }
+      }
+    },
+    "Compte tes pas" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Count your steps"
+          }
+        }
+      }
+    },
+    "Configuration" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Setup"
+          }
+        }
+      }
+    },
+    "Connecte d'abord ton compte WHOOP dans Réglages." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connect your WHOOP account in Settings first."
+          }
+        }
+      }
+    },
+    "Connecte-toi à ton compte Noop dans les réglages pour chercher un aliment." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign in to your Noop account in Settings to search for a food."
+          }
+        }
+      }
+    },
+    "Connecte-toi à ton compte Noop dans les réglages." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign in to your Noop account in Settings."
+          }
+        }
+      }
+    },
+    "Connecte-toi à ton compte Noop." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign in to your Noop account."
+          }
+        }
+      }
     },
     "Connecter" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connect"
+          }
+        }
+      }
     },
     "Connecter mon compte WHOOP" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connect my WHOOP account"
+          }
+        }
+      }
+    },
+    "Connecté" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connected"
+          }
+        }
+      }
+    },
+    "Connexion" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign in"
+          }
+        }
+      }
+    },
+    "Connexion WHOOP annulée." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WHOOP sign-in canceled."
+          }
+        }
+      }
     },
     "Connexion au bracelet…" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connecting to the strap…"
+          }
+        }
+      }
     },
     "Connexion directe à ta WHOOP 4.0 en Bluetooth, sans abonnement." : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Direct Bluetooth connection to your WHOOP 4.0, no membership."
+          }
+        }
+      }
     },
-    "Copié" : {
-
+    "Connexion et copie" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign-in and copy"
+          }
+        }
+      }
     },
-    "Copié !" : {
-
+    "Connexion…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connecting…"
+          }
+        }
+      }
+    },
+    "Continuer" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continue"
+          }
+        }
+      }
+    },
+    "Copie enregistrée dans Fichiers > Sur mon iPhone > Noop." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy saved to Files > On My iPhone > Noop."
+          }
+        }
+      }
     },
     "Copier" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy"
+          }
+        }
+      }
     },
     "Copier le JSON" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy the JSON"
+          }
+        }
+      }
+    },
+    "Copier maintenant" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy now"
+          }
+        }
+      }
+    },
+    "Copié" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copied"
+          }
+        }
+      }
+    },
+    "Copié !" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copied!"
+          }
+        }
+      }
+    },
+    "Corrige, par exemple : non, le light" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Correct it, for example: no, the light one"
+          }
+        }
+      }
+    },
+    "Corriger" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Correct"
+          }
+        }
+      }
     },
     "Créer 30 nouveaux jours d'exemple" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Create 30 new example days"
+          }
+        }
+      }
+    },
+    "Créer ce produit" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Create this product"
+          }
+        }
+      }
+    },
+    "Créer un produit" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Create a product"
+          }
+        }
+      }
     },
     "Cycles de sommeil" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sleep cycles"
+          }
+        }
+      }
     },
-    "Déconnecter" : {
-
+    "Date" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Date"
+          }
+        }
+      }
     },
-    "Déjà enregistré" : {
-
+    "Date de naissance" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Date of birth"
+          }
+        }
+      }
+    },
+    "Dernière copie" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last copy"
+          }
+        }
+      }
     },
     "Dernière synchro mémoire : %@" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last memory sync: %@"
+          }
+        }
+      }
     },
     "Dernière synchronisation : %@" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last sync: %@"
+          }
+        }
+      }
     },
     "Des données inventées, pour découvrir l'app sans bracelet." : {
-
-    },
-    "Désactivé" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Made-up data, to discover the app without a strap."
+          }
+        }
+      }
     },
     "Dette de sommeil" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sleep debt"
+          }
+        }
+      }
     },
     "Dette et besoin" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Debt and need"
+          }
+        }
+      }
+    },
+    "Dicter" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dictate"
+          }
+        }
+      }
+    },
+    "Diminuer la quantité" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Decrease the quantity"
+          }
+        }
+      }
+    },
+    "Dis ce que tu as mangé" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Say what you ate"
+          }
+        }
+      }
+    },
+    "Distance estimée avec ton nombre de pas et ta taille, sans les pas faits pendant les séances." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Distance estimated from your step count and height, without the steps taken during sessions."
+          }
+        }
+      }
+    },
+    "Distance mesurée par l'iPhone, sans les pas faits pendant les séances." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Distance measured by the iPhone, without the steps taken during sessions."
+          }
+        }
+      }
     },
     "Données" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Data"
+          }
+        }
+      }
     },
     "Données affichées" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Data shown"
+          }
+        }
+      }
     },
     "Données d'exemple" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Example data"
+          }
+        }
+      }
+    },
+    "Durée" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Duration"
+          }
+        }
+      }
+    },
+    "Durée en minutes" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Duration in minutes"
+          }
+        }
+      }
     },
     "Durée et besoin" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Duration and need"
+          }
+        }
+      }
+    },
+    "Début" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start"
+          }
+        }
+      }
+    },
+    "Début, le %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start, %@"
+          }
+        }
+      }
+    },
+    "Déconnecter" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disconnect"
+          }
+        }
+      }
+    },
+    "Déconnecté" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disconnected"
+          }
+        }
+      }
+    },
+    "Déjeuner" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lunch"
+          }
+        }
+      }
+    },
+    "Déjà enregistré" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Already saved"
+          }
+        }
+      }
+    },
+    "Dérive circadienne" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Circadian drift"
+          }
+        }
+      }
+    },
+    "Désactivé" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Off"
+          }
+        }
+      }
+    },
+    "Détail" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Details"
+          }
+        }
+      }
+    },
+    "Dîner" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dinner"
+          }
+        }
+      }
+    },
+    "E-mail" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Email"
+          }
+        }
+      }
     },
     "Effacer la conversation" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear the conversation"
+          }
+        }
+      }
+    },
+    "Effacer la recherche" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear the search"
+          }
+        }
+      }
     },
     "Effet moyen sur ta récupération et ta VFC du lendemain" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Average effect on your recovery and HRV the next day"
+          }
+        }
+      }
+    },
+    "Effets" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Effects"
+          }
+        }
+      }
     },
     "Efficacité" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Efficiency"
+          }
+        }
+      }
     },
     "Effort en hausse" : {
-
-    },
-    "Effort équilibré" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Effort going up"
+          }
+        }
+      }
     },
     "Effort récent" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recent effort"
+          }
+        }
+      }
+    },
+    "Effort équilibré" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Balanced effort"
+          }
+        }
+      }
+    },
+    "Elle chevauche une autre séance : %@, %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It overlaps another session: %@, %@."
+          }
+        }
+      }
+    },
+    "Elle finit le lendemain à %@ et compte pour le jour du début." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It ends the next day at %@ and counts for the start day."
+          }
+        }
+      }
     },
     "En attendant les premières données du bracelet, l'app affiche des exemples." : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Until the first data from the strap arrives, the app shows examples."
+          }
+        }
+      }
     },
     "En attente" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waiting"
+          }
+        }
+      }
     },
-    "Énergie dépensée" : {
-
+    "En attente des premières données du bracelet. L'app affiche des exemples d'ici là." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waiting for the first data from the strap. The app shows examples until then."
+          }
+        }
+      }
     },
     "Enregistre d'abord ton identifiant et ton secret, plus bas sur cette page." : {
-
-    },
-    "Enregistré sur cet iPhone" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "First save your ID and secret, further down this page."
+          }
+        }
+      }
     },
     "Enregistrer" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save"
+          }
+        }
+      }
     },
     "Enregistrer le journal" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save the journal"
+          }
+        }
+      }
     },
     "Enregistrer les identifiants" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save the credentials"
+          }
+        }
+      }
+    },
+    "Enregistrer une copie dans Fichiers" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save a copy to Files"
+          }
+        }
+      }
+    },
+    "Enregistré sur cet iPhone" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saved on this iPhone"
+          }
+        }
+      }
     },
     "Entre un poids entre 30 et 300 kg." : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter a weight between 30 and 300 kg."
+          }
+        }
+      }
+    },
+    "Entre une durée entre 5 et 600 minutes." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter a duration between 5 and 600 minutes."
+          }
+        }
+      }
+    },
+    "Entre une taille entre 100 et 250 cm." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter a height between 100 and 250 cm."
+          }
+        }
+      }
+    },
+    "Environ %@ en plus du repos" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "About %@ on top of rest"
+          }
+        }
+      }
     },
     "Envoyer" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Send"
+          }
+        }
+      }
     },
     "Est-ce que je montre des signes de surentraînement ?" : {
-
-    },
-    "Éveillé" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Am I showing signs of overtraining?"
+          }
+        }
+      }
     },
     "Exemples" : {
-
-    },
-    "Facultatif. Il faut un abonnement WHOOP pour récupérer les données de ton compte." : {
-
-    },
-    "Fais-moi un bilan de ma récupération aujourd'hui" : {
-
-    },
-    "Fait durable sur l'athlète…" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Examples"
+          }
+        }
+      }
     },
     "FC au repos" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resting HR"
+          }
+        }
+      }
+    },
+    "Facteurs de stress / freins" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stress factors / setbacks"
+          }
+        }
+      }
+    },
+    "Facultatif. Il faut un abonnement WHOOP pour récupérer les données de ton compte." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Optional. You need a WHOOP membership to get your account's data."
+          }
+        }
+      }
+    },
+    "Fais-moi un bilan de ma récupération aujourd'hui" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Give me a recovery check for today"
+          }
+        }
+      }
+    },
+    "Fait durable sur l'athlète…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A lasting fact about the athlete…"
+          }
+        }
+      }
+    },
+    "Favoris" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Favorites"
+          }
+        }
+      }
+    },
+    "Femme" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Female"
+          }
+        }
+      }
+    },
+    "Ferme puis rouvre Noop pour changer de langue." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close Noop and open it again to change the language."
+          }
+        }
+      }
     },
     "Fermer" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close"
+          }
+        }
+      }
+    },
+    "Fermer complètement l’app officielle WHOOP (et oublier le bracelet dans Réglages iOS → Bluetooth s’il était déjà appairé)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fully close the official WHOOP app (and forget the strap in iOS Settings → Bluetooth if it was already paired)."
+          }
+        }
+      }
+    },
+    "Formule de Mifflin-St Jeor, avec ton âge, ta taille, ton sexe et ton poids." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mifflin-St Jeor formula, with your age, height, sex and weight."
+          }
+        }
+      }
     },
     "Fournisseur" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Provider"
+          }
+        }
+      }
     },
     "Fournisseur, modèle et clé" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Provider, model and key"
+          }
+        }
+      }
     },
     "Fréquence cardiaque au repos" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resting heart rate"
+          }
+        }
+      }
     },
     "Fréquence cardiaque maximale" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Max heart rate"
+          }
+        }
+      }
     },
     "Fréquence cardiaque moyenne" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Average heart rate"
+          }
+        }
+      }
+    },
+    "Garder celles de cet iPhone" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep this iPhone's data"
+          }
+        }
+      }
+    },
+    "Glucides nets" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Net carbs"
+          }
+        }
+      }
+    },
+    "Glucides nets (g)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Net carbs (g)"
+          }
+        }
+      }
+    },
+    "HRV CV 7j" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HRV CV 7d"
+          }
+        }
+      }
+    },
+    "Habitudes favorables" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Helpful habits"
+          }
+        }
+      }
     },
     "Hausse brusque de l'effort" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sharp rise in effort"
+          }
+        }
+      }
+    },
+    "Heure" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Time"
+          }
+        }
+      }
     },
     "Historique" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "History"
+          }
+        }
+      }
+    },
+    "Homme" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Male"
+          }
+        }
+      }
+    },
+    "Hors ligne" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Offline"
+          }
+        }
+      }
+    },
+    "Hors poignet" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Off the wrist"
+          }
+        }
+      }
+    },
+    "IA" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI"
+          }
+        }
+      }
+    },
+    "Identifiants WHOOP enregistrés" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WHOOP credentials saved"
+          }
+        }
+      }
+    },
+    "Il manque ton poids." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your weight is missing."
+          }
+        }
+      }
+    },
+    "Il manque ton profil : âge, taille et sexe. Il est enregistré dans ton compte Noop." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your profile is missing: age, height and sex. It is saved in your Noop account."
+          }
+        }
+      }
+    },
+    "Il reste %lld aliments à ajouter." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld foods left to add."
+          }
+        }
+      }
+    },
+    "Il reste 1 aliment à ajouter." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 food left to add."
+          }
+        }
+      }
     },
     "Ils sont gardés dans le trousseau sécurisé de l'iPhone (Keychain)." : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "They are kept in the iPhone's secure Keychain."
+          }
+        }
+      }
+    },
+    "Impossible d'enregistrer dans le Keychain : %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not save in the Keychain: %@"
+          }
+        }
+      }
+    },
+    "Impossible d'enregistrer la clé dans le Keychain : %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not save the key in the Keychain: %@"
+          }
+        }
+      }
+    },
+    "Impossible d'enregistrer la mémoire : %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not save the memory: %@"
+          }
+        }
+      }
+    },
+    "Impossible d'ouvrir cette photo." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not open this photo."
+          }
+        }
+      }
+    },
+    "Impossible de lire cette photo. Réessaie, ou saisis les valeurs." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not read this photo. Try again, or type the values."
+          }
+        }
+      }
+    },
+    "Impossible de lire les pas. Réessaie, ou passe cette étape." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not read the steps. Try again, or skip this step."
+          }
+        }
+      }
+    },
+    "Impossible de supprimer la mémoire : %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not delete the memory: %@"
+          }
+        }
+      }
+    },
+    "Indique une quantité plus grande que zéro." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter a quantity above zero."
+          }
+        }
+      }
+    },
+    "Initialisation…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Starting…"
+          }
+        }
+      }
     },
     "Inspecteur télémétrie JSON" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "JSON telemetry inspector"
+          }
+        }
+      }
     },
     "Instable" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unsteady"
+          }
+        }
+      }
+    },
+    "Intensité habituelle de chaque sport, sans le repos déjà compté." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usual intensity of each sport, without the rest already counted."
+          }
+        }
+      }
+    },
+    "Introuvable dans la base : « %@ »" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not found in the food base: “%@”"
+          }
+        }
+      }
+    },
+    "Jamais" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Never"
+          }
+        }
+      }
+    },
+    "Je cherche les aliments…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Looking for the foods…"
+          }
+        }
+      }
     },
     "Je connais ta récupération, ton sommeil et ton sport des 30 derniers jours." : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I know your recovery, sleep and sport over the last 30 days."
+          }
+        }
+      }
+    },
+    "Je corrige…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Correcting…"
+          }
+        }
+      }
+    },
+    "Je n'ai rien entendu. Touche le micro pour réessayer." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I did not hear anything. Tap the microphone to try again."
+          }
+        }
+      }
+    },
+    "Jeton de rafraîchissement WHOOP manquant. Reconnecte-toi." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The WHOOP refresh token is missing. Sign in again."
+          }
+        }
+      }
     },
     "Jour" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Day"
+          }
+        }
+      }
     },
     "Jour précédent" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Previous day"
+          }
+        }
+      }
     },
     "Jour suivant" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next day"
+          }
+        }
+      }
     },
     "Journal" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Journal"
+          }
+        }
+      }
     },
     "Journal enregistré" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Journal saved"
+          }
+        }
+      }
     },
-    "kcal dépensées" : {
-
+    "L'app et le coach en anglais." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The app and the coach in English."
+          }
+        }
+      }
+    },
+    "L'app et le coach en français." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The app and the coach in French."
+          }
+        }
+      }
+    },
+    "L'appareil photo n'est pas disponible pour le moment. Saisis les chiffres écrits sous le code." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The camera is not available right now. Type the digits printed under the code."
+          }
+        }
+      }
     },
     "L'écart de temps entre deux battements. Plus haut que d'habitude est bon signe." : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The time gap between two beats. Higher than usual is a good sign."
+          }
+        }
+      }
     },
     "La clé reste dans le trousseau sécurisé de l'iPhone (Keychain)." : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The key stays in the iPhone's secure Keychain."
+          }
+        }
+      }
+    },
+    "La copie n'a pas pu se faire. Vérifie ta connexion, puis réessaie." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The copy did not work. Check your connection, then try again."
+          }
+        }
+      }
+    },
+    "La dictée a été interrompue. Touche le micro pour reprendre." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dictation was interrupted. Tap the microphone to start again."
+          }
+        }
+      }
+    },
+    "La dictée n'est pas disponible pour le moment. Tu peux écrire ta phrase." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dictation is not available right now. You can type your sentence."
+          }
+        }
+      }
+    },
+    "La dictée s'est arrêtée. Réessaie." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dictation stopped. Try again."
+          }
+        }
+      }
+    },
+    "La fin de la séance est dans le futur." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The end of the session is in the future."
+          }
+        }
+      }
     },
     "La nuit" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The night"
+          }
+        }
+      }
     },
     "La part de ton besoin de sommeil que tu as couverte." : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The share of your sleep need that you covered."
+          }
+        }
+      }
+    },
+    "La part des entraînements dans le total du bracelet ou de WHOOP." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The share of workouts in the total from the strap or WHOOP."
+          }
+        }
+      }
+    },
+    "La quantité ne peut pas dépasser 10 000." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The quantity cannot be over 10,000."
+          }
+        }
+      }
+    },
+    "Langue" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Language"
+          }
+        }
+      }
     },
     "Le bracelet apprend encore à te connaître : ce score peut beaucoup bouger." : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The strap is still getting to know you: this score can move a lot."
+          }
+        }
+      }
+    },
+    "Le changement compte à partir d'aujourd'hui. Les jours passés gardent leur objectif." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The change counts from today. Past days keep their goal."
+          }
+        }
+      }
+    },
+    "Le compte Noop garde tes repas sur ton serveur, avec une copie des données de cet iPhone. Vitals et Coach marchent sans compte." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The Noop account keeps your meals on your server, with a copy of this iPhone's data. Vitals and Coach work without an account."
+          }
+        }
+      }
     },
     "Le journal sert à noter tes habitudes du jour. Désactivé, le coach ne les reçoit pas, et tes entrées restent enregistrées." : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The journal is for noting your habits of the day. When it is off, the coach does not get them, and your entries stay saved."
+          }
+        }
+      }
     },
     "Le manque de sommeil accumulé, ajouté à ton besoin de cette nuit." : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The sleep you missed, added to your need for that night."
+          }
+        }
+      }
+    },
+    "Le nom, les calories et les trois macros sont nécessaires." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The name, calories and all three macros are needed."
+          }
+        }
+      }
+    },
+    "Le poids d'une portion va de 0 à 5 000 g, zéro exclu." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A serving weighs more than 0 and at most 5,000 g."
+          }
+        }
+      }
     },
     "Le reste de ton besoin :" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The rest of your need:"
+          }
+        }
+      }
     },
     "Le score de ce jour n'est pas encore calculé." : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The score for this day is not worked out yet."
+          }
+        }
+      }
+    },
+    "Le total du bracelet ou de WHOOP comprend déjà tout : c'est ce total, moins le sport." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The total from the strap or WHOOP already includes everything: this is that total, minus sport."
+          }
+        }
+      }
+    },
+    "Le total est mesuré : les séances saisies à la main n'y sont pas ajoutées." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The total is measured: sessions typed by hand are not added to it."
+          }
+        }
+      }
     },
     "Lecture impossible" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not read"
+          }
+        }
+      }
     },
-    "Léger" : {
-
+    "Les aliments que tu ajoutes apparaîtront ici." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The foods you add will show up here."
+          }
+        }
+      }
+    },
+    "Les calories ne correspondent pas aux macros. Vérifie les valeurs." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The calories do not match the macros. Check the values."
+          }
+        }
+      }
+    },
+    "Les calories vont de 0 à 1 000." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Calories go from 0 to 1,000."
+          }
+        }
+      }
     },
     "Les données de ton compte WHOOP, avec un abonnement." : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The data of your WHOOP account, with a membership."
+          }
+        }
+      }
+    },
+    "Les macros dépassent 100 g pour 100 g. Vérifie les valeurs." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The macros add up to more than 100 g per 100 g. Check the values."
+          }
+        }
+      }
     },
     "Les mesures au repos" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Readings at rest"
+          }
+        }
+      }
     },
     "Les mesures de ta WHOOP 4.0, reçues en Bluetooth." : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The readings of your WHOOP 4.0, received over Bluetooth."
+          }
+        }
+      }
     },
     "Les pas ne comptent que quand ton iPhone est sur toi." : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Steps only count when your iPhone is on you."
+          }
+        }
+      }
+    },
+    "Les poids, les séances, le journal et la mémoire du coach de cet iPhone sont remplacés par ceux de ton compte." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The weights, sessions, journal and coach memory on this iPhone are replaced with those in your account."
+          }
+        }
+      }
+    },
+    "Les poids, les séances, le journal et la mémoire du coach de ton compte sont remplacés par ceux de cet iPhone." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The weights, sessions, journal and coach memory in your account are replaced with those on this iPhone."
+          }
+        }
+      }
+    },
+    "Les repas déjà enregistrés gardent leurs valeurs." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meals already saved keep their values."
+          }
+        }
+      }
+    },
+    "Les repas gardés sur cet iPhone pour la lecture sont effacés. Tout reste sur le serveur, et tes poids et tes séances restent sur cet iPhone." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meals kept on this iPhone for reading are erased. Everything stays on the server, and your weights and sessions stay on this iPhone."
+          }
+        }
+      }
+    },
+    "Les valeurs nutritionnelles viennent de ces deux sources. Les calories dépensées sont des estimations." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nutrition values come from these two sources. Calories burned are estimates."
+          }
+        }
+      }
     },
     "Les zones vont de 0 (très léger) à 5 (maximal), selon ta fréquence cardiaque." : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zones go from 0 (very light) to 5 (max), based on your heart rate."
+          }
+        }
+      }
     },
-    "Mémoire" : {
-
+    "Licence Ouverte" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Licence Ouverte (Open Licence)"
+          }
+        }
+      }
     },
-    "Mémoire Coach" : {
-
+    "Lipides" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fat"
+          }
+        }
+      }
     },
-    "Mémoires enregistrées" : {
-
+    "Lipides (g)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fat (g)"
+          }
+        }
+      }
+    },
+    "Lire l'étiquette" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Read the label"
+          }
+        }
+      }
+    },
+    "Liste" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "List"
+          }
+        }
+      }
+    },
+    "Léger" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Light"
+          }
+        }
+      }
+    },
+    "Ma journée" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "My day"
+          }
+        }
+      }
+    },
+    "Marque (facultatif)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Brand (optional)"
+          }
+        }
+      }
+    },
+    "Mes objectifs de macros sont-ils adaptés ?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Are my macro goals right for me?"
+          }
+        }
+      }
     },
     "Messages techniques du bracelet" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Technical messages from the strap"
+          }
+        }
+      }
     },
     "Mesures du bracelet : %lld" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Strap readings: %lld"
+          }
+        }
+      }
     },
     "Mesures gardées sur l'iPhone" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Readings kept on the iPhone"
+          }
+        }
+      }
     },
     "Mise à jour SideStore" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SideStore update"
+          }
+        }
+      }
     },
     "Mode d’emploi appairage" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How to pair"
+          }
+        }
+      }
     },
-    "Modèle (facultatif)" : {
-
-    },
-    "Modèle du coach" : {
-
-    },
-    "Modèle par défaut" : {
-
+    "Modifie la séance" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edit the session"
+          }
+        }
+      }
     },
     "Modifier" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edit"
+          }
+        }
+      }
+    },
+    "Modifier la séance" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edit the session"
+          }
+        }
+      }
+    },
+    "Modèle (facultatif)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Model (optional)"
+          }
+        }
+      }
+    },
+    "Modèle du coach" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Coach model"
+          }
+        }
+      }
+    },
+    "Modèle par défaut" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Default model"
+          }
+        }
+      }
+    },
+    "Monotonie 7j" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Monotony 7d"
+          }
+        }
+      }
+    },
+    "Mot de passe" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Password"
+          }
+        }
+      }
+    },
+    "Mot de passe à saisir" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Password needed"
+          }
+        }
+      }
+    },
+    "Moteur physiologique local" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Local physiology engine"
+          }
+        }
+      }
+    },
+    "Mémoire" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Memory"
+          }
+        }
+      }
+    },
+    "Mémoire Coach" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Coach memory"
+          }
+        }
+      }
+    },
+    "Mémoire du coach mise à jour" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Coach memory updated"
+          }
+        }
+      }
+    },
+    "Mémoires enregistrées" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saved memories"
+          }
+        }
+      }
+    },
+    "Ne pas préciser" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prefer not to say"
+          }
+        }
+      }
+    },
+    "Nom" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Name"
+          }
+        }
+      }
+    },
+    "Nom de l'aliment" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Food name"
+          }
+        }
+      }
+    },
+    "Nom de la portion" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Serving name"
+          }
+        }
+      }
     },
     "Non connecté" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not connected"
+          }
+        }
+      }
     },
     "Non saisi" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not entered"
+          }
+        }
+      }
+    },
+    "Noop - copie du %@.json" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noop - copy of %@.json"
+          }
+        }
+      }
+    },
+    "Noop n'a pas accès à l'appareil photo. Autorise-le dans les réglages de l'iPhone, ou saisis le code." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noop cannot use the camera. Allow it in the iPhone settings, or type the code."
+          }
+        }
+      }
+    },
+    "Noop n'a pas accès à l'appareil photo. Autorise-le dans les réglages, ou choisis une photo." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noop cannot use the camera. Allow it in Settings, or choose a photo."
+          }
+        }
+      }
+    },
+    "Noop peut lire les pas comptés par ton iPhone, pour les afficher et estimer ta dépense. iOS va te demander ton accord." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noop can read the steps counted by your iPhone, to show them and estimate what you burn. iOS will ask for your permission."
+          }
+        }
+      }
     },
     "Noop peut lire les pas comptés par ton iPhone. iOS te demandera ton accord." : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noop can read the steps counted by your iPhone. iOS will ask for your permission."
+          }
+        }
+      }
+    },
+    "Note ce que tu manges et suis tes objectifs." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Log what you eat and follow your goals."
+          }
+        }
+      }
     },
     "Notes dans la mémoire du coach : %lld" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notes in the coach memory: %lld"
+          }
+        }
+      }
     },
     "Notes du jour" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notes of the day"
+          }
+        }
+      }
+    },
+    "Nouveau produit" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New product"
+          }
+        }
+      }
+    },
+    "Nouvel objectif" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New goal"
+          }
+        }
+      }
     },
     "Nouvelle entrée" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New entry"
+          }
+        }
+      }
+    },
+    "Nouvelle séance" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New session"
+          }
+        }
+      }
+    },
+    "Nutrition" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nutrition"
+          }
+        }
+      }
+    },
+    "OK" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OK"
+          }
+        }
+      }
+    },
+    "Objectif : semi-marathon en 1h35" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Goal: half marathon in 1:35"
+          }
+        }
+      }
+    },
+    "Objectif changé" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Goal changed"
+          }
+        }
+      }
+    },
+    "Objectif enregistré" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Goal saved"
+          }
+        }
+      }
+    },
+    "Objectifs" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Goals"
+          }
+        }
+      }
+    },
+    "Open Database License (ODbL)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Database License (ODbL)"
+          }
+        }
+      }
+    },
+    "Open Food Facts" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Food Facts"
+          }
+        }
+      }
     },
     "Option" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Option"
+          }
+        }
+      }
     },
     "Oublier le bracelet" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Forget the strap"
+          }
+        }
+      }
     },
     "Ouvre la page du bracelet" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opens the strap page"
+          }
+        }
+      }
+    },
+    "Ouvre le détail de la dépense" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opens the breakdown of calories burned"
+          }
+        }
+      }
     },
     "Ouvrir le journal" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open the journal"
+          }
+        }
+      }
     },
     "Ouvrir les réglages" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Settings"
+          }
+        }
+      }
     },
     "Oxygène du sang" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blood oxygen"
+          }
+        }
+      }
     },
     "Paradoxal (rêves)" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "REM (dreams)"
+          }
+        }
+      }
     },
     "Pas" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Steps"
+          }
+        }
+      }
     },
     "Pas assez d'historique" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not enough history"
+          }
+        }
+      }
     },
     "Pas assez de mesures" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not enough readings"
+          }
+        }
+      }
     },
     "Pas de cible : il n'y a pas de score de récupération pour ce jour." : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No target: there is no recovery score for this day."
+          }
+        }
+      }
     },
     "Pas de données" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No data"
+          }
+        }
+      }
     },
     "Pas de mesures ce jour-là" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No readings that day"
+          }
+        }
+      }
     },
     "Pas de podomètre ici" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No pedometer here"
+          }
+        }
+      }
     },
     "Pas du %@" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Steps on %@"
+          }
+        }
+      }
     },
     "Pas encore assez de données journalières pour estimer les impacts." : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not enough daily data yet to estimate the impacts."
+          }
+        }
+      }
+    },
+    "Pas plus de 5 000 g à la fois." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No more than 5,000 g at once."
+          }
+        }
+      }
+    },
+    "Passer" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skip"
+          }
+        }
+      }
     },
     "Payload JSON (prompt IA)" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "JSON payload (AI prompt)"
+          }
+        }
+      }
+    },
+    "Petit-déjeuner" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Breakfast"
+          }
+        }
+      }
     },
     "Phases" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stages"
+          }
+        }
+      }
+    },
+    "Place le code-barres dans le cadre." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Put the barcode inside the frame."
+          }
+        }
+      }
     },
     "Plus basse que d'habitude est bon signe." : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lower than usual is a good sign."
+          }
+        }
+      }
     },
     "Plus léger que d'habitude" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lighter than usual"
+          }
+        }
+      }
+    },
+    "Plus tard" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Later"
+          }
+        }
+      }
     },
     "Plusieurs signaux inhabituels" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Several unusual signals"
+          }
+        }
+      }
     },
     "Poids" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weight"
+          }
+        }
+      }
+    },
+    "Poids d'aujourd'hui" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Today's weight"
+          }
+        }
+      }
+    },
+    "Poids d'une portion, en grammes" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weight of one serving, in grams"
+          }
+        }
+      }
     },
     "Poids du %@" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weight on %@"
+          }
+        }
+      }
     },
     "Poids en kilogrammes" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weight in kilograms"
+          }
+        }
+      }
+    },
+    "Poids enregistré" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weight saved"
+          }
+        }
+      }
+    },
+    "Portion" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Serving"
+          }
+        }
+      }
+    },
+    "Portion (facultatif)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Serving (optional)"
+          }
+        }
+      }
     },
     "Pose une question au coach..." : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ask the coach a question..."
+          }
+        }
+      }
+    },
+    "Pour 100 g" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per 100 g"
+          }
+        }
+      }
+    },
+    "Pour 100 ml" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per 100 ml"
+          }
+        }
+      }
+    },
+    "Pour calculer ta dépense" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To work out what you burn"
+          }
+        }
+      }
     },
     "Pour choisir le compte WHOOP, connecte-le d'abord depuis la page « Compte WHOOP »." : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To choose the WHOOP account, connect it first from the “WHOOP account” page."
+          }
+        }
+      }
+    },
+    "Pour dicter, autorise le micro et la reconnaissance vocale dans les réglages de l'iPhone." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To dictate, allow the microphone and speech recognition in the iPhone settings."
+          }
+        }
+      }
     },
     "Pour l'autoriser, ouvre les réglages d'iOS, puis Noop, et active « Mouvement et forme »." : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To allow it, open the iOS settings, then Noop, and turn on “Motion & Fitness”."
+          }
+        }
+      }
     },
-    "Préparation du bracelet…" : {
-
+    "Prendre une photo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Take a photo"
+          }
+        }
+      }
+    },
+    "Produit inconnu" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unknown product"
+          }
+        }
+      }
     },
     "Profil" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Profile"
+          }
+        }
+      }
+    },
+    "Profil enregistré" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Profile saved"
+          }
+        }
+      }
     },
     "Profond" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deep"
+          }
+        }
+      }
+    },
+    "Proposition" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suggestion"
+          }
+        }
+      }
+    },
+    "Protéines" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Protein"
+          }
+        }
+      }
+    },
+    "Protéines (g)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Protein (g)"
+          }
+        }
+      }
+    },
+    "Protéines, glucides et lipides vont de 0 à 100 g." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Protein, carbs and fat go from 0 to 100 g."
+          }
+        }
+      }
+    },
+    "Préparation du bracelet…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Getting the strap ready…"
+          }
+        }
+      }
+    },
+    "Quantité" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quantity"
+          }
+        }
+      }
+    },
+    "Quantité en grammes" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quantity in grams"
+          }
+        }
+      }
     },
     "Quelle séance me conseilles-tu aujourd'hui ?" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Which session do you suggest today?"
+          }
+        }
+      }
     },
     "Quelles habitudes de mon journal jouent le plus sur ma récupération ?" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Which habits in my journal affect my recovery the most?"
+          }
+        }
+      }
     },
     "Recherche du bracelet…" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Searching for the strap…"
+          }
+        }
+      }
+    },
+    "Recherche en cours" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Searching"
+          }
+        }
+      }
     },
     "Rechercher ma WHOOP 4.0" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search for my WHOOP 4.0"
+          }
+        }
+      }
     },
-    "Récupération" : {
-
-    },
-    "Récupération basse : privilégie le repos." : {
-
-    },
-    "Récupération moyenne : dose ton effort." : {
-
+    "Recherche…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Searching…"
+          }
+        }
+      }
     },
     "Redirect URI" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Redirect URI"
+          }
+        }
+      }
     },
-    "Réessayer" : {
-
+    "Refuser" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Decline"
+          }
+        }
+      }
     },
-    "Réglages" : {
-
+    "Refusé" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Declined"
+          }
+        }
+      }
     },
-    "Régularité de la variabilité cardiaque" : {
-
+    "Remplacer" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Replace"
+          }
+        }
+      }
+    },
+    "Remplacer les données ?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Replace the data?"
+          }
+        }
+      }
+    },
+    "Renseigne le Client ID et le Client Secret WHOOP dans Réglages." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter the WHOOP Client ID and Client Secret in Settings."
+          }
+        }
+      }
+    },
+    "Repas" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meal"
+          }
+        }
+      }
+    },
+    "Repas des autres aliments" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meal for the other foods"
+          }
+        }
+      }
+    },
+    "Repos" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "At rest"
+          }
+        }
+      }
+    },
+    "Reprendre celles du compte" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use the account's data"
+          }
+        }
+      }
     },
     "Respiration" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Breathing"
+          }
+        }
+      }
     },
     "Respirations par minute" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Breaths per minute"
+          }
+        }
+      }
     },
     "Ressenti, niveau d'énergie, douleurs, contexte..." : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How you feel, energy level, pain, context..."
+          }
+        }
+      }
     },
-    "Réveils et agitations" : {
-
+    "Reste de la journée" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rest of the day"
+          }
+        }
+      }
+    },
+    "Retirer %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove %@"
+          }
+        }
+      }
+    },
+    "Retirer 5 g de glucides nets" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove 5 g of net carbs"
+          }
+        }
+      }
+    },
+    "Retirer 5 g de lipides" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove 5 g of fat"
+          }
+        }
+      }
+    },
+    "Retirer 5 g de protéines" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove 5 g of protein"
+          }
+        }
+      }
+    },
+    "Retirer des favoris" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove from favorites"
+          }
+        }
+      }
+    },
+    "Retirer le bracelet et tapoter fermement le dessus jusqu’à ce que la LED clignote en bleu (mode appairage)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Take the strap off and tap firmly on top until the LED blinks blue (pairing mode)."
+          }
+        }
+      }
+    },
+    "Revenir à la caméra" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Back to the camera"
+          }
+        }
+      }
     },
     "Rien d'inhabituel" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing unusual"
+          }
+        }
+      }
     },
     "Rien de saisi ce jour-là. Valeur proposée : ta saisie du %@." : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing entered that day. Suggested value: your entry from %@."
+          }
+        }
+      }
     },
     "Rien de saisi jusqu'à ce jour. Valeur proposée : ta saisie du %@." : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing entered up to that day. Suggested value: your entry from %@."
+          }
+        }
+      }
+    },
+    "Rien n'a pu être lu. Réessaie avec une photo nette, ou saisis les valeurs." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing could be read. Try a sharp photo, or type the values."
+          }
+        }
+      }
+    },
+    "Rien pour l'instant" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing yet"
+          }
+        }
+      }
     },
     "Risque maladie" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Illness risk"
+          }
+        }
+      }
+    },
+    "Règle tes grammes par jour, les calories suivent. Tu pourras les changer dans les Réglages." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set your grams per day, the calories follow. You can change them in Settings."
+          }
+        }
+      }
+    },
+    "Récents" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recent"
+          }
+        }
+      }
+    },
+    "Récupération" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recovery"
+          }
+        }
+      }
+    },
+    "Récupération basse : privilégie le repos." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Low recovery: favor rest."
+          }
+        }
+      }
+    },
+    "Récupération de tes données…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Getting your data back…"
+          }
+        }
+      }
+    },
+    "Récupération moyenne : dose ton effort." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Medium recovery: pace your effort."
+          }
+        }
+      }
+    },
+    "Réessayer" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Try again"
+          }
+        }
+      }
+    },
+    "Réglages" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Settings"
+          }
+        }
+      }
+    },
+    "Réglages IA enregistrés" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI settings saved"
+          }
+        }
+      }
+    },
+    "Régularité de la variabilité cardiaque" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heart rate variability steadiness"
+          }
+        }
+      }
+    },
+    "Réponse OAuth invalide (state différent). Réessaie." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invalid OAuth answer (state does not match). Try again."
+          }
+        }
+      }
+    },
+    "Résume ma journée en 3 points" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sum up my day in 3 points"
+          }
+        }
+      }
+    },
+    "Réveils et agitations" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wake-ups and restlessness"
+          }
+        }
+      }
+    },
+    "Saisir le code" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Type the code"
+          }
+        }
+      }
     },
     "Sans clé" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No key"
+          }
+        }
+      }
     },
     "Sans clé, le coach répond avec son moteur intégré à l'app. Avec une clé, il utilise le service d'IA de ton choix." : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Without a key, the coach answers with the engine built into the app. With a key, it uses the AI service you choose."
+          }
+        }
+      }
     },
-    "Scénarios d'exemple" : {
-
+    "Scanner un autre produit" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scan another product"
+          }
+        }
+      }
+    },
+    "Scanner un code-barres" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scan a barcode"
+          }
+        }
+      }
     },
     "Score en attente." : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Score pending."
+          }
+        }
+      }
+    },
+    "Scénario « %@ » généré" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” scenario created"
+          }
+        }
+      }
+    },
+    "Scénarios d'exemple" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Example scenarios"
+          }
+        }
+      }
+    },
+    "Se connecter" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign in"
+          }
+        }
+      }
+    },
+    "Se déconnecter" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign out"
+          }
+        }
+      }
+    },
+    "Se déconnecter ?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign out?"
+          }
+        }
+      }
     },
     "Section" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Section"
+          }
+        }
+      }
     },
-    "Série" : {
-
+    "Sensible au café après 14h" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sensitive to coffee after 2 pm"
+          }
+        }
+      }
+    },
+    "Serveur" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Server"
+          }
+        }
+      }
     },
     "Service utilisé : %@" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Service in use: %@"
+          }
+        }
+      }
+    },
+    "Session" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Session"
+          }
+        }
+      }
+    },
+    "Sexe" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sex"
+          }
+        }
+      }
     },
     "SideStore installe Noop sur ton iPhone. Ajoute-lui cette adresse comme source pour installer les nouvelles versions." : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SideStore installs Noop on your iPhone. Add this address to it as a source to install new versions."
+          }
+        }
+      }
     },
     "Siestes" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Naps"
+          }
+        }
+      }
+    },
+    "Signale ce qui a pesé sur ta journée" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mark what weighed on your day"
+          }
+        }
+      }
     },
     "Signaux du corps" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Body signals"
+          }
+        }
+      }
+    },
+    "Snacks" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Snacks"
+          }
+        }
+      }
     },
     "Sommeil" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sleep"
+          }
+        }
+      }
+    },
+    "Source" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Source"
+          }
+        }
+      }
+    },
+    "Source : %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Source: %@"
+          }
+        }
+      }
     },
     "Source des données" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Data source"
+          }
+        }
+      }
+    },
+    "Sources des aliments" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Food sources"
+          }
+        }
+      }
+    },
+    "Sport" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sport"
+          }
+        }
+      }
     },
     "Stable" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Steady"
+          }
+        }
+      }
     },
     "Strain" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Strain"
+          }
+        }
+      }
+    },
+    "Strain cible pour aujourd'hui ?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Target strain for today?"
+          }
+        }
+      }
     },
     "Strain conseillé" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suggested strain"
+          }
+        }
+      }
+    },
+    "Suit la langue de ton iPhone." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Follows your iPhone's language."
+          }
+        }
+      }
     },
     "Supprimer" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete"
+          }
+        }
+      }
+    },
+    "Supprimer ce produit" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete this product"
+          }
+        }
+      }
+    },
+    "Supprimer ce produit ?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete this product?"
+          }
+        }
+      }
+    },
+    "Supprimer cet aliment ?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete this food?"
+          }
+        }
+      }
     },
     "Supprimer cette saisie ?" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete this entry?"
+          }
+        }
+      }
+    },
+    "Supprimer cette séance ?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete this session?"
+          }
+        }
+      }
     },
     "Supprimer la clé" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete the key"
+          }
+        }
+      }
     },
     "Supprimer la saisie du %@" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete the entry from %@"
+          }
+        }
+      }
+    },
+    "Supprimer la séance : %@, %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete the session: %@, %@"
+          }
+        }
+      }
+    },
+    "Supprimé : %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deleted: %@"
+          }
+        }
+      }
+    },
+    "Sur une étiquette européenne, « Glucides » exclut déjà les fibres." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On a European label, “Carbohydrate” already leaves out fiber."
+          }
+        }
+      }
+    },
+    "Synchro du bracelet terminée" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Strap sync done"
+          }
+        }
+      }
+    },
+    "Synchro mémoire…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Syncing memory…"
+          }
+        }
+      }
+    },
+    "Synchronisation WHOOP impossible : %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WHOOP sync failed: %@"
+          }
+        }
+      }
+    },
+    "Synchronisation WHOOP terminée" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WHOOP sync done"
+          }
+        }
+      }
     },
     "Synchronisation du bracelet…" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Syncing the strap…"
+          }
+        }
+      }
     },
     "Synchroniser la mémoire du bracelet" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sync the strap's memory"
+          }
+        }
+      }
     },
     "Synchroniser maintenant" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sync now"
+          }
+        }
+      }
     },
-    "Télémétrie" : {
-
+    "Système" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "System"
+          }
+        }
+      }
     },
-    "Température" : {
-
+    "Séance enregistrée" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Session saved"
+          }
+        }
+      }
     },
-    "Température de la peau" : {
-
+    "Séances" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sessions"
+          }
+        }
+      }
     },
-    "Température, respiration et cœur comparés à ta normale. Oxygène signalé sous 95 %." : {
-
+    "Série" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Series"
+          }
+        }
+      }
+    },
+    "Ta session est terminée." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your session has ended."
+          }
+        }
+      }
+    },
+    "Ta session est terminée. Saisis ton mot de passe dans la page Compte Noop." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your session has ended. Type your password on the Noop account page."
+          }
+        }
+      }
+    },
+    "Ta session est terminée. Saisis ton mot de passe dans les réglages." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your session has ended. Type your password in Settings."
+          }
+        }
+      }
+    },
+    "Ta session est terminée. Saisis ton mot de passe pour la reprendre : rien n'est effacé." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your session has ended. Type your password to resume it: nothing is erased."
+          }
+        }
+      }
+    },
+    "Ta voix est envoyée à Apple pour être transcrite." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your voice is sent to Apple to be transcribed."
+          }
+        }
+      }
+    },
+    "Table de composition nutritionnelle des aliments Ciqual, Anses" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ciqual food composition table, Anses"
+          }
+        }
+      }
+    },
+    "Taille" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Height"
+          }
+        }
+      }
+    },
+    "Tape au moins 2 lettres pour chercher dans tous les aliments." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Type at least 2 letters to search all foods."
+          }
+        }
+      }
     },
     "Temps au lit passé à dormir" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Time in bed spent asleep"
+          }
+        }
+      }
     },
     "Temps dormi" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Time asleep"
+          }
+        }
+      }
+    },
+    "Température" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Temperature"
+          }
+        }
+      }
+    },
+    "Température de la peau" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skin temperature"
+          }
+        }
+      }
+    },
+    "Température, respiration et cœur comparés à ta normale. Oxygène signalé sous 95 %." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Temperature, breathing and heart compared with your normal. Oxygen flagged under 95%."
+          }
+        }
+      }
+    },
+    "Terminer la configuration" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finish setup"
+          }
+        }
+      }
     },
     "Terminé" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Done"
+          }
+        }
+      }
+    },
+    "Tes objectifs" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your goals"
+          }
+        }
+      }
+    },
+    "Tes pas" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your steps"
+          }
+        }
+      }
     },
     "Ton coach" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your coach"
+          }
+        }
+      }
+    },
+    "Ton compte se crée sur le serveur, pas ici." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your account is created on the server, not here."
+          }
+        }
+      }
     },
     "Ton corps a bien récupéré : tu peux y aller fort." : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your body has recovered well: you can go hard."
+          }
+        }
+      }
     },
     "Ton effort a dépassé la cible de ce jour." : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your effort went over that day's target."
+          }
+        }
+      }
     },
     "Ton effort cumulé de la journée, sur 21." : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your total effort for the day, out of 21."
+          }
+        }
+      }
     },
     "Ton effort est dans la cible du jour." : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your effort is within the day's target."
+          }
+        }
+      }
     },
     "Ton effort est resté sous la cible de ce jour." : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your effort stayed under that day's target."
+          }
+        }
+      }
     },
     "Ton effort moyen des 7 derniers jours comparé à celui des 28 derniers. 1 veut dire comme d'habitude. Nom technique : ACWR." : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your average effort over the last 7 days compared with the last 28. 1 means as usual. Technical name: ACWR."
+          }
+        }
+      }
     },
     "Ton iPhone n'a pas donné tes pas pour l'instant." : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your iPhone has not given your steps yet."
+          }
+        }
+      }
+    },
+    "Ton profil" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your profile"
+          }
+        }
+      }
+    },
+    "Total : %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Total: %@"
+          }
+        }
+      }
+    },
+    "Touche l'étoile d'un aliment pour le retrouver ici." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap a food's star to find it here."
+          }
+        }
+      }
+    },
+    "Toucher pour changer" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap to change"
+          }
+        }
+      }
     },
     "Toucher pour fermer" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap to close"
+          }
+        }
+      }
     },
-    "Tu as dépassé la cible du jour : pense à récupérer." : {
-
+    "Tous" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All"
+          }
+        }
+      }
+    },
+    "Tu peux les copier sur ce compte. Rien n'est effacé." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You can copy them to this account. Nothing is erased."
+          }
+        }
+      }
     },
     "Tu as dormi %@ sur les %@ dont tu avais besoin." : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You slept %@ of the %@ you needed."
+          }
+        }
+      }
+    },
+    "Tu as dépassé la cible du jour : pense à récupérer." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You went over today's target: remember to recover."
+          }
+        }
+      }
     },
     "Tu as saisi ce poids pour ce jour." : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You entered this weight for this day."
+          }
+        }
+      }
     },
     "Tu es sous la cible du jour : il te reste de la marge." : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You are under today's target: you have room left."
+          }
+        }
+      }
     },
     "Tu n'as encore rien saisi. Cette valeur est celle par défaut de l'app." : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You have not entered anything yet. This is the app's default value."
+          }
+        }
+      }
     },
     "Tu n'as encore rien saisi. Cette valeur vient de ton profil WHOOP." : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You have not entered anything yet. This value comes from your WHOOP profile."
+          }
+        }
+      }
     },
     "Tu n'as encore rien saisi. Cette valeur vient des données d'exemple." : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You have not entered anything yet. This value comes from the example data."
+          }
+        }
+      }
+    },
+    "Télémétrie" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Telemetry"
+          }
+        }
+      }
+    },
+    "URL d'autorisation WHOOP invalide." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The WHOOP authorization URL is invalid."
+          }
+        }
+      }
     },
     "Un indice calculé à partir de ta VFC des 7 derniers jours. Moins de 8 % est stable. Nom technique : coefficient de variation." : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An index worked out from your HRV over the last 7 days. Under 8% is steady. Technical name: coefficient of variation."
+          }
+        }
+      }
     },
     "Un signal inhabituel" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "One unusual signal"
+          }
+        }
+      }
     },
-    "Variabilité cardiaque (VFC)" : {
-
-    },
-    "Version %@" : {
-
+    "Une portion a besoin d'un nom et d'un poids." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A serving needs a name and a weight."
+          }
+        }
+      }
     },
     "VFC" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HRV"
+          }
+        }
+      }
     },
     "VFC J+1" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HRV next day"
+          }
+        }
+      }
+    },
+    "Valeurs nutritionnelles" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nutrition values"
+          }
+        }
+      }
+    },
+    "Valeurs pour" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Values per"
+          }
+        }
+      }
+    },
+    "Variabilité cardiaque (VFC)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heart rate variability (HRV)"
+          }
+        }
+      }
+    },
+    "Version %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Version %@"
+          }
+        }
+      }
     },
     "Vide" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Empty"
+          }
+        }
+      }
+    },
+    "Vigilance" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Watch"
+          }
+        }
+      }
     },
     "Vitals" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vitals"
+          }
+        }
+      }
+    },
+    "Vérifie les valeurs avant d'enregistrer." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check the values before saving."
+          }
+        }
+      }
+    },
+    "Vérifier" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Review"
+          }
+        }
+      }
     },
     "WHOOP 4.0 · Bluetooth" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WHOOP 4.0 · Bluetooth"
+          }
+        }
+      }
+    },
+    "WHOOP a refusé la connexion : %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WHOOP refused the connection: %@"
+          }
+        }
+      }
+    },
+    "WHOOP déconnecté" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WHOOP disconnected"
+          }
+        }
+      }
+    },
+    "WHOOP non connecté." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WHOOP not connected."
+          }
+        }
+      }
     },
     "Zone %lld" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zone %lld"
+          }
+        }
+      }
+    },
+    "Zones Z1–Z2" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zones Z1–Z2"
+          }
+        }
+      }
+    },
+    "au lieu de %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "instead of %@"
+          }
+        }
+      }
+    },
+    "batterie %lld %%" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "battery %lld %%"
+          }
+        }
+      }
+    },
+    "estimées" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "estimated"
+          }
+        }
+      }
+    },
+    "kcal dépensées" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "kcal burned"
+          }
+        }
+      }
+    },
+    "kcal estimées" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "kcal estimated"
+          }
+        }
+      }
+    },
+    "kcal, estimées" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "kcal, estimated"
+          }
+        }
+      }
+    },
+    "kcal, estimées. Le repos est compté jusqu'à maintenant." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "kcal, estimated. Rest is counted up to now."
+          }
+        }
+      }
+    },
+    "kcal, mesurées" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "kcal, measured"
+          }
+        }
+      }
+    },
+    "kcal. Donnée d'exemple" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "kcal. Example data"
+          }
+        }
+      }
+    },
+    "kcal. Mesure incomplète" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "kcal. Incomplete reading"
+          }
+        }
+      }
+    },
+    "© les contributeurs d'Open Food Facts" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "© Open Food Facts contributors"
+          }
+        }
+      }
+    },
+    "·" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "·"
+          }
+        }
+      }
+    },
+    "À choisir" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To choose"
+          }
+        }
+      }
+    },
+    "À compléter" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To complete"
+          }
+        }
+      }
+    },
+    "À quelle heure me coucher ce soir ?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What time should I go to bed tonight?"
+          }
+        }
+      }
+    },
+    "Âge, taille et sexe" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Age, height and sex"
+          }
+        }
+      }
+    },
+    "Échantillons" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Samples"
+          }
+        }
+      }
+    },
+    "Énergie dépensée" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Energy burned"
+          }
+        }
+      }
+    },
+    "Étape %lld sur %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Step %lld of %lld"
+          }
+        }
+      }
+    },
+    "Éveillé" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Awake"
+          }
+        }
+      }
+    },
+    "— bpm" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "— bpm"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

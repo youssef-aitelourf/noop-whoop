@@ -5,12 +5,16 @@ struct SettingsHomeView: View {
     @Environment(AppState.self) private var appState
 
     @State private var showMemory = false
+    @State private var language = LanguagePreference.stored
 
     var body: some View {
         NavigationStack {
             SettingsPage("Réglages", titleDisplayMode: .large) {
+                SettingsGroup("Compte Noop") {
+                    link("Connexion et copie", value: accountValue) { NoopAccountSettingsView() }
+                }
                 SettingsGroup("Bracelet et données") {
-                    link("Bracelet", value: appState.strapStatus.state.labelFr) { StrapSettingsView() }
+                    link("Bracelet", value: appState.strapStatus.state.label) { StrapSettingsView() }
                     Divider()
                     link("Source des données", value: dataSourceValue) { DataSourceSettingsView() }
                     Divider()
@@ -18,6 +22,12 @@ struct SettingsHomeView: View {
                 }
                 SettingsGroup("Profil") {
                     link("Poids", value: weightValue) { WeightView(date: LocalDay.today) }
+                    if appState.nutrition.isConnected {
+                        Divider()
+                        link("Âge, taille et sexe", value: profileValue) { ProfileSettingsView() }
+                        Divider()
+                        link("Objectifs", value: goalValue) { GoalsSettingsView() }
+                    }
                 }
                 SettingsGroup("Coach") {
                     link("Fournisseur, modèle et clé", value: coachValue) { CoachProviderSettingsView() }
@@ -29,9 +39,15 @@ struct SettingsHomeView: View {
                     }
                 }
                 SettingsGroup("Application") {
+                    link("Langue", value: language.title) {
+                        LanguageSettingsView().onDisappear { language = .stored }
+                    }
+                    Divider()
                     link("Journal", value: journalValue) { JournalSettingsView() }
                     Divider()
                     link("Mise à jour SideStore", value: versionValue) { UpdateSettingsView() }
+                    Divider()
+                    link("Sources des aliments", value: "") { FoodSourcesView() }
                 }
             }
             .toolbar {
@@ -55,6 +71,21 @@ struct SettingsHomeView: View {
         NavigationLink(destination: destination) {
             SettingsRow(title: title, value: value)
         }
+    }
+
+    private var accountValue: String {
+        let nutrition = appState.nutrition
+        if !nutrition.isConnected { return String(localized: "Non connecté") }
+        return nutrition.needsPassword ? String(localized: "Mot de passe à saisir") : String(localized: "Connecté")
+    }
+
+    private var profileValue: String {
+        appState.nutrition.profile == nil ? String(localized: "À compléter") : ""
+    }
+
+    private var goalValue: String {
+        guard let goal = appState.nutrition.goal(on: LocalDay.today) else { return String(localized: "À choisir") }
+        return "\(goal.kcal.appFormatted(decimals: 0))\u{00A0}kcal"
     }
 
     private var dataSourceValue: String {
@@ -87,7 +118,6 @@ struct SettingsHomeView: View {
     private var memoryValue: String {
         switch appState.coachMemory.count {
         case 0: String(localized: "Vide")
-        case 1: String(localized: "1 note")
         case let count: String(localized: "\(count) notes")
         }
     }
