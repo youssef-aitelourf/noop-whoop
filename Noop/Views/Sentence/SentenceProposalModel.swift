@@ -158,7 +158,18 @@ final class SentenceProposalModel: Identifiable {
                 quantity: row.item.quantity, portionLabel: row.item.portionLabel, grams: row.item.grams
             )
             do {
-                try await store.add(draft)
+                let saved = try await store.add(draft)
+                // An earlier try whose answer was lost wins on the server: send what changed since.
+                var fix = EntryPatch()
+                if saved.meal != draft.meal { fix.meal = draft.meal }
+                if abs(saved.eatenAt.timeIntervalSince(draft.eatenAt)) >= 1 { fix.eatenAt = draft.eatenAt }
+                if saved.portionLabel != draft.portionLabel || abs(saved.quantity - draft.quantity) > 0.001
+                    || abs(saved.grams - draft.grams) > 0.001 {
+                    fix.quantity = draft.quantity
+                    fix.portionLabel = draft.portionLabel
+                    fix.grams = draft.grams
+                }
+                if fix != EntryPatch() { try await store.update(saved, with: fix) }
                 if let index = rows.firstIndex(where: { $0.id == row.id }) { rows[index].isAdded = true }
             } catch is CancellationError {
                 return false

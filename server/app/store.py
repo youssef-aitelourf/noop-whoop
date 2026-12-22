@@ -86,6 +86,30 @@ MIGRATIONS = [
     );
     CREATE INDEX custom_foods_barcode ON custom_foods(user_id, barcode);
     """,
+    """
+    CREATE TABLE removed_entries (
+        user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        id TEXT NOT NULL,
+        date TEXT NOT NULL,
+        meal TEXT NOT NULL,
+        eaten_at TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        food_id TEXT NOT NULL,
+        food_name TEXT NOT NULL,
+        brand TEXT,
+        source TEXT NOT NULL,
+        quantity REAL NOT NULL,
+        portion_label TEXT NOT NULL,
+        grams REAL NOT NULL,
+        kcal_100 REAL NOT NULL,
+        protein_100 REAL NOT NULL,
+        net_carbs_100 REAL NOT NULL,
+        fat_100 REAL NOT NULL,
+        alcohol_100 REAL NOT NULL,
+        PRIMARY KEY (user_id, id)
+    );
+    CREATE INDEX removed_entries_food ON removed_entries(user_id, food_id);
+    """,
 ]
 
 

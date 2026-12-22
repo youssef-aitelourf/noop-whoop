@@ -30,6 +30,8 @@ struct PersonalData: Sendable {
 final class BackupSync {
     /// The iPhone and the account both hold data: the user says which one to keep.
     private(set) var needsChoice = false
+    /// The account already has a copy. An empty account must never wipe this iPhone.
+    private(set) var accountHasCopy = false
     private(set) var lastSyncedAt: Date?
     private(set) var isSyncing = false
 
@@ -90,9 +92,14 @@ final class BackupSync {
     /// First copy with this account. False when the user has to choose first.
     private func attach(to account: NutritionStore.Account, source: AppState) async throws -> Bool {
         let copies = try await nutrition.call { try await $0.backupList() }
+        accountHasCopy = !copies.isEmpty
         // Data already copied to another account never goes to this one without being asked for.
         let belongsToAnother = saved.account != nil
-        if belongsToAnother || (source.hasPersonalData && !copies.isEmpty) {
+        if belongsToAnother && (source.hasPersonalData || accountHasCopy) {
+            needsChoice = true
+            return false
+        }
+        if source.hasPersonalData && accountHasCopy {
             needsChoice = true
             return false
         }
@@ -112,6 +119,12 @@ final class BackupSync {
     func useAccountCopy() async throws {
         guard let account = nutrition.account, let source else { return }
         let copies = try await nutrition.call { try await $0.backupList() }
+        accountHasCopy = !copies.isEmpty
+        // An empty account has nothing to restore. Emptying this iPhone would lose the only copy.
+        guard accountHasCopy else {
+            try await keepThisIPhone()
+            return
+        }
         var data = try await download(copies)
         // Replaces, never mixes: what the account does not have is emptied here.
         data.steps = data.steps ?? StepHistory(steps: [:], meters: [:])

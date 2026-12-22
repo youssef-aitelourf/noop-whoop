@@ -38,7 +38,7 @@ CARBS = ("31000",)
 FAT = ("40000",)
 ALCOHOL = ("60000",)
 
-Entry = tuple[Food, int]  # a food and its popularity
+Entry = tuple[Food, int] | tuple[Food, int, str]  # a food, its popularity, and an optional English name
 
 
 def number(text: str | None) -> float | None:
@@ -104,6 +104,7 @@ def read_ciqual(folder: Path, portions: dict[str, list[Portion]]) -> list[Entry]
     for element in ET.parse(next(folder.glob("alim_[0-9]*.xml"))).getroot():
         code = element.findtext("alim_code", "").strip()
         name = " ".join(element.findtext("alim_nom_fr", "").split())
+        english = " ".join(element.findtext("alim_nom_eng", "").split())
         found = values.get(code, {})
         first = {
             key: next((found[c] for c in codes if c in found), None)
@@ -123,7 +124,7 @@ def read_ciqual(folder: Path, portions: dict[str, list[Portion]]) -> list[Entry]
             alcohol=per_unit(alcohol, density), unit=unit, grams_per_ml=density,
             portions=portions.get(food_id, []),
         )
-        entries.append((food, popularity.get(food_id, 0)))
+        entries.append((food, popularity.get(food_id, 0), english))
     return entries
 
 
@@ -276,7 +277,7 @@ CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 
 
 def insertion_order(entry: Entry) -> tuple:
-    food, popularity = entry
+    food, popularity = entry[0], entry[1]
     return (food.source != "ciqual", -popularity, len(significant(normalize(food.name).split())), food.name, food.id)
 
 
@@ -290,8 +291,11 @@ def write_database(path: Path, entries: Iterable[Entry]) -> dict[str, int]:
     db = sqlite3.connect(partial)
     db.executescript(SCHEMA)
     counts = {"ciqual": 0, "off": 0}
-    for food, popularity in entries:
-        search_text, search_brand = normalize(food.name), normalize(food.brand or "")
+    for entry in entries:
+        food, popularity = entry[0], entry[1]
+        also = entry[2] if len(entry) > 2 else ""
+        search_text = normalize(" ".join(part for part in (food.name, also) if part))
+        search_brand = normalize(food.brand or "")
         values = food.model_dump(exclude={"portions"}) | {
             "popularity": popularity, "search_text": search_text, "search_brand": search_brand
         }

@@ -6,6 +6,9 @@ struct CoachProposalCard: View {
     let proposal: CoachProposal
     let message: CoachMessage
 
+    /// The day of the coach message, not the day the card is accepted.
+    private var day: String { LocalDay.key(for: message.timestamp) }
+
     @Environment(AppState.self) private var appState
     @State private var isSaving = false
     @State private var failure: String?
@@ -64,7 +67,7 @@ struct CoachProposalCard: View {
 
     /// The goal it would replace. Once decided, the comparison no longer makes sense.
     private var current: MacroTargets? {
-        proposal.status == .pending ? appState.nutrition.goal(on: LocalDay.today)?.targets : nil
+        proposal.status == .pending ? appState.nutrition.goal(on: day)?.targets : nil
     }
 
     private func line(_ name: String, _ value: String, _ before: String?) -> some View {
@@ -117,7 +120,7 @@ struct CoachProposalCard: View {
     private func accept() {
         failure = nil
         if case .food(let text) = proposal.action {
-            foods = SentenceProposalModel(sentence: text, date: LocalDay.today)
+            foods = SentenceProposalModel(sentence: text, date: day)
             return
         }
         isSaving = true

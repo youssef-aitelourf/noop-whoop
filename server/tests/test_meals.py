@@ -85,6 +85,27 @@ def test_unknown_food(client):
     assert day_of(client)["entries"] == []
 
 
+def test_a_food_that_left_the_database_can_be_added_again_from_a_saved_entry(client, foods):
+    first = add(client)
+    del foods.by_id[CREAM_CHEESE.id]
+    again = add(client, grams=60, quantity=2)
+    assert again["food_name"] == first["food_name"]
+    assert again["per_100"] == first["per_100"]
+    assert again["nutrients"]["kcal"] == 135
+    assert len(day_of(client)["entries"]) == 2
+
+
+def test_undo_puts_back_the_only_entry_of_a_food_that_left_the_database(client, foods):
+    saved = add(client)
+    assert client.delete(f"/v1/entries/{saved['id']}").status_code == 204
+    del foods.by_id[CREAM_CHEESE.id]
+    restored = add(client, food_id=CREAM_CHEESE.id, grams=saved["grams"])
+    assert restored["food_name"] == saved["food_name"]
+    assert restored["per_100"] == saved["per_100"]
+    assert restored["nutrients"] == saved["nutrients"]
+    assert day_of(client)["entries"] == [restored]
+
+
 @pytest.mark.parametrize("grams", [0, 6000])
 def test_grams_out_of_range(client, grams):
     assert client.post("/v1/entries", json=entry(grams=grams)).status_code == 422

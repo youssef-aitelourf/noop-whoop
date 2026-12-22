@@ -2,8 +2,8 @@ import SwiftUI
 
 /// The iPhone and the account both hold data: the user says which one to keep.
 struct BackupChoiceCard: View {
-    /// In settings each choice is confirmed; during the setup the screen itself asks.
-    var confirms = false
+    /// Each choice is confirmed: one tap must not wipe weights, sessions, the journal or the coach memory.
+    var confirms = true
     var onFailure: () -> Void = {}
 
     @Environment(AppState.self) private var appState
@@ -17,17 +17,29 @@ struct BackupChoiceCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Cet iPhone et ton compte ont tous les deux des données.")
-                .font(.headline)
-                .foregroundStyle(NoopTheme.textPrimary)
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityAddTraits(.isHeader)
-            SettingsNote("Choisis lesquelles garder. Les poids, les séances, le journal et la mémoire du coach de l'autre côté sont remplacés.")
+            Group {
+                if appState.backup.accountHasCopy {
+                    Text("Cet iPhone et ton compte ont tous les deux des données.")
+                } else {
+                    Text("Cet iPhone a des données. Ce compte n'en a pas encore.")
+                }
+            }
+            .font(.headline)
+            .foregroundStyle(NoopTheme.textPrimary)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityAddTraits(.isHeader)
+            if appState.backup.accountHasCopy {
+                SettingsNote("Choisis lesquelles garder. Les poids, les séances, le journal et la mémoire du coach de l'autre côté sont remplacés.")
+            } else {
+                SettingsNote("Tu peux les copier sur ce compte. Rien n'est effacé.")
+            }
 
             SettingsButton(title: "Garder celles de cet iPhone", isBusy: sending == .iPhone) { select(.iPhone) }
                 .disabled(sending != nil)
-            SettingsButton(title: "Reprendre celles du compte", isBusy: sending == .account) { select(.account) }
-                .disabled(sending != nil)
+            if appState.backup.accountHasCopy {
+                SettingsButton(title: "Reprendre celles du compte", isBusy: sending == .account) { select(.account) }
+                    .disabled(sending != nil)
+            }
 
             if let errorText {
                 FormMessage(text: errorText)

@@ -66,7 +66,7 @@ struct SetupView: View {
     @ViewBuilder
     private var content: some View {
         if appState.backup.needsChoice {
-            BackupChoiceCard { choiceFailed = true }
+            BackupChoiceCard(confirms: true) { choiceFailed = true }
         } else if isComparing {
             ProgressView("Récupération de tes données…")
                 .foregroundStyle(NoopTheme.textSecondary)

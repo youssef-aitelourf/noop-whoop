@@ -539,7 +539,7 @@ final class AppState {
             try await nutrition.saveGoal(targets)
             showStatus(String(localized: "Objectif changé"))
         case .weight(let kilograms):
-            saveWeight(kilograms, on: LocalDay.today)
+            saveWeight(kilograms, on: LocalDay.key(for: message.timestamp))
         case .food:
             break
         }

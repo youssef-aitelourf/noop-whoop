@@ -71,10 +71,17 @@ def add_entry(store: Store, foods: FoodSource, user_id: str, body: EntryIn) -> t
         day = _check_date(body.date)
         eaten_at = _check_time(body.eaten_at)
         food = foods.get(body.food_id)
-        if food is None:
+        saved = None if food is not None else _saved_food_row(db, user_id, body.food_id, body.id)
+        if food is None and saved is None:
             raise HTTPException(404, "Aliment introuvable.")
         # The app always sends grams: values for 100 ml become values for 100 g.
-        per_gram = food.grams_per_ml if food.unit == "ml" else 1
+        if food is not None:
+            per_gram = food.grams_per_ml if food.unit == "ml" else 1
+            food_id, food_name, brand, source = food.id, food.name, food.brand, food.source
+            per_100 = {name: getattr(food, name) / per_gram for name in NUTRIENTS}
+        else:
+            food_id, food_name, brand, source = saved["food_id"], saved["food_name"], saved["brand"], saved["source"]
+            per_100 = {name: saved[f"{name}_100"] for name in NUTRIENTS}
         values = {
             "user_id": user_id,
             "id": str(body.id),
@@ -82,14 +89,14 @@ def add_entry(store: Store, foods: FoodSource, user_id: str, body: EntryIn) -> t
             "meal": body.meal,
             "eaten_at": eaten_at,
             "created_at": utc_now(),
-            "food_id": food.id,
-            "food_name": food.name,
-            "brand": food.brand,
-            "source": food.source,
+            "food_id": food_id,
+            "food_name": food_name,
+            "brand": brand,
+            "source": source,
             "quantity": body.quantity,
             "portion_label": body.portion_label,
             "grams": body.grams,
-        } | {f"{name}_100": getattr(food, name) / per_gram for name in NUTRIENTS}
+        } | {f"{name}_100": per_100[name] for name in NUTRIENTS}
         columns = ", ".join(values)
         marks = ", ".join(f":{name}" for name in values)
         db.execute(f"INSERT INTO entries ({columns}) VALUES ({marks})", values)
@@ -115,13 +122,32 @@ def change_entry(store: Store, user_id: str, entry_id: UUID, patch: EntryPatch) 
         return _entry(_find(db, user_id, entry_id))
 
 
+def _saved_food_row(
+    db: sqlite3.Connection, user_id: str, food_id: str, entry_id: UUID
+) -> sqlite3.Row | None:
+    """A food that left the database, taken from a remaining entry or from the last deletion."""
+    row = db.execute(
+        """SELECT * FROM entries WHERE user_id = ? AND food_id = ?
+           ORDER BY eaten_at DESC, created_at DESC LIMIT 1""",
+        (user_id, food_id),
+    ).fetchone()
+    if row is not None:
+        return row
+    return db.execute(
+        """SELECT * FROM removed_entries WHERE user_id = ? AND (id = ? OR food_id = ?)
+           ORDER BY CASE WHEN id = ? THEN 0 ELSE 1 END, eaten_at DESC, created_at DESC LIMIT 1""",
+        (user_id, str(entry_id), food_id, str(entry_id)),
+    ).fetchone()
+
+
 def delete_entry(store: Store, user_id: str, entry_id: UUID) -> None:
     with store.write() as db:
-        deleted = db.execute(
-            "DELETE FROM entries WHERE user_id = ? AND id = ?", (user_id, str(entry_id))
-        ).rowcount
-    if not deleted:
-        raise HTTPException(404, "Repas introuvable.")
+        row = _find(db, user_id, entry_id)
+        if row is None:
+            raise HTTPException(404, "Repas introuvable.")
+        db.execute("INSERT OR REPLACE INTO removed_entries SELECT * FROM entries WHERE user_id = ? AND id = ?",
+                   (user_id, str(entry_id)))
+        db.execute("DELETE FROM entries WHERE user_id = ? AND id = ?", (user_id, str(entry_id)))
 
 
 def _rows_by_day(store: Store, user_id: str, first: date, last: date) -> dict[str, list[sqlite3.Row]]:

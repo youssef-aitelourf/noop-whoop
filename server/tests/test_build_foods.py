@@ -11,12 +11,12 @@ from scripts import build_foods
 
 SERVER = Path(__file__).parent.parent
 
-# code: (name, sub-group, {constituent: value})
+# code: (name, english, sub-group, {constituent: value})
 CIQUAL = {
-    13005: ("Banane, pulpe, crue", "0204", {"328": "90,5", "25000": "1,06", "31000": "19,7", "40000": "< 0,5"}),
-    17270: ("Huile d'olive vierge extra", "0902", {"328": "900", "25000": "traces", "31000": "0", "40000": "100"}),
-    18066: ("Eau minérale", "0601", {"25003": "0", "31000": "0", "40000": "0"}),
-    2000: ("Sans lipides connus", "0204", {"328": "50", "25000": "1", "31000": "10", "40000": "-"}),
+    13005: ("Banane, pulpe, crue", "Banana, pulp, raw", "0204", {"328": "90,5", "25000": "1,06", "31000": "19,7", "40000": "< 0,5"}),
+    17270: ("Huile d'olive vierge extra", "Olive oil, extra virgin", "0902", {"328": "900", "25000": "traces", "31000": "0", "40000": "100"}),
+    18066: ("Eau minérale", "Mineral water", "0601", {"25003": "0", "31000": "0", "40000": "0"}),
+    2000: ("Sans lipides connus", "No known fat", "0204", {"328": "50", "25000": "1", "31000": "10", "40000": "-"}),
 }
 
 GOOD = {"energy-kcal": 225, "proteins": 5.4, "carbohydrates": 4.3, "fat": 21}
@@ -41,13 +41,14 @@ def write_ciqual(folder: Path) -> Path:
     folder.mkdir()
     foods = "".join(
         f"<ALIM><alim_code> {code} </alim_code><alim_nom_fr> {name} </alim_nom_fr>"
+        f"<alim_nom_eng> {english} </alim_nom_eng>"
         f"<alim_ssgrp_code> {group} </alim_ssgrp_code></ALIM>"
-        for code, (name, group, _) in CIQUAL.items()
+        for code, (name, english, group, _) in CIQUAL.items()
     )
     values = "".join(
         f"<COMPO><alim_code> {code} </alim_code><const_code> {const} </const_code>"
         f"<teneur> {value.replace('<', '&lt;')} </teneur></COMPO>"
-        for code, (_, _, constituents) in CIQUAL.items()
+        for code, (_, _, _, constituents) in CIQUAL.items()
         for const, value in constituents.items()
     )
     (folder / "alim_2025_11_03.xml").write_text(f"<TABLE>{foods}</TABLE>", encoding="utf-8")
@@ -86,6 +87,8 @@ def test_ciqual_values(built):
     assert (banana.kcal, banana.protein, banana.net_carbs, banana.fat) == (90.5, 1.06, 19.7, 0.25)
     assert [(p.label, p.grams) for p in banana.portions] == [("banane", 120)]
     assert source.get("ciqual:2000") is None  # "-" means unknown
+    assert [food.id for food in source.search("banana")] == ["ciqual:13005"]
+    assert source.get("ciqual:13005").name == "Banane, pulpe, crue"
 
 
 def test_ciqual_liquids(built):

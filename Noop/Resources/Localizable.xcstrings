@@ -1251,6 +1251,16 @@
         }
       }
     },
+    "Cet iPhone a des données. Ce compte n'en a pas encore." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This iPhone has data. This account does not yet."
+          }
+        }
+      }
+    },
     "Cet iPhone et ton compte ont tous les deux des données." : {
       "localizations" : {
         "en" : {
@@ -5827,6 +5837,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "All"
+          }
+        }
+      }
+    },
+    "Tu peux les copier sur ce compte. Rien n'est effacé." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You can copy them to this account. Nothing is erased."
           }
         }
       }
