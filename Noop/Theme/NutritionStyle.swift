@@ -1,0 +1,82 @@
+import NoopCore
+import SwiftUI
+
+extension Meal {
+    var title: String {
+        switch self {
+        case .breakfast: String(localized: "Petit-déjeuner")
+        case .lunch: String(localized: "Déjeuner")
+        case .dinner: String(localized: "Dîner")
+        case .snack: String(localized: "Snacks")
+        }
+    }
+}
+
+/// The three macros, always in this order and in these colors.
+enum Macro: CaseIterable, Identifiable {
+    case protein, netCarbs, fat
+
+    var id: Self { self }
+
+    var title: String {
+        switch self {
+        case .protein: String(localized: "Protéines")
+        case .netCarbs: String(localized: "Glucides nets")
+        case .fat: String(localized: "Lipides")
+        }
+    }
+
+    var color: Color {
+        switch self {
+        case .protein: NoopTheme.strainCyan
+        case .netCarbs: NoopTheme.recoveryYellow
+        case .fat: NoopTheme.sleepLavender
+        }
+    }
+
+    var kcalPerGram: Double { self == .fat ? 9 : 4 }
+
+    func grams(in nutrients: Nutrients) -> Double {
+        switch self {
+        case .protein: nutrients.protein
+        case .netCarbs: nutrients.netCarbs
+        case .fat: nutrients.fat
+        }
+    }
+
+    func grams(in targets: MacroTargets) -> Double {
+        switch self {
+        case .protein: targets.protein
+        case .netCarbs: targets.netCarbs
+        case .fat: targets.fat
+        }
+    }
+
+    func share(in shares: MacroShares) -> Int {
+        switch self {
+        case .protein: shares.protein
+        case .netCarbs: shares.netCarbs
+        case .fat: shares.fat
+        }
+    }
+}
+
+extension Double {
+    /// "1 240 kcal"
+    var kcalText: String { "\(appFormatted(decimals: 0))\u{00A0}kcal" }
+
+    /// "7,5 g", without a useless zero: "30 g".
+    var gramsText: String {
+        "\(formatted(.number.precision(.fractionLength(0...1)).locale(AppLocale.current)))\u{00A0}g"
+    }
+}
+
+extension FoodOrigin {
+    var title: String {
+        switch self {
+        case .ciqual: String(localized: "Ciqual (Anses)")
+        case .off: String(localized: "Open Food Facts")
+        case .custom: String(localized: "Ajouté par toi")
+        }
+    }
+}

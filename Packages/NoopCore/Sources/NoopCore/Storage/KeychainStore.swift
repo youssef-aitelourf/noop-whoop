@@ -21,6 +21,7 @@ public final class KeychainStore: Sendable {
         public static let whoopClientId = "noop.whoop.client_id"
         public static let whoopClientSecret = "noop.whoop.client_secret"
         public static let whoopTokens = "noop.whoop.oauth_tokens"
+        public static let serverToken = "noop.server.token"
     }
 
     public static let shared = KeychainStore()

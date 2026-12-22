@@ -33,7 +33,7 @@ Partie 1 sur 3. L'app (partie 2), puis la saisie en phrase, la dictée, la dépe
 Tests, depuis la racine :
 
 ```bash
-uv run --python 3.12 --with-requirements server/requirements-dev.txt --directory server pytest -q 2>&1 | tee logs/server-test.log
+(cd server && uv run --no-project --python 3.12 --with-requirements requirements-dev.txt pytest -q) 2>&1 | tee logs/server-test.log
 ```
 
 ## Review Focus

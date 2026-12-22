@@ -1,0 +1,309 @@
+import Foundation
+import NoopCore
+import Observation
+
+/// The Noop account and everything the server owns: meals, favorites, goals and profile.
+/// The iPhone keeps the last days it opened, to read them without a network.
+@Observable
+@MainActor
+final class NutritionStore {
+    struct Account: Codable, Equatable {
+        let serverURL: URL
+        let email: String
+    }
+
+    enum SetupStep: Int, CaseIterable {
+        case login, profile, goals, steps
+    }
+
+    private(set) var account: Account?
+    private(set) var profile: BodyProfile?
+    private(set) var goals: [NutritionGoal] = []
+    private(set) var days: [String: NutritionDay] = [:]
+    private(set) var favorites: [Food] = []
+
+    /// The session has ended: the password is needed again, nothing is erased.
+    private(set) var needsPassword = false
+    private(set) var isOffline = false
+    private(set) var setupPostponed: Bool
+    private var stepsAsked: Bool
+
+    var selectedDate = LocalDay.today
+    private var today = LocalDay.today
+
+    @ObservationIgnored private var token: String?
+    @ObservationIgnored private let file: URL
+
+    private static let keptDays = 14
+
+    init(file: URL = NoopPersistence.shared.fileURL.deletingLastPathComponent().appending(path: "nutrition.json")) {
+        self.file = file
+        let saved = (try? Data(contentsOf: file)).flatMap { try? JSONDecoder().decode(Saved.self, from: $0) }
+        account = saved?.account
+        profile = saved?.profile
+        goals = saved?.goals ?? []
+        days = saved?.days ?? [:]
+        setupPostponed = saved?.setupPostponed ?? false
+        stepsAsked = saved?.stepsAsked ?? false
+        if account != nil {
+            token = KeychainStore.shared.read(forKey: KeychainStore.Keys.serverToken)
+            needsPassword = token == nil
+        }
+    }
+
+    // MARK: Account
+
+    var isConnected: Bool { account != nil }
+
+    /// First thing still missing, nil when everything is set up.
+    var nextSetupStep: SetupStep? {
+        if account == nil { return .login }
+        if profile == nil { return .profile }
+        if goals.isEmpty { return .goals }
+        if !stepsAsked, StepCounter.isAvailable, !StepCounter.isAuthorized, !StepCounter.isDenied { return .steps }
+        return nil
+    }
+
+    /// Whether the setup screen opens by itself.
+    var shouldOfferSetup: Bool { nextSetupStep != nil && !setupPostponed }
+
+    func postponeSetup() {
+        setupPostponed = true
+        save()
+    }
+
+    func markStepsAsked() {
+        stepsAsked = true
+        save()
+    }
+
+    /// Also used to enter the password again. Nothing changes unless the whole connection succeeds.
+    func login(address: String, email: String, password: String) async throws {
+        guard let url = NoopServerClient.baseURL(from: address) else { throw NoopServerError.invalidAddress }
+        let session = try await NoopServerClient(baseURL: url).login(email: email, password: password)
+        let client = NoopServerClient(baseURL: url, token: session.token)
+        async let profile = client.profile()
+        async let goals = client.goals()
+        async let favorites = client.favorites()
+        let loaded = try await (profile: profile, goals: goals, favorites: favorites)
+
+        try KeychainStore.shared.save(session.token, forKey: KeychainStore.Keys.serverToken)
+        let newAccount = Account(serverURL: url, email: session.email)
+        if newAccount != account { days = [:] }
+        token = session.token
+        account = newAccount
+        self.profile = loaded.profile
+        self.goals = loaded.goals
+        self.favorites = loaded.favorites
+        needsPassword = false
+        isOffline = false
+        setupPostponed = false
+        save()
+    }
+
+    /// Erases what belongs to the account on this iPhone. The server is told if it can be reached.
+    func logout() {
+        if let client {
+            Task { try? await client.logout() }
+        }
+        KeychainStore.shared.delete(forKey: KeychainStore.Keys.serverToken)
+        token = nil
+        account = nil
+        profile = nil
+        goals = []
+        days = [:]
+        favorites = []
+        needsPassword = false
+        isOffline = false
+        setupPostponed = true
+        save()
+    }
+
+    // MARK: Days
+
+    var selectedDay: NutritionDay { days[selectedDate] ?? NutritionDay(date: selectedDate) }
+
+    /// False while a day has never been loaded: its zeros mean nothing yet.
+    var isSelectedDayKnown: Bool { days[selectedDate] != nil }
+
+    func goal(on date: String) -> NutritionGoal? { NutritionGoal.applying(on: date, from: goals) }
+
+    var canGoToNextDay: Bool { selectedDate < LocalDay.today }
+
+    func moveSelectedDay(by offset: Int) {
+        guard let date = Self.date(selectedDate, movedBy: offset), date <= LocalDay.today else { return }
+        selectedDate = date
+    }
+
+    /// Someone looking at today follows it past midnight.
+    func refreshToday() {
+        let current = LocalDay.today
+        if selectedDate == today { selectedDate = current }
+        today = current
+    }
+
+    func loadDay(_ date: String) async throws {
+        let day = try await call { try await $0.day(date) }
+        days[date] = day
+        save()
+    }
+
+    /// Totals of the last days for the coach, oldest first.
+    func recentTotals(count: Int = 7) async throws -> [NutritionDayTotals] {
+        let last = LocalDay.today
+        guard let first = Self.date(last, movedBy: 1 - count) else { return [] }
+        return try await call { try await $0.days(from: first, to: last) }
+    }
+
+    static func date(_ key: String, movedBy offset: Int) -> String? {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .gmt
+        guard let date = try? Date(key, strategy: .iso8601.year().month().day()),
+              let moved = calendar.date(byAdding: .day, value: offset, to: date)
+        else { return nil }
+        return LocalDay.key(for: moved, timeZone: .gmt)
+    }
+
+    // MARK: Meals
+
+    /// The only entry point for adding a food. Sending the same draft again never adds it twice.
+    @discardableResult
+    func add(_ draft: EntryDraft) async throws -> NutritionEntry {
+        let entry = try await call { try await $0.add(draft) }
+        await place(entry)
+        return entry
+    }
+
+    func update(_ entry: NutritionEntry, with patch: EntryPatch) async throws {
+        let changed = try await call { try await $0.update(entry: entry.id, with: patch) }
+        if changed.date != entry.date, let previous = days[entry.date] {
+            days[entry.date] = previous.removing(entry.id)
+        }
+        await place(changed)
+    }
+
+    func delete(_ entry: NutritionEntry) async throws {
+        do {
+            try await call { try await $0.delete(entry: entry.id) }
+        } catch NoopServerError.refused(status: 404, _) {
+            // Already deleted, by a first try whose answer was lost.
+        }
+        days[entry.date] = days[entry.date]?.removing(entry.id)
+        save()
+    }
+
+    private func place(_ entry: NutritionEntry) async {
+        if let day = days[entry.date] {
+            days[entry.date] = day.replacing(entry)
+            save()
+        } else {
+            // The entry is saved: failing to read the rest of the day back is not an error.
+            try? await loadDay(entry.date)
+        }
+    }
+
+    // MARK: Foods
+
+    func search(_ text: String) async throws -> [Food] {
+        try await call { try await $0.searchFoods(text) }
+    }
+
+    func food(id: String) async throws -> Food {
+        try await call { try await $0.food(id: id) }
+    }
+
+    func recentFoods() async throws -> [RecentFood] {
+        try await call { try await $0.recentFoods() }
+    }
+
+    func loadFavorites() async throws {
+        favorites = try await call { try await $0.favorites() }
+    }
+
+    func isFavorite(_ foodId: String) -> Bool {
+        favorites.contains { $0.id == foodId }
+    }
+
+    func setFavorite(_ isFavorite: Bool, food: Food) async throws {
+        try await call { try await $0.setFavorite(isFavorite, foodId: food.id) }
+        favorites.removeAll { $0.id == food.id }
+        if isFavorite { favorites.insert(food, at: 0) }
+    }
+
+    /// Saves nothing: the user accepts the proposal first.
+    func parse(_ text: String, meal: Meal?, correcting current: [ProposedFood] = []) async throws -> FoodProposal {
+        let time = Date().formatted(Date.VerbatimFormatStyle(
+            format: "\(hour: .twoDigits(clock: .twentyFourHour, hourCycle: .zeroBased)):\(minute: .twoDigits)",
+            timeZone: .current, calendar: Calendar(identifier: .gregorian)
+        ))
+        return try await call {
+            try await $0.parse(text, meal: meal, localTime: time, current: current.map(ProposalContext.init))
+        }
+    }
+
+    // MARK: Profile and goals
+
+    func saveProfile(_ profile: BodyProfile) async throws {
+        self.profile = try await call { try await $0.save(profile) }
+        save()
+    }
+
+    /// Applies from today: past days keep the goal they had.
+    func saveGoal(_ targets: MacroTargets) async throws {
+        let goal = try await call { try await $0.save(targets, from: LocalDay.today) }
+        goals = (goals.filter { $0.startDate != goal.startDate } + [goal]).sorted { $0.startDate < $1.startDate }
+        save()
+    }
+
+    // MARK: Requests
+
+    var client: NoopServerClient? {
+        guard let account, let token else { return nil }
+        return NoopServerClient(baseURL: account.serverURL, token: token)
+    }
+
+    /// Every request goes through here, so the offline and expired states are always right.
+    func call<Answer: Sendable>(
+        _ request: @Sendable (NoopServerClient) async throws -> Answer
+    ) async throws -> Answer {
+        guard let client, let usedToken = token else {
+            throw NoopServerError.unauthorized(String(localized: "Connecte-toi à ton compte Noop."))
+        }
+        do {
+            let answer = try await request(client)
+            // Signed out, or signed in again, while the answer was on its way.
+            guard token == usedToken else { throw CancellationError() }
+            isOffline = false
+            return answer
+        } catch let error as NoopServerError where token == usedToken {
+            switch error {
+            case .offline: isOffline = true
+            case .unauthorized: needsPassword = true
+            default: isOffline = false
+            }
+            throw error
+        }
+    }
+
+    // MARK: Saving
+
+    private struct Saved: Codable {
+        var account: Account?
+        var profile: BodyProfile?
+        var goals: [NutritionGoal]?
+        var days: [String: NutritionDay]?
+        var setupPostponed: Bool?
+        var stepsAsked: Bool?
+    }
+
+    private func save() {
+        for date in days.keys.sorted().dropLast(Self.keptDays) where date != selectedDate { days[date] = nil }
+        let saved = Saved(
+            account: account, profile: profile, goals: goals, days: days,
+            setupPostponed: setupPostponed, stepsAsked: stepsAsked
+        )
+        guard let data = try? JSONEncoder().encode(saved) else { return }
+        try? FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try? data.write(to: file, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+    }
+}

@@ -1,0 +1,192 @@
+import CryptoKit
+import Foundation
+import NoopCore
+import Observation
+
+struct StepHistory: Codable, Sendable {
+    let steps: [String: Int]
+    let meters: [String: Double]
+}
+
+struct TileSettings: Codable, Sendable {
+    let tiles: [String]
+    let journalEnabled: Bool
+}
+
+/// What the iPhone owns. Raw strap records, keys and example data are never part of it.
+struct PersonalData: Sendable {
+    var weights: [WeightEntry]?
+    var steps: StepHistory?
+    var workouts: [ManualSession]?
+    var journal: [String: JournalEntry]?
+    var coachMemory: [CoachMemoryItem]?
+    var tiles: TileSettings?
+    var whoopDays: [DaySummary]?
+}
+
+/// Copies the iPhone's data to the server, one way. It only comes back when the user connects a device.
+@Observable
+@MainActor
+final class BackupSync {
+    /// The iPhone and the account both hold data: the user says which one to keep.
+    private(set) var needsChoice = false
+    private(set) var lastSyncedAt: Date?
+    private(set) var isSyncing = false
+
+    @ObservationIgnored weak var source: AppState?
+    @ObservationIgnored private let nutrition: NutritionStore
+    @ObservationIgnored private var saved: Saved
+    @ObservationIgnored private var scheduled: Task<Void, Never>?
+    @ObservationIgnored private let file = NoopPersistence.shared.fileURL
+        .deletingLastPathComponent().appending(path: "backup-sync.json")
+
+    private static let schemaVersion = 1
+    private static let exportInterval: TimeInterval = 7 * 24 * 3600
+
+    /// `hashes` holds what the server already has, block by block.
+    private struct Saved: Codable {
+        var account: NutritionStore.Account?
+        var hashes: [String: String] = [:]
+        var lastSyncedAt: Date?
+        var lastExportedAt: Date?
+    }
+
+    init(nutrition: NutritionStore) {
+        self.nutrition = nutrition
+        saved = (try? Data(contentsOf: file)).flatMap { try? JSONDecoder().decode(Saved.self, from: $0) } ?? Saved()
+        lastSyncedAt = saved.lastSyncedAt
+    }
+
+    /// Groups changes made close together into one copy.
+    func scheduleSync(after delay: Duration = .seconds(5)) {
+        guard nutrition.isConnected else { return }
+        scheduled?.cancel()
+        scheduled = Task {
+            try? await Task.sleep(for: delay)
+            guard !Task.isCancelled else { return }
+            // Its own task: a change made during the copy must not interrupt it.
+            Task { await sync() }
+        }
+    }
+
+    func sync() async {
+        guard !isSyncing, !needsChoice, !nutrition.needsPassword, let account = nutrition.account, let source else { return }
+        isSyncing = true
+        defer { isSyncing = false }
+        do {
+            if saved.account != account {
+                guard try await attach(to: account, source: source) else { return }
+            }
+            try await send(source.personalData, force: false)
+            try await exportIfDue()
+        } catch NoopServerError.refused(status: 409, _) {
+            needsChoice = true
+        } catch {
+            // The next change, or the next opening of the app, tries again.
+        }
+    }
+
+    /// First copy with this account. False when the user has to choose first.
+    private func attach(to account: NutritionStore.Account, source: AppState) async throws -> Bool {
+        let copies = try await nutrition.call { try await $0.backupList() }
+        if !copies.isEmpty {
+            if source.hasPersonalData {
+                needsChoice = true
+                return false
+            }
+            source.restore(try await download(copies))
+        }
+        saved = Saved(account: account)
+        save()
+        return true
+    }
+
+    func keepThisIPhone() async throws {
+        guard let account = nutrition.account, let source else { return }
+        saved = Saved(account: account)
+        try await send(source.personalData, force: true)
+        needsChoice = false
+    }
+
+    func useAccountCopy() async throws {
+        guard let account = nutrition.account, let source else { return }
+        let copies = try await nutrition.call { try await $0.backupList() }
+        let data = try await download(copies)
+        saved = Saved(account: account)
+        needsChoice = false
+        source.restore(data)
+    }
+
+    func accountClosed() {
+        scheduled?.cancel()
+        needsChoice = false
+    }
+
+    // MARK: Blocks
+
+    private func send(_ data: PersonalData, force: Bool) async throws {
+        try await send("weights", data.weights, force)
+        try await send("steps", data.steps, force)
+        try await send("workouts", data.workouts, force)
+        try await send("journal", data.journal, force)
+        try await send("coach_memory", data.coachMemory, force)
+        try await send("tiles", data.tiles, force)
+        try await send("whoop_days", data.whoopDays, force)
+        saved.lastSyncedAt = Date()
+        lastSyncedAt = saved.lastSyncedAt
+        save()
+    }
+
+    private func send<Content: Codable & Sendable>(_ block: String, _ content: Content?, _ force: Bool) async throws {
+        guard let content else { return }
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = .sortedKeys
+        let hash = SHA256.hash(data: try encoder.encode(content)).map { String(format: "%02x", $0) }.joined()
+        guard force || saved.hashes[block] != hash else { return }
+        let backup = BackupBlock(updatedAt: Date(), schemaVersion: Self.schemaVersion, data: content)
+        try await nutrition.call { try await $0.saveBackup(block, backup, force: force) }
+        saved.hashes[block] = hash
+        save()
+    }
+
+    private func download(_ copies: [BackupBlockInfo]) async throws -> PersonalData {
+        let blocks = Set(copies.map(\.block))
+        var data = PersonalData()
+        data.weights = try await download("weights", from: blocks)
+        data.steps = try await download("steps", from: blocks)
+        data.workouts = try await download("workouts", from: blocks)
+        data.journal = try await download("journal", from: blocks)
+        data.coachMemory = try await download("coach_memory", from: blocks)
+        data.tiles = try await download("tiles", from: blocks)
+        // Strap days are kept for the export only: the app rebuilds them from the strap or WHOOP.
+        return data
+    }
+
+    private func download<Content: Codable & Sendable>(_ block: String, from blocks: Set<String>) async throws -> Content? {
+        guard blocks.contains(block) else { return nil }
+        return try await nutrition.call { try await $0.backup(block, as: Content.self) }.data
+    }
+
+    // MARK: Weekly export
+
+    /// Visible in the Files app, in case the server is lost.
+    private func exportIfDue() async throws {
+        if let last = saved.lastExportedAt, Date().timeIntervalSince(last) < Self.exportInterval { return }
+        try await export()
+    }
+
+    @discardableResult
+    func export() async throws -> URL {
+        let data = try await nutrition.call { try await $0.export() }
+        let url = URL.documentsDirectory.appending(path: "Noop - copie du compte.json")
+        try data.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+        saved.lastExportedAt = Date()
+        save()
+        return url
+    }
+
+    private func save() {
+        guard let data = try? JSONEncoder().encode(saved) else { return }
+        try? data.write(to: file, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+    }
+}

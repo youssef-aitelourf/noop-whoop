@@ -58,7 +58,8 @@ struct StepsView: View {
         isLoading = true
         defer { isLoading = false }
         do {
-            appState.mergeSteps(try await StepCounter.lastWeek())
+            let week = try await StepCounter.lastWeek()
+            appState.mergeSteps(week.steps, meters: week.meters)
             loadFailed = false
         } catch {
             loadFailed = true

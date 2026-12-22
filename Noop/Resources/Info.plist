@@ -33,14 +33,29 @@
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>LSSupportsOpeningDocumentsInPlace</key>
+	<true/>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+	</dict>
 	<key>NSBluetoothAlwaysUsageDescription</key>
 	<string>Noop se connecte à ton bracelet WHOOP 4.0 pour récupérer tes mesures.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Noop utilise l'appareil photo pour lire un code-barres ou une étiquette nutritionnelle.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Noop utilise le micro quand tu dictes ce que tu as mangé.</string>
 	<key>NSMotionUsageDescription</key>
 	<string>Noop lit les pas comptés par ton iPhone pour les afficher dans Vitals.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Noop transforme ta voix en texte pour noter ton repas.</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>bluetooth-central</string>
 	</array>
+	<key>UIFileSharingEnabled</key>
+	<true/>
 	<key>UILaunchScreen</key>
 	<dict>
 		<key>UIColorName</key>
