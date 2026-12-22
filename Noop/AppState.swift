@@ -361,7 +361,6 @@ final class AppState {
         let seed: UInt64 = regenerate ? (syntheticSeedCounter ^ UInt64(Date().timeIntervalSince1970)) : 42
         let generated = SyntheticWhoopGenerator.generate(scenario: scenario, seed: seed)
         syntheticDataset = generated.dataset
-        journalEntries = generated.journal
         mode = .synthetic
         rebuildSnapshot()
         persist()

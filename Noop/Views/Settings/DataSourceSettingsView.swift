@@ -71,7 +71,7 @@ struct DataSourceSettingsView: View {
             Text("Scénarios d'exemple")
                 .font(.headline)
                 .foregroundStyle(NoopTheme.textPrimary)
-            SettingsNote("Choisir un autre scénario ou en créer un nouveau affiche les exemples et remplace le journal par un journal d'exemple.")
+            SettingsNote("Choisir un autre scénario ou en créer un nouveau affiche les exemples. Ton journal et ton poids ne changent pas.")
 
             ForEach(SyntheticScenario.allCases) { scenario in
                 SettingsChoiceCard(
