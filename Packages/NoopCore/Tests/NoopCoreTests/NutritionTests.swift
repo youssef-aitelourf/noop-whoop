@@ -137,7 +137,8 @@ final class NutritionTests: XCTestCase {
             let json = """
             {"id":"\(id)","date":"2026-12-22","meal":"dinner","eaten_at":"2026-12-22T19:00:00Z","food_id":"ciqual:1",
              "food_name":"\(name)","source":"ciqual","quantity":\(grams),"portion_label":"g","grams":\(grams),
-             "kcal":\(grams),"protein":0,"net_carbs":0,"fat":0,"alcohol":0}
+             "nutrients":{"kcal":\(grams),"protein":0,"net_carbs":0,"fat":0,"alcohol":0},
+             "per_100":{"kcal":100,"protein":0,"net_carbs":0,"fat":0,"alcohol":0}}
             """
             return try NoopServerClient.decoder.decode(NutritionEntry.self, from: Data(json.utf8))
         }
