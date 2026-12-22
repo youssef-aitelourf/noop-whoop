@@ -140,7 +140,7 @@ def test_export_holds_everything_of_the_account_and_no_secret(client, other_clie
     assert answer.status_code == 200
     assert answer.headers["content-disposition"] == 'attachment; filename="noop-export.json"'
     export = answer.json()
-    assert set(export) == {"exported_at", "email", "profile", "goals", "entries", "favorites", "backup"}
+    assert set(export) == {"exported_at", "email", "profile", "goals", "entries", "favorites", "custom_foods", "backup"}
     assert export["email"] == "alice@example.com"
     assert export["profile"] == {"birth_date": "1990-05-01", "height_cm": 180, "sex": "male"}
     assert export["goals"] == [{"start_date": "2026-03-01", "protein": 150, "net_carbs": 200, "fat": 70}]

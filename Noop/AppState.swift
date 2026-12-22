@@ -918,9 +918,10 @@ final class AppState {
     }
 
     /// Replaces this iPhone's data with the copy. A part missing from the copy is left as it is.
-    func restore(_ data: PersonalData) {
+    func restore(_ data: PersonalData, replacingSteps: Bool = false) {
         if let weights = data.weights { self.weights = weights.sorted { $0.date < $1.date } }
         if let steps = data.steps {
+            if replacingSteps { (stepsByDay, metersByDay) = ([:], [:]) }
             // The iPhone's own count is more recent than the copy.
             stepsByDay = steps.steps.merging(stepsByDay) { _, own in own }
             metersByDay = steps.meters.merging(metersByDay) { _, own in own }

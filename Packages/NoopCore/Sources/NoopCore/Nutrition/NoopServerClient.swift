@@ -137,6 +137,23 @@ public struct NoopServerClient: Sendable {
         try await send("GET", ["foods", id])
     }
 
+    /// Nil when neither the food base nor the user's own products have this barcode.
+    public func food(barcode: String) async throws -> Food? {
+        do {
+            return try await send("GET", ["foods", "barcode", barcode])
+        } catch NoopServerError.refused(status: 404, _) {
+            return nil
+        }
+    }
+
+    public func save(_ draft: CustomFoodDraft) async throws -> Food {
+        try await send("PUT", ["custom-foods"], body: draft)
+    }
+
+    public func deleteCustomFood(id: String) async throws {
+        try await sendIgnoringAnswer("DELETE", ["custom-foods", id])
+    }
+
     public func recentFoods() async throws -> [RecentFood] {
         try await send("GET", ["foods", "recent"])
     }

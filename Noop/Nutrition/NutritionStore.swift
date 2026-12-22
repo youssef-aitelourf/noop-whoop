@@ -31,6 +31,8 @@ final class NutritionStore {
     var selectedDate = LocalDay.today
     private var today = LocalDay.today
 
+    /// Lets the data copy clean up after an account, whichever screen signs out.
+    @ObservationIgnored var onAccountClosed: () -> Void = {}
     @ObservationIgnored private var token: String?
     @ObservationIgnored private let file: URL
 
@@ -89,7 +91,10 @@ final class NutritionStore {
 
         try KeychainStore.shared.save(session.token, forKey: KeychainStore.Keys.serverToken)
         let newAccount = Account(serverURL: url, email: session.email)
-        if newAccount != account { days = [:] }
+        if newAccount != account {
+            days = [:]
+            onAccountClosed()
+        }
         token = session.token
         account = newAccount
         self.profile = loaded.profile
@@ -106,6 +111,7 @@ final class NutritionStore {
         if let client {
             Task { try? await client.logout() }
         }
+        onAccountClosed()
         KeychainStore.shared.delete(forKey: KeychainStore.Keys.serverToken)
         token = nil
         account = nil
@@ -210,6 +216,19 @@ final class NutritionStore {
 
     func food(id: String) async throws -> Food {
         try await call { try await $0.food(id: id) }
+    }
+
+    func food(barcode: String) async throws -> Food? {
+        try await call { try await $0.food(barcode: barcode) }
+    }
+
+    func saveCustomFood(_ draft: CustomFoodDraft) async throws -> Food {
+        try await call { try await $0.save(draft) }
+    }
+
+    func deleteCustomFood(id: String) async throws {
+        try await call { try await $0.deleteCustomFood(id: id) }
+        favorites.removeAll { $0.id == id }
     }
 
     func recentFoods() async throws -> [RecentFood] {

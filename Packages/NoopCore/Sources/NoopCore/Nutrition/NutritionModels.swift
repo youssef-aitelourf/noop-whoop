@@ -306,6 +306,41 @@ public struct RecentFood: Codable, Equatable, Identifiable, Sendable {
     public let grams: Double
 }
 
+/// A product added by hand. Values are for 100 g, or for 100 ml when `unit` is `.milliliters`.
+public struct CustomFoodDraft: Codable, Equatable, Sendable {
+    /// Created on the iPhone: sending the same product again replaces it.
+    public let id: UUID
+    public var name: String
+    public var brand: String?
+    public var unit: Food.Unit
+    public var kcal: Double
+    public var protein: Double
+    public var netCarbs: Double
+    public var fat: Double
+    public var alcohol: Double
+    public var portionLabel: String?
+    public var portionGrams: Double?
+    public var barcode: String?
+
+    public init(
+        id: UUID = UUID(), name: String, brand: String? = nil, unit: Food.Unit = .grams, per100: Nutrients,
+        portion: FoodPortion? = nil, barcode: String? = nil
+    ) {
+        self.id = id
+        self.name = name
+        self.brand = brand
+        self.unit = unit
+        kcal = per100.kcal
+        protein = per100.protein
+        netCarbs = per100.netCarbs
+        fat = per100.fat
+        alcohol = per100.alcohol
+        portionLabel = portion?.label
+        portionGrams = portion?.grams
+        self.barcode = barcode
+    }
+}
+
 // MARK: - Sentence entry
 
 /// One food understood from a sentence. `food` is nil when the base has nothing that fits.

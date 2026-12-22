@@ -20,6 +20,9 @@ struct CoachView: View {
             String(localized: "À quelle heure me coucher ce soir ?"),
             String(localized: "Est-ce que je montre des signes de surentraînement ?"),
         ]
+        if appState.nutrition.isConnected {
+            suggestions.append(String(localized: "Mes objectifs de macros sont-ils adaptés ?"))
+        }
         if appState.journalEnabled {
             suggestions.append(String(localized: "Quelles habitudes de mon journal jouent le plus sur ma récupération ?"))
         }
@@ -407,6 +410,10 @@ struct CoachView: View {
                         .font(.subheadline)
                         .foregroundStyle(NoopTheme.textPrimary)
                         .frame(maxWidth: .infinity, alignment: .leading)
+
+                    ForEach(message.proposals ?? []) { proposal in
+                        CoachProposalCard(proposal: proposal, message: message)
+                    }
 
                     HStack(spacing: 8) {
                         Text(timestampLabel(message.timestamp))

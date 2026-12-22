@@ -55,6 +55,7 @@ final class BackupSync {
         self.nutrition = nutrition
         saved = (try? Data(contentsOf: file)).flatMap { try? JSONDecoder().decode(Saved.self, from: $0) } ?? Saved()
         lastSyncedAt = saved.lastSyncedAt
+        nutrition.onAccountClosed = { [weak self] in self?.accountClosed() }
     }
 
     /// Groups changes made close together into one copy.
@@ -91,7 +92,7 @@ final class BackupSync {
         let copies = try await nutrition.call { try await $0.backupList() }
         // Data already copied to another account never goes to this one without being asked for.
         let belongsToAnother = saved.account != nil
-        if source.hasPersonalData, belongsToAnother || !copies.isEmpty {
+        if belongsToAnother || (source.hasPersonalData && !copies.isEmpty) {
             needsChoice = true
             return false
         }
@@ -113,17 +114,18 @@ final class BackupSync {
         let copies = try await nutrition.call { try await $0.backupList() }
         var data = try await download(copies)
         // Replaces, never mixes: what the account does not have is emptied here.
+        data.steps = data.steps ?? StepHistory(steps: [:], meters: [:])
         data.weights = data.weights ?? []
         data.workouts = data.workouts ?? []
         data.journal = data.journal ?? [:]
         data.coachMemory = data.coachMemory ?? []
         saved = Saved(account: account)
         needsChoice = false
-        source.restore(data)
+        source.restore(data, replacingSteps: true)
     }
 
     /// Keeps which account the data was copied to, to notice a different one later.
-    func accountClosed() {
+    private func accountClosed() {
         scheduled?.cancel()
         needsChoice = false
         try? FileManager.default.removeItem(at: Self.automaticExport)

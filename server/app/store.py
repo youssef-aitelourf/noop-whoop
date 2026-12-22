@@ -74,6 +74,18 @@ MIGRATIONS = [
         PRIMARY KEY (user_id, block)
     );
     """,
+    """
+    CREATE TABLE custom_foods (
+        user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        id TEXT NOT NULL,
+        barcode TEXT,
+        search_text TEXT NOT NULL,
+        food TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        PRIMARY KEY (user_id, id)
+    );
+    CREATE INDEX custom_foods_barcode ON custom_foods(user_id, barcode);
+    """,
 ]
 
 

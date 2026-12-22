@@ -98,6 +98,7 @@ def export_account(store: Store, user_id: str, email: str) -> dict[str, Any]:
         goals = own_rows("SELECT * FROM goals WHERE user_id = ? ORDER BY start_date")
         entries = own_rows("SELECT * FROM entries WHERE user_id = ? ORDER BY date, eaten_at, id")
         favorites = own_rows("SELECT * FROM favorites WHERE user_id = ? ORDER BY created_at, food_id")
+        custom = own_rows("SELECT * FROM custom_foods WHERE user_id = ? ORDER BY created_at, id")
         blocks = own_rows("SELECT * FROM backups WHERE user_id = ? ORDER BY block")
     return {
         "exported_at": utc_now(),
@@ -106,5 +107,6 @@ def export_account(store: Store, user_id: str, email: str) -> dict[str, Any]:
         "goals": goals,
         "entries": entries,
         "favorites": favorites,
+        "custom_foods": [json.loads(row["food"]) | {"barcode": row["barcode"]} for row in custom],
         "backup": {row["block"]: _block_body(row["updated_at"], row["payload"]) for row in blocks},
     }

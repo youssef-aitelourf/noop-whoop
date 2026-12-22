@@ -48,7 +48,6 @@ struct NoopConnectedAccount: View {
         .confirmationDialog("Se déconnecter ?", isPresented: $confirmsLogout, titleVisibility: .visible) {
             Button("Se déconnecter", role: .destructive) {
                 appState.nutrition.logout()
-                appState.backup.accountClosed()
             }
             Button("Annuler", role: .cancel) {}
         } message: {

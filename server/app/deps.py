@@ -7,7 +7,7 @@ from fastapi import Depends, HTTPException, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from app.config import Settings
-from app.foods import FoodSource
+from app.custom_foods import AccountFoods
 from app.security import hash_token
 from app.store import Store, utc_now
 
@@ -23,16 +23,11 @@ def get_store(request: Request) -> Store:
     return request.app.state.store
 
 
-def get_foods(request: Request) -> FoodSource:
-    return request.app.state.foods
-
-
 def get_app_settings(request: Request) -> Settings:
     return request.app.state.settings
 
 
 StoreDep = Annotated[Store, Depends(get_store)]
-FoodsDep = Annotated[FoodSource, Depends(get_foods)]
 SettingsDep = Annotated[Settings, Depends(get_app_settings)]
 
 
@@ -55,6 +50,13 @@ def current_user(
 
 
 UserDep = Annotated[User, Depends(current_user)]
+
+
+def get_foods(request: Request, user: UserDep, store: StoreDep) -> AccountFoods:
+    return AccountFoods(store, request.app.state.foods, user.id)
+
+
+FoodsDep = Annotated[AccountFoods, Depends(get_foods)]
 
 
 def client_ip(request: Request, settings: SettingsDep) -> str:

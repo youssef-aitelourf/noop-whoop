@@ -5,10 +5,10 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field
 
 Meal = Literal["breakfast", "lunch", "dinner", "snack"]
-Source = Literal["ciqual", "off"]
+Source = Literal["ciqual", "off", "custom"]
 Grams = Annotated[float, Field(gt=0, le=5000, allow_inf_nan=False)]
 Quantity = Annotated[float, Field(gt=0, le=10000, allow_inf_nan=False)]
-FoodId = Annotated[str, Field(pattern=r"^(ciqual|off):[0-9A-Za-z_-]{1,40}$")]
+FoodId = Annotated[str, Field(pattern=r"^(ciqual|off|custom):[0-9A-Za-z_-]{1,40}$")]
 Label = Annotated[str, Field(min_length=1, max_length=60)]
 
 
@@ -50,6 +50,26 @@ class Food(Nutrients):
     unit: Literal["g", "ml"] = "g"
     grams_per_ml: float = 1.0
     portions: list[Portion] = []
+
+
+Amount = Annotated[float, Field(ge=0, le=100, allow_inf_nan=False)]
+
+
+class CustomFoodIn(Input):
+    """A product added by hand. Nutrients are for 100 g, or for 100 ml when `unit` is "ml"."""
+
+    id: UUID
+    name: Annotated[str, Field(min_length=1, max_length=120)]
+    brand: Annotated[str, Field(min_length=1, max_length=80)] | None = None
+    unit: Literal["g", "ml"] = "g"
+    kcal: Annotated[float, Field(ge=0, le=1000, allow_inf_nan=False)]
+    protein: Amount
+    net_carbs: Amount
+    fat: Amount
+    alcohol: Amount = 0
+    portion_label: Label | None = None
+    portion_grams: Grams | None = None
+    barcode: Annotated[str, Field(pattern=r"^\d{8,14}$")] | None = None
 
 
 class EntryIn(Input):
