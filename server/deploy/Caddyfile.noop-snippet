@@ -1,0 +1,30 @@
+# Paste this site block into the shared Caddyfile, with the real subdomain in place of
+# noop.example.com (never commit it). Validate with `caddy validate` first. The shared Caddy has
+# its admin API off: it must be restarted, which briefly cuts the other sites.
+# The noop-api container must be on the deploy_pepsi_net network.
+# Do not add a `log` directive: the address of a food search holds what was typed.
+noop.example.com {
+    encode gzip zstd
+
+    header {
+        Strict-Transport-Security "max-age=31536000; includeSubDomains"
+        X-Content-Type-Options "nosniff"
+        X-Frame-Options "DENY"
+        Referrer-Policy "no-referrer"
+        # For web pages of this address only: the iPhone app's camera and microphone are not concerned.
+        Permissions-Policy "microphone=(), camera=(), geolocation=()"
+        -Server
+        -Via
+    }
+
+    # A backup block is 5 MiB at most; the server itself limits every other request to 64 KiB.
+    request_body {
+        max_size 6MB
+    }
+
+    reverse_proxy noop-api:8000 {
+        # The server rate-limits on X-Real-IP: always overwrite what the client sent
+        header_up X-Real-IP {remote_host}
+        header_up -X-Forwarded-For
+    }
+}
