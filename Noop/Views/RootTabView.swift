@@ -3,22 +3,13 @@ import UIKit
 
 struct RootTabView: View {
     @Environment(AppState.self) private var appState
+    @Environment(\.scenePhase) private var scenePhase
 
     init() {
         let appearance = UITabBarAppearance()
         appearance.configureWithOpaqueBackground()
-        appearance.backgroundColor = UIColor(red: 0x0C / 255, green: 0x0E / 255, blue: 0x13 / 255, alpha: 1)
-        appearance.shadowColor = UIColor(red: 0x1D / 255, green: 0x21 / 255, blue: 0x2B / 255, alpha: 1)
-
-        let normal = UIColor(red: 0x5B / 255, green: 0x62 / 255, blue: 0x72 / 255, alpha: 1)
-        let selected = UIColor(red: 0x16 / 255, green: 0xE0 / 255, blue: 0x65 / 255, alpha: 1)
-        for item in [appearance.stackedLayoutAppearance, appearance.inlineLayoutAppearance, appearance.compactInlineLayoutAppearance] {
-            item.normal.iconColor = normal
-            item.normal.titleTextAttributes = [.foregroundColor: normal]
-            item.selected.iconColor = selected
-            item.selected.titleTextAttributes = [.foregroundColor: selected]
-        }
-
+        appearance.backgroundColor = UIColor(NoopTheme.background)
+        appearance.shadowColor = UIColor(NoopTheme.border)
         UITabBar.appearance().standardAppearance = appearance
         UITabBar.appearance().scrollEdgeAppearance = appearance
     }
@@ -27,30 +18,39 @@ struct RootTabView: View {
         @Bindable var bindableState = appState
 
         TabView(selection: $bindableState.selectedTab) {
-            OverviewView()
-                .tabItem { Label("Aujourd'hui", systemImage: "waveform.path.ecg") }
-                .tag(NoopTab.overview)
-
-            TrendsView()
-                .tabItem { Label("Tendances", systemImage: "chart.xyaxis.line") }
-                .tag(NoopTab.trends)
-
-            JournalView()
-                .tabItem { Label("Journal", systemImage: "checklist") }
-                .tag(NoopTab.journal)
+            VitalsView()
+                .tabItem { Label("Vitals", systemImage: "waveform.path.ecg") }
+                .tag(NoopTab.vitals)
 
             CoachView()
                 .tabItem { Label("Coach", systemImage: "sparkles") }
                 .tag(NoopTab.coach)
-
-            SettingsView()
-                .tabItem { Label("Réglages", systemImage: "slider.horizontal.3") }
-                .tag(NoopTab.settings)
         }
         .background(NoopTheme.background.ignoresSafeArea())
-        .overlay(alignment: .top) { toastBanner }
-        .animation(.spring(response: 0.4, dampingFraction: 0.85), value: appState.statusMessage)
-        .animation(.spring(response: 0.4, dampingFraction: 0.85), value: appState.errorMessage)
+        .statusToast()
+        .fullScreenCover(isPresented: $bindableState.showSettings) {
+            SettingsHomeView()
+                .statusToast()
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { appState.refreshIfStale() }
+        }
+    }
+}
+
+extension View {
+    /// Shows `AppState` messages above this view. Full-screen covers need their own.
+    func statusToast() -> some View { modifier(StatusToast()) }
+}
+
+private struct StatusToast: ViewModifier {
+    @Environment(AppState.self) private var appState
+
+    func body(content: Content) -> some View {
+        content
+            .overlay(alignment: .top) { toastBanner }
+            .animation(.spring(response: 0.4, dampingFraction: 0.85), value: appState.statusMessage)
+            .animation(.spring(response: 0.4, dampingFraction: 0.85), value: appState.errorMessage)
     }
 
     @ViewBuilder

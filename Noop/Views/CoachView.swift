@@ -204,7 +204,7 @@ struct CoachView: View {
             )
         } else {
             Button {
-                appState.selectedTab = .settings
+                appState.showSettings = true
             } label: {
                 HStack(spacing: 6) {
                     Image(systemName: "cpu")

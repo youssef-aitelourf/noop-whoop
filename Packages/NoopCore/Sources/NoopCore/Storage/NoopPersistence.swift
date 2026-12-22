@@ -11,6 +11,11 @@ public struct PersistedNoopState: Codable, Sendable, Equatable {
     public var liveDataset: WhoopDataset?
     public var journal: [String: JournalEntry]
     public var coachMessages: [CoachMessage]
+    // Added after the first release: keep these optional, a missing required key resets the whole state.
+    public var weights: [WeightEntry]?
+    public var stepsByDay: [String: Int]?
+    public var vitalsTiles: [String]?
+    public var journalEnabled: Bool?
 
     public init(
         mode: DataMode = .synthetic,
@@ -22,7 +27,11 @@ public struct PersistedNoopState: Codable, Sendable, Equatable {
         syntheticDataset: WhoopDataset? = nil,
         liveDataset: WhoopDataset? = nil,
         journal: [String: JournalEntry] = [:],
-        coachMessages: [CoachMessage] = []
+        coachMessages: [CoachMessage] = [],
+        weights: [WeightEntry]? = nil,
+        stepsByDay: [String: Int]? = nil,
+        vitalsTiles: [String]? = nil,
+        journalEnabled: Bool? = nil
     ) {
         self.mode = mode
         self.scenario = scenario
@@ -34,6 +43,10 @@ public struct PersistedNoopState: Codable, Sendable, Equatable {
         self.liveDataset = liveDataset
         self.journal = journal
         self.coachMessages = coachMessages
+        self.weights = weights
+        self.stepsByDay = stepsByDay
+        self.vitalsTiles = vitalsTiles
+        self.journalEnabled = journalEnabled
     }
 }
 

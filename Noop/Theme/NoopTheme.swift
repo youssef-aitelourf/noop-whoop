@@ -13,26 +13,26 @@ extension Color {
     }
 }
 
-// MARK: - Obsidian Performance design tokens
+// MARK: - Design tokens
 
 enum NoopTheme {
     // Surfaces
-    static let background = Color(hex: 0x090A0D)
-    static let card = Color(hex: 0x111319)
-    static let cardElevated = Color(hex: 0x161922)
-    static let border = Color(hex: 0x1D212B)
+    static let background = Color(hex: 0x101725)
+    static let card = Color(hex: 0x182133)
+    static let cardElevated = Color(hex: 0x202B41)
+    static let border = Color(hex: 0x2D3950)
 
     // Texte
-    static let textPrimary = Color(hex: 0xF4F6FA)
-    static let textSecondary = Color(hex: 0x8E95A5)
-    static let textMuted = Color(hex: 0x5B6272)
+    static let textPrimary = Color(hex: 0xEEF2F8)
+    static let textSecondary = Color(hex: 0x9BA8BD)
+    static let textMuted = Color(hex: 0x8492A9)
 
     // Sémantique physiologique
-    static let recoveryGreen = Color(hex: 0x16E065)
+    static let recoveryGreen = Color(hex: 0x45D18C)
     static let recoveryYellow = Color(hex: 0xF5B700)
     static let recoveryRed = Color(hex: 0xFF2E4C)
-    static let strainCyan = Color(hex: 0x00A8FF)
-    static let sleepLavender = Color(hex: 0x8B7CFF)
+    static let strainCyan = Color(hex: 0x55ADFF)
+    static let sleepLavender = Color(hex: 0xA897FF)
 
     // Rayons
     static let cardRadius: CGFloat = 20
@@ -131,7 +131,7 @@ enum NoopTheme {
 // MARK: - Card style
 
 extension View {
-    /// Carte Obsidian : surface `#111319`, rayon 20 pt, liseré 1 pt `#1D212B`.
+    /// Carte : surface `#182133`, rayon 20 pt, liseré 1 pt `#2D3950`.
     func noopCard(padding: CGFloat = 16) -> some View {
         self
             .padding(padding)
