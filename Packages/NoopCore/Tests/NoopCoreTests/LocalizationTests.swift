@@ -127,4 +127,37 @@ final class LocalizationTests: XCTestCase {
         LanguagePreference.system.store(in: defaults)
         XCTAssertEqual(LanguagePreference.stored(in: defaults, domain: domain), .system)
     }
+
+    // MARK: Raw .xcstrings fallback (SwiftPM on Xcode 26.x)
+
+    func testUncompiledCatalogFallbackMatchesStringsAndFormats() throws {
+        let root = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().appending(path: "../../../..").standardizedFileURL
+        let data = try Data(contentsOf: root.appending(path: "Packages/NoopCore/Sources/NoopCore/Resources/Localizable.xcstrings"))
+        let catalog = try XCTUnwrap(CoreStringCatalog(data: data))
+
+        XCTAssertEqual(catalog.translate("Zone Verte", language: .english), "Green zone")
+        XCTAssertEqual(
+            catalog.translate("Deload, sommeil réparateur, récupérations 75–95%", language: .english),
+            "Deload, restorative sleep, recoveries of 75–95%"
+        )
+        let days = 92
+        XCTAssertEqual(
+            catalog.translate("Choisis une période de 1 à \(days) jours.", language: .english),
+            "Choose a period of 1 to 92 days."
+        )
+        let code: Int32 = 19
+        let message = "constraint"
+        XCTAssertEqual(
+            catalog.translate("Erreur d'exécution SQLite (\(code)) : \(message)", language: .english),
+            "SQLite execution error (19): constraint"
+        )
+        let label = "Alcohol"
+        let recText = "-4.0"
+        let hrvText = "-6.0"
+        XCTAssertEqual(
+            catalog.translate("\(label) (\(recText)% Recovery, \(hrvText) ms VFC)", language: .english),
+            "Alcohol (-4.0% Recovery, -6.0 ms HRV)"
+        )
+    }
 }

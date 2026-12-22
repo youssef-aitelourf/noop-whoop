@@ -39,7 +39,11 @@ source = {
         "appPermissions": {
             "entitlements": [],
             "privacy": {
-                "NSBluetoothAlwaysUsageDescription": "Connexion Bluetooth directe au bracelet WHOOP 4.0 pour synchroniser vos données biométriques en temps réel et hors ligne."
+                "NSBluetoothAlwaysUsageDescription": "Noop se connecte à ton bracelet WHOOP 4.0 pour récupérer tes mesures.",
+                "NSMotionUsageDescription": "Noop lit les pas comptés par ton iPhone pour les afficher dans Vitals.",
+                "NSCameraUsageDescription": "Noop utilise l'appareil photo pour lire un code-barres ou une étiquette nutritionnelle.",
+                "NSMicrophoneUsageDescription": "Noop utilise le micro quand tu dictes ce que tu as mangé.",
+                "NSSpeechRecognitionUsageDescription": "Noop transforme ta voix en texte pour noter ton repas.",
             },
         },
         "versions": [{

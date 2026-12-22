@@ -56,11 +56,11 @@ Ajouter le bloc de `deploy/Caddyfile.noop-snippet` au Caddyfile partagé, avec l
 
 ## Sauvegardes
 
-Créer la paire de clés sur le Mac. La clé privée n'en sort pas ; seule la clé publique (`age1...`) va dans `.env`. Sans la clé privée, les sauvegardes sont illisibles : en garder une copie ailleurs.
+Créer la paire de clés sur le Mac. La clé privée n'en sort pas ; seule la clé publique (`age1...`) va dans `.env`. Sans la clé privée, les sauvegardes sont illisibles : en garder une copie ailleurs. `-pq=false` crée une clé X25519 classique, compatible avec `pyrage` 1.3 (`age` 1.4+ génère par défaut une clé post-quantique refusée par `pyrage`).
 
 ```bash
 brew install age
-mkdir -p ~/.config/noop && age-keygen -o ~/.config/noop/age.key
+mkdir -p ~/.config/noop && age-keygen -pq=false -o ~/.config/noop/age.key
 ```
 
 Chaque nuit, par la crontab du VPS (`crontab -e`). La commande écrit `/opt/noop/data/backups/noop-AAAA-MM-JJ.db.age` et garde 14 fichiers.
