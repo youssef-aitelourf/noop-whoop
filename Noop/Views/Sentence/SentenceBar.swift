@@ -22,6 +22,7 @@ struct SentenceBar: View {
             HStack(alignment: .bottom, spacing: 4) {
                 TextField("Dis ce que tu as mangé", text: $text, axis: .vertical)
                     .lineLimit(1...4)
+                    .accessibilityLabel("Dis ce que tu as mangé")
                     .focused($isEditing)
                     .disabled(dictation.isActive)
                     .foregroundStyle(NoopTheme.textPrimary)
@@ -46,10 +47,10 @@ struct SentenceBar: View {
         .padding(.horizontal, 16)
         .padding(.vertical, 8)
         .background(NoopTheme.background)
-        .onChange(of: text) {
+        .onChange(of: text) { previous, _ in
             // The Return key of a multi-line field adds a line: here it sends.
             if text.contains(where: \.isNewline) {
-                text = text.split(whereSeparator: \.isNewline).joined(separator: " ")
+                text = TypedText.withoutLineBreaks(text, previous: previous)
                 if !sentence.isEmpty, !dictation.isActive { send() }
             }
             if text.count > Self.limit { text = String(text.prefix(Self.limit)) }

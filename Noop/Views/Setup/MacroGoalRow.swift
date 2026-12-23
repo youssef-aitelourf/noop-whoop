@@ -7,6 +7,7 @@ struct MacroGoalRow: View {
     var focus: FocusState<Macro?>.Binding
 
     @State private var text = ""
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     private static let step = 5.0
 
@@ -27,28 +28,19 @@ struct MacroGoalRow: View {
                     energy
                 }
             }
-            HStack(spacing: 8) {
-                button("minus", label: removeLabel) { set(grams - Self.step) }
-                    .disabled(grams <= 0)
-                HStack(spacing: 4) {
-                    TextField(macro.title, text: $text)
-                        .keyboardType(.decimalPad)
-                        .focused(focus, equals: macro)
-                        .multilineTextAlignment(.trailing)
-                        .font(.title3.weight(.semibold))
-                        .monospacedDigit()
-                        .foregroundStyle(NoopTheme.textPrimary)
-                        .accessibilityLabel("\(macro.title), en grammes")
-                    Text(verbatim: "g")
-                        .foregroundStyle(NoopTheme.textSecondary)
-                        .accessibilityHidden(true)
+            // Beside the field, the two buttons leave it no room at the largest text sizes.
+            if typeSize.isAccessibilitySize {
+                field
+                HStack(spacing: 8) {
+                    minusButton
+                    plusButton
                 }
-                .padding(.horizontal, 10)
-                .frame(maxWidth: .infinity, minHeight: 44)
-                .background(NoopTheme.cardElevated)
-                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-                button("plus", label: addLabel) { set(grams + Self.step) }
-                    .disabled(grams >= limit)
+            } else {
+                HStack(spacing: 8) {
+                    minusButton
+                    field
+                    plusButton
+                }
             }
         }
         .onChange(of: grams, initial: true) {
@@ -64,6 +56,36 @@ struct MacroGoalRow: View {
         .onChange(of: focus.wrappedValue) {
             if focus.wrappedValue != macro { text = formatted(grams) }
         }
+    }
+
+    private var field: some View {
+        HStack(spacing: 4) {
+            TextField(macro.title, text: $text)
+                .keyboardType(.decimalPad)
+                .focused(focus, equals: macro)
+                .multilineTextAlignment(.trailing)
+                .font(.title3.weight(.semibold))
+                .monospacedDigit()
+                .foregroundStyle(NoopTheme.textPrimary)
+                .accessibilityLabel("\(macro.title), en grammes")
+            Text(verbatim: "g")
+                .foregroundStyle(NoopTheme.textSecondary)
+                .accessibilityHidden(true)
+        }
+        .padding(.horizontal, 10)
+        .frame(maxWidth: .infinity, minHeight: 44)
+        .background(NoopTheme.cardElevated)
+        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+    }
+
+    private var minusButton: some View {
+        button("minus", label: removeLabel) { set(grams - Self.step) }
+            .disabled(grams <= 0)
+    }
+
+    private var plusButton: some View {
+        button("plus", label: addLabel) { set(grams + Self.step) }
+            .disabled(grams >= limit)
     }
 
     private var name: some View {

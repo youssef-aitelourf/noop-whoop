@@ -1911,6 +1911,16 @@
         }
       }
     },
+    "Correction" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Correction"
+          }
+        }
+      }
+    },
     "Corrige, par exemple : non, le light" : {
       "localizations" : {
         "en" : {
@@ -2137,6 +2147,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Example data"
+          }
+        }
+      }
+    },
+    "Données envoyées au coach" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Data sent to the coach"
           }
         }
       }
@@ -3037,16 +3057,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Starting…"
-          }
-        }
-      }
-    },
-    "Inspecteur télémétrie JSON" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "JSON telemetry inspector"
           }
         }
       }
@@ -6367,6 +6377,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Check the values before saving."
+          }
+        }
+      }
+    },
+    "Vérifie que le Bluetooth est activé et autorisé pour Noop." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check that Bluetooth is on and allowed for Noop."
           }
         }
       }

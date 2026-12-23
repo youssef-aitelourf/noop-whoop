@@ -10,26 +10,36 @@ struct SentenceProposalView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var showsSearch = false
     @State private var isComplete = false
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    private static let correctionID = "correction"
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    Text(verbatim: "« \(model.sentence) »")
-                        .font(.subheadline)
-                        .foregroundStyle(NoopTheme.textSecondary)
+            ScrollViewReader { scroll in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 16) {
+                        Text(verbatim: "« \(model.sentence) »")
+                            .font(.subheadline)
+                            .foregroundStyle(NoopTheme.textSecondary)
 
-                    if model.hasProposal {
-                        proposal
-                    } else if model.isLoading {
-                        ProgressView("Je cherche les aliments…")
-                            .frame(maxWidth: .infinity, minHeight: 120)
-                    } else {
-                        failure
+                        if model.hasProposal {
+                            proposal
+                        } else if model.isLoading {
+                            ProgressView("Je cherche les aliments…")
+                                .frame(maxWidth: .infinity, minHeight: 120)
+                        } else {
+                            failure
+                        }
                     }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(16)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(16)
+                .onChange(of: model.correction) {
+                    guard hasCorrection else { return }
+                    // Once "Corriger" has taken its place, which would otherwise cover the field.
+                    Task { scroll.scrollTo(Self.correctionID, anchor: .bottom) }
+                }
             }
             .scrollDismissesKeyboard(.interactively)
             .background(NoopTheme.background.ignoresSafeArea())
@@ -52,7 +62,8 @@ struct SentenceProposalView: View {
                 SentenceFoodView(model: model, rowID: id)
             }
         }
-        .presentationDetents([.medium, .large])
+        // Half a screen shows no food at the largest text sizes.
+        .presentationDetents(typeSize.isAccessibilitySize ? [.large] : [.medium, .large])
         .interactiveDismissDisabled(model.isAdding)
         .statusToast()
         .onAppear {
@@ -139,15 +150,31 @@ struct SentenceProposalView: View {
             .accessibilityHidden(true)
     }
 
+    @ViewBuilder
     private var mealMenu: some View {
-        Picker("Repas", selection: $model.meal) {
+        let picker = Picker("Repas", selection: $model.meal) {
             ForEach(Meal.allCases) { meal in
                 Text(meal.title).tag(meal)
             }
         }
-        .pickerStyle(.menu)
-        .frame(minHeight: 44)
-        .disabled(model.isBusy)
+        if typeSize.isAccessibilitySize {
+            // The label of a menu picker is clipped at these sizes: this one wraps.
+            Menu {
+                picker
+            } label: {
+                Text(verbatim: model.meal.title)
+                    .frame(minHeight: 32)
+            }
+            .buttonStyle(.bordered)
+            .disabled(model.isBusy)
+            .accessibilityLabel(Text("Repas"))
+            .accessibilityValue(Text(verbatim: model.meal.title))
+        } else {
+            picker
+                .pickerStyle(.menu)
+                .frame(minHeight: 44)
+                .disabled(model.isBusy)
+        }
     }
 
     private var totals: some View {
@@ -188,10 +215,11 @@ struct SentenceProposalView: View {
                 .foregroundStyle(NoopTheme.textPrimary)
                 .frame(minHeight: 44)
                 .noopCard(padding: 8)
-                .onChange(of: model.correction) {
+                .accessibilityLabel("Correction")
+                .onChange(of: model.correction) { previous, _ in
                     // The Return key of a multi-line field adds a line: here it sends.
                     if model.correction.contains(where: \.isNewline) {
-                        model.correction = model.correction.split(whereSeparator: \.isNewline).joined(separator: " ")
+                        model.correction = TypedText.withoutLineBreaks(model.correction, previous: previous)
                         if hasCorrection { correct() }
                     }
                     if model.correction.count > 500 { model.correction = String(model.correction.prefix(500)) }
@@ -199,6 +227,7 @@ struct SentenceProposalView: View {
 
             if model.isLoading { ProgressView("Je corrige…") }
         }
+        .id(Self.correctionID)
     }
 
     private var hasCorrection: Bool {
