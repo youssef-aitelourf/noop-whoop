@@ -8,25 +8,26 @@ struct SettingsChoiceCard: View {
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 12) {
-                VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: NoopTheme.Space.s) {
+                VStack(alignment: .leading, spacing: NoopTheme.Space.xxs) {
                     Text(title)
-                        .font(.headline)
+                        .font(.body.weight(.semibold))
                         .foregroundStyle(NoopTheme.textPrimary)
                     Text(detail)
-                        .font(.caption)
+                        .font(.subheadline)
                         .foregroundStyle(NoopTheme.textSecondary)
                 }
                 .multilineTextAlignment(.leading)
                 .frame(maxWidth: .infinity, alignment: .leading)
 
                 Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-                    .foregroundStyle(isSelected ? NoopTheme.strainCyan : NoopTheme.textMuted)
+                    .foregroundStyle(isSelected ? NoopTheme.accent : NoopTheme.textMuted)
                     .accessibilityHidden(true)
             }
-            .noopCard(padding: 14)
+            .noopCard()
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.pressable)
+        .sensoryFeedback(.selection, trigger: isSelected) { _, selected in selected }
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }

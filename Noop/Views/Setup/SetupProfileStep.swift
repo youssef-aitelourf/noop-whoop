@@ -14,7 +14,7 @@ struct SetupProfileStep: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: NoopTheme.Space.m) {
             SettingsNote("Ces informations servent à estimer les calories que tu dépenses.")
             ProfileFields(draft: $draft, weight: $weight)
             if let errorText {

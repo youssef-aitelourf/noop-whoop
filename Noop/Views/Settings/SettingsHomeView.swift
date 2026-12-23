@@ -15,25 +15,25 @@ struct SettingsHomeView: View {
                 }
                 SettingsGroup("Bracelet et données") {
                     link("Bracelet", value: appState.strapStatus.state.label) { StrapSettingsView() }
-                    Divider()
+                    Hairline()
                     link("Source des données", value: dataSourceValue) { DataSourceSettingsView() }
-                    Divider()
+                    Hairline()
                     link("Compte WHOOP", value: whoopValue) { WhoopAccountSettingsView() }
-                    Divider()
+                    Hairline()
                     link("Apple Santé", value: healthKitValue) { HealthKitSettingsView() }
                 }
                 SettingsGroup("Profil") {
                     link("Poids", value: weightValue) { WeightView(date: LocalDay.today) }
                     if appState.nutrition.isConnected {
-                        Divider()
+                        Hairline()
                         link("Âge, taille et sexe", value: profileValue) { ProfileSettingsView() }
-                        Divider()
+                        Hairline()
                         link("Objectifs", value: goalValue) { GoalsSettingsView() }
                     }
                 }
                 SettingsGroup("Coach") {
                     link("Fournisseur, modèle et clé", value: coachValue) { CoachProviderSettingsView() }
-                    Divider()
+                    Hairline()
                     Button {
                         showMemory = true
                     } label: {
@@ -44,11 +44,11 @@ struct SettingsHomeView: View {
                     link("Langue", value: language.title) {
                         LanguageSettingsView().onDisappear { language = .stored }
                     }
-                    Divider()
+                    Hairline()
                     link("Journal", value: journalValue) { JournalSettingsView() }
-                    Divider()
+                    Hairline()
                     link("Mise à jour SideStore", value: versionValue) { UpdateSettingsView() }
-                    Divider()
+                    Hairline()
                     link("Sources des aliments", value: "") { FoodSourcesView() }
                 }
             }

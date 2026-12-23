@@ -23,9 +23,9 @@ struct FoodSourcesView: View {
     private func source(
         name: String, credit: LocalizedStringKey, license: LocalizedStringKey, address: String
     ) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: NoopTheme.Space.xs) {
             Text(verbatim: name)
-                .font(.headline)
+                .font(.title3.weight(.semibold))
                 .foregroundStyle(NoopTheme.textPrimary)
                 .accessibilityAddTraits(.isHeader)
             Text(credit)
@@ -41,7 +41,6 @@ struct FoodSourcesView: View {
                         .frame(minHeight: 44)
                         .contentShape(Rectangle())
                 }
-                .tint(NoopTheme.strainCyan)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

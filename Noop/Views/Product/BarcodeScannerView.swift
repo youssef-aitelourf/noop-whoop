@@ -57,9 +57,7 @@ struct BarcodeScannerView: View {
         case let .looking(codes, _):
             page {
                 code(codes[0])
-                ProgressView()
-                    .frame(maxWidth: .infinity, minHeight: 44)
-                    .accessibilityLabel(Text("Recherche en cours"))
+                FoodRowsSkeleton()
             }
         case let .unknown(barcode):
             page {
@@ -99,24 +97,25 @@ struct BarcodeScannerView: View {
         )
         .ignoresSafeArea(edges: .bottom)
         .overlay {
-            RoundedRectangle(cornerRadius: NoopTheme.cardRadius, style: .continuous)
+            RoundedRectangle(cornerRadius: NoopTheme.Radius.card, style: .continuous)
                 .strokeBorder(NoopTheme.textPrimary.opacity(0.8), lineWidth: 2)
                 .frame(height: 160)
-                .padding(.horizontal, 32)
+                .padding(.horizontal, NoopTheme.Space.xl)
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
         }
         .safeAreaInset(edge: .bottom) {
-            VStack(spacing: 8) {
+            VStack(spacing: NoopTheme.Space.xs) {
                 Text("Place le code-barres dans le cadre.")
                     .font(.footnote)
                     .foregroundStyle(NoopTheme.textPrimary)
                     .multilineTextAlignment(.center)
                 SettingsButton(title: "Saisir le code") { step = .typing }
             }
-            .padding(16)
-            .background(NoopTheme.background)
+            .noopActionBar()
         }
+        // The camera stays dark. Through the environment: a preferred scheme would leak to the sheet below.
+        .environment(\.colorScheme, .dark)
     }
 
     @ViewBuilder
@@ -142,11 +141,12 @@ struct BarcodeScannerView: View {
 
     private func page(@ViewBuilder content: () -> some View) -> some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: NoopTheme.Space.s) {
                 content()
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(16)
+            .padding(.horizontal, NoopTheme.Space.screen)
+            .padding(.vertical, NoopTheme.Space.m)
         }
         .scrollDismissesKeyboard(.interactively)
     }

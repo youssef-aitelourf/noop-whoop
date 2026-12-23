@@ -13,7 +13,7 @@ struct DataSourceSettingsView: View {
     }
 
     private var sources: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: NoopTheme.Space.s) {
             SettingsNote("Choisis d'où viennent les chiffres affichés dans l'app.")
             sourceCard(
                 .bluetooth,
@@ -55,9 +55,9 @@ struct DataSourceSettingsView: View {
     }
 
     private var storedData: some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: NoopTheme.Space.xxs) {
             Text("Enregistré sur cet iPhone")
-                .font(.headline)
+                .font(.title3.weight(.semibold))
                 .foregroundStyle(NoopTheme.textPrimary)
             SettingsNote("Mesures du bracelet : \(appState.strapStatus.totalStoredSamples)")
             SettingsNote("Notes dans la mémoire du coach : \(appState.coachMemory.count)")
@@ -67,9 +67,9 @@ struct DataSourceSettingsView: View {
     }
 
     private var scenarios: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: NoopTheme.Space.s) {
             Text("Scénarios d'exemple")
-                .font(.headline)
+                .font(.title3.weight(.semibold))
                 .foregroundStyle(NoopTheme.textPrimary)
             SettingsNote("Choisir un autre scénario ou en créer un nouveau affiche les exemples. Ton journal et ton poids ne changent pas.")
 

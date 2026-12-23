@@ -1,0 +1,107 @@
+import NoopCore
+import SwiftUI
+
+/// What the user wrote sits in a soft bubble; the coach answers straight on the background.
+struct CoachMessageView: View {
+    let message: CoachMessage
+
+    var body: some View {
+        switch message.role {
+        case .user:
+            HStack {
+                Spacer(minLength: NoopTheme.Space.xl)
+                VStack(alignment: .trailing, spacing: NoopTheme.Space.xxs) {
+                    Text(message.content)
+                        .font(.body)
+                        .foregroundStyle(NoopTheme.textPrimary)
+                        .padding(.horizontal, NoopTheme.Space.m)
+                        .padding(.vertical, NoopTheme.Space.s)
+                        .background(
+                            NoopTheme.accent.opacity(0.14),
+                            in: RoundedRectangle(cornerRadius: NoopTheme.Radius.inner, style: .continuous)
+                        )
+                    footnote(timestamp)
+                }
+            }
+
+        case .assistant:
+            VStack(alignment: .leading, spacing: NoopTheme.Space.xs) {
+                Label("Coach IA", systemImage: "sparkles")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(NoopTheme.textSecondary)
+
+                markdownText
+                    .font(.body)
+                    .foregroundStyle(NoopTheme.textPrimary)
+
+                ForEach(message.proposals ?? []) { proposal in
+                    CoachProposalCard(proposal: proposal, message: message)
+                }
+
+                footnote(modelName.map { "\(timestamp) · \($0)" } ?? timestamp)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private func footnote(_ text: String) -> some View {
+        Text(verbatim: text)
+            .font(.footnote)
+            .monospacedDigit()
+            .foregroundStyle(NoopTheme.textMuted)
+    }
+
+    private var markdownText: Text {
+        // Full Markdown parsing drops line breaks in a `Text`: keep them, and turn headings and bullets into text.
+        let readable = message.content
+            .replacing(/(?m)^#{1,6}\s+(.+)$/) { "**\($0.output.1)**" }
+            .replacing(/(?m)^(\s*)[-*]\s+/) { "\($0.output.1)• " }
+        let options = AttributedString.MarkdownParsingOptions(interpretedSyntax: .inlineOnlyPreservingWhitespace)
+        if var attributed = try? AttributedString(markdown: readable, options: options) {
+            // The answer can repeat text from outside (food names): a link in it must never be tappable.
+            attributed.link = nil
+            return Text(attributed)
+        }
+        return Text(message.content)
+    }
+
+    /// The local engine is stored under its French name, whatever the language.
+    private var modelName: String? {
+        message.modelUsed == NoopCoachService.localModelDisplayName
+            ? String(localized: "Moteur physiologique local")
+            : message.modelUsed ?? message.providerUsed
+    }
+
+    private var timestamp: String {
+        message.timestamp.formatted(.dateTime.hour().minute().locale(AppLocale.current))
+    }
+}
+
+/// Three dots while the answer is being written. Still with Reduce Motion.
+struct CoachTypingIndicator: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var phase = 0
+
+    var body: some View {
+        HStack(spacing: NoopTheme.Space.xxs) {
+            ForEach(0 ..< 3, id: \.self) { index in
+                Circle()
+                    .fill(NoopTheme.textMuted)
+                    .frame(width: 8, height: 8)
+                    .opacity(reduceMotion || phase == index ? 1 : 0.35)
+            }
+        }
+        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+        .accessibilityElement()
+        .accessibilityLabel("Le coach écrit…")
+        .task(id: reduceMotion) {
+            guard !reduceMotion else { return }
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .milliseconds(420))
+                withAnimation(.easeInOut(duration: 0.28)) {
+                    phase = (phase + 1) % 3
+                }
+            }
+        }
+    }
+}

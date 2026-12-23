@@ -49,7 +49,7 @@ struct ProductEditorView: View {
     var body: some View {
         ScrollViewReader { scroll in
             ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
+                VStack(alignment: .leading, spacing: NoopTheme.Space.m) {
                     LabelPhotoSection { draft.fill(from: $0) }
                     card {
                         input("Nom", $draft.name, .name)
@@ -70,7 +70,8 @@ struct ProductEditorView: View {
                         input("Poids d'une portion, en grammes", $draft.portionGrams, .portionGrams, isDecimal: true)
                     }
                 }
-                .padding(16)
+                .padding(.horizontal, NoopTheme.Space.screen)
+                .padding(.vertical, NoopTheme.Space.m)
             }
             .safeAreaInset(edge: .bottom) {
                 bottomBar
@@ -137,35 +138,29 @@ struct ProductEditorView: View {
 
     private var bottomBar: some View {
         let product = product
-        return VStack(alignment: .leading, spacing: 8) {
+        return VStack(alignment: .leading, spacing: NoopTheme.Space.xs) {
             if !typeSize.isAccessibilitySize { messages }
             // "OK" sits here: in a keyboard toolbar it lies over the button.
             ViewThatFits(in: .horizontal) {
-                HStack(spacing: 8) {
+                HStack(spacing: NoopTheme.Space.xs) {
                     closeKeyboardButton
                     saveButton(product)
                 }
-                VStack(alignment: .trailing, spacing: 8) {
+                VStack(alignment: .trailing, spacing: NoopTheme.Space.xs) {
                     closeKeyboardButton
                     saveButton(product)
                 }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(16)
-        .background(NoopTheme.background)
+        .noopActionBar()
     }
 
     @ViewBuilder
     private var closeKeyboardButton: some View {
         if focus != nil {
-            Button { focus = nil } label: {
-                Text("OK")
-                    .font(.subheadline.weight(.semibold))
-                    .frame(minWidth: 28, minHeight: 32)
-            }
-            .buttonStyle(.bordered)
-            .tint(NoopTheme.strainCyan)
+            Button("OK") { focus = nil }
+                .buttonStyle(.noopIcon)
         }
     }
 
@@ -177,7 +172,7 @@ struct ProductEditorView: View {
     }
 
     private func card(@ViewBuilder content: () -> some View) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: NoopTheme.Space.s) {
             content()
         }
         .frame(maxWidth: .infinity, alignment: .leading)

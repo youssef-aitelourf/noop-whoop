@@ -19,11 +19,11 @@ struct FoodRow: View {
         let serving = serving
         let kcal = food.nutrients(grams: serving.grams ?? 0).kcal.kcalText
         let layout = typeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
-            : AnyLayout(HStackLayout(alignment: .top, spacing: 12))
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: NoopTheme.Space.xs))
+            : AnyLayout(HStackLayout(alignment: .top, spacing: NoopTheme.Space.s))
 
         layout {
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: NoopTheme.Space.xxs) {
                 Text(verbatim: food.name)
                     .font(.body)
                     .foregroundStyle(NoopTheme.textPrimary)
@@ -33,7 +33,7 @@ struct FoodRow: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
 
-            VStack(alignment: typeSize.isAccessibilitySize ? .leading : .trailing, spacing: 2) {
+            VStack(alignment: typeSize.isAccessibilitySize ? .leading : .trailing, spacing: NoopTheme.Space.xxs) {
                 Text(verbatim: kcal)
                     .font(.body.weight(.semibold))
                     .foregroundStyle(NoopTheme.textPrimary)
@@ -48,7 +48,7 @@ struct FoodRow: View {
                    alignment: typeSize.isAccessibilitySize ? .leading : .trailing)
         }
         .multilineTextAlignment(.leading)
-        .padding(.vertical, 10)
+        .padding(.vertical, NoopTheme.Space.s)
         .frame(minHeight: 44)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)

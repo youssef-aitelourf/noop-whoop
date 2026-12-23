@@ -81,16 +81,6 @@
         }
       }
     },
-    "%@ kcal au-dessus" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ kcal over"
-          }
-        }
-      }
-    },
     "%@ pour %@" : {
       "localizations" : {
         "en" : {
@@ -697,6 +687,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Add a food, %@"
+          }
+        }
+      }
+    },
+    "Ajouter une clé" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add a key"
           }
         }
       }
@@ -1351,6 +1351,16 @@
         }
       }
     },
+    "Chargement" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Loading"
+          }
+        }
+      }
+    },
     "Chercher" : {
       "localizations" : {
         "en" : {
@@ -1557,16 +1567,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "AI Coach"
-          }
-        }
-      }
-    },
-    "Coach local. Ajouter une clé" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Local coach. Add a key"
           }
         }
       }
@@ -2351,6 +2351,16 @@
         }
       }
     },
+    "Effacer la conversation ?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear the conversation?"
+          }
+        }
+      }
+    },
     "Effacer la recherche" : {
       "localizations" : {
         "en" : {
@@ -3031,6 +3041,16 @@
         }
       }
     },
+    "Indicateurs" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Indicators"
+          }
+        }
+      }
+    },
     "Indique une quantité plus grande que zéro." : {
       "localizations" : {
         "en" : {
@@ -3311,6 +3331,16 @@
         }
       }
     },
+    "La journée" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The day"
+          }
+        }
+      }
+    },
     "La nuit" : {
       "localizations" : {
         "en" : {
@@ -3377,6 +3407,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The change counts from today. Past days keep their goal."
+          }
+        }
+      }
+    },
+    "Le coach écrit…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The coach is typing…"
           }
         }
       }
@@ -3537,6 +3577,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The macros add up to more than 100 g per 100 g. Check the values."
+          }
+        }
+      }
+    },
+    "Les messages sont effacés. La mémoire du coach reste." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The messages are deleted. The coach's memory stays."
           }
         }
       }
@@ -4441,6 +4491,16 @@
         }
       }
     },
+    "Plus d'actions" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "More actions"
+          }
+        }
+      }
+    },
     "Plus léger que d'habitude" : {
       "localizations" : {
         "en" : {
@@ -4797,16 +4857,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Searching for the strap…"
-          }
-        }
-      }
-    },
-    "Recherche en cours" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Searching"
           }
         }
       }
@@ -5377,6 +5427,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Server"
+          }
+        }
+      }
+    },
+    "Service" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Service"
           }
         }
       }
@@ -5971,16 +6031,6 @@
         }
       }
     },
-    "Ton coach" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your coach"
-          }
-        }
-      }
-    },
     "Ton compte se crée sur le serveur, pas ici." : {
       "localizations" : {
         "en" : {
@@ -6127,6 +6177,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "All"
+          }
+        }
+      }
+    },
+    "Tout effacer" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear all"
           }
         }
       }
@@ -6491,6 +6551,16 @@
         }
       }
     },
+    "kcal au-dessus" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "kcal over"
+          }
+        }
+      }
+    },
     "kcal dépensées" : {
       "localizations" : {
         "en" : {
@@ -6507,6 +6577,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "kcal estimated"
+          }
+        }
+      }
+    },
+    "kcal restantes" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "kcal left"
           }
         }
       }

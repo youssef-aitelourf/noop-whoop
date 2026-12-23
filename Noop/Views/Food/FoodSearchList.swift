@@ -69,16 +69,16 @@ struct FoodSearchList: View {
         VStack(spacing: 0) {
             if !nutrition.isConnected {
                 note("Connecte-toi à ton compte Noop dans les réglages pour chercher un aliment.")
-                    .padding(16)
+                    .padding(NoopTheme.Space.screen)
                 Spacer()
             } else if nutrition.needsPassword {
                 note("Ta session est terminée. Saisis ton mot de passe dans les réglages.")
-                    .padding(16)
+                    .padding(NoopTheme.Space.screen)
                 Spacer()
             } else {
                 controls
                 ScrollView {
-                    LazyVStack(alignment: .leading, spacing: 0) {
+                    LazyVStack(alignment: .leading, spacing: NoopTheme.Space.s) {
                         switch tab {
                         case .all:
                             if isSearch { searchResults } else { beforeTyping }
@@ -88,8 +88,8 @@ struct FoodSearchList: View {
                             favoriteList
                         }
                     }
-                    .padding(.horizontal, 16)
-                    .padding(.bottom, 16)
+                    .padding(.horizontal, NoopTheme.Space.screen)
+                    .padding(.bottom, NoopTheme.Space.m)
                 }
                 .scrollDismissesKeyboard(.immediately)
             }
@@ -130,18 +130,16 @@ struct FoodSearchList: View {
     }
 
     private var controls: some View {
-        VStack(spacing: 12) {
-            HStack(spacing: 8) {
+        VStack(spacing: NoopTheme.Space.s) {
+            HStack(spacing: NoopTheme.Space.xs) {
                 searchField
                 Button {
                     isTyping = false
                     isScanning = true
                 } label: {
                     Image(systemName: "barcode.viewfinder")
-                        .font(.title2)
-                        .frame(minWidth: 44, minHeight: 44)
-                        .contentShape(Rectangle())
                 }
+                .buttonStyle(.noopIcon)
                 .accessibilityLabel(Text("Scanner un code-barres"))
             }
 
@@ -152,19 +150,18 @@ struct FoodSearchList: View {
             }
             .pickerStyle(.segmented)
         }
-        .padding(16)
+        .padding(.horizontal, NoopTheme.Space.screen)
+        .padding(.vertical, NoopTheme.Space.s)
     }
 
     private var searchField: some View {
-        HStack(spacing: 4) {
+        HStack(spacing: NoopTheme.Space.xxs) {
             TextField("Nom de l'aliment", text: $query)
                 .accessibilityLabel("Nom de l'aliment")
                 .focused($isTyping)
                 .autocorrectionDisabled()
                 .submitLabel(.search)
                 .foregroundStyle(NoopTheme.textPrimary)
-                .padding(.leading, 12)
-                .frame(minHeight: 44)
             if !query.isEmpty {
                 Button {
                     query = ""
@@ -174,27 +171,23 @@ struct FoodSearchList: View {
                         .foregroundStyle(NoopTheme.textSecondary)
                         .frame(minWidth: 44, minHeight: 44)
                         .contentShape(Rectangle())
+                        // The field already has its height.
+                        .padding(.vertical, -NoopTheme.Space.xs)
                 }
                 .accessibilityLabel(Text("Effacer la recherche"))
             }
         }
-        .background(NoopTheme.cardElevated)
-        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+        .noopField(isFocused: isTyping, fill: NoopTheme.card)
     }
 
     // MARK: Products
 
     private var createRow: some View {
-        Button {
+        Button("Créer un produit") {
             isTyping = false
             newProduct = NewProduct(barcode: nil)
-        } label: {
-            Text("Créer un produit")
-                .foregroundStyle(NoopTheme.strainCyan)
-                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.noopSecondary)
     }
 
     private func openScanned() {
@@ -230,17 +223,13 @@ struct FoodSearchList: View {
     private var searchResults: some View {
         if let searchError {
             failure(searchError) { searchAttempt += 1 }
-        } else if isSearching || answered == nil {
-            ProgressView()
-                .frame(maxWidth: .infinity, minHeight: 44)
-                .accessibilityLabel(Text("Recherche en cours"))
+        } else if results.isEmpty, isSearching || answered == nil {
+            FoodRowsSkeleton()
         }
         if results.isEmpty, answered != nil, searchError == nil, !isSearching {
-            note("Aucun aliment trouvé. Essaie un nom plus court.")
+            empty("magnifyingglass", "Aucun aliment trouvé. Essaie un nom plus court.")
         }
-        ForEach(results) { food in
-            row(food)
-        }
+        card(results)
         if answered != nil, searchError == nil, !isSearching {
             createRow
         }
@@ -249,7 +238,6 @@ struct FoodSearchList: View {
     @ViewBuilder
     private var beforeTyping: some View {
         note("Tape au moins 2 lettres pour chercher dans tous les aliments.")
-            .padding(.bottom, 8)
         recentRows(filter: "")
     }
 
@@ -266,16 +254,13 @@ struct FoodSearchList: View {
         if let recents {
             let shown = recents.filter { Self.matches($0.food, filter) }
             if recents.isEmpty {
-                note("Les aliments que tu ajoutes apparaîtront ici.")
+                empty("clock", "Les aliments que tu ajoutes apparaîtront ici.")
             } else if shown.isEmpty {
-                note("Aucun aliment récent ne correspond.")
+                empty("magnifyingglass", "Aucun aliment récent ne correspond.")
             }
-            ForEach(shown) { recent in
-                row(recent.food)
-            }
+            card(shown.map(\.food))
         } else if recentsError == nil {
-            ProgressView()
-                .frame(maxWidth: .infinity, minHeight: 44)
+            FoodRowsSkeleton()
         }
     }
 
@@ -286,31 +271,45 @@ struct FoodSearchList: View {
         }
         let shown = nutrition.favorites.filter { Self.matches($0, text) }
         if !shown.isEmpty {
-            ForEach(shown) { food in
-                row(food)
-            }
+            card(shown)
         } else if !nutrition.favorites.isEmpty {
-            note("Aucun favori ne correspond.")
+            empty("magnifyingglass", "Aucun favori ne correspond.")
         } else if favoritesLoaded {
-            note("Touche l'étoile d'un aliment pour le retrouver ici.")
+            empty("star", "Touche l'étoile d'un aliment pour le retrouver ici.")
         } else if favoritesError == nil {
-            ProgressView()
-                .frame(maxWidth: .infinity, minHeight: 44)
+            FoodRowsSkeleton()
+        }
+    }
+
+    private func empty(_ symbol: String, _ message: LocalizedStringKey) -> some View {
+        EmptyStateView(symbol: symbol, message: message)
+            .padding(.vertical, NoopTheme.Space.l)
+    }
+
+    /// The foods as rows of one card.
+    @ViewBuilder
+    private func card(_ foods: [Food]) -> some View {
+        if !foods.isEmpty {
+            LazyVStack(spacing: 0) {
+                ForEach(foods) { food in
+                    row(food)
+                    if food.id != foods.last?.id { Hairline() }
+                }
+            }
+            .padding(.horizontal, NoopTheme.Space.m)
+            .noopCard(padding: 0)
         }
     }
 
     private func row(_ food: Food) -> some View {
         let last = recents?.first { $0.id == food.id }
-        return VStack(spacing: 0) {
-            Button {
-                isTyping = false
-                picked = Picked(food: food, serving: last, meal: meal ?? Meal.suggested(at: Date()))
-            } label: {
-                FoodRow(food: food, last: last)
-            }
-            .buttonStyle(.plain)
-            Divider().overlay(NoopTheme.border)
+        return Button {
+            isTyping = false
+            picked = Picked(food: food, serving: last, meal: meal ?? Meal.suggested(at: Date()))
+        } label: {
+            FoodRow(food: food, last: last)
         }
+        .buttonStyle(.pressable)
     }
 
     private func note(_ text: LocalizedStringKey) -> some View {
@@ -321,13 +320,12 @@ struct FoodSearchList: View {
     }
 
     private func failure(_ message: String, retry: @escaping () -> Void) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: NoopTheme.Space.xs) {
             Text(verbatim: message)
                 .font(.footnote)
                 .foregroundStyle(NoopTheme.recoveryYellow)
             SettingsButton(title: "Réessayer", action: retry)
         }
-        .padding(.bottom, 12)
     }
 
     // MARK: Requests

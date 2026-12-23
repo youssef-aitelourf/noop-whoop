@@ -9,9 +9,9 @@ struct ProductTextField<Field: Hashable>: View {
     var isDecimal = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: NoopTheme.Space.xs) {
             Text(title)
-                .font(.caption.weight(.medium))
+                .font(.footnote.weight(.medium))
                 .foregroundStyle(NoopTheme.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityHidden(true)
@@ -22,10 +22,7 @@ struct ProductTextField<Field: Hashable>: View {
                 .focused(focus, equals: field)
                 .monospacedDigit()
                 .foregroundStyle(NoopTheme.textPrimary)
-                .padding(10)
-                .frame(minHeight: 44)
-                .background(NoopTheme.cardElevated)
-                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                .noopField(isFocused: focus.wrappedValue == field)
                 .accessibilityLabel(Text(title))
         }
     }

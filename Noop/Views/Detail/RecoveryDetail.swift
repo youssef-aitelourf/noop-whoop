@@ -11,11 +11,15 @@ struct RecoveryDetail: View {
             row(.hrv, name: String(localized: "Variabilité cardiaque (VFC)"),
                 explanation: String(localized: "L'écart de temps entre deux battements. Plus haut que d'habitude est bon signe."),
                 baseline: baselines.avgHrv, higherIsBetter: true)
+            Hairline()
             row(.rhr, name: String(localized: "Fréquence cardiaque au repos"),
                 explanation: String(localized: "Plus basse que d'habitude est bon signe."),
                 baseline: baselines.avgRhr, higherIsBetter: false)
+            Hairline()
             row(.spo2, name: VitalsTile.spo2.title)
+            Hairline()
             row(.respiratory, name: String(localized: "Respirations par minute"))
+            Hairline()
             row(.skinTemp, name: String(localized: "Température de la peau"))
         }
     }

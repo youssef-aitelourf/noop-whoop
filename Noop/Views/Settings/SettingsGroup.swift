@@ -10,15 +10,16 @@ struct SettingsGroup<Content: View>: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: NoopTheme.Space.xs) {
             Text(title)
-                .font(.headline)
+                .font(.title3.weight(.semibold))
                 .foregroundStyle(NoopTheme.textPrimary)
                 .accessibilityAddTraits(.isHeader)
             VStack(spacing: 0) {
                 content
             }
-            .padding(.horizontal, 16)
+            .buttonStyle(.pressable)
+            .padding(.horizontal, NoopTheme.Space.m)
             .noopCard(padding: 0)
         }
     }

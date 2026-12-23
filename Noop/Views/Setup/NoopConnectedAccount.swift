@@ -15,14 +15,16 @@ struct NoopConnectedAccount: View {
     private var needsPassword: Bool { appState.nutrition.needsPassword }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 20) {
+        VStack(alignment: .leading, spacing: NoopTheme.Space.m) {
             if needsPassword {
                 NoopLoginForm { appState.backup.scheduleSync(after: .zero) }
             }
 
-            VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: NoopTheme.Space.s) {
                 DetailRow(name: String(localized: "Serveur"), value: account.serverURL.host() ?? "")
+                Hairline()
                 DetailRow(name: String(localized: "E-mail"), value: account.email)
+                Hairline()
                 DetailRow(name: String(localized: "Dernière copie"), value: lastCopy)
             }
             .noopCard()
@@ -56,7 +58,7 @@ struct NoopConnectedAccount: View {
     }
 
     private var copy: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: NoopTheme.Space.s) {
             SettingsButton(title: "Copier maintenant", isBusy: appState.backup.isSyncing, action: sync)
                 .disabled(appState.backup.isSyncing || appState.backup.needsChoice || needsPassword)
             SettingsButton(title: "Enregistrer une copie dans Fichiers", isBusy: isExporting, action: export)

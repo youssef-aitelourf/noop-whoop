@@ -25,7 +25,7 @@ struct StrainDetail: View {
             } else {
                 DetailNote("Les zones vont de 0 (très léger) à 5 (maximal), selon ta fréquence cardiaque.")
                 ForEach(day.workouts) { workout in
-                    Divider().overlay(NoopTheme.border)
+                    Hairline()
                     WorkoutSummary(workout: workout)
                 }
             }

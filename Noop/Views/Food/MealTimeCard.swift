@@ -6,25 +6,25 @@ struct MealTimeCard: View {
     @Binding var time: Date
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: NoopTheme.Space.s) {
             ViewThatFits(in: .horizontal) {
-                HStack(spacing: 12) {
+                HStack(spacing: NoopTheme.Space.s) {
                     mealTitle
                     Spacer(minLength: 0)
-                    mealMenu
+                    MealMenu(meal: $meal)
                 }
-                VStack(alignment: .leading, spacing: 4) {
+                VStack(alignment: .leading, spacing: NoopTheme.Space.xxs) {
                     mealTitle
-                    mealMenu
+                    MealMenu(meal: $meal)
                 }
             }
             ViewThatFits(in: .horizontal) {
-                HStack(spacing: 12) {
+                HStack(spacing: NoopTheme.Space.s) {
                     timeTitle
                     Spacer(minLength: 0)
                     timePicker
                 }
-                VStack(alignment: .leading, spacing: 4) {
+                VStack(alignment: .leading, spacing: NoopTheme.Space.xxs) {
                     timeTitle
                     timePicker
                 }
@@ -39,22 +39,6 @@ struct MealTimeCard: View {
             .font(.subheadline)
             .foregroundStyle(NoopTheme.textPrimary)
             .accessibilityHidden(true)
-    }
-
-    private var mealMenu: some View {
-        Menu {
-            Picker("Repas", selection: $meal) {
-                ForEach(Meal.allCases) { meal in
-                    Text(verbatim: meal.title).tag(meal)
-                }
-            }
-        } label: {
-            Text(verbatim: meal.title)
-                .frame(minHeight: 32)
-        }
-        .buttonStyle(.bordered)
-        .accessibilityLabel(Text("Repas"))
-        .accessibilityValue(Text(verbatim: meal.title))
     }
 
     private var timeTitle: some View {

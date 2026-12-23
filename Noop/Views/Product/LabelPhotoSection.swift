@@ -17,7 +17,7 @@ struct LabelPhotoSection: View {
     @State private var isRefused = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: NoopTheme.Space.xs) {
             if UIImagePickerController.isSourceTypeAvailable(.camera) {
                 Menu {
                     Button("Prendre une photo") { openCamera() }
@@ -25,13 +25,12 @@ struct LabelPhotoSection: View {
                 } label: {
                     label
                 }
-                .buttonStyle(.bordered)
-                .tint(NoopTheme.strainCyan)
+                .menuStyle(.button)
+                .buttonStyle(.noopSecondary)
                 .disabled(isReading)
             } else {
                 Button { showsPicker = true } label: { label }
-                    .buttonStyle(.bordered)
-                    .tint(NoopTheme.strainCyan)
+                    .buttonStyle(.noopSecondary)
                     .disabled(isReading)
             }
             if let message {
@@ -59,14 +58,12 @@ struct LabelPhotoSection: View {
     }
 
     private var label: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: NoopTheme.Space.xs) {
             if isReading {
                 ProgressView()
             }
             Text("Lire l'étiquette")
-                .font(.subheadline.weight(.semibold))
         }
-        .frame(maxWidth: .infinity, minHeight: 32)
     }
 
     private func openCamera() {

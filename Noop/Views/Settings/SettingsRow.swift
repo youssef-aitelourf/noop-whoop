@@ -7,7 +7,7 @@ struct SettingsRow: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: NoopTheme.Space.s) {
             layout {
                 Text(title)
                     .foregroundStyle(NoopTheme.textPrimary)
@@ -21,11 +21,11 @@ struct SettingsRow: View {
             .frame(maxWidth: .infinity, alignment: .leading)
 
             Image(systemName: "chevron.right")
-                .font(.caption.weight(.semibold))
+                .font(.footnote.weight(.semibold))
                 .foregroundStyle(NoopTheme.textMuted)
                 .accessibilityHidden(true)
         }
-        .padding(.vertical, 12)
+        .padding(.vertical, NoopTheme.Space.s)
         .frame(minHeight: 44)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
@@ -33,7 +33,7 @@ struct SettingsRow: View {
 
     private var layout: AnyLayout {
         dynamicTypeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
-            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 12))
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: NoopTheme.Space.xxs))
+            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: NoopTheme.Space.s))
     }
 }

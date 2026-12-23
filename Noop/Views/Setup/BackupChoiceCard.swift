@@ -16,7 +16,7 @@ struct BackupChoiceCard: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: NoopTheme.Space.s) {
             Group {
                 if appState.backup.accountHasCopy {
                     Text("Cet iPhone et ton compte ont tous les deux des données.")

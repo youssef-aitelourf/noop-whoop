@@ -8,8 +8,10 @@ struct FoodFigures: View {
     /// Nil when the food has no energy.
     let shares: MacroShares?
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: NoopTheme.Space.s) {
             Text(verbatim: nutrients?.kcal.kcalText ?? "–")
                 .font(.largeTitle.weight(.bold))
                 .monospacedDigit()
@@ -18,14 +20,14 @@ struct FoodFigures: View {
                 .foregroundStyle(NoopTheme.textPrimary)
 
             if let shares {
-                SegmentBar(segments: Macro.allCases.map { (amount: $0.share(in: shares), color: $0.color) }
+                SegmentBar(segments: Macro.allCases.map { (amount: $0.share(in: shares), color: $0.fillColor) }
                     + [(amount: shares.alcohol, color: NoopTheme.textSecondary)])
             }
 
             ForEach(Macro.allCases) { macro in
                 MacroLine(
                     name: macro.title,
-                    color: macro.color,
+                    color: macro.fillColor,
                     grams: nutrients.map { macro.grams(in: $0) },
                     percent: shares.map { macro.share(in: $0) }
                 )
@@ -40,6 +42,9 @@ struct FoodFigures: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        // Figures roll with the quantity.
+        .contentTransition(.numericText())
+        .animation(reduceMotion ? nil : .snappy, value: nutrients?.kcal)
         .noopCard()
     }
 }
@@ -52,12 +57,12 @@ private struct MacroLine: View {
 
     var body: some View {
         ViewThatFits(in: .horizontal) {
-            HStack(alignment: .firstTextBaseline, spacing: 12) {
+            HStack(alignment: .firstTextBaseline, spacing: NoopTheme.Space.s) {
                 title
                 Spacer(minLength: 0)
                 values
             }
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: NoopTheme.Space.xxs) {
                 title
                 values
             }
@@ -66,7 +71,7 @@ private struct MacroLine: View {
     }
 
     private var title: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 6) {
+        HStack(alignment: .firstTextBaseline, spacing: NoopTheme.Space.xs) {
             Circle()
                 .fill(color)
                 .frame(width: 8, height: 8)
@@ -78,7 +83,7 @@ private struct MacroLine: View {
     }
 
     private var values: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 12) {
+        HStack(alignment: .firstTextBaseline, spacing: NoopTheme.Space.s) {
             Text(verbatim: grams?.gramsText ?? "–")
                 .font(.subheadline.weight(.bold))
                 .foregroundStyle(NoopTheme.textPrimary)

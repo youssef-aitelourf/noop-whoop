@@ -18,11 +18,12 @@ struct SettingsPage<Content: View>: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
+            VStack(alignment: .leading, spacing: NoopTheme.Space.m) {
                 content
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(16)
+            .padding(.horizontal, NoopTheme.Space.screen)
+            .padding(.vertical, NoopTheme.Space.m)
         }
         .scrollDismissesKeyboard(.interactively)
         .background(NoopTheme.background.ignoresSafeArea())

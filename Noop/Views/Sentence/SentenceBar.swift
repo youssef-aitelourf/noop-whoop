@@ -18,35 +18,39 @@ struct SentenceBar: View {
     private var sentence: String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .bottom, spacing: 4) {
+        VStack(alignment: .leading, spacing: NoopTheme.Space.xs) {
+            HStack(alignment: .bottom, spacing: NoopTheme.Space.xxs) {
                 TextField("Dis ce que tu as mangé", text: $text, axis: .vertical)
-                    .lineLimit(1...4)
+                    // One row when empty: a long placeholder would wrap at large sizes.
+                    .lineLimit(text.isEmpty ? 1...1 : 1...4)
                     .accessibilityLabel("Dis ce que tu as mangé")
                     .focused($isEditing)
                     .disabled(dictation.isActive)
                     .foregroundStyle(NoopTheme.textPrimary)
-                    .padding(.vertical, 11)
-                    .padding(.leading, 16)
+                    .padding(.vertical, NoopTheme.Space.s)
+                    .padding(.leading, NoopTheme.Space.m)
                     .frame(minHeight: 44)
 
                 if dictation.isActive {
-                    button("stop.circle.fill", label: Text("Arrêter la dictée"), color: NoopTheme.strainCyan, action: dictate)
+                    button("stop.circle.fill", label: Text("Arrêter la dictée"), color: NoopTheme.accent, action: dictate)
                 } else {
                     button("mic.fill", label: Text("Dicter"), color: NoopTheme.textSecondary, action: dictate)
                     if !sentence.isEmpty {
-                        button("arrow.up.circle.fill", label: Text("Envoyer"), color: NoopTheme.strainCyan, action: send)
+                        button("arrow.up.circle.fill", label: Text("Envoyer"), color: NoopTheme.accent, action: send)
                     }
                 }
             }
-            .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(NoopTheme.card))
-            .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(NoopTheme.border, lineWidth: 1))
+            .noopGlass(in: shape)
+            .overlay {
+                if isEditing { shape.strokeBorder(NoopTheme.accent, lineWidth: 2) }
+            }
 
             notes
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 8)
-        .background(NoopTheme.background)
+        .padding(.horizontal, NoopTheme.Space.m)
+        .padding(.bottom, NoopTheme.Space.xs)
+        .noopFadeBackdrop(fade: NoopTheme.Space.s)
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
         .onChange(of: text) { previous, _ in
             // The Return key of a multi-line field adds a line: here it sends.
             if text.contains(where: \.isNewline) {
@@ -66,6 +70,10 @@ struct SentenceBar: View {
         }
     }
 
+    private var shape: RoundedRectangle {
+        RoundedRectangle(cornerRadius: NoopTheme.Radius.card, style: .continuous)
+    }
+
     @ViewBuilder
     private var notes: some View {
         if showsAppleNotice {
@@ -77,7 +85,8 @@ struct SentenceBar: View {
                 Button("Ouvrir les réglages") { openURL(settings) }
                     .font(.footnote.weight(.semibold))
                     .frame(minHeight: 44)
-                    .padding(.horizontal, 16)
+                    .padding(.horizontal, NoopTheme.Space.s)
+                    .noopGlass(in: Capsule())
             }
         }
     }
@@ -85,9 +94,11 @@ struct SentenceBar: View {
     private func note(_ text: Text) -> some View {
         text
             .font(.footnote)
-            .foregroundStyle(NoopTheme.textSecondary)
+            .foregroundStyle(NoopTheme.textPrimary)
             .fixedSize(horizontal: false, vertical: true)
-            .padding(.horizontal, 16)
+            .padding(.horizontal, NoopTheme.Space.s)
+            .padding(.vertical, NoopTheme.Space.xs)
+            .noopGlass(in: RoundedRectangle(cornerRadius: NoopTheme.Radius.small, style: .continuous))
     }
 
     private func button(_ symbol: String, label: Text, color: Color, action: @escaping () -> Void) -> some View {

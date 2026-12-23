@@ -18,7 +18,7 @@ struct HealthKitSettingsView: View {
     }
 
     private var statusCard: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: NoopTheme.Space.s) {
             HStack {
                 Text("Connexion")
                     .font(.headline)
@@ -68,11 +68,11 @@ struct HealthKitSettingsView: View {
     private var optionsGroup: some View {
         SettingsGroup("Données synchronisées") {
             toggle("Repas (calories et macros → Santé)", value: binding(\.syncNutrition))
-            Divider()
+            Hairline()
             toggle("Poids (lecture et écriture)", value: binding(\.syncWeight))
-            Divider()
+            Hairline()
             toggle("Pas et distance (30 jours)", value: binding(\.syncSteps))
-            Divider()
+            Hairline()
             toggle("Séances de sport (lecture)", value: binding(\.syncWorkouts))
         }
     }
@@ -80,12 +80,11 @@ struct HealthKitSettingsView: View {
     private func toggle(_ title: LocalizedStringKey, value: Binding<Bool>) -> some View {
         Toggle(title, isOn: value)
             .foregroundStyle(NoopTheme.textPrimary)
-            .tint(NoopTheme.recoveryGreen)
-            .padding(.vertical, 12)
+            .padding(.vertical, NoopTheme.Space.s)
     }
 
     private func errorCard(_ message: String) -> some View {
-        HStack(alignment: .top, spacing: 10) {
+        HStack(alignment: .top, spacing: NoopTheme.Space.s) {
             Image(systemName: "exclamationmark.triangle.fill")
                 .foregroundStyle(NoopTheme.recoveryYellow)
             Text(message)

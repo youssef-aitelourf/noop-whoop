@@ -36,11 +36,10 @@ struct MealView: View {
                         }
                     }
                     .listRowBackground(NoopTheme.card)
+                    .listRowSeparatorTint(NoopTheme.separator)
                 }
             } else {
-                Text("Ce jour n'est pas gardé sur cet iPhone.")
-                    .font(.subheadline)
-                    .foregroundStyle(NoopTheme.textSecondary)
+                EmptyStateView(symbol: "wifi.slash", message: "Ce jour n'est pas gardé sur cet iPhone.")
                     .listRowBackground(Color.clear)
             }
         }
@@ -76,29 +75,27 @@ struct MealView: View {
     private func totals(of entries: [NutritionEntry]) -> some View {
         let sum = entries.reduce(Nutrients.zero) { $0 + $1.nutrients }
         return Section {
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: NoopTheme.Space.xs) {
                 Text(verbatim: sum.kcal.kcalText)
-                    .font(.title2.weight(.semibold).monospacedDigit())
+                    .font(.title.weight(.semibold).monospacedDigit())
                     .foregroundStyle(NoopTheme.textPrimary)
                 ForEach(Macro.allCases) { macro in
                     DetailRow(name: macro.title, value: macro.grams(in: sum).gramsText)
                 }
             }
+            .contentTransition(.numericText())
         }
         .listRowBackground(NoopTheme.card)
+        .listRowSeparatorTint(NoopTheme.separator)
     }
 
     private var empty: some View {
-        VStack(spacing: 16) {
-            Text("Rien pour l'instant")
-                .font(.body)
-                .foregroundStyle(NoopTheme.textSecondary)
-            if canChange {
-                SettingsButton(title: "Ajouter un aliment", isProminent: true) { showSearch = true }
-            }
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.top, 24)
+        EmptyStateView(
+            symbol: "fork.knife",
+            message: "Rien pour l'instant",
+            actionTitle: canChange ? "Ajouter un aliment" : nil
+        ) { showSearch = true }
+        .padding(.top, NoopTheme.Space.l)
         .listRowBackground(Color.clear)
     }
 
@@ -128,22 +125,23 @@ struct MealView: View {
 
     @ViewBuilder
     private var bottomBar: some View {
-        VStack(spacing: 8) {
+        VStack(spacing: NoopTheme.Space.xs) {
             if let deleteError {
                 Text(verbatim: deleteError)
                     .font(.footnote)
                     .foregroundStyle(NoopTheme.textPrimary)
                     .multilineTextAlignment(.center)
                     .frame(maxWidth: .infinity)
-                    .noopCard(padding: 12)
+                    .padding(NoopTheme.Space.s)
+                    .noopGlass(in: RoundedRectangle(cornerRadius: NoopTheme.Radius.card, style: .continuous))
             }
             if let deleted {
                 UndoDeleteBar(deleted: deleted, restore: restore)
                     .task(id: deleted.id) { await expire(deleted.id) }
             }
         }
-        .padding(.horizontal, 16)
-        .padding(.bottom, deleteError == nil && deleted == nil ? 0 : 8)
+        .padding(.horizontal, NoopTheme.Space.m)
+        .padding(.bottom, deleteError == nil && deleted == nil ? 0 : NoopTheme.Space.xs)
     }
 
     private func delete(_ entry: NutritionEntry) {

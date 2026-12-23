@@ -25,7 +25,8 @@ extension VitalsMetric {
 
     func color(for day: DaySummary) -> Color {
         switch self {
-        case .recovery: NoopTheme.recoveryColor(for: day.recoveryZone)
+        case .recovery:
+            day.recoveryZone == .yellow ? NoopTheme.amberFill : NoopTheme.recoveryColor(for: day.recoveryZone)
         case .strain: NoopTheme.strainCyan
         case .sleep: NoopTheme.sleepLavender
         }
@@ -53,6 +54,29 @@ extension VitalsTile {
         }
     }
 
+    var symbol: String {
+        switch self {
+        case .calories: "flame.fill"
+        case .steps: "figure.walk"
+        case .skinTemp: "thermometer.medium"
+        case .weight: "scalemass.fill"
+        case .hrv: "waveform.path.ecg"
+        case .rhr: "heart.fill"
+        case .spo2: "drop.fill"
+        case .respiratory: "lungs.fill"
+        }
+    }
+
+    /// Activity, recovery or sleep measure; weight is neither.
+    var color: Color {
+        switch self {
+        case .calories, .steps: NoopTheme.strainCyan
+        case .skinTemp, .hrv, .rhr, .spo2: NoopTheme.recoveryGreen
+        case .respiratory: NoopTheme.sleepLavender
+        case .weight: NoopTheme.textSecondary
+        }
+    }
+
     func format(_ value: Double) -> String {
         switch self {
         case .calories, .steps: value.appFormatted(decimals: 0)
@@ -66,33 +90,21 @@ extension VitalsTile {
     }
 }
 
-extension View {
-    /// Label of a filled button. White is hard to read on the bright accent colors.
-    func filledButtonLabel() -> some View { modifier(FilledButtonLabel()) }
-}
-
-private struct FilledButtonLabel: ViewModifier {
-    @Environment(\.isEnabled) private var isEnabled
-
-    func body(content: Content) -> some View {
-        content
-            .fontWeight(.semibold)
-            .foregroundStyle(isEnabled ? NoopTheme.background : NoopTheme.textSecondary)
-    }
-}
-
 struct ThinBar: View {
     let fraction: Double
     let color: Color
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     var body: some View {
         GeometryReader { geometry in
             Capsule()
-                .fill(NoopTheme.border)
+                .fill(NoopTheme.track)
                 .overlay(alignment: .leading) {
                     Capsule()
                         .fill(color)
                         .frame(width: geometry.size.width * min(1, max(0, fraction)))
+                        .animation(reduceMotion ? nil : .snappy, value: fraction)
                 }
         }
         .frame(height: 8)

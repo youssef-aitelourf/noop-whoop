@@ -13,7 +13,7 @@ struct ProfileFields: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: NoopTheme.Space.m) {
             birthDate
             number("Taille", unit: "cm", text: $draft.height, field: .height)
             if !draft.height.isEmpty, draft.heightCm == nil {
@@ -28,6 +28,7 @@ struct ProfileFields: View {
             sex
         }
         .noopCard()
+        .sensoryFeedback(.selection, trigger: draft.sex)
         .toolbar {
             ToolbarItemGroup(placement: .keyboard) {
                 Spacer()
@@ -37,7 +38,7 @@ struct ProfileFields: View {
     }
 
     private var birthDate: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: NoopTheme.Space.xs) {
             label("Date de naissance")
             if draft.birthDate == nil {
                 SettingsButton(title: "Choisir une date") {
@@ -62,18 +63,15 @@ struct ProfileFields: View {
     private func number(
         _ title: LocalizedStringKey, unit: String, text: Binding<String>, field: Field
     ) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: NoopTheme.Space.xs) {
             label(title)
-            HStack(spacing: 8) {
+            HStack(spacing: NoopTheme.Space.xs) {
                 TextField(title, text: text)
                     .keyboardType(.decimalPad)
                     .focused($focus, equals: field)
                     .foregroundStyle(NoopTheme.textPrimary)
                     .monospacedDigit()
-                    .padding(10)
-                    .frame(minHeight: 44)
-                    .background(NoopTheme.cardElevated)
-                    .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    .noopField(isFocused: focus == field)
                     .accessibilityLabel(title)
                     .accessibilityHint(Text(verbatim: unit))
                 Text(verbatim: unit)
@@ -90,19 +88,19 @@ struct ProfileFields: View {
                 Button {
                     draft.sex = option
                 } label: {
-                    HStack(spacing: 12) {
+                    HStack(spacing: NoopTheme.Space.s) {
                         Text(verbatim: title(of: option))
                             .foregroundStyle(NoopTheme.textPrimary)
                             .multilineTextAlignment(.leading)
                             .frame(maxWidth: .infinity, alignment: .leading)
                         Image(systemName: draft.sex == option ? "checkmark.circle.fill" : "circle")
-                            .foregroundStyle(draft.sex == option ? NoopTheme.strainCyan : NoopTheme.textMuted)
+                            .foregroundStyle(draft.sex == option ? NoopTheme.accent : NoopTheme.textMuted)
                             .accessibilityHidden(true)
                     }
                     .frame(minHeight: 44)
                     .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.pressable)
                 .accessibilityAddTraits(draft.sex == option ? .isSelected : [])
             }
         }
@@ -110,7 +108,7 @@ struct ProfileFields: View {
 
     private func label(_ title: LocalizedStringKey) -> some View {
         Text(title)
-            .font(.caption.weight(.medium))
+            .font(.footnote.weight(.semibold))
             .foregroundStyle(NoopTheme.textSecondary)
     }
 

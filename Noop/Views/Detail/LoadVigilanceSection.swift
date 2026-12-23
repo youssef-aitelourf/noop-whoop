@@ -9,9 +9,9 @@ struct LoadVigilanceSection: View {
     var body: some View {
         DetailSection(title: "Charge et vigilance") {
             loadRow
-            Divider().overlay(NoopTheme.border)
+            Hairline()
             steadinessRow
-            Divider().overlay(NoopTheme.border)
+            Hairline()
             signalsRow
             DetailNote("Ce sont des repères d'entraînement, pas un avis médical.")
         }
@@ -67,7 +67,7 @@ struct LoadVigilanceSection: View {
             case .elevated: (String(localized: "Plusieurs signaux inhabituels"), NoopTheme.recoveryRed)
             }
         }
-        return VStack(alignment: .leading, spacing: 4) {
+        return VStack(alignment: .leading, spacing: NoopTheme.Space.xxs) {
             DetailRow(
                 name: String(localized: "Signaux du corps"),
                 value: measured ? "\(context.illnessTriggers.count)" : "–",

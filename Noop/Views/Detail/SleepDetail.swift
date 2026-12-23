@@ -20,6 +20,7 @@ struct SleepDetail: View {
     private var duration: some View {
         DetailSection(title: "Durée et besoin") {
             DetailRow(name: String(localized: "Temps dormi"), value: time(day.sleepDurationMilli))
+            Hairline()
             DetailRow(name: String(localized: "Besoin de sommeil"), value: time(day.sleepNeededMilli))
         }
     }
@@ -37,6 +38,7 @@ struct SleepDetail: View {
                 LegendItem(name: phase.name, value: time(phase.milli), color: phase.color)
             }
             DetailRow(name: String(localized: "Cycles de sommeil"), value: "\(summary.sleepCycleCount)")
+            Hairline()
             DetailRow(name: String(localized: "Réveils et agitations"), value: "\(summary.disturbanceCount)")
         }
     }
@@ -57,10 +59,12 @@ struct SleepDetail: View {
                 value: time(day.sleepDebtMilli),
                 explanation: String(localized: "Le manque de sommeil accumulé, ajouté à ton besoin de cette nuit.")
             )
-            Divider().overlay(NoopTheme.border)
+            Hairline()
             DetailNote("Le reste de ton besoin :")
             DetailRow(name: String(localized: "Base habituelle"), value: time(needed.baselineMilli))
+            Hairline()
             DetailRow(name: String(localized: "Effort récent"), value: time(needed.needFromRecentStrainMilli))
+            Hairline()
             DetailRow(name: String(localized: "Siestes"), value: time(needed.needFromRecentNapMilli))
         }
     }

@@ -29,31 +29,27 @@ struct NutritionView: View {
 
     var body: some View {
         NavigationStack {
-            VStack(spacing: 0) {
-                NutritionTitleRow()
-                    .padding(.horizontal, 20)
-                ScrollView {
-                    VStack(spacing: 10) {
-                        if nutrition.isConnected {
-                            connectedContent
-                        } else {
-                            signedOutContent
-                        }
+            ScrollView {
+                VStack(spacing: NoopTheme.Space.m) {
+                    if nutrition.isConnected {
+                        connectedContent
+                    } else {
+                        signedOutContent
                     }
-                    .padding(.horizontal, 20)
-                    .padding(.bottom, 16)
                 }
-                .refreshable { await load() }
+                .padding(.horizontal, NoopTheme.Space.screen)
+                .padding(.bottom, NoopTheme.Space.m)
             }
+            .refreshable { await load() }
             .safeAreaInset(edge: .bottom) {
                 if canAdd {
                     SentenceBar(date: nutrition.selectedDate)
                 }
             }
             .background(NoopTheme.background.ignoresSafeArea())
-            // Names the back button of pushed pages; the bar itself is hidden here.
             .navigationTitle("Nutrition")
-            .toolbar(.hidden, for: .navigationBar)
+            .toolbarTitleDisplayMode(.inlineLarge)
+            .toolbar { SettingsToolbarItem() }
         }
         .task(id: loadKey) { await load() }
         .task(id: loadKey) { await loadFavorites() }
@@ -70,20 +66,20 @@ struct NutritionView: View {
     // MARK: Content
 
     private var signedOutContent: some View {
-        VStack(spacing: 16) {
-            Text("Note ce que tu manges et suis tes objectifs.")
-                .font(.body)
-                .foregroundStyle(NoopTheme.textSecondary)
-                .multilineTextAlignment(.center)
-            SettingsButton(title: "Se connecter", isProminent: true) { showSetup = true }
-        }
-        .padding(.top, 32)
+        EmptyStateView(
+            symbol: "fork.knife",
+            message: "Note ce que tu manges et suis tes objectifs.",
+            actionTitle: "Se connecter"
+        ) { showSetup = true }
+        .padding(.top, NoopTheme.Space.xl)
     }
 
     @ViewBuilder
     private var connectedContent: some View {
         let date = nutrition.selectedDate
-        NutritionDayRow()
+        DaySwitcher(date: date, canGoForward: nutrition.canGoToNextDay) {
+            nutrition.moveSelectedDay(by: $0)
+        }
         notice(for: date)
         if let day = nutrition.days[date] {
             NutritionSummary(
@@ -92,25 +88,51 @@ struct NutritionView: View {
                 burned: appState.energyBurned(on: date),
                 date: date
             )
-            .padding(.bottom, 6)
-            ForEach(Meal.allCases) { meal in
-                MealCard(meal: meal, date: date, entries: day.entries(of: meal), canAdd: canAdd)
-                    // A sheet or a pushed page belongs to the day it was opened from.
-                    .id("\(date) \(meal.rawValue)")
+            VStack(spacing: 0) {
+                ForEach(Meal.allCases) { meal in
+                    if meal != Meal.allCases.first {
+                        Hairline()
+                            .padding(.leading, NoopTheme.Space.m)
+                    }
+                    MealRow(meal: meal, date: date, entries: day.entries(of: meal), canAdd: canAdd)
+                        // A sheet or a pushed page belongs to the day it was opened from.
+                        .id("\(date) \(meal.rawValue)")
+                }
             }
+            .noopCard(padding: 0)
         } else if nutrition.needsPassword || (nutrition.isOffline && failures[date] != nil) {
-            Text("Ce jour n'est pas gardé sur cet iPhone.")
-                .font(.subheadline)
-                .foregroundStyle(NoopTheme.textSecondary)
-                .multilineTextAlignment(.center)
-                .padding(.top, 24)
+            EmptyStateView(symbol: "wifi.slash", message: "Ce jour n'est pas gardé sur cet iPhone.")
+                .padding(.top, NoopTheme.Space.l)
         } else if failures[date] == nil {
-            ProgressView()
-                .padding(.top, 32)
+            placeholder
         }
         if canAdd, nutrition.nextSetupStep == .profile || nutrition.nextSetupStep == .goals {
             setupRow
         }
+    }
+
+    /// Shaped like the calorie card and the meals.
+    private var placeholder: some View {
+        VStack(spacing: NoopTheme.Space.m) {
+            VStack(alignment: .leading, spacing: NoopTheme.Space.s) {
+                Text(verbatim: "0 000")
+                    .font(.largeTitle)
+                Text(verbatim: "0 000 sur 0 000 kcal")
+                ThinBar(fraction: 0, color: NoopTheme.track)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .noopCard(padding: NoopTheme.Space.screen)
+            VStack(spacing: 0) {
+                ForEach(Meal.allCases) { meal in
+                    Text(meal.title)
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        .padding(.vertical, NoopTheme.Space.s)
+                }
+            }
+            .padding(.horizontal, NoopTheme.Space.m)
+            .noopCard(padding: 0)
+        }
+        .skeleton()
     }
 
     @ViewBuilder
@@ -135,12 +157,11 @@ struct NutritionView: View {
             showSetup = true
         } label: {
             Text("Terminer la configuration")
-                .font(.subheadline)
-                .foregroundStyle(NoopTheme.textSecondary)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(NoopTheme.accent)
                 .frame(maxWidth: .infinity, minHeight: 44)
-                .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.pressable)
     }
 
     // MARK: Loading
@@ -162,58 +183,5 @@ struct NutritionView: View {
         // Not shown here: a failure is retried the next time.
         guard (try? await nutrition.loadFavorites()) != nil else { return }
         favoritesAccount = account
-    }
-}
-
-private struct NutritionTitleRow: View {
-    @Environment(AppState.self) private var appState
-
-    var body: some View {
-        HStack {
-            Text("Nutrition")
-                .font(.title.bold())
-                .foregroundStyle(NoopTheme.textPrimary)
-                .accessibilityAddTraits(.isHeader)
-            Spacer()
-            Button {
-                appState.showSettings = true
-            } label: {
-                Image(systemName: "slider.horizontal.3")
-                    .font(.title3)
-                    .foregroundStyle(NoopTheme.textPrimary)
-                    .frame(minWidth: 44, minHeight: 44, alignment: .trailing)
-                    .contentShape(Rectangle())
-            }
-            .accessibilityLabel("Réglages")
-        }
-    }
-}
-
-private struct NutritionDayRow: View {
-    @Environment(AppState.self) private var appState
-
-    var body: some View {
-        HStack {
-            arrow("chevron.left", label: "Jour précédent", enabled: true, offset: -1)
-            Text(DayKey.long(appState.nutrition.selectedDate))
-                .font(.subheadline)
-                .foregroundStyle(NoopTheme.textSecondary)
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: .infinity)
-            arrow("chevron.right", label: "Jour suivant", enabled: appState.nutrition.canGoToNextDay, offset: 1)
-        }
-    }
-
-    private func arrow(_ symbol: String, label: LocalizedStringKey, enabled: Bool, offset: Int) -> some View {
-        Button {
-            appState.nutrition.moveSelectedDay(by: offset)
-        } label: {
-            Image(systemName: symbol)
-                .foregroundStyle(enabled ? NoopTheme.textPrimary : NoopTheme.border)
-                .frame(minWidth: 44, minHeight: 44)
-                .contentShape(Rectangle())
-        }
-        .disabled(!enabled)
-        .accessibilityLabel(label)
     }
 }

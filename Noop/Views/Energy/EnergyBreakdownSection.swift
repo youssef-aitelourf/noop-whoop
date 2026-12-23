@@ -23,7 +23,7 @@ struct EnergyBreakdownSection: View {
         DetailSection(title: "Détail") {
             SegmentBar(segments: zip(amounts, parts).map { ($0, $1.color) })
             ForEach(Array(zip(parts, amounts)), id: \.0.id) { part, amount in
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                HStack(alignment: .firstTextBaseline, spacing: NoopTheme.Space.xs) {
                     Circle()
                         .fill(part.color)
                         .frame(width: 8, height: 8)

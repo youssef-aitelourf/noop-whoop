@@ -11,6 +11,8 @@ struct SentenceProposalView: View {
     @State private var showsSearch = false
     @State private var isComplete = false
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @FocusState private var isCorrecting: Bool
 
     private static let correctionID = "correction"
 
@@ -18,7 +20,7 @@ struct SentenceProposalView: View {
         NavigationStack {
             ScrollViewReader { scroll in
                 ScrollView {
-                    VStack(alignment: .leading, spacing: 16) {
+                    VStack(alignment: .leading, spacing: NoopTheme.Space.m) {
                         Text(verbatim: "« \(model.sentence) »")
                             .font(.subheadline)
                             .foregroundStyle(NoopTheme.textSecondary)
@@ -26,14 +28,17 @@ struct SentenceProposalView: View {
                         if model.hasProposal {
                             proposal
                         } else if model.isLoading {
-                            ProgressView("Je cherche les aliments…")
-                                .frame(maxWidth: .infinity, minHeight: 120)
+                            Text("Je cherche les aliments…")
+                                .font(.subheadline)
+                                .foregroundStyle(NoopTheme.textSecondary)
+                            FoodRowsSkeleton()
                         } else {
                             failure
                         }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(16)
+                    .padding(.horizontal, NoopTheme.Space.screen)
+                    .padding(.vertical, NoopTheme.Space.m)
                 }
                 .onChange(of: model.correction) {
                     guard hasCorrection else { return }
@@ -111,8 +116,7 @@ struct SentenceProposalView: View {
         Button("Réessayer") {
             Task { await model.load(using: appState.nutrition) }
         }
-        .buttonStyle(.bordered)
-        .frame(minHeight: 44)
+        .buttonStyle(.noopSecondary)
         if model.offersSearch { searchButton }
     }
 
@@ -125,8 +129,7 @@ struct SentenceProposalView: View {
 
     private var searchButton: some View {
         Button("Chercher dans la base") { showsSearch = true }
-            .buttonStyle(.bordered)
-            .frame(minHeight: 44)
+            .buttonStyle(.noopSecondary)
     }
 
     private var mealPicker: some View {
@@ -136,7 +139,7 @@ struct SentenceProposalView: View {
                 Spacer()
                 mealMenu
             }
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: NoopTheme.Space.xxs) {
                 mealTitle
                 mealMenu
             }
@@ -150,52 +153,32 @@ struct SentenceProposalView: View {
             .accessibilityHidden(true)
     }
 
-    @ViewBuilder
     private var mealMenu: some View {
-        let picker = Picker("Repas", selection: $model.meal) {
-            ForEach(Meal.allCases) { meal in
-                Text(meal.title).tag(meal)
-            }
-        }
-        if typeSize.isAccessibilitySize {
-            // The label of a menu picker is clipped at these sizes: this one wraps.
-            Menu {
-                picker
-            } label: {
-                Text(verbatim: model.meal.title)
-                    .frame(minHeight: 32)
-            }
-            .buttonStyle(.bordered)
+        MealMenu(meal: $model.meal)
             .disabled(model.isBusy)
-            .accessibilityLabel(Text("Repas"))
-            .accessibilityValue(Text(verbatim: model.meal.title))
-        } else {
-            picker
-                .pickerStyle(.menu)
-                .frame(minHeight: 44)
-                .disabled(model.isBusy)
-        }
     }
 
     private var totals: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: NoopTheme.Space.xs) {
             Text("Total : \(model.totals.kcal.kcalText)")
                 .font(.headline)
                 .foregroundStyle(NoopTheme.textPrimary)
             ViewThatFits(in: .horizontal) {
-                HStack(spacing: 16) { macros }
-                VStack(alignment: .leading, spacing: 4) { macros }
+                HStack(spacing: NoopTheme.Space.m) { macros }
+                VStack(alignment: .leading, spacing: NoopTheme.Space.xxs) { macros }
             }
         }
         .monospacedDigit()
         .frame(maxWidth: .infinity, alignment: .leading)
+        .contentTransition(.numericText())
+        .animation(reduceMotion ? nil : .snappy, value: model.totals.kcal)
         .noopCard()
         .accessibilityElement(children: .combine)
     }
 
     private var macros: some View {
         ForEach(Macro.allCases) { macro in
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: NoopTheme.Space.xxs) {
                 Text(macro.title)
                     .font(.footnote)
                     .foregroundStyle(NoopTheme.textSecondary)
@@ -207,14 +190,13 @@ struct SentenceProposalView: View {
     }
 
     private var correctionField: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            TextField("Corrige, par exemple : non, le light", text: $model.correction, axis: .vertical)
+        TextField("Corrige, par exemple : non, le light", text: $model.correction, axis: .vertical)
                 .lineLimit(1...4)
                 .submitLabel(.send)
                 .disabled(model.isBusy)
+                .focused($isCorrecting)
                 .foregroundStyle(NoopTheme.textPrimary)
-                .frame(minHeight: 44)
-                .noopCard(padding: 8)
+                .noopField(isFocused: isCorrecting, fill: NoopTheme.card)
                 .accessibilityLabel("Correction")
                 .onChange(of: model.correction) { previous, _ in
                     // The Return key of a multi-line field adds a line: here it sends.
@@ -224,10 +206,7 @@ struct SentenceProposalView: View {
                     }
                     if model.correction.count > 500 { model.correction = String(model.correction.prefix(500)) }
                 }
-
-            if model.isLoading { ProgressView("Je corrige…") }
-        }
-        .id(Self.correctionID)
+                .id(Self.correctionID)
     }
 
     private var hasCorrection: Bool {
@@ -237,15 +216,16 @@ struct SentenceProposalView: View {
     /// Takes the place of "Ajouter", so that a correction being typed is never left out.
     private var correctButton: some View {
         Button(action: correct) {
-            Text("Corriger")
-                .frame(maxWidth: .infinity, minHeight: 32)
-                .filledButtonLabel()
+            if model.isLoading {
+                ProgressView()
+                    .accessibilityLabel("Je corrige…")
+            } else {
+                Text("Corriger")
+            }
         }
-        .buttonStyle(.borderedProminent)
+        .buttonStyle(.noopPrimary)
         .disabled(model.isBusy)
-        .padding(.horizontal, 16)
-        .padding(.vertical, 8)
-        .background(NoopTheme.background)
+        .noopActionBar()
     }
 
     private func correct() {
@@ -265,14 +245,10 @@ struct SentenceProposalView: View {
                     Text("Ajouter \(model.pendingCount) aliments")
                 }
             }
-            .frame(maxWidth: .infinity, minHeight: 32)
-            .filledButtonLabel()
         }
-        .buttonStyle(.borderedProminent)
+        .buttonStyle(.noopPrimary)
         .disabled(model.isBusy)
-        .padding(.horizontal, 16)
-        .padding(.vertical, 8)
-        .background(NoopTheme.background)
+        .noopActionBar()
     }
 
     private func add() {

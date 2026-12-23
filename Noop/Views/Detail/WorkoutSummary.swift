@@ -6,9 +6,9 @@ struct WorkoutSummary: View {
 
     var body: some View {
         let sport = WhoopSports.meta(for: workout.sportId, fallbackName: workout.sportName)
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: NoopTheme.Space.s) {
             Label(sport.localizedName, systemImage: sport.sfSymbol)
-                .font(.subheadline.weight(.semibold))
+                .font(.body.weight(.semibold))
                 .foregroundStyle(NoopTheme.strainCyan)
                 .accessibilityAddTraits(.isHeader)
             if let score = workout.score {
@@ -39,7 +39,7 @@ private struct HeartRateZones: View {
     private var zones: [Zone] {
         let colors = [
             NoopTheme.textMuted, NoopTheme.strainCyan.opacity(0.5), NoopTheme.strainCyan,
-            NoopTheme.recoveryGreen, NoopTheme.recoveryYellow, NoopTheme.recoveryRed,
+            NoopTheme.recoveryGreen, NoopTheme.amberFill, NoopTheme.recoveryRed,
         ]
         let millis = [
             durations.zoneZeroMilli, durations.zoneOneMilli, durations.zoneTwoMilli,
@@ -49,9 +49,9 @@ private struct HeartRateZones: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: NoopTheme.Space.xs) {
             SegmentBar(segments: zones.map { ($0.milli, $0.color) })
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 130), alignment: .leading)], alignment: .leading, spacing: 6) {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 130), alignment: .leading)], alignment: .leading, spacing: NoopTheme.Space.xs) {
                 ForEach(zones) { zone in
                     LegendItem(
                         name: String(localized: "Zone \(zone.id)"),

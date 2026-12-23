@@ -34,11 +34,12 @@ struct SetupView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
+                VStack(alignment: .leading, spacing: NoopTheme.Space.m) {
                     content
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(16)
+                .padding(.horizontal, NoopTheme.Space.screen)
+                .padding(.vertical, NoopTheme.Space.m)
             }
             .scrollDismissesKeyboard(.interactively)
             .background(NoopTheme.background.ignoresSafeArea())
@@ -68,10 +69,20 @@ struct SetupView: View {
         if appState.backup.needsChoice {
             BackupChoiceCard(confirms: true) { choiceFailed = true }
         } else if isComparing {
-            ProgressView("Récupération de tes données…")
+            Text("Récupération de tes données…")
+                .font(.footnote)
                 .foregroundStyle(NoopTheme.textSecondary)
-                .frame(maxWidth: .infinity)
-                .padding(.top, 40)
+            VStack(alignment: .leading, spacing: NoopTheme.Space.s) {
+                Text(verbatim: "Cet iPhone et ton compte")
+                    .font(.title3.weight(.semibold))
+                Text(verbatim: "Les poids, les séances et le journal sont comparés.")
+                Capsule()
+                    .frame(height: 50)
+                    .foregroundStyle(NoopTheme.track)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .noopCard()
+            .skeleton()
         } else if let step {
             header(step)
             switch step {
@@ -84,7 +95,7 @@ struct SetupView: View {
     }
 
     private func header(_ step: NutritionStore.SetupStep) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: NoopTheme.Space.xxs) {
             if !nutrition.needsPassword, passed + remaining > 1 {
                 Text("Étape \(passed + 1) sur \(max(passed + remaining, passed + 1))")
                     .font(.footnote)
@@ -92,7 +103,7 @@ struct SetupView: View {
                     .foregroundStyle(NoopTheme.textSecondary)
             }
             title(step)
-                .font(.title2.weight(.bold))
+                .font(.largeTitle.weight(.bold))
                 .foregroundStyle(NoopTheme.textPrimary)
                 .accessibilityAddTraits(.isHeader)
         }

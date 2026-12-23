@@ -6,13 +6,13 @@ struct QuantityCard: View {
     var isEditing: FocusState<Bool>.Binding
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: NoopTheme.Space.s) {
             Text("Quantité")
                 .font(.headline)
                 .foregroundStyle(NoopTheme.textPrimary)
                 .accessibilityAddTraits(.isHeader)
 
-            HStack(spacing: 12) {
+            HStack(spacing: NoopTheme.Space.s) {
                 stepButton("minus", label: Text("Diminuer la quantité"), isEnabled: choice.canDecrease) {
                     choice.decrease()
                 }
@@ -23,10 +23,7 @@ struct QuantityCard: View {
                     .font(.title2.weight(.semibold))
                     .monospacedDigit()
                     .foregroundStyle(NoopTheme.textPrimary)
-                    .padding(8)
-                    .frame(maxWidth: .infinity, minHeight: 44)
-                    .background(NoopTheme.cardElevated)
-                    .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    .noopField(isFocused: isEditing.wrappedValue)
                 stepButton("plus", label: Text("Augmenter la quantité"), isEnabled: choice.canIncrease) {
                     choice.increase()
                 }
@@ -39,10 +36,9 @@ struct QuantityCard: View {
                     }
                 }
             } label: {
-                Text(verbatim: ServingChoice.name(of: choice.portion))
-                    .frame(maxWidth: .infinity, minHeight: 32)
+                FieldMenuLabel(text: ServingChoice.name(of: choice.portion))
             }
-            .buttonStyle(.bordered)
+            .frame(maxWidth: .infinity)
             .accessibilityLabel(Text("Portion"))
             .accessibilityValue(Text(verbatim: ServingChoice.name(of: choice.portion)))
 
@@ -61,9 +57,8 @@ struct QuantityCard: View {
     ) -> some View {
         Button(action: action) {
             Image(systemName: symbol)
-                .frame(minWidth: 28, minHeight: 32)
         }
-        .buttonStyle(.bordered)
+        .buttonStyle(.noopIcon)
         .disabled(!isEnabled)
         .accessibilityLabel(label)
     }

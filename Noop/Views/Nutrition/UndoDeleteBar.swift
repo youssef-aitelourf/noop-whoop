@@ -24,7 +24,8 @@ struct UndoDeleteBar: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .noopCard(padding: 12)
+        .padding(NoopTheme.Space.s)
+        .noopGlass(in: RoundedRectangle(cornerRadius: NoopTheme.Radius.card, style: .continuous))
     }
 
     private var message: some View {
@@ -41,12 +42,12 @@ struct UndoDeleteBar: View {
                 }
                 Text("Annuler")
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(NoopTheme.strainCyan)
+                    .foregroundStyle(NoopTheme.accent)
             }
             .frame(minWidth: 44, minHeight: 44)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.pressable)
         .disabled(deleted.isRestoring)
     }
 }

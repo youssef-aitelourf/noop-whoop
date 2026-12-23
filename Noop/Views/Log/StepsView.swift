@@ -13,7 +13,7 @@ struct StepsView: View {
 
     var body: some View {
         ScrollView {
-            VStack(spacing: 16) {
+            VStack(spacing: NoopTheme.Space.m) {
                 if showsSteps {
                     StepsSummaryCard(days: $days)
                 }
@@ -23,7 +23,8 @@ struct StepsView: View {
                     .foregroundStyle(NoopTheme.textSecondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .padding(16)
+            .padding(.horizontal, NoopTheme.Space.screen)
+            .padding(.vertical, NoopTheme.Space.m)
         }
         .background(NoopTheme.background.ignoresSafeArea())
         .navigationTitle(VitalsTile.steps.title)
@@ -87,10 +88,12 @@ private struct StepsSummaryCard: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: NoopTheme.Space.s) {
+            VStack(alignment: .leading, spacing: NoopTheme.Space.xxs) {
                 Text(value)
                     .font(.largeTitle.weight(.semibold))
+                    .monospacedDigit()
+                    .contentTransition(.numericText())
                     .foregroundStyle(NoopTheme.textPrimary)
                 Text("Pas du \(DayKey.inSentence(appState.selectedDay.date))")
                     .font(.subheadline)
@@ -122,10 +125,8 @@ private struct StepsActivationCard: View {
         ) {
             Button(action: activate) {
                 Text("Activer les pas")
-                    .frame(maxWidth: .infinity, minHeight: 32)
-                    .filledButtonLabel()
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(.noopPrimary)
             .disabled(isLoading)
         }
     }
@@ -143,10 +144,8 @@ private struct StepsDeniedCard: View {
                 if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
             } label: {
                 Text("Ouvrir les réglages")
-                    .frame(maxWidth: .infinity, minHeight: 32)
-                    .filledButtonLabel()
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(.noopPrimary)
         }
     }
 }
@@ -169,11 +168,8 @@ private struct StepsFailureCard: View {
             title: "Lecture impossible",
             message: "Ton iPhone n'a pas donné tes pas pour l'instant."
         ) {
-            Button(action: retry) {
-                Text("Réessayer")
-                    .frame(maxWidth: .infinity, minHeight: 32)
-            }
-            .buttonStyle(.bordered)
+            Button("Réessayer", action: retry)
+                .buttonStyle(.noopSecondary)
             .disabled(isLoading)
         }
     }
@@ -185,7 +181,7 @@ private struct StepsNoticeCard<Action: View>: View {
     @ViewBuilder let action: Action
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: NoopTheme.Space.s) {
             Text(title)
                 .font(.headline)
                 .foregroundStyle(NoopTheme.textPrimary)

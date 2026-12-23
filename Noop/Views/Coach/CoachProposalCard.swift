@@ -15,7 +15,7 @@ struct CoachProposalCard: View {
     @State private var foods: SentenceProposalModel?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: NoopTheme.Space.s) {
             Text(title)
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(NoopTheme.textPrimary)
@@ -28,8 +28,8 @@ struct CoachProposalCard: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(12)
-        .background(NoopTheme.cardElevated, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .noopCard()
+        .sensoryFeedback(.success, trigger: proposal.status) { _, status in status == .accepted }
         .sheet(item: $foods) { model in
             SentenceProposalView(model: model) {
                 Task { try? await appState.accept(proposal, in: message) }
@@ -50,7 +50,7 @@ struct CoachProposalCard: View {
     private var detail: some View {
         switch proposal.action {
         case .goals(let targets):
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: NoopTheme.Space.xxs) {
                 line(String(localized: "Calories"), targets.kcal.kcalText, current?.kcal.kcalText)
                 ForEach(Macro.allCases) { macro in
                     line(macro.title, macro.grams(in: targets).gramsText, current.map { macro.grams(in: $0).gramsText })
@@ -82,29 +82,22 @@ struct CoachProposalCard: View {
     private var decision: some View {
         switch proposal.status {
         case .pending:
-            HStack(spacing: 8) {
-                Button {
-                    accept()
-                } label: {
-                    Text(acceptTitle)
-                        .frame(maxWidth: .infinity, minHeight: 32)
-                        .filledButtonLabel()
-                }
-                .buttonStyle(.borderedProminent)
-                Button {
-                    appState.refuse(proposal, in: message)
-                } label: {
-                    Text("Refuser")
-                        .frame(maxWidth: .infinity, minHeight: 32)
-                }
-                .buttonStyle(.bordered)
-                .tint(NoopTheme.textSecondary)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: NoopTheme.Space.xs) { buttons }
+                VStack(spacing: NoopTheme.Space.xs) { buttons }
             }
-            .font(.subheadline)
             .disabled(isSaving)
         case .accepted: outcome("Accepté")
         case .refused: outcome("Refusé")
         }
+    }
+
+    @ViewBuilder
+    private var buttons: some View {
+        Button(acceptTitle, action: accept)
+            .buttonStyle(.noopPrimary)
+        Button("Refuser") { appState.refuse(proposal, in: message) }
+            .buttonStyle(.noopSecondary)
     }
 
     private var acceptTitle: LocalizedStringKey {

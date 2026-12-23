@@ -8,12 +8,19 @@ struct MealEntryRow: View {
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
+    private var kcal: some View {
+        Text(verbatim: entry.nutrients.kcal.kcalText)
+            .font(.subheadline.weight(.semibold).monospacedDigit())
+            .foregroundStyle(NoopTheme.textPrimary)
+            .fixedSize()
+    }
+
     var body: some View {
         let layout = dynamicTypeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
             : AnyLayout(HStackLayout(alignment: .center, spacing: 12))
         layout {
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: NoopTheme.Space.xxs) {
                 Text(verbatim: entry.foodName)
                     .font(.body)
                     .foregroundStyle(NoopTheme.textPrimary)
@@ -28,12 +35,9 @@ struct MealEntryRow: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             if isBusy {
-                ProgressView()
+                kcal.skeleton()
             } else {
-                Text(verbatim: entry.nutrients.kcal.kcalText)
-                    .font(.subheadline.weight(.semibold).monospacedDigit())
-                    .foregroundStyle(NoopTheme.textPrimary)
-                    .fixedSize()
+                kcal
             }
         }
         .multilineTextAlignment(.leading)

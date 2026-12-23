@@ -3,91 +3,36 @@ import SwiftUI
 
 struct VitalsView: View {
     @Environment(AppState.self) private var appState
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         NavigationStack {
-            VStack(spacing: 0) {
-                VitalsTitleRow()
-                    .padding(.horizontal, 20)
-                ScrollView {
+            ScrollView {
+                VStack(spacing: NoopTheme.Space.m) {
                     VStack(spacing: 0) {
-                        VitalsDayRow()
-                        VitalsSourceLine()
-                        ForEach(VitalsMetric.allCases) { metric in
-                            VitalsMetricRow(metric: metric, day: appState.selectedDay)
+                        DaySwitcher(
+                            date: appState.selectedDay.date,
+                            canGoBack: appState.canGoToPreviousDay,
+                            canGoForward: appState.canGoToNextDay
+                        ) { offset in
+                            if offset < 0 { appState.goToPreviousDay() } else { appState.goToNextDay() }
                         }
-                        VitalsTileSection()
+                        VitalsSourceLine()
                     }
-                    .padding(.horizontal, 20)
-                    .padding(.bottom, 16)
+                    VitalsScoresCard(day: appState.selectedDay)
+                    VitalsTileSection()
                 }
-                .scrollBounceBehavior(.basedOnSize)
+                .padding(.horizontal, NoopTheme.Space.screen)
+                .padding(.bottom, NoopTheme.Space.m)
+                // Figures roll when the day changes.
+                .animation(reduceMotion ? nil : .snappy, value: appState.selectedDay.date)
             }
+            .scrollBounceBehavior(.basedOnSize)
             .background(NoopTheme.background.ignoresSafeArea())
-            // Names the back button of pushed pages; the bar itself is hidden here.
             .navigationTitle("Vitals")
-            .toolbar(.hidden, for: .navigationBar)
+            .toolbarTitleDisplayMode(.inlineLarge)
+            .toolbar { SettingsToolbarItem() }
         }
-    }
-}
-
-private struct VitalsTitleRow: View {
-    @Environment(AppState.self) private var appState
-
-    var body: some View {
-        HStack {
-            Text("Vitals")
-                .font(.title.bold())
-                .foregroundStyle(NoopTheme.textPrimary)
-                .accessibilityAddTraits(.isHeader)
-            Spacer()
-            Button {
-                appState.showSettings = true
-            } label: {
-                Image(systemName: "slider.horizontal.3")
-                    .font(.title3)
-                    .foregroundStyle(NoopTheme.textPrimary)
-                    .frame(minWidth: 44, minHeight: 44, alignment: .trailing)
-                    .contentShape(Rectangle())
-            }
-            .accessibilityLabel("Réglages")
-        }
-    }
-}
-
-private struct VitalsDayRow: View {
-    @Environment(AppState.self) private var appState
-
-    var body: some View {
-        HStack {
-            arrow("chevron.left", label: "Jour précédent", enabled: appState.canGoToPreviousDay) {
-                appState.goToPreviousDay()
-            }
-            Text(DayKey.long(appState.selectedDay.date))
-                .font(.subheadline)
-                .foregroundStyle(NoopTheme.textSecondary)
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: .infinity)
-            arrow("chevron.right", label: "Jour suivant", enabled: appState.canGoToNextDay) {
-                appState.goToNextDay()
-            }
-        }
-    }
-
-    private func arrow(
-        _ symbol: String,
-        label: LocalizedStringKey,
-        enabled: Bool,
-        action: @escaping () -> Void
-    ) -> some View {
-        Button(action: action) {
-            Image(systemName: symbol)
-                .foregroundStyle(enabled ? NoopTheme.textPrimary : NoopTheme.border)
-                .frame(minWidth: 44, minHeight: 44)
-                .contentShape(Rectangle())
-        }
-        .disabled(!enabled)
-        .accessibilityLabel(label)
     }
 }
 
@@ -104,9 +49,18 @@ private struct VitalsSourceLine: View {
                 .font(.footnote)
                 .foregroundStyle(NoopTheme.textSecondary)
                 .multilineTextAlignment(.center)
-                .frame(maxWidth: .infinity, minHeight: 44)
-                .contentShape(Rectangle())
+                // The short example label stays on one line; the strap status may take two.
+                .lineLimit(appState.snapshot.mode == .synthetic ? 1 : nil)
+                .minimumScaleFactor(0.6)
+                .padding(.horizontal, NoopTheme.Space.s)
+                .padding(.vertical, NoopTheme.Space.xs)
+                .background(
+                    NoopTheme.card,
+                    in: RoundedRectangle(cornerRadius: NoopTheme.Radius.inner, style: .continuous)
+                )
+                .frame(minHeight: 44)
         }
+        .buttonStyle(.pressable)
         .accessibilityHint("Ouvre la page du bracelet")
         .sheet(isPresented: $showStrap) {
             StrapConnectionSheet()
@@ -142,22 +96,40 @@ private struct VitalsSourceLine: View {
     }
 }
 
+private struct VitalsScoresCard: View {
+    let day: DaySummary
+
+    var body: some View {
+        VStack(spacing: 0) {
+            ForEach(VitalsMetric.allCases) { metric in
+                VitalsMetricRow(metric: metric, day: day)
+            }
+        }
+        // With the padding of the rows, 20 pt all around.
+        .padding(.vertical, NoopTheme.Space.xs)
+        .padding(.horizontal, NoopTheme.Space.screen)
+        .noopCard(padding: 0)
+    }
+}
+
 private struct VitalsMetricRow: View {
     let metric: VitalsMetric
     let day: DaySummary
+
+    @ScaledMetric(relativeTo: .largeTitle) private var figureSize: CGFloat = 48
 
     var body: some View {
         NavigationLink {
             MetricDetailView(metric: metric)
         } label: {
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: NoopTheme.Space.xs) {
                 ViewThatFits(in: .horizontal) {
                     HStack(alignment: .firstTextBaseline) {
                         name
-                        Spacer(minLength: 12)
+                        Spacer(minLength: NoopTheme.Space.s)
                         value
                     }
-                    VStack(alignment: .leading, spacing: 4) {
+                    VStack(alignment: .leading, spacing: NoopTheme.Space.xxs) {
                         name
                         value
                     }
@@ -165,16 +137,15 @@ private struct VitalsMetricRow: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 ThinBar(fraction: fraction, color: metric.color(for: day))
             }
-            .padding(.vertical, 12)
-            .contentShape(Rectangle())
+            .padding(.vertical, NoopTheme.Space.s)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.pressable)
     }
 
     private var name: some View {
         Text(metric.title)
-            .font(.body)
-            .foregroundStyle(NoopTheme.textPrimary)
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(NoopTheme.textSecondary)
     }
 
     @ViewBuilder
@@ -182,7 +153,12 @@ private struct VitalsMetricRow: View {
         switch VitalsReader.reading(metric, in: day) {
         case .value(let score):
             Text(metric.format(score))
-                .font(.title2.weight(.semibold).monospacedDigit())
+                .font(.system(size: figureSize, weight: .semibold))
+                .monospacedDigit()
+                .tracking(-1)
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
+                .contentTransition(.numericText(value: score))
                 .foregroundStyle(NoopTheme.textPrimary)
         case .pending:
             placeholder("En attente")
@@ -210,17 +186,19 @@ private struct VitalsTileSection: View {
     @State private var stepsAuthorized = StepCounter.isAuthorized
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: NoopTheme.Space.xs) {
             header
             if appState.vitalsTiles.isEmpty {
-                Text("Aucune carte sélectionnée.")
-                    .font(.subheadline)
-                    .foregroundStyle(NoopTheme.textSecondary)
+                EmptyStateView(
+                    symbol: "square.grid.2x2",
+                    message: "Aucune carte sélectionnée.",
+                    actionTitle: "Modifier"
+                ) { showEditor = true }
+                .noopCard()
             } else {
                 grid
             }
         }
-        .padding(.top, 12)
         // Permission is not observable: read it again when coming back from the steps page.
         .onAppear { stepsAuthorized = StepCounter.isAuthorized }
         .sheet(isPresented: $showEditor) {
@@ -231,7 +209,7 @@ private struct VitalsTileSection: View {
     private var header: some View {
         HStack {
             Text("Données")
-                .font(.headline)
+                .font(.title3.weight(.semibold))
                 .foregroundStyle(NoopTheme.textPrimary)
                 .accessibilityAddTraits(.isHeader)
             Spacer()
@@ -239,8 +217,7 @@ private struct VitalsTileSection: View {
                 showEditor = true
             } label: {
                 Text("Modifier")
-                    .font(.subheadline)
-                    .foregroundStyle(NoopTheme.textSecondary)
+                    .font(.subheadline.weight(.semibold))
                     .frame(minWidth: 44, minHeight: 44, alignment: .trailing)
                     .contentShape(Rectangle())
             }
@@ -248,9 +225,9 @@ private struct VitalsTileSection: View {
     }
 
     private var grid: some View {
-        let column = GridItem(.flexible(), spacing: 10)
+        let column = GridItem(.flexible(), spacing: NoopTheme.Space.m)
         let columns = Array(repeating: column, count: dynamicTypeSize.isAccessibilitySize ? 1 : 2)
-        return LazyVGrid(columns: columns, spacing: 10) {
+        return LazyVGrid(columns: columns, spacing: NoopTheme.Space.m) {
             ForEach(appState.vitalsTiles) { tile in
                 VitalsTileCard(
                     tile: tile,
@@ -273,30 +250,29 @@ private struct VitalsTileCard: View {
         NavigationLink {
             destination
         } label: {
-            VStack(alignment: .leading, spacing: 0) {
-                Text(valueText)
-                    .font(.custom("AvenirNextCondensed-Bold", size: 30, relativeTo: .title))
-                    .monospacedDigit()
-                    .foregroundStyle(NoopTheme.textPrimary)
-                Text(title)
-                    .font(.custom("AvenirNextCondensed-Regular", size: 17, relativeTo: .body))
-                    .foregroundStyle(NoopTheme.textSecondary)
+            VStack(alignment: .leading, spacing: NoopTheme.Space.xs) {
+                Image(systemName: tile.symbol)
+                    .font(.body.weight(.semibold))
+                    .foregroundStyle(tile.color)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: NoopTheme.Space.xxs) {
+                    Text(valueText)
+                        .font(.title2.weight(.semibold))
+                        .monospacedDigit()
+                        .contentTransition(.numericText())
+                        .foregroundStyle(NoopTheme.textPrimary)
+                    Text(title)
+                        .font(.footnote)
+                        .foregroundStyle(NoopTheme.textSecondary)
+                }
             }
             .multilineTextAlignment(.leading)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 14)
-            .padding(.vertical, 12)
-            .background(NoopTheme.card, in: shape)
-            .overlay(shape.strokeBorder(NoopTheme.border, lineWidth: 1))
-            .contentShape(shape)
+            .noopCard()
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.pressable)
         .accessibilityLabel(title)
         .accessibilityValue(value == nil && !needsActivation ? String(localized: "Pas de données") : valueText)
-    }
-
-    private var shape: RoundedRectangle {
-        RoundedRectangle(cornerRadius: 18, style: .continuous)
     }
 
     private var title: String {

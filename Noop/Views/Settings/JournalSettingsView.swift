@@ -10,11 +10,10 @@ struct JournalSettingsView: View {
             SettingsGroup("Option") {
                 Toggle("Activer le journal", isOn: isEnabled)
                     .foregroundStyle(NoopTheme.textPrimary)
-                    .tint(NoopTheme.recoveryGreen)
-                    .padding(.vertical, 12)
+                    .padding(.vertical, NoopTheme.Space.s)
 
                 if appState.journalEnabled {
-                    Divider()
+                    Hairline()
                     Button {
                         showJournal = true
                     } label: {

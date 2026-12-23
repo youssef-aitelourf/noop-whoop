@@ -25,6 +25,7 @@ struct EnergySessionsSection: View {
                 DetailNote("Aucune séance ce jour-là.")
             }
             ForEach(sessions) { session in
+                if session.id != sessions.first?.id { Hairline() }
                 SessionRow(session: session) {
                     editing = Editing(session: session)
                 } onDelete: {
@@ -32,13 +33,10 @@ struct EnergySessionsSection: View {
                 }
             }
             if !isMeasured || !sessions.isEmpty {
-                Button {
+                Button("Ajouter une séance") {
                     editing = Editing(session: nil)
-                } label: {
-                    Text("Ajouter une séance")
-                        .frame(maxWidth: .infinity, minHeight: 32)
                 }
-                .buttonStyle(.bordered)
+                .buttonStyle(.noopSecondary)
             }
         }
         .sheet(item: $editing) { editing in
@@ -68,16 +66,16 @@ private struct SessionRow: View {
 
     var body: some View {
         let sport = WhoopSports.meta(for: session.sportId).localizedName
-        HStack(spacing: 12) {
+        HStack(spacing: NoopTheme.Space.s) {
             Button(action: onEdit) {
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: NoopTheme.Space.xxs) {
                     ViewThatFits(in: .horizontal) {
-                        HStack(alignment: .firstTextBaseline, spacing: 12) {
+                        HStack(alignment: .firstTextBaseline, spacing: NoopTheme.Space.s) {
                             name(sport)
                             Spacer(minLength: 0)
                             energy
                         }
-                        VStack(alignment: .leading, spacing: 2) {
+                        VStack(alignment: .leading, spacing: NoopTheme.Space.xxs) {
                             name(sport)
                             energy
                         }
@@ -91,7 +89,7 @@ private struct SessionRow: View {
                 .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.pressable)
             .accessibilityHint("Modifie la séance")
 
             Button(role: .destructive, action: onDelete) {
@@ -99,6 +97,7 @@ private struct SessionRow: View {
                     .frame(minWidth: 44, minHeight: 44)
                     .contentShape(Rectangle())
             }
+            .tint(NoopTheme.recoveryRed)
             .accessibilityLabel("Supprimer la séance : \(sport), \(SessionTime.text(session.start))")
         }
     }

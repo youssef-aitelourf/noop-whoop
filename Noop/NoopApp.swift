@@ -14,8 +14,7 @@ struct NoopApp: App {
             RootTabView()
                 .environment(appState)
                 .environment(\.locale, AppLocale.current)
-                .preferredColorScheme(.dark)
-                .tint(NoopTheme.recoveryGreen)
+                .tint(NoopTheme.accent)
         }
     }
 }

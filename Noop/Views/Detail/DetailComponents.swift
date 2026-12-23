@@ -5,9 +5,9 @@ struct DetailSection<Content: View>: View {
     @ViewBuilder var content: Content
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: NoopTheme.Space.s) {
             Text(title)
-                .font(.headline)
+                .font(.title3.weight(.semibold))
                 .foregroundStyle(NoopTheme.textPrimary)
                 .accessibilityAddTraits(.isHeader)
             content
@@ -26,14 +26,14 @@ struct DetailRow: View {
     var explanation: String?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: NoopTheme.Space.xxs) {
             ViewThatFits(in: .horizontal) {
-                HStack(alignment: .firstTextBaseline, spacing: 12) {
+                HStack(alignment: .firstTextBaseline, spacing: NoopTheme.Space.s) {
                     nameText
                     Spacer(minLength: 0)
                     valueText
                 }
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: NoopTheme.Space.xxs) {
                     nameText
                     valueText
                 }
@@ -54,13 +54,13 @@ struct DetailRow: View {
 
     private var nameText: some View {
         Text(verbatim: name)
-            .font(.subheadline)
+            .font(.body)
             .foregroundStyle(NoopTheme.textPrimary)
     }
 
     private var valueText: some View {
         Text(verbatim: value)
-            .font(.subheadline.weight(.bold))
+            .font(.body.weight(.semibold))
             .monospacedDigit()
             .foregroundStyle(NoopTheme.textPrimary)
     }
