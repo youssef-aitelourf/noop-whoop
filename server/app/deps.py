@@ -67,7 +67,12 @@ def client_ip(request: Request, settings: SettingsDep) -> str:
     except ValueError:
         return "unknown"
     if any(address in network for network in settings.trusted_networks()):
-        return request.headers.get("x-real-ip", "").strip() or peer
+        forwarded = request.headers.get("x-real-ip", "").strip()
+        if forwarded:
+            try:
+                return str(ipaddress.ip_address(forwarded))
+            except ValueError:
+                pass
     return peer
 
 
@@ -76,6 +81,8 @@ def allow(store: Store, bucket: str, limit: int, seconds: int) -> bool:
     now = time.time()
     with store.write() as db:
         db.execute("DELETE FROM rate_limits WHERE bucket = ? AND at <= ?", (bucket, now - seconds))
+        # Prune expired rows from abandoned buckets (e.g. one-off login IPs) older than 24h.
+        db.execute("DELETE FROM rate_limits WHERE at <= ?", (now - max(seconds, 86400),))
         count = db.execute("SELECT COUNT(*) FROM rate_limits WHERE bucket = ?", (bucket,)).fetchone()[0]
         if count >= limit:
             return False

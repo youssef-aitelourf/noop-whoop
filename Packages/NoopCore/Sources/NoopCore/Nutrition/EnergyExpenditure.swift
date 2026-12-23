@@ -31,10 +31,12 @@ public struct ManualSession: Codable, Equatable, Identifiable, Sendable {
     public var exercises: [SessionExercise]?
     /// Optional for the same reason.
     public var note: String?
+    /// Optional: true when imported from Apple Health so manual sessions can be added on top of Apple Health energy.
+    public var fromAppleHealth: Bool?
 
     public init(
         id: UUID = UUID(), date: String, sportId: Int, start: Date, minutes: Int, steps: Int = 0,
-        exercises: [SessionExercise]? = nil, note: String? = nil
+        exercises: [SessionExercise]? = nil, note: String? = nil, fromAppleHealth: Bool? = nil
     ) {
         self.id = id
         self.date = date
@@ -44,6 +46,7 @@ public struct ManualSession: Codable, Equatable, Identifiable, Sendable {
         self.steps = steps
         self.exercises = exercises
         self.note = note
+        self.fromAppleHealth = fromAppleHealth
     }
 }
 
@@ -104,17 +107,51 @@ public enum EnergyExpenditure {
         return measured
     }
 
+    /// Picks the best energy figure for a day.
+    ///
+    /// Priority:
+    /// 1. WHOOP strap measurement (already includes all workouts).
+    /// 2. Apple Health measurement: when the user also logged manual sessions in Noop (not imported from Apple Health),
+    ///    their estimated sport energy is added on top of Apple Health's resting + active energy, minus any walking
+    ///    energy already counted during those sessions.
+    /// 3. Full local estimate (resting + steps + sessions).
+    public static func resolve(
+        whoop: EnergyBurned?,
+        health: EnergyBurned?,
+        estimated: EnergyBurned?,
+        sessions: [ManualSession],
+        kilograms: Double?,
+        heightCm: Double? = nil
+    ) -> EnergyBurned? {
+        if let whoopBest = best(measured: whoop, estimated: estimated), !whoopBest.isEstimated {
+            return whoopBest
+        }
+        guard let healthBest = best(measured: health, estimated: estimated) else { return estimated }
+        guard case .measured(let active, let rest) = healthBest else { return healthBest }
+        let manual = sessions.filter { $0.fromAppleHealth != true }
+        guard !manual.isEmpty, let kilograms, kilograms > 0 else { return healthBest }
+
+        let extraSport = manual.reduce(0.0) { $0 + kilocalories(of: $1, kilograms: kilograms) }
+        guard extraSport > 0 else { return healthBest }
+
+        let sessionSteps = manual.reduce(0) { $0 + max(0, $1.steps) }
+        let stepMeters = Double(sessionSteps) * (heightCm ?? 175) / 100 * stepLengthPerHeight
+        let sessionWalking = walkingKcalPerKgPerKm * kilograms * stepMeters / 1000
+        let adjustedActive = max(0, active - sessionWalking)
+        return .estimated(resting: rest, steps: adjustedActive, sport: extraSport)
+    }
+
     public static func estimated(
         profile: BodyProfile, kilograms: Double, date: String, now: Date = Date(),
         steps: Int, meters: Double?, sessions: [ManualSession], timeZone: TimeZone = .current
     ) -> EnergyBurned? {
-        guard let age = age(birthDate: profile.birthDate, on: date) else { return nil }
-        let daily = restingPerDay(kilograms: kilograms, heightCm: profile.heightCm, age: age, sex: profile.sex)
+        guard let years = age(birthDate: profile.birthDate, on: date) else { return nil }
+        let daily = restingPerDay(kilograms: kilograms, heightCm: profile.heightCm, age: years, sex: profile.sex)
         let resting = daily * elapsedShare(of: date, now: now, timeZone: timeZone)
 
         let sessionSteps = min(steps, sessions.reduce(0) { $0 + $1.steps })
         let distance = meters ?? Double(steps) * profile.heightCm / 100 * stepLengthPerHeight
-        let walkedShare = steps > 0 ? Double(steps - sessionSteps) / Double(steps) : 0
+        let walkedShare = steps > 0 ? Double(steps - sessionSteps) / Double(steps) : (sessionSteps == 0 ? 1 : 0)
         let walking = walkingKcalPerKgPerKm * kilograms * distance / 1000 * walkedShare
 
         return .estimated(

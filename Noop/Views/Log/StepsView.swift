@@ -25,6 +25,10 @@ struct StepsView: View {
             .padding(.horizontal, NoopTheme.Space.screen)
             .padding(.vertical, NoopTheme.Space.m)
         }
+        .refreshable {
+            await load()
+            await appState.refreshAll()
+        }
         .background(NoopTheme.background.ignoresSafeArea())
         .navigationTitle(VitalsTile.steps.title)
         .navigationBarTitleDisplayMode(.inline)

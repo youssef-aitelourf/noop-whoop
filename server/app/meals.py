@@ -77,7 +77,7 @@ def add_entry(store: Store, foods: FoodSource, user_id: str, body: EntryIn) -> t
             raise HTTPException(404, "Aliment introuvable.")
         # The app always sends grams: values for 100 ml become values for 100 g.
         if food is not None:
-            per_gram = food.grams_per_ml if food.unit == "ml" else 1
+            per_gram = food.grams_per_ml if (food.unit == "ml" and food.grams_per_ml > 0) else 1
             food_id, food_name, brand, source = food.id, food.name, food.brand, food.source
             per_100 = {name: getattr(food, name) / per_gram for name in NUTRIENTS}
         else:

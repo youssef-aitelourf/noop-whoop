@@ -35,8 +35,11 @@ struct RootTabView: View {
                 .statusToast()
         }
         .onAppear { showSetup = appState.nutrition.shouldOfferSetup }
-        // Signing in, on a new iPhone too, brings the coach's history.
-        .onChange(of: appState.nutrition.account) { appState.syncCoachHistory() }
+        // Signing in, on a new iPhone too, brings the coach's history. Switching accounts clears the active screen.
+        .onChange(of: appState.nutrition.account) { old, new in
+            if old != new { appState.handleAccountChange() }
+            appState.syncCoachHistory()
+        }
         .onChange(of: appState.nutrition.needsPassword) { appState.syncCoachHistory() }
         .onChange(of: scenePhase) { _, phase in
             guard phase == .active else { return }

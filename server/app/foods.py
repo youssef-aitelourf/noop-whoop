@@ -59,13 +59,15 @@ def _same(word: str, query_word: str) -> bool:
 
 
 def _kcal_incoherent(row: sqlite3.Row) -> bool:
-    """True when an Open Food Facts product reports energy well below its 4/4/9 macro floor."""
+    """True when an Open Food Facts product reports energy far from its 4/4/9/7 macro estimate (e.g. kJ as kcal)."""
     if row["source"] == "ciqual":
         return False
     macro_kcal = 4 * row["protein"] + 4 * row["net_carbs"] + 9 * row["fat"] + 7 * row["alcohol"]
     if macro_kcal <= 10:
         return False
-    return row["kcal"] < macro_kcal * 0.85 and (macro_kcal - row["kcal"]) > 8
+    too_low = row["kcal"] < macro_kcal * 0.85 and (macro_kcal - row["kcal"]) > 8
+    too_high = row["kcal"] > macro_kcal * 2.5 and (row["kcal"] - macro_kcal) > 100
+    return too_low or too_high
 
 
 def _query_variants(words: list[str]) -> list[list[str]]:

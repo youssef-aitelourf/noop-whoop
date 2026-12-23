@@ -298,7 +298,7 @@ def _plain(text: str) -> str:
 
 def _proposed(item: ReadItem, food: Food | None, candidates: list[Food]) -> ProposedFood:
     amount = item.amount or 1
-    per_ml = food.grams_per_ml if food and food.unit == "ml" else 1
+    per_ml = food.grams_per_ml if (food and food.unit == "ml" and food.grams_per_ml > 0) else 1
     if item.unit != "piece" and item.amount is not None:
         measured = amount * GRAMS_OR_ML[item.unit]
         if item.unit in ("ml", "cl", "l"):
@@ -314,12 +314,15 @@ def _proposed(item: ReadItem, food: Food | None, candidates: list[Food]) -> Prop
         else:
             quantity, label, grams, estimated = amount, name, amount * item.grams_each, True
         estimated = estimated or item.amount is None
+    clamped_grams = round(min(max(grams, 0.1), MAX_GRAMS), 1)
+    if grams > 0 and clamped_grams != grams:
+        quantity = quantity * (clamped_grams / grams)
     return ProposedFood(
         query=" ".join(filter(None, [item.name, item.brand])),
         food=food,
-        quantity=round(min(quantity, 10000), 2),
+        quantity=round(min(max(quantity, 0.01), 10000), 2),
         portion_label=label,
-        grams=round(min(max(grams, 0.1), MAX_GRAMS), 1),
+        grams=clamped_grams,
         estimated=estimated,
         meal=item.meal,
         alternatives=[other for other in candidates if food is None or other.id != food.id][:ALTERNATIVES],
@@ -353,10 +356,10 @@ def _in_plain_unit(proposed: ProposedFood, item: ReadItem, replaced: CurrentItem
     food = proposed.food
     grams = replaced.grams * (item.amount or replaced.quantity) / replaced.quantity
     grams = round(min(max(grams, 0.1), MAX_GRAMS), 1)
-    per_ml = food.grams_per_ml if food.unit == "ml" else 1
+    per_ml = food.grams_per_ml if (food.unit == "ml" and food.grams_per_ml > 0) else 1
     return proposed.model_copy(
         update={
-            "quantity": round(grams / per_ml, 2),
+            "quantity": round(min(max(grams / per_ml, 0.01), 10000), 2),
             "portion_label": food.unit,
             "grams": grams,
             "estimated": replaced.estimated,
@@ -368,10 +371,12 @@ def _matching_portion(food: Food | None, name: str) -> Any:
     if food is None:
         return None
     wanted = _plain(name)
+    if not wanted:
+        return None
     exact = [portion for portion in food.portions if _plain(portion.label) == wanted]
     # "tranche" also fits "tranche fine", and a plain count of eggs fits their first portion.
     close = [portion for portion in food.portions if _plain(portion.label).split()[:1] == wanted.split()[:1]]
-    counted = food.portions if wanted in _plain(food.name) or wanted in ("piece", "portion", "unite") else []
+    counted = food.portions if wanted in _plain(food.name).split() or wanted in ("piece", "portion", "unite") else []
     return next(iter(exact or close or counted), None)
 
 

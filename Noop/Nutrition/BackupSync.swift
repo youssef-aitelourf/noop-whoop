@@ -39,6 +39,7 @@ final class BackupSync {
     @ObservationIgnored private let nutrition: NutritionStore
     @ObservationIgnored private var saved: Saved
     @ObservationIgnored private var scheduled: Task<Void, Never>?
+    @ObservationIgnored private var pendingSync = false
     @ObservationIgnored private let file = NoopPersistence.shared.fileURL
         .deletingLastPathComponent().appending(path: "backup-sync.json")
 
@@ -63,6 +64,10 @@ final class BackupSync {
     /// Groups changes made close together into one copy.
     func scheduleSync(after delay: Duration = .seconds(5)) {
         guard nutrition.isConnected else { return }
+        if isSyncing {
+            pendingSync = true
+            return
+        }
         scheduled?.cancel()
         scheduled = Task {
             try? await Task.sleep(for: delay)
@@ -75,7 +80,13 @@ final class BackupSync {
     func sync() async {
         guard !isSyncing, !needsChoice, !nutrition.needsPassword, let account = nutrition.account, let source else { return }
         isSyncing = true
-        defer { isSyncing = false }
+        defer {
+            isSyncing = false
+            if pendingSync {
+                pendingSync = false
+                scheduleSync(after: .seconds(1))
+            }
+        }
         do {
             if saved.account != account {
                 guard try await attach(to: account, source: source) else { return }
@@ -111,17 +122,32 @@ final class BackupSync {
 
     func keepThisIPhone() async throws {
         guard let account = nutrition.account, let source else { return }
+        scheduled?.cancel()
+        isSyncing = true
+        defer { isSyncing = false }
+        let previousSaved = saved
         saved = Saved(account: account)
-        try await send(source.personalData, force: true)
-        needsChoice = false
+        do {
+            try await send(source.personalData, force: true)
+            needsChoice = false
+            save()
+        } catch {
+            saved = previousSaved
+            save()
+            throw error
+        }
     }
 
     func useAccountCopy() async throws {
         guard let account = nutrition.account, let source else { return }
+        scheduled?.cancel()
+        isSyncing = true
+        defer { isSyncing = false }
         let copies = try await nutrition.call { try await $0.backupList() }
         accountHasCopy = !copies.isEmpty
         // An empty account has nothing to restore. Emptying this iPhone would lose the only copy.
         guard accountHasCopy else {
+            isSyncing = false
             try await keepThisIPhone()
             return
         }
@@ -134,6 +160,7 @@ final class BackupSync {
         data.coachMemory = data.coachMemory ?? []
         saved = Saved(account: account)
         needsChoice = false
+        save()
         source.restore(data, replacingSteps: true)
     }
 

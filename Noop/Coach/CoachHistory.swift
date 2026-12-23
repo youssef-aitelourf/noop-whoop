@@ -191,14 +191,25 @@ final class CoachHistory {
         try? data.write(to: stateFile, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
     }
 
-    /// Removes one account's lines from this iPhone. The server is emptied first, by `erase()`.
+    /// Removes one account's lines from this iPhone atomically. The server is emptied first, by `erase()`.
     func removeLines(of account: String?) {
         let kept = lines.filter { !belongs($0, to: account) }
         let ids = Set(kept.map(\.event.id.uuidString))
-        lines = []
-        known = []
-        try? FileManager.default.removeItem(at: file)
-        write(kept)
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        var data = Data()
+        for line in kept {
+            guard let encoded = try? encoder.encode(line) else { continue }
+            data += encoded
+            data.append(UInt8(ascii: "\n"))
+        }
+        let manager = FileManager.default
+        if !manager.fileExists(atPath: file.deletingLastPathComponent().path) {
+            try? manager.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+        }
+        try? data.write(to: file, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+        lines = kept
+        known = Set(kept.map(\.event.id))
         state.sent = state.sent.filter { ids.contains($0.key) }
         state.rejected.formIntersection(ids)
         saveState()

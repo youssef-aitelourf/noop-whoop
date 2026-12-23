@@ -49,7 +49,7 @@ struct CoachFoodEdit: Identifiable {
     var patch: EntryPatch? {
         var patch = EntryPatch()
         if changesDate { patch.date = date }
-        if abs(eatenAt.timeIntervalSince(entry.eatenAt)) >= 60 || changesDate { patch.eatenAt = eatenAt }
+        if changesTime || changesDate { patch.eatenAt = eatenAt }
         if changesMeal { patch.meal = meal }
         if changesGrams {
             patch.quantity = quantity

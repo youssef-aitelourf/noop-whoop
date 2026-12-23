@@ -28,7 +28,7 @@ struct CoachWeightFields: View {
     @FocusState private var isFocused: Bool
 
     init(kilograms: Double, date: String, edited: Binding<CoachAction?>) {
-        _text = State(initialValue: kilograms.appFormatted(decimals: 1))
+        _text = State(initialValue: NumericInput.format(kilograms, maxDecimals: 1, locale: AppLocale.current))
         _day = State(initialValue: CoachClock.date(date, "12:00") ?? Date())
         _edited = edited
     }
@@ -58,6 +58,12 @@ struct CoachWeightFields: View {
         }
         .onChange(of: text) { update() }
         .onChange(of: day) { update() }
+        .toolbar {
+            ToolbarItemGroup(placement: .keyboard) {
+                Spacer()
+                Button("OK") { isFocused = false }
+            }
+        }
     }
 
     private func update() {
@@ -73,6 +79,8 @@ struct CoachFoodFields: View {
     @State private var day: Date
     @State private var clock: Date
     @State private var gramsText: String
+    @State private var initialGramsText: String
+    @State private var gramsInvalid = false
     @FocusState private var isTypingGrams: Bool
 
     init(entries: [NutritionEntry], change: CoachFoodChange, edited: Binding<CoachAction?>) {
@@ -82,7 +90,16 @@ struct CoachFoodFields: View {
         let first = entries.first.map { CoachFoodEdit($0, change) }
         _day = State(initialValue: first.flatMap { CoachClock.date($0.date, "12:00") } ?? Date())
         _clock = State(initialValue: first?.eatenAt ?? Date())
-        _gramsText = State(initialValue: (first?.grams ?? 0).appFormatted(decimals: 0))
+        let formatted = NumericInput.format(first?.grams ?? 0, maxDecimals: 1, locale: AppLocale.current)
+        _gramsText = State(initialValue: formatted)
+        _initialGramsText = State(initialValue: formatted)
+    }
+
+    private var clockRange: ClosedRange<Date> {
+        let selectedDay = LocalDay.key(for: day)
+        let start = CoachClock.date(selectedDay, "00:00") ?? .distantPast
+        let end = selectedDay == LocalDay.today ? Date() : (CoachClock.date(selectedDay, "23:59") ?? Date())
+        return start ... max(start, end)
     }
 
     var body: some View {
@@ -90,7 +107,7 @@ struct CoachFoodFields: View {
             VStack(alignment: .leading, spacing: NoopTheme.Space.s) {
                 DatePicker("Jour", selection: $day, in: CoachClock.editableDays, displayedComponents: .date)
                     .frame(minHeight: 44)
-                DatePicker("Heure", selection: $clock, displayedComponents: .hourAndMinute)
+                DatePicker("Heure", selection: $clock, in: clockRange, displayedComponents: .hourAndMinute)
                     .frame(minHeight: 44)
                 Picker("Repas", selection: $change.meal) {
                     Text("Inchangé").tag(Meal?.none)
@@ -104,6 +121,9 @@ struct CoachFoodFields: View {
                         .monospacedDigit()
                         .noopField(isFocused: isTypingGrams)
                         .accessibilityLabel("Quantité (g)")
+                    if gramsInvalid {
+                        FormMessage(text: String(localized: "Entre une quantité entre 0,1 et 5 000 g."))
+                    }
                 }
             }
             .environment(\.locale, AppLocale.current)
@@ -116,18 +136,30 @@ struct CoachFoodFields: View {
             CoachFoodChangeList(entries: entries, change: change)
                 .noopCard()
         }
-        .onChange(of: day) { change.date = LocalDay.key(for: day) }
+        .onChange(of: day) {
+            let newDay = LocalDay.key(for: day)
+            change.date = newDay
+            if newDay == LocalDay.today, clock > Date() {
+                clock = Date()
+            }
+        }
         .onChange(of: clock) { change.time = CoachClock.time(clock) }
         .onChange(of: gramsText) { update() }
         .onChange(of: change) { update() }
+        .toolbar {
+            ToolbarItemGroup(placement: .keyboard) {
+                Spacer()
+                Button("OK") { isTypingGrams = false }
+            }
+        }
     }
 
     private func update() {
         var result = change
-        if entries.count == 1, let entry = entries.first,
-           gramsText != CoachFoodEdit(entry, change).grams.appFormatted(decimals: 0) {
-            guard let grams = Double(gramsText.replacingOccurrences(of: ",", with: ".")), grams > 0, grams <= 5000
-            else {
+        gramsInvalid = false
+        if entries.count == 1, gramsText != initialGramsText {
+            guard let grams = NumericInput.parse(gramsText), grams > 0, grams <= 5000 else {
+                gramsInvalid = true
                 edited = nil
                 return
             }

@@ -32,6 +32,7 @@ struct VitalsView: View {
                 .animation(reduceMotion ? nil : .snappy, value: appState.selectedDay.date)
             }
             .scrollBounceBehavior(.basedOnSize)
+            .refreshable { await appState.refreshAll() }
             .background(NoopTheme.background.ignoresSafeArea())
             .navigationTitle("Vitals")
             .toolbarTitleDisplayMode(.inlineLarge)

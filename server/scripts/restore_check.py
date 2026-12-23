@@ -14,9 +14,20 @@ from pathlib import Path
 
 from pyrage import DecryptError, IdentityError, decrypt, x25519
 
-TABLES = ("users", "profiles", "goals", "entries", "favorites", "custom_foods", "backups", "coach_settings")
+TABLES = (
+    "users",
+    "profiles",
+    "goals",
+    "entries",
+    "favorites",
+    "custom_foods",
+    "backups",
+    "coach_settings",
+    "coach_log",
+    "removed_entries",
+)
 # Added later: a backup made before does not have them.
-RECENT_TABLES = ("coach_settings",)
+RECENT_TABLES = ("coach_settings", "coach_log", "removed_entries")
 
 
 def read_identities(path: Path) -> list[x25519.Identity]:
