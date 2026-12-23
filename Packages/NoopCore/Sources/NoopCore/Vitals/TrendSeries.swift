@@ -1,6 +1,6 @@
 import Foundation
 
-public struct TrendPoint: Equatable, Sendable, Identifiable {
+public struct TrendPoint: Codable, Equatable, Sendable, Identifiable {
     public var id: String { date }
     public let date: String // YYYY-MM-DD
     public let value: Double?
