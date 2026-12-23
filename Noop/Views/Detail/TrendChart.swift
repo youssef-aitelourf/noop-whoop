@@ -132,6 +132,7 @@ private struct PeriodChart: View {
     let heightScale: Double
 
     @ScaledMetric(relativeTo: .body) private var height = 200.0
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var touched: String?
 
     /// Past days stay at 3:1 on the background, in light and dark.
@@ -245,7 +246,8 @@ private struct PeriodChart: View {
 
     /// Counted back from the displayed day, so it always has a label.
     private var labelledDates: Set<String> {
-        let step = points.count <= 7 ? 1 : (points.count <= 14 ? 3 : 7)
+        // Half as many with large text, where they would overlap.
+        let step = (points.count <= 7 ? 1 : (points.count <= 14 ? 3 : 7)) * (typeSize.isAccessibilitySize ? 2 : 1)
         return Set(points.reversed().enumerated().filter { $0.offset % step == 0 }.map(\.element.date))
     }
 

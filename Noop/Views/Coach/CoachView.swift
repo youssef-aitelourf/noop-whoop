@@ -125,14 +125,14 @@ struct CoachView: View {
                 .padding(.vertical, NoopTheme.Space.s)
             }
             .onChange(of: appState.coachMessages.count) { old, new in
-                if new > old, isInConversation { scrollToBottom(proxy: proxy) }
+                if new > old, isInConversation { scrollToLatest(proxy: proxy) }
             }
             .onChange(of: appState.isSendingCoach) {
-                scrollToBottom(proxy: proxy)
+                scrollToLatest(proxy: proxy)
             }
             // The page opens on the advice, unless a conversation is under way.
             .onAppear {
-                if isInConversation { scrollToBottom(proxy: proxy, animated: false) }
+                if isInConversation { scrollToLatest(proxy: proxy, animated: false) }
             }
             #if DEBUG
             .task { samples = await appState.coachSamples() }
@@ -146,10 +146,15 @@ struct CoachView: View {
         return Date().timeIntervalSince(last.timestamp) < 3600
     }
 
-    private func scrollToBottom(proxy: ScrollViewProxy, animated: Bool = true) {
+    private func scrollToLatest(proxy: ScrollViewProxy, animated: Bool = true) {
         guard !appState.coachMessages.isEmpty || appState.isSendingCoach else { return }
         withAnimation(animated && !reduceMotion ? .snappy : nil) {
-            proxy.scrollTo("bottom", anchor: .bottom)
+            if !appState.isSendingCoach, let last = appState.coachMessages.last, last.role == .assistant {
+                // An answer opens on its first line, even when its charts are taller than the screen.
+                proxy.scrollTo(last.id, anchor: .top)
+            } else {
+                proxy.scrollTo("bottom", anchor: .bottom)
+            }
         }
     }
 
