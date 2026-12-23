@@ -86,6 +86,8 @@ struct NoopIconButtonStyle: ButtonStyle {
         var body: some View {
             configuration.label
                 .font(.body.weight(.semibold))
+                // Larger symbols would spill out of the circle.
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                 .foregroundStyle(isEnabled ? NoopTheme.textPrimary : NoopTheme.textMuted.opacity(0.5))
                 .frame(minWidth: 44, minHeight: 44)
                 .background(NoopTheme.track, in: Circle())

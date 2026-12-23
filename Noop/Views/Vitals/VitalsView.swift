@@ -9,14 +9,16 @@ struct VitalsView: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: NoopTheme.Space.m) {
-                    DaySwitcher(
-                        date: appState.selectedDay.date,
-                        canGoBack: appState.canGoToPreviousDay,
-                        canGoForward: appState.canGoToNextDay
-                    ) { offset in
-                        if offset < 0 { appState.goToPreviousDay() } else { appState.goToNextDay() }
+                    VStack(spacing: 0) {
+                        DaySwitcher(
+                            date: appState.selectedDay.date,
+                            canGoBack: appState.canGoToPreviousDay,
+                            canGoForward: appState.canGoToNextDay
+                        ) { offset in
+                            if offset < 0 { appState.goToPreviousDay() } else { appState.goToNextDay() }
+                        }
+                        VitalsSourceLine()
                     }
-                    VitalsSourceLine()
                     VitalsScoresCard(day: appState.selectedDay)
                     VitalsTileSection()
                 }
@@ -28,17 +30,8 @@ struct VitalsView: View {
             .scrollBounceBehavior(.basedOnSize)
             .background(NoopTheme.background.ignoresSafeArea())
             .navigationTitle("Vitals")
-            .navigationBarTitleDisplayMode(.large)
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button {
-                        appState.showSettings = true
-                    } label: {
-                        Image(systemName: "slider.horizontal.3")
-                    }
-                    .accessibilityLabel("Réglages")
-                }
-            }
+            .toolbarTitleDisplayMode(.inlineLarge)
+            .toolbar { SettingsToolbarItem() }
         }
     }
 }
@@ -58,7 +51,10 @@ private struct VitalsSourceLine: View {
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, NoopTheme.Space.s)
                 .padding(.vertical, NoopTheme.Space.xs)
-                .background(NoopTheme.card, in: Capsule())
+                .background(
+                    NoopTheme.card,
+                    in: RoundedRectangle(cornerRadius: NoopTheme.Radius.inner, style: .continuous)
+                )
                 .frame(minHeight: 44)
         }
         .buttonStyle(.pressable)

@@ -42,8 +42,6 @@ struct BarcodeScannerView: View {
                     }
                 }
         }
-        // Camera screens stay dark.
-        .preferredColorScheme(.dark)
         // Again on the way back from the iPhone's settings.
         .task(id: scenePhase) { await checkCamera() }
         .task(id: step) { await lookUp() }
@@ -119,6 +117,8 @@ struct BarcodeScannerView: View {
             .padding(16)
             .background(NoopTheme.background)
         }
+        // The camera stays dark. Through the environment: a preferred scheme would leak to the sheet below.
+        .environment(\.colorScheme, .dark)
     }
 
     @ViewBuilder

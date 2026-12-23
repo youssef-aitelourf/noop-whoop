@@ -29,31 +29,27 @@ struct NutritionView: View {
 
     var body: some View {
         NavigationStack {
-            VStack(spacing: 0) {
-                NutritionTitleRow()
-                    .padding(.horizontal, 20)
-                ScrollView {
-                    VStack(spacing: 10) {
-                        if nutrition.isConnected {
-                            connectedContent
-                        } else {
-                            signedOutContent
-                        }
+            ScrollView {
+                VStack(spacing: 10) {
+                    if nutrition.isConnected {
+                        connectedContent
+                    } else {
+                        signedOutContent
                     }
-                    .padding(.horizontal, 20)
-                    .padding(.bottom, 16)
                 }
-                .refreshable { await load() }
+                .padding(.horizontal, 20)
+                .padding(.bottom, 16)
             }
+            .refreshable { await load() }
             .safeAreaInset(edge: .bottom) {
                 if canAdd {
                     SentenceBar(date: nutrition.selectedDate)
                 }
             }
             .background(NoopTheme.background.ignoresSafeArea())
-            // Names the back button of pushed pages; the bar itself is hidden here.
             .navigationTitle("Nutrition")
-            .toolbar(.hidden, for: .navigationBar)
+            .toolbarTitleDisplayMode(.inlineLarge)
+            .toolbar { SettingsToolbarItem() }
         }
         .task(id: loadKey) { await load() }
         .task(id: loadKey) { await loadFavorites() }
@@ -170,29 +166,5 @@ struct NutritionView: View {
         // Not shown here: a failure is retried the next time.
         guard (try? await nutrition.loadFavorites()) != nil else { return }
         favoritesAccount = account
-    }
-}
-
-private struct NutritionTitleRow: View {
-    @Environment(AppState.self) private var appState
-
-    var body: some View {
-        HStack {
-            Text("Nutrition")
-                .font(.title.bold())
-                .foregroundStyle(NoopTheme.textPrimary)
-                .accessibilityAddTraits(.isHeader)
-            Spacer()
-            Button {
-                appState.showSettings = true
-            } label: {
-                Image(systemName: "slider.horizontal.3")
-                    .font(.title3)
-                    .foregroundStyle(NoopTheme.textPrimary)
-                    .frame(minWidth: 44, minHeight: 44, alignment: .trailing)
-                    .contentShape(Rectangle())
-            }
-            .accessibilityLabel("Réglages")
-        }
     }
 }
