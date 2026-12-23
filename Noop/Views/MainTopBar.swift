@@ -48,7 +48,8 @@ private struct MainTopBar<Actions: View>: View {
             .accessibilityLabel("Réglages")
         }
         .padding(.horizontal, NoopTheme.Space.screen)
-        .padding(.vertical, NoopTheme.Space.xs)
+        .padding(.top, NoopTheme.Space.xs)
+        .padding(.bottom, NoopTheme.Space.s)
         .background {
             // What scrolls under the bar fades out, up to the screen edge.
             VStack(spacing: 0) {
@@ -77,13 +78,13 @@ private struct MainTopBar<Actions: View>: View {
                         .font(.subheadline.weight(.semibold))
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
-                        .foregroundStyle(isSelected ? NoopTheme.accent : NoopTheme.textSecondary)
+                        .foregroundStyle(isSelected ? NoopTheme.onAccent : NoopTheme.textSecondary)
                         .padding(.horizontal, NoopTheme.Space.s)
                         .frame(minHeight: 44)
                         .background {
                             if isSelected {
                                 Capsule()
-                                    .fill(NoopTheme.cardElevated)
+                                    .fill(NoopTheme.accent)
                                     .noopContrastOutline(Capsule())
                                     .padding(NoopTheme.Space.xxs)
                             }

@@ -229,7 +229,9 @@ final class AppState {
 
         let savedWeight = persisted.weights?.last?.kilograms
         let storedBluetooth = Self.loadBluetoothDataset(weight: savedWeight)
-        let resolvedMode = persisted.mode.choice
+        // Lost or unreadable data never gives way to examples: they would pass for the user's own figures.
+        let isLost = read.isUnreadable || read.isCorrupt || (read.isAbsent && backup.holdsAccount)
+        let resolvedMode = isLost ? .phone : persisted.mode.choice
 
         self.mode = resolvedMode
         self.scenario = scenario
@@ -273,7 +275,7 @@ final class AppState {
         self.strapStatus.totalStoredSamples = NoopSQLiteStore.shared.totalSampleCount()
 
         // The data was lost on this iPhone: the account's copy is restored instead of being written over.
-        if read.isCorrupt || (read.isAbsent && backup.holdsAccount) { backup.forgetCopies() }
+        if isLost, !read.isUnreadable { backup.forgetCopies() }
         if read.isCorrupt { reportCorruptData() }
         if nutrition.wasCorrupt { forgetUnknownConversation() }
 

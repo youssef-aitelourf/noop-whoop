@@ -92,9 +92,10 @@ struct FoodSearchList: View {
                     .padding(.bottom, NoopTheme.Space.m)
                 }
                 .scrollDismissesKeyboard(.immediately)
-                .noopKeyboard()
             }
         }
+        // On the page: the field is above the list.
+        .noopKeyboard()
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(NoopTheme.background.ignoresSafeArea())
         .navigationTitle(meal.map { Text("Ajouter : \($0.title)") } ?? Text("Ajouter un aliment"))
