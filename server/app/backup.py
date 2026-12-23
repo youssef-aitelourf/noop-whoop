@@ -16,7 +16,7 @@ BackupBlock = Literal["weights", "steps", "workouts", "journal", "coach_memory",
 MAX_CLOCK_LEAD = timedelta(days=1)
 
 
-def _plausible_date(moment: datetime) -> datetime:
+def plausible_date(moment: datetime) -> datetime:
     if moment.tzinfo is None:
         moment = moment.replace(tzinfo=UTC)
     # Early years cannot be converted to UTC or do not sort as text.
@@ -25,27 +25,30 @@ def _plausible_date(moment: datetime) -> datetime:
     return moment
 
 
-def _compact(value: Any) -> str:
+def compact(value: Any) -> str:
     return json.dumps(value, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
 
 
-def _returnable(data: Any) -> Any:
+def returnable(data: Any) -> Any:
     # NaN, infinity and lone surrogates are read by the parser but could never be sent back.
-    _compact(data).encode()
+    compact(data).encode()
     return data
 
 
+PlausibleDate = Annotated[datetime, AfterValidator(plausible_date)]
+
+
 class BackupIn(Input):
-    updated_at: Annotated[datetime, AfterValidator(_plausible_date)]
+    updated_at: PlausibleDate
     schema_version: Annotated[int, Field(ge=1)]
-    data: Annotated[Any, AfterValidator(_returnable)]
+    data: Annotated[Any, AfterValidator(returnable)]
 
 
 def put_block(store: Store, user_id: str, block: BackupBlock, body: BackupIn, force: bool) -> None:
     if body.updated_at > datetime.now(UTC) + MAX_CLOCK_LEAD:
         raise HTTPException(422, "Date de copie dans le futur. Vérifie l'heure de ton iPhone.")
     updated_at = to_utc_text(body.updated_at)
-    payload = _compact({"schema_version": body.schema_version, "data": body.data})
+    payload = compact({"schema_version": body.schema_version, "data": body.data})
     with store.write() as db:
         row = db.execute(
             "SELECT updated_at FROM backups WHERE user_id = ? AND block = ?", (user_id, block)
@@ -101,6 +104,7 @@ def export_account(store: Store, user_id: str, email: str) -> dict[str, Any]:
         custom = own_rows("SELECT * FROM custom_foods WHERE user_id = ? ORDER BY created_at, id")
         blocks = own_rows("SELECT * FROM backups WHERE user_id = ? ORDER BY block")
         coach = own_rows("SELECT * FROM coach_settings WHERE user_id = ?")
+        log = own_rows("SELECT id, at, kind, payload FROM coach_log WHERE user_id = ? ORDER BY at, seq")
     return {
         "exported_at": utc_now(),
         "email": email,
@@ -109,6 +113,7 @@ def export_account(store: Store, user_id: str, email: str) -> dict[str, Any]:
         "entries": entries,
         "favorites": favorites,
         "coach_model": coach[0]["model"] if coach else None,
+        "coach_log": [row | {"payload": json.loads(row["payload"])} for row in log],
         "custom_foods": [json.loads(row["food"]) | {"barcode": row["barcode"]} for row in custom],
         "backup": {row["block"]: _block_body(row["updated_at"], row["payload"]) for row in blocks},
     }

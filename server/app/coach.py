@@ -1,6 +1,7 @@
 """The coach: the server holds the key and the model choice, the iPhone holds neither.
 
-The app writes the instructions and the conversation. Nothing of them is saved here.
+The app writes the instructions and the conversation. Answering saves nothing of them:
+the history is what the app sends to `coach_log`.
 """
 
 from typing import Annotated, Literal

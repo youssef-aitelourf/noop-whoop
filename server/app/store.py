@@ -116,6 +116,18 @@ MIGRATIONS = [
         model TEXT NOT NULL
     );
     """,
+    """
+    CREATE TABLE coach_log (
+        seq INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        id TEXT NOT NULL,
+        at TEXT NOT NULL,
+        kind TEXT NOT NULL,
+        payload TEXT NOT NULL,
+        UNIQUE (user_id, id)
+    );
+    CREATE INDEX coach_log_newest ON coach_log(user_id, at, seq);
+    """,
 ]
 
 
