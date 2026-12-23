@@ -1,8 +1,5 @@
 import NoopCore
 import SwiftUI
-#if canImport(UIKit)
-import UIKit
-#endif
 
 private enum JournalSection: String, CaseIterable, Identifiable {
     case checkIn = "Ma journée"
@@ -26,6 +23,11 @@ struct JournalView: View {
     @State private var draftHabits: [HabitKey: Bool] = [:]
     @State private var draftNotes: String = ""
     @State private var showSavedConfirmation = false
+    /// Haptics only for a tap, not when the day changes.
+    @State private var toggles = 0
+    @State private var saves = 0
+    @FocusState private var isEditingNotes: Bool
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     private var positiveHabits: [HabitDefinition] {
         NoopHabits.definitions.filter { $0.category == .positive }
@@ -49,7 +51,7 @@ struct JournalView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 20) {
+                VStack(alignment: .leading, spacing: NoopTheme.Space.m) {
                     Picker("Section", selection: $section) {
                         ForEach(JournalSection.allCases) { item in
                             Text(item.title).tag(item)
@@ -64,8 +66,15 @@ struct JournalView: View {
                         impactsContent
                     }
                 }
-                .padding(.horizontal, 16)
-                .padding(.bottom, 32)
+                .padding(.horizontal, NoopTheme.Space.screen)
+                .padding(.vertical, NoopTheme.Space.m)
+            }
+            .scrollDismissesKeyboard(.interactively)
+            .safeAreaInset(edge: .bottom) {
+                if section == .checkIn {
+                    saveButton
+                        .noopActionBar()
+                }
             }
             .background(NoopTheme.background.ignoresSafeArea())
             .navigationTitle("Journal")
@@ -75,6 +84,8 @@ struct JournalView: View {
                     Button("Fermer") { dismiss() }
                 }
             }
+            .sensoryFeedback(.selection, trigger: toggles)
+            .sensoryFeedback(.success, trigger: saves)
             .onAppear { syncDraftFromSelectedDay() }
             .onChange(of: appState.selectedDate) { _, _ in
                 syncDraftFromSelectedDay()
@@ -99,99 +110,73 @@ struct JournalView: View {
             title: String(localized: "Facteurs de stress / freins"),
             subtitle: String(localized: "Signale ce qui a pesé sur ta journée"),
             habits: negativeHabits,
-            activeColor: NoopTheme.recoveryRed,
-            inactiveAccent: NoopTheme.recoveryYellow
+            activeColor: NoopTheme.recoveryRed
         )
 
         notesCard
-
-        saveButton
     }
 
     private var dateNavigator: some View {
-        HStack(spacing: 12) {
-            Button {
-                shiftDate(by: -1)
-            } label: {
-                Image(systemName: "chevron.left")
-                    .font(.body.weight(.semibold))
-                    .frame(width: 44, height: 44)
-            }
-            .disabled(!canShiftDate(by: -1))
-            .foregroundStyle(canShiftDate(by: -1) ? NoopTheme.textPrimary : NoopTheme.textMuted)
+        VStack(spacing: NoopTheme.Space.xs) {
+            DaySwitcher(
+                date: appState.selectedDate,
+                canGoBack: appState.canGoToPreviousDay,
+                canGoForward: appState.canGoToNextDay,
+                move: shiftDate
+            )
 
-            VStack(spacing: 6) {
-                Text(DayKey.long(appState.selectedDate))
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(NoopTheme.textPrimary)
-                    .multilineTextAlignment(.center)
-
-                if let recovery = appState.selectedDay.recovery?.score?.recoveryScore {
-                    Text("\(VitalsMetric.recovery.title) \(VitalsMetric.recovery.format(recovery))")
-                        .font(.caption.weight(.bold))
-                        .monospacedDigit()
-                        .foregroundStyle(NoopTheme.recoveryColor(for: recovery))
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 4)
-                        .background(NoopTheme.cardElevated)
-                        .clipShape(Capsule())
-                }
+            if let recovery = appState.selectedDay.recovery?.score?.recoveryScore {
+                Text("\(VitalsMetric.recovery.title) \(VitalsMetric.recovery.format(recovery))")
+                    .font(.footnote.weight(.semibold))
+                    .monospacedDigit()
+                    .foregroundStyle(NoopTheme.recoveryColor(for: recovery))
             }
-            .frame(maxWidth: .infinity)
-
-            Button {
-                shiftDate(by: 1)
-            } label: {
-                Image(systemName: "chevron.right")
-                    .font(.body.weight(.semibold))
-                    .frame(width: 44, height: 44)
-            }
-            .disabled(!canShiftDate(by: 1))
-            .foregroundStyle(canShiftDate(by: 1) ? NoopTheme.textPrimary : NoopTheme.textMuted)
         }
-        .noopCard(padding: 12)
+        .noopCard()
     }
 
     private func habitGroup(
         title: String,
         subtitle: String,
         habits: [HabitDefinition],
-        activeColor: Color,
-        inactiveAccent: Color? = nil
+        activeColor: Color
     ) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: NoopTheme.Space.s) {
+            VStack(alignment: .leading, spacing: NoopTheme.Space.xxs) {
                 Text(title)
-                    .font(.headline)
+                    .font(.title3.weight(.semibold))
                     .foregroundStyle(NoopTheme.textPrimary)
+                    .accessibilityAddTraits(.isHeader)
                 Text(subtitle)
-                    .font(.caption)
+                    .font(.footnote)
                     .foregroundStyle(NoopTheme.textSecondary)
             }
 
-            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
+            LazyVGrid(
+                columns: Array(
+                    repeating: GridItem(.flexible(), spacing: NoopTheme.Space.s, alignment: .top),
+                    count: typeSize.isAccessibilitySize ? 1 : 2
+                ),
+                spacing: NoopTheme.Space.s
+            ) {
                 ForEach(habits) { habit in
-                    habitToggleCell(habit: habit, activeColor: activeColor, inactiveAccent: inactiveAccent)
+                    habitToggleCell(habit: habit, activeColor: activeColor)
                 }
             }
         }
         .noopCard()
     }
 
-    private func habitToggleCell(
-        habit: HabitDefinition,
-        activeColor: Color,
-        inactiveAccent: Color?
-    ) -> some View {
+    private func habitToggleCell(habit: HabitDefinition, activeColor: Color) -> some View {
         let isOn = draftHabits[habit.key] ?? false
-        let ringColor = isOn ? activeColor : (inactiveAccent ?? .clear)
 
         return Button {
-            withAnimation(.easeInOut(duration: 0.15)) {
+            toggles += 1
+            withAnimation(.snappy) {
                 draftHabits[habit.key] = !isOn
             }
         } label: {
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: NoopTheme.Space.xs) {
                 HStack {
                     Image(systemName: habit.sfSymbol)
                         .font(.body.weight(.semibold))
@@ -201,39 +186,37 @@ struct JournalView: View {
                         .foregroundStyle(isOn ? activeColor : NoopTheme.textMuted)
                 }
                 Text(habit.label)
-                    .font(.caption.weight(.semibold))
+                    .font(.footnote.weight(.semibold))
                     .foregroundStyle(NoopTheme.textPrimary)
                     .multilineTextAlignment(.leading)
-                    .lineLimit(2)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .padding(12)
+            .padding(NoopTheme.Space.s)
             .frame(maxWidth: .infinity, minHeight: 88, alignment: .topLeading)
-            .background(isOn ? activeColor.opacity(0.12) : NoopTheme.cardElevated)
-            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .stroke(ringColor, lineWidth: isOn ? 2 : 1)
-            }
+            .background(
+                isOn ? activeColor.opacity(0.14) : NoopTheme.cardElevated,
+                in: RoundedRectangle(cornerRadius: NoopTheme.Radius.inner, style: .continuous)
+            )
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.pressable)
         .accessibilityLabel(habit.label)
         .accessibilityValue(isOn ? "Activé" : "Désactivé")
     }
 
     private var notesCard: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: NoopTheme.Space.s) {
             Text("Notes du jour")
-                .font(.headline)
+                .font(.title3.weight(.semibold))
                 .foregroundStyle(NoopTheme.textPrimary)
+                .accessibilityAddTraits(.isHeader)
 
             ZStack(alignment: .topLeading) {
                 if draftNotes.isEmpty {
                     Text("Ressenti, niveau d'énergie, douleurs, contexte...")
                         .font(.body)
                         .foregroundStyle(NoopTheme.textMuted)
-                        .padding(.horizontal, 4)
-                        .padding(.vertical, 8)
+                        .padding(.horizontal, NoopTheme.Space.xxs)
+                        .padding(.vertical, NoopTheme.Space.xs)
                         .allowsHitTesting(false)
                 }
 
@@ -241,11 +224,10 @@ struct JournalView: View {
                     .font(.body)
                     .foregroundStyle(NoopTheme.textPrimary)
                     .scrollContentBackground(.hidden)
+                    .focused($isEditingNotes)
                     .frame(minHeight: 120)
             }
-            .padding(10)
-            .background(NoopTheme.cardElevated)
-            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .noopField(isFocused: isEditingNotes)
         }
         .noopCard()
     }
@@ -257,34 +239,20 @@ struct JournalView: View {
                 habits: draftHabits,
                 notes: draftNotes
             )
-            #if canImport(UIKit)
-            UIImpactFeedbackGenerator(style: .medium).impactOccurred()
-            #endif
-            withAnimation(.easeInOut(duration: 0.2)) {
-                showSavedConfirmation = true
-            }
+            isEditingNotes = false
+            saves += 1
+            showSavedConfirmation = true
             Task { @MainActor in
                 try? await Task.sleep(for: .seconds(2))
-                withAnimation {
-                    showSavedConfirmation = false
-                }
+                showSavedConfirmation = false
             }
         } label: {
-            HStack(spacing: 8) {
-                if showSavedConfirmation {
-                    Image(systemName: "checkmark.circle.fill")
-                        .foregroundStyle(NoopTheme.recoveryGreen)
-                }
-                Text(showSavedConfirmation ? "Journal enregistré" : "Enregistrer le journal")
-                    .font(.headline)
-            }
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 16)
-            .foregroundStyle(showSavedConfirmation ? NoopTheme.textPrimary : NoopTheme.onAccent)
-            .background(showSavedConfirmation ? NoopTheme.recoveryGreen.opacity(0.25) : NoopTheme.recoveryGreen)
-            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+            Label(
+                showSavedConfirmation ? "Journal enregistré" : "Enregistrer le journal",
+                systemImage: showSavedConfirmation ? "checkmark.circle.fill" : "square.and.arrow.down"
+            )
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.noopPrimary)
         .disabled(showSavedConfirmation)
     }
 
@@ -292,24 +260,26 @@ struct JournalView: View {
 
     @ViewBuilder
     private var impactsContent: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: NoopTheme.Space.xxs) {
             Text("Analyse d'Impact")
-                .font(.headline)
+                .font(.title3.weight(.semibold))
                 .foregroundStyle(NoopTheme.textPrimary)
+                .accessibilityAddTraits(.isHeader)
             Text("Effet moyen sur ta récupération et ta VFC du lendemain")
                 .font(.subheadline)
                 .foregroundStyle(NoopTheme.textSecondary)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .noopCard()
 
         if rankedImpacts.isEmpty {
-            Text("Pas encore assez de données journalières pour estimer les impacts.")
-                .font(.subheadline)
-                .foregroundStyle(NoopTheme.textSecondary)
-                .noopCard()
+            EmptyStateView(
+                symbol: "chart.bar.xaxis",
+                message: "Pas encore assez de données journalières pour estimer les impacts.",
+                actionTitle: "Ma journée"
+            ) { section = .checkIn }
+            .noopCard()
         } else {
-            VStack(spacing: 14) {
+            VStack(spacing: NoopTheme.Space.m) {
                 ForEach(rankedImpacts) { impact in
                     habitImpactRow(impact)
                 }
@@ -318,14 +288,14 @@ struct JournalView: View {
     }
 
     private func habitImpactRow(_ impact: HabitImpact) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: NoopTheme.Space.s) {
             HStack(alignment: .firstTextBaseline) {
                 Text(impact.label)
-                    .font(.subheadline.weight(.semibold))
+                    .font(.body.weight(.semibold))
                     .foregroundStyle(NoopTheme.textPrimary)
                 Spacer()
                 Text(formattedRecoveryDelta(impact.deltaRecovery))
-                    .font(.title3.weight(.bold))
+                    .font(.title3.weight(.semibold))
                     .monospacedDigit()
                     .foregroundStyle(deltaColor(impact.deltaRecovery))
             }
@@ -335,36 +305,45 @@ struct JournalView: View {
                 maxMagnitude: impactBarMaxMagnitude
             )
 
-            HStack(spacing: 16) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("VFC J+1")
-                        .font(.caption2)
-                        .foregroundStyle(NoopTheme.textMuted)
-                    Text(formattedHrvDelta(impact.deltaHrv))
-                        .font(.caption.weight(.semibold))
-                        .monospacedDigit()
-                        .foregroundStyle(NoopTheme.textPrimary)
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .top, spacing: NoopTheme.Space.m) {
+                    impactFigures(impact)
+                    Spacer(minLength: 0)
+                    impactDays(impact)
                 }
-
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Avec / Sans")
-                        .font(.caption2)
-                        .foregroundStyle(NoopTheme.textMuted)
-                    Text(recoveryWithWithout(impact))
-                        .font(.caption.weight(.semibold))
-                        .monospacedDigit()
-                        .foregroundStyle(NoopTheme.textSecondary)
+                VStack(alignment: .leading, spacing: NoopTheme.Space.xs) {
+                    impactFigures(impact)
+                    impactDays(impact)
                 }
-
-                Spacer()
-
-                Text("\(impact.occurrences) \(impact.occurrences == 1 ? "jour" : "jours")")
-                    .font(.caption.weight(.medium))
-                    .monospacedDigit()
-                    .foregroundStyle(NoopTheme.textMuted)
             }
         }
         .noopCard()
+        .accessibilityElement(children: .combine)
+    }
+
+    @ViewBuilder
+    private func impactFigures(_ impact: HabitImpact) -> some View {
+        figure("VFC J+1", formattedHrvDelta(impact.deltaHrv))
+        figure("Avec / Sans", recoveryWithWithout(impact))
+    }
+
+    private func figure(_ name: LocalizedStringKey, _ value: String) -> some View {
+        VStack(alignment: .leading, spacing: NoopTheme.Space.xxs) {
+            Text(name)
+                .font(.footnote)
+                .foregroundStyle(NoopTheme.textSecondary)
+            Text(value)
+                .font(.subheadline.weight(.semibold))
+                .monospacedDigit()
+                .foregroundStyle(NoopTheme.textPrimary)
+        }
+    }
+
+    private func impactDays(_ impact: HabitImpact) -> some View {
+        Text("\(impact.occurrences) \(impact.occurrences == 1 ? "jour" : "jours")")
+            .font(.footnote)
+            .monospacedDigit()
+            .foregroundStyle(NoopTheme.textSecondary)
     }
 
     // MARK: - Date & draft helpers
@@ -377,10 +356,6 @@ struct JournalView: View {
             draftHabits = [:]
             draftNotes = ""
         }
-    }
-
-    private func canShiftDate(by offset: Int) -> Bool {
-        offset < 0 ? appState.canGoToPreviousDay : appState.canGoToNextDay
     }
 
     private func shiftDate(by offset: Int) {
@@ -427,7 +402,7 @@ private struct DivergingImpactBar: View {
 
             ZStack {
                 Capsule()
-                    .fill(NoopTheme.cardElevated)
+                    .fill(NoopTheme.track)
                     .frame(height: 10)
 
                 Rectangle()

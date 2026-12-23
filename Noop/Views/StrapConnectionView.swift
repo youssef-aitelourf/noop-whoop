@@ -6,21 +6,23 @@ import SwiftUI
 struct StrapConnectionCard: View {
     @Environment(AppState.self) private var appState
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var statusPulse = false
     @State private var heartPulse = false
 
     private var status: StrapLiveStatus { appState.strapStatus }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 18) {
+        VStack(alignment: .leading, spacing: NoopTheme.Space.m) {
             liveStrapHeader
             primaryControls
             sqliteBufferStats
             pairingDisclosure
             bleLogDisclosure
         }
-        .noopCard(padding: 16)
+        .noopCard()
         .onAppear {
+            guard !reduceMotion else { return }
             withAnimation(.easeInOut(duration: 1.1).repeatForever(autoreverses: true)) {
                 statusPulse = true
             }
@@ -33,13 +35,13 @@ struct StrapConnectionCard: View {
     // MARK: Live header
 
     private var liveStrapHeader: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .center, spacing: 10) {
+        VStack(alignment: .leading, spacing: NoopTheme.Space.s) {
+            HStack(alignment: .center, spacing: NoopTheme.Space.s) {
                 connectionStatusBadge
                 Spacer(minLength: 0)
                 if let name = status.peripheralName, status.state.isOnline {
                     Text(name)
-                        .font(.caption.weight(.medium))
+                        .font(.footnote)
                         .foregroundStyle(NoopTheme.textSecondary)
                         .lineLimit(1)
                 }
@@ -53,73 +55,76 @@ struct StrapConnectionCard: View {
 
     private var connectionStatusBadge: some View {
         let spec = badgeSpec(for: status.state)
-        return HStack(spacing: 6) {
+        let pulses = spec.pulse && !reduceMotion
+        return HStack(spacing: NoopTheme.Space.xs) {
             Circle()
                 .fill(spec.color)
                 .frame(width: 8, height: 8)
-                .opacity(spec.pulse ? (statusPulse ? 1 : 0.35) : 1)
-                .scaleEffect(spec.pulse && statusPulse ? 1.25 : 1)
+                .opacity(pulses && !statusPulse ? 0.35 : 1)
+                .scaleEffect(pulses && statusPulse ? 1.25 : 1)
             Text(spec.title)
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(spec.color)
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 6)
-        .background(spec.color.opacity(0.12))
-        .clipShape(Capsule())
+        .padding(.horizontal, NoopTheme.Space.s)
+        .padding(.vertical, NoopTheme.Space.xs)
+        .background(spec.color.opacity(0.12), in: Capsule())
+        .accessibilityElement(children: .combine)
     }
 
     private var liveMetricsRow: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 8) {
-                heartRateBadge
-                if let rr = status.liveRrMs {
-                    metricPill(
-                        icon: "waveform.path.ecg",
-                        text: "\(rr) ms",
-                        tint: NoopTheme.textSecondary
-                    )
-                }
-                if let battery = status.batteryPercent {
-                    batteryPill(percent: battery)
-                }
+        ViewThatFits(in: .horizontal) {
+            VStack(alignment: .leading, spacing: NoopTheme.Space.xs) {
+                HStack(spacing: NoopTheme.Space.xs) { liveMetrics }
+                HStack(spacing: NoopTheme.Space.xs) { deviceMetrics }
             }
+            VStack(alignment: .leading, spacing: NoopTheme.Space.xs) {
+                liveMetrics
+                deviceMetrics
+            }
+        }
+    }
 
-            HStack(spacing: 8) {
-                if let onWrist = status.onWrist {
-                    metricPill(
-                        icon: onWrist ? "hand.raised.fill" : "hand.raised.slash",
-                        text: onWrist ? String(localized: "Au poignet") : String(localized: "Hors poignet"),
-                        tint: onWrist ? NoopTheme.recoveryGreen : NoopTheme.textMuted
-                    )
-                }
-                if let serial = status.serialNumber, !serial.isEmpty {
-                    metricPill(
-                        icon: "number",
-                        text: serial,
-                        tint: NoopTheme.textSecondary,
-                        monospaced: true
-                    )
-                }
-            }
+    @ViewBuilder
+    private var liveMetrics: some View {
+        heartRateBadge
+        if let rr = status.liveRrMs {
+            metricPill(icon: "waveform.path.ecg", text: "\(rr) ms", tint: NoopTheme.textSecondary)
+        }
+        if let battery = status.batteryPercent {
+            batteryPill(percent: battery)
+        }
+    }
+
+    @ViewBuilder
+    private var deviceMetrics: some View {
+        if let onWrist = status.onWrist {
+            metricPill(
+                icon: onWrist ? "hand.raised.fill" : "hand.raised.slash",
+                text: onWrist ? String(localized: "Au poignet") : String(localized: "Hors poignet"),
+                tint: onWrist ? NoopTheme.recoveryGreen : NoopTheme.textMuted
+            )
+        }
+        if let serial = status.serialNumber, !serial.isEmpty {
+            metricPill(icon: "number", text: serial, tint: NoopTheme.textSecondary, monospaced: true)
         }
     }
 
     private var heartRateBadge: some View {
         let tint = heartTint(bpm: status.liveHeartRate)
-        return HStack(spacing: 6) {
+        return HStack(spacing: NoopTheme.Space.xs) {
             Image(systemName: "heart.fill")
-                .font(.caption.weight(.bold))
+                .font(.footnote.weight(.bold))
                 .foregroundStyle(tint)
-                .scaleEffect(heartPulse ? 1.15 : 0.92)
+                .scaleEffect(reduceMotion ? 1 : (heartPulse ? 1.15 : 0.92))
+                .accessibilityHidden(true)
             Text(status.liveHeartRate.map { "\($0) bpm" } ?? "— bpm")
                 .font(.subheadline.weight(.bold).monospacedDigit())
                 .foregroundStyle(NoopTheme.textPrimary)
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 8)
-        .background(tint.opacity(0.15))
-        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .padding(.horizontal, NoopTheme.Space.s)
+        .padding(.vertical, NoopTheme.Space.xs)
+        .background(tint.opacity(0.15), in: Capsule())
     }
 
     private func batteryPill(percent: Double) -> some View {
@@ -134,19 +139,19 @@ struct StrapConnectionCard: View {
         tint: Color,
         monospaced: Bool = false
     ) -> some View {
-        HStack(spacing: 5) {
+        HStack(spacing: NoopTheme.Space.xxs) {
             Image(systemName: icon)
-                .font(.caption2.weight(.semibold))
+                .font(.footnote.weight(.semibold))
                 .foregroundStyle(tint)
+                .accessibilityHidden(true)
             Text(text)
-                .font(.caption.weight(.semibold))
+                .font(.footnote.weight(.semibold))
                 .modifier(MonospacedDigitModifier(enabled: monospaced))
                 .foregroundStyle(NoopTheme.textSecondary)
         }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 6)
-        .background(NoopTheme.cardElevated)
-        .clipShape(Capsule())
+        .padding(.horizontal, NoopTheme.Space.s)
+        .padding(.vertical, NoopTheme.Space.xs)
+        .background(NoopTheme.cardElevated, in: Capsule())
     }
 
     // MARK: Controls
@@ -186,10 +191,10 @@ struct StrapConnectionCard: View {
     }
 
     private var discoveredStrapsList: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: NoopTheme.Space.xs) {
             Text("Bracelets détectés")
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(NoopTheme.textMuted)
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(NoopTheme.textSecondary)
 
             ForEach(appState.discoveredStraps) { strap in
                 discoveredStrapRow(strap)
@@ -198,46 +203,50 @@ struct StrapConnectionCard: View {
     }
 
     private func discoveredStrapRow(_ strap: DiscoveredStrap) -> some View {
-        HStack(spacing: 10) {
+        HStack(spacing: NoopTheme.Space.s) {
             Image(systemName: rssiSymbol(for: strap.rssi))
                 .font(.body.weight(.medium))
                 .foregroundStyle(rssiColor(for: strap.rssi))
-                .frame(width: 28)
+                .frame(minWidth: 28)
+                .accessibilityHidden(true)
 
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: NoopTheme.Space.xxs) {
                 Text(strap.name)
-                    .font(.subheadline.weight(.semibold))
+                    .font(.body)
                     .foregroundStyle(NoopTheme.textPrimary)
                     .lineLimit(1)
                 Text("\(strap.rssi) dBm")
-                    .font(.caption2.monospacedDigit())
-                    .foregroundStyle(NoopTheme.textMuted)
+                    .font(.footnote.monospacedDigit())
+                    .foregroundStyle(NoopTheme.textSecondary)
             }
 
-            Spacer(minLength: 8)
+            Spacer(minLength: NoopTheme.Space.xs)
 
             Button {
                 appState.connectStrap(strap.id)
             } label: {
                 Text("Connecter")
-                    .font(.caption.weight(.bold))
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 8)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(NoopTheme.accent)
+                    .padding(.horizontal, NoopTheme.Space.m)
+                    .frame(minHeight: 44)
+                    .background(NoopTheme.accent.opacity(0.12), in: Capsule())
             }
-            .buttonStyle(.bordered)
-            .tint(NoopTheme.recoveryGreen)
+            .buttonStyle(.pressable)
         }
-        .padding(12)
-        .background(NoopTheme.cardElevated)
-        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .padding(NoopTheme.Space.s)
+        .background(
+            NoopTheme.cardElevated,
+            in: RoundedRectangle(cornerRadius: NoopTheme.Radius.inner, style: .continuous)
+        )
     }
 
     private var connectedControls: some View {
-        VStack(spacing: 10) {
+        VStack(spacing: NoopTheme.Space.xs) {
             Button {
                 appState.triggerHistorySync()
             } label: {
-                HStack(spacing: 8) {
+                HStack(spacing: NoopTheme.Space.xs) {
                     if status.state == .syncingHistory {
                         ProgressView()
                             .controlSize(.small)
@@ -248,40 +257,27 @@ struct StrapConnectionCard: View {
             .buttonStyle(.noopPrimary)
             .disabled(status.state == .syncingHistory)
 
-            HStack(spacing: 10) {
-                Button {
-                    appState.disconnectStrap()
-                } label: {
-                    Text("Déconnecter")
-                        .font(.subheadline.weight(.semibold))
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 10)
-                }
-                .buttonStyle(.bordered)
-                .tint(NoopTheme.textSecondary)
-
-                Button(role: .destructive) {
-                    appState.forgetStrap()
-                } label: {
-                    Text("Oublier le bracelet")
-                        .font(.subheadline.weight(.semibold))
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 10)
-                }
-                .buttonStyle(.bordered)
+            Button("Déconnecter") {
+                appState.disconnectStrap()
             }
+            .buttonStyle(.noopSecondary)
+
+            Button("Oublier le bracelet", role: .destructive) {
+                appState.forgetStrap()
+            }
+            .buttonStyle(.noopDestructive)
         }
     }
 
     // MARK: SQLite stats
 
     private var sqliteBufferStats: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: NoopTheme.Space.xs) {
             Text("Mesures gardées sur l'iPhone")
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(NoopTheme.textMuted)
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(NoopTheme.textSecondary)
 
-            HStack(alignment: .firstTextBaseline, spacing: 16) {
+            HStack(alignment: .firstTextBaseline, spacing: NoopTheme.Space.m) {
                 statItem(
                     label: String(localized: "Échantillons"),
                     value: "\(status.totalStoredSamples)"
@@ -292,38 +288,41 @@ struct StrapConnectionCard: View {
                 )
             }
 
-            if let lastSync = status.lastHistorySyncAt {
-                Text("Dernière synchro mémoire : \(relative(lastSync))")
-                    .font(.caption2)
-                    .foregroundStyle(NoopTheme.textSecondary)
-            } else {
-                Text("Aucune synchro mémoire pour l’instant.")
-                    .font(.caption2)
-                    .foregroundStyle(NoopTheme.textMuted)
+            Group {
+                if let lastSync = status.lastHistorySyncAt {
+                    Text("Dernière synchro mémoire : \(relative(lastSync))")
+                } else {
+                    Text("Aucune synchro mémoire pour l’instant.")
+                }
             }
+            .font(.footnote)
+            .foregroundStyle(NoopTheme.textSecondary)
         }
-        .padding(12)
+        .padding(NoopTheme.Space.s)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(NoopTheme.cardElevated)
-        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .background(
+            NoopTheme.cardElevated,
+            in: RoundedRectangle(cornerRadius: NoopTheme.Radius.inner, style: .continuous)
+        )
     }
 
     private func statItem(label: String, value: String) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: NoopTheme.Space.xxs) {
             Text(label)
-                .font(.caption2)
-                .foregroundStyle(NoopTheme.textMuted)
+                .font(.footnote)
+                .foregroundStyle(NoopTheme.textSecondary)
             Text(value)
-                .font(.title3.weight(.bold).monospacedDigit())
+                .font(.title3.weight(.semibold).monospacedDigit())
                 .foregroundStyle(NoopTheme.textPrimary)
         }
+        .accessibilityElement(children: .combine)
     }
 
     // MARK: Disclosures
 
     private var pairingDisclosure: some View {
         DisclosureGroup {
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: NoopTheme.Space.s) {
                 pairingStep(
                     number: 1,
                     text: String(localized: """
@@ -346,59 +345,62 @@ struct StrapConnectionCard: View {
                     """)
                 )
             }
-            .padding(.top, 8)
+            .padding(.top, NoopTheme.Space.xs)
         } label: {
             Text("Mode d’emploi appairage")
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(NoopTheme.textPrimary)
+                .frame(minHeight: 44)
         }
-        .tint(NoopTheme.strainCyan)
     }
 
     private func pairingStep(number: Int, text: String) -> some View {
-        HStack(alignment: .top, spacing: 10) {
+        HStack(alignment: .top, spacing: NoopTheme.Space.s) {
             Text("\(number)")
-                .font(.caption.weight(.bold).monospacedDigit())
-                .foregroundStyle(NoopTheme.strainCyan)
-                .frame(width: 22, height: 22)
-                .background(NoopTheme.strainCyan.opacity(0.15))
-                .clipShape(Circle())
+                .font(.footnote.weight(.bold).monospacedDigit())
+                .foregroundStyle(NoopTheme.textPrimary)
+                .padding(NoopTheme.Space.xxs)
+                .frame(minWidth: 24, minHeight: 24)
+                .background(NoopTheme.track, in: Capsule())
             Text(text)
-                .font(.caption)
+                .font(.footnote)
                 .foregroundStyle(NoopTheme.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
+        .accessibilityElement(children: .combine)
     }
 
     private var bleLogDisclosure: some View {
         DisclosureGroup {
             ScrollView {
-                VStack(alignment: .leading, spacing: 4) {
+                VStack(alignment: .leading, spacing: NoopTheme.Space.xxs) {
                     if status.recentLogs.isEmpty {
                         Text("Aucun événement BLE pour l’instant.")
-                            .font(.caption2)
-                            .foregroundStyle(NoopTheme.textMuted)
+                            .font(.footnote)
+                            .foregroundStyle(NoopTheme.textSecondary)
                     } else {
                         ForEach(Array(status.recentLogs.enumerated()), id: \.offset) { _, line in
                             Text(line)
-                                .font(.system(.caption2, design: .monospaced))
-                                .foregroundStyle(NoopTheme.recoveryGreen)
+                                .font(.system(.footnote, design: .monospaced))
+                                .foregroundStyle(NoopTheme.textSecondary)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                         }
                     }
                 }
-                .padding(10)
+                .padding(NoopTheme.Space.s)
             }
             .frame(maxHeight: 200)
-            .background(NoopTheme.cardElevated)
-            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-            .padding(.top, 8)
+            .background(
+                NoopTheme.cardElevated,
+                in: RoundedRectangle(cornerRadius: NoopTheme.Radius.small, style: .continuous)
+            )
+            .padding(.top, NoopTheme.Space.xs)
         } label: {
             Text("Messages techniques du bracelet")
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(NoopTheme.textPrimary)
+                .frame(minHeight: 44)
         }
-        .tint(NoopTheme.strainCyan)
     }
 
     // MARK: Helpers
@@ -429,7 +431,6 @@ struct StrapConnectionCard: View {
     private func heartTint(bpm: Int?) -> Color {
         guard let bpm else { return NoopTheme.textMuted }
         if bpm >= 100 { return NoopTheme.recoveryRed }
-        if bpm >= 75 { return NoopTheme.recoveryGreen }
         return NoopTheme.recoveryGreen
     }
 
@@ -483,7 +484,8 @@ struct StrapConnectionSheet: View {
         NavigationStack {
             ScrollView {
                 StrapConnectionCard()
-                    .padding(16)
+                    .padding(.horizontal, NoopTheme.Space.screen)
+                    .padding(.vertical, NoopTheme.Space.m)
             }
             .background(NoopTheme.background)
             .navigationTitle("WHOOP 4.0 · Bluetooth")
