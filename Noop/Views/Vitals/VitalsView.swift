@@ -128,6 +128,7 @@ private struct VitalsBoard: View {
                 StrapTile()
                 if hasSleep { ScoreTile(metric: .sleep) }
             }
+            SessionsCard()
             VitalsTileSection(oneColumn: oneColumn)
         }
     }

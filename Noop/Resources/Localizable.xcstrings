@@ -8810,6 +8810,216 @@
           }
         }
       }
+    },
+    "Aucune séance cette semaine." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No workouts this week."
+          }
+        }
+      }
+    },
+    "Aucune séance sur cette semaine." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No workouts in that week."
+          }
+        }
+      }
+    },
+    "Aucune séance enregistrée." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No workouts recorded."
+          }
+        }
+      }
+    },
+    "Cette semaine" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This week"
+          }
+        }
+      }
+    },
+    "Semaine dernière" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last week"
+          }
+        }
+      }
+    },
+    "Dernière séance : %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Latest workout: %@"
+          }
+        }
+      }
+    },
+    "Exemple" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Example"
+          }
+        }
+      }
+    },
+    "%lld séances" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld workout"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld workouts"
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld séance"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld séances"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Pour dicter, autorise le micro dans les réglages de l'iPhone." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To dictate, allow the microphone in the iPhone's settings."
+          }
+        }
+      }
+    },
+    "Ton serveur ne sait pas encore écouter. Touche le micro : la dictée d'Apple prend le relais." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your server can't listen yet. Tap the microphone: Apple's dictation takes over."
+          }
+        }
+      }
+    },
+    "La voix n'est pas activée sur ton serveur. Touche le micro : la dictée d'Apple prend le relais." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voice isn't turned on on your server. Tap the microphone: Apple's dictation takes over."
+          }
+        }
+      }
+    },
+    "Envoi impossible. Vérifie ta connexion, puis réessaie." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't send. Check your connection, then try again."
+          }
+        }
+      }
+    },
+    "Limite de voix atteinte pour aujourd'hui. Tu peux écrire ta phrase." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voice limit reached for today. You can type your sentence."
+          }
+        }
+      }
+    },
+    "La transcription n'a pas marché. Réessaie." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The transcription didn't work. Try again."
+          }
+        }
+      }
+    },
+    "Ta voix est envoyée à ton serveur, puis à Gemini (Google) par OpenRouter, sans être conservée." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your voice is sent to your server, then to Gemini (Google) through OpenRouter, and isn't kept."
+          }
+        }
+      }
+    },
+    "Annuler la transcription" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancel transcription"
+          }
+        }
+      }
+    },
+    "J'écoute…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Listening…"
+          }
+        }
+      }
+    },
+    "Transcription…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transcribing…"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

@@ -27,6 +27,8 @@ struct SimplifiedHome: View {
                     }
                 }
             }
+            // Large and without the week chart, like the rest of this screen.
+            SessionsCard(showsChart: false)
             list
             OrganizeButton()
         }

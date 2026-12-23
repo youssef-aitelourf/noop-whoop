@@ -160,7 +160,7 @@ public enum HealthKitSyncLogic {
     }
 
     /// At least half of the shorter one is inside the other.
-    private static func isSameEffort(_ a: ManualSession, _ b: ManualSession) -> Bool {
+    static func isSameEffort(_ a: ManualSession, _ b: ManualSession) -> Bool {
         let endA = a.start.addingTimeInterval(Double(a.minutes) * 60)
         let endB = b.start.addingTimeInterval(Double(b.minutes) * 60)
         let shared = min(endA, endB).timeIntervalSince(max(a.start, b.start))
