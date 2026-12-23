@@ -147,7 +147,8 @@ struct PeriodPicker: View {
                 } label: {
                     Text("\(option) jours")
                         .font(.subheadline.weight(.semibold))
-                        .multilineTextAlignment(.center)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
                         .foregroundStyle(option == days ? NoopTheme.textPrimary : NoopTheme.textSecondary)
                         .frame(maxWidth: .infinity, minHeight: 44)
                         .background(option == days ? NoopTheme.cardElevated : .clear, in: Capsule())
@@ -158,6 +159,8 @@ struct PeriodPicker: View {
         }
         .padding(NoopTheme.Space.xxs)
         .background(NoopTheme.card, in: Capsule())
+        // Three choices side by side: larger labels would not fit.
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
         .sensoryFeedback(.selection, trigger: days)
     }
 }
