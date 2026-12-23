@@ -23,16 +23,21 @@ extension View {
 }
 
 extension View {
-    /// Main action at the bottom of a screen: what scrolls behind fades into the background, down to the edge.
+    /// Main action at the bottom of a screen.
     func noopActionBar() -> some View {
-        let fade = NoopTheme.Space.l
-        return self
+        self
             // Larger labels would take several lines and hide the screen.
             .dynamicTypeSize(...DynamicTypeSize.accessibility1)
             .frame(maxWidth: .infinity)
             .padding(.horizontal, NoopTheme.Space.screen)
-            .padding(.top, fade)
             .padding(.bottom, NoopTheme.Space.xs)
+            .noopFadeBackdrop()
+    }
+
+    /// Behind a bottom bar: what scrolls under it fades into the background, down to the screen edge.
+    func noopFadeBackdrop(fade: CGFloat = NoopTheme.Space.l) -> some View {
+        self
+            .padding(.top, fade)
             .background {
                 VStack(spacing: 0) {
                     LinearGradient(
@@ -41,7 +46,7 @@ extension View {
                         endPoint: .bottom
                     )
                     .frame(height: fade)
-                    // Opaque behind the buttons: a disabled one is translucent.
+                    // Opaque behind the bar: glass and disabled buttons are translucent.
                     NoopTheme.background
                 }
                 .ignoresSafeArea(edges: .bottom)

@@ -25,13 +25,15 @@ struct CoachMemorySheet: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: NoopTheme.Space.m) {
                     categoryPicker
-                    newEntry
-                    examples
-                    if !appState.coachMemory.isEmpty {
-                        savedMemories
+                    Group {
+                        newEntry
+                        examples
+                        if !appState.coachMemory.isEmpty {
+                            savedMemories
+                        }
                     }
+                    .padding(.horizontal, NoopTheme.Space.screen)
                 }
-                .padding(.horizontal, NoopTheme.Space.screen)
                 .padding(.vertical, NoopTheme.Space.m)
             }
             .scrollDismissesKeyboard(.interactively)
@@ -67,6 +69,8 @@ struct CoachMemorySheet: View {
                 }
             }
         }
+        // Margins, not padding: the pills scroll out under the screen edges.
+        .contentMargins(.horizontal, NoopTheme.Space.screen, for: .scrollContent)
         .sensoryFeedback(.selection, trigger: selectedCategory)
     }
 

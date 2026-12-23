@@ -48,7 +48,8 @@ struct SentenceBar: View {
             notes
         }
         .padding(.horizontal, NoopTheme.Space.m)
-        .padding(.vertical, NoopTheme.Space.xs)
+        .padding(.bottom, NoopTheme.Space.xs)
+        .noopFadeBackdrop(fade: NoopTheme.Space.s)
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
         .onChange(of: text) { previous, _ in
             // The Return key of a multi-line field adds a line: here it sends.

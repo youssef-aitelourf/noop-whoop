@@ -92,7 +92,7 @@ struct CoachView: View {
             Button(role: .destructive) {
                 confirmsClear = true
             } label: {
-                Label("Effacer la conversation", systemImage: "trash")
+                Label("Tout effacer", systemImage: "trash")
             }
             .disabled(appState.coachMessages.isEmpty)
         } label: {

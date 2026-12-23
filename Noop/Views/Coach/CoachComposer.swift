@@ -64,7 +64,8 @@ struct CoachComposer: View {
             }
             .padding(.horizontal, NoopTheme.Space.m)
         }
-        .padding(.vertical, NoopTheme.Space.xs)
+        .padding(.bottom, NoopTheme.Space.xs)
+        .noopFadeBackdrop(fade: NoopTheme.Space.s)
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
     }
 

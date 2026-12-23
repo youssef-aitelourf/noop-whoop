@@ -6181,6 +6181,16 @@
         }
       }
     },
+    "Tout effacer" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear all"
+          }
+        }
+      }
+    },
     "Tu as dormi %@ sur les %@ dont tu avais besoin." : {
       "localizations" : {
         "en" : {
