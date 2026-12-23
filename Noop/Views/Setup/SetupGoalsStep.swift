@@ -8,7 +8,7 @@ struct SetupGoalsStep: View {
     @State private var errorText: String?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: NoopTheme.Space.m) {
             SettingsNote("Règle tes grammes par jour, les calories suivent. Tu pourras les changer dans les Réglages.")
             MacroGoalEditor(targets: $targets)
             if targets.kcal <= 0 {

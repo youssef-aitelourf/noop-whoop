@@ -8,8 +8,8 @@ struct MacroGoalEditor: View {
     @FocusState private var focus: Macro?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: NoopTheme.Space.m) {
+            VStack(alignment: .leading, spacing: NoopTheme.Space.xs) {
                 Text(verbatim: targets.kcal.kcalText)
                     .font(.largeTitle.weight(.semibold))
                     .monospacedDigit()
@@ -20,7 +20,7 @@ struct MacroGoalEditor: View {
                 })
             }
             ForEach(Macro.allCases) { macro in
-                Divider()
+                Hairline()
                 MacroGoalRow(macro: macro, targets: $targets, focus: $focus)
             }
         }

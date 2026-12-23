@@ -4,7 +4,7 @@ struct WhoopConnectionCard: View {
     @Environment(AppState.self) private var appState
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: NoopTheme.Space.s) {
             if appState.whoopConnected {
                 connected
             } else {

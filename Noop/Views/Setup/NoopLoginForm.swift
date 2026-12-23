@@ -35,7 +35,7 @@ struct NoopLoginForm: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: NoopTheme.Space.s) {
             if let account = expiredAccount {
                 SettingsNote("Ta session est terminée. Saisis ton mot de passe pour la reprendre : rien n'est effacé.")
                 Text(verbatim: "\(account.email)\n\(account.serverURL.host() ?? "")")

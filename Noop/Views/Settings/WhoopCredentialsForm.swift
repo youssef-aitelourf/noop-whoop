@@ -8,7 +8,7 @@ struct WhoopCredentialsForm: View {
     @State private var redirectUri = ""
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: NoopTheme.Space.s) {
             SettingsField(title: "Client ID", prompt: "Client ID", text: $clientId)
             SettingsField(
                 title: "Client Secret",

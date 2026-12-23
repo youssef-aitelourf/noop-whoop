@@ -7,20 +7,20 @@ struct SettingsField: View {
     @Binding var text: String
     var isSecret = false
 
+    @FocusState private var isFocused: Bool
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: NoopTheme.Space.xs) {
             Text(title)
-                .font(.caption.weight(.medium))
+                .font(.footnote.weight(.semibold))
                 .foregroundStyle(NoopTheme.textSecondary)
                 .accessibilityHidden(true)
             input
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
                 .foregroundStyle(NoopTheme.textPrimary)
-                .padding(10)
-                .frame(minHeight: 44)
-                .background(NoopTheme.cardElevated)
-                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                .focused($isFocused)
+                .noopField(isFocused: isFocused)
                 .accessibilityLabel(title)
         }
     }

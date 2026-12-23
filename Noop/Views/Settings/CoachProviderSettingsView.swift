@@ -22,7 +22,7 @@ struct CoachProviderSettingsView: View {
     }
 
     private var keyStatus: some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: NoopTheme.Space.xxs) {
             Text(appState.aiHasKey ? "Clé enregistrée" : "Aucune clé")
                 .font(.headline)
                 .foregroundStyle(appState.aiHasKey ? NoopTheme.recoveryGreen : NoopTheme.textPrimary)
@@ -41,7 +41,7 @@ struct CoachProviderSettingsView: View {
     }
 
     private var form: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: NoopTheme.Space.s) {
             providerPicker
             SettingsField(title: "Clé d'accès (API)", prompt: "AIza… / sk-…", text: $apiKey, isSecret: true)
             SettingsField(
@@ -68,9 +68,9 @@ struct CoachProviderSettingsView: View {
     }
 
     private var providerPicker: some View {
-        VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: NoopTheme.Space.xxs) {
             Text("Fournisseur")
-                .font(.caption.weight(.medium))
+                .font(.footnote.weight(.semibold))
                 .foregroundStyle(NoopTheme.textSecondary)
                 .accessibilityHidden(true)
             Picker("Fournisseur", selection: $provider) {
@@ -79,7 +79,6 @@ struct CoachProviderSettingsView: View {
                 }
             }
             .labelsHidden()
-            .tint(NoopTheme.strainCyan)
             .frame(minHeight: 44)
         }
     }

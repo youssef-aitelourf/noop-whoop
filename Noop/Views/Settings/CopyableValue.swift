@@ -8,9 +8,9 @@ struct CopyableValue: View {
     @State private var copied = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: NoopTheme.Space.xs) {
             Text(value)
-                .font(.caption.monospaced())
+                .font(.footnote.monospaced())
                 .foregroundStyle(NoopTheme.textPrimary)
                 .textSelection(.enabled)
                 .fixedSize(horizontal: false, vertical: true)
@@ -27,11 +27,13 @@ struct CopyableValue: View {
                     .font(.subheadline.weight(.semibold))
                     .frame(minWidth: 44, minHeight: 44)
             }
-            .tint(NoopTheme.strainCyan)
+            .sensoryFeedback(.success, trigger: copied) { _, isCopied in isCopied }
         }
-        .padding([.horizontal, .top], 10)
+        .padding([.horizontal, .top], NoopTheme.Space.s)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(NoopTheme.cardElevated)
-        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+        .background(
+            NoopTheme.cardElevated,
+            in: RoundedRectangle(cornerRadius: NoopTheme.Radius.small, style: .continuous)
+        )
     }
 }

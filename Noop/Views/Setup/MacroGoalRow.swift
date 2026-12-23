@@ -16,14 +16,14 @@ struct MacroGoalRow: View {
     private var limit: Double { macro == .netCarbs ? 1500 : 1000 }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: NoopTheme.Space.xs) {
             ViewThatFits(in: .horizontal) {
-                HStack(spacing: 12) {
+                HStack(spacing: NoopTheme.Space.s) {
                     name
                     Spacer(minLength: 0)
                     energy
                 }
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: NoopTheme.Space.xxs) {
                     name
                     energy
                 }
@@ -31,12 +31,12 @@ struct MacroGoalRow: View {
             // Beside the field, the two buttons leave it no room at the largest text sizes.
             if typeSize.isAccessibilitySize {
                 field
-                HStack(spacing: 8) {
+                HStack(spacing: NoopTheme.Space.xs) {
                     minusButton
                     plusButton
                 }
             } else {
-                HStack(spacing: 8) {
+                HStack(spacing: NoopTheme.Space.xs) {
                     minusButton
                     field
                     plusButton
@@ -59,7 +59,7 @@ struct MacroGoalRow: View {
     }
 
     private var field: some View {
-        HStack(spacing: 4) {
+        HStack(spacing: NoopTheme.Space.xxs) {
             TextField(macro.title, text: $text)
                 .keyboardType(.decimalPad)
                 .focused(focus, equals: macro)
@@ -72,10 +72,8 @@ struct MacroGoalRow: View {
                 .foregroundStyle(NoopTheme.textSecondary)
                 .accessibilityHidden(true)
         }
-        .padding(.horizontal, 10)
-        .frame(maxWidth: .infinity, minHeight: 44)
-        .background(NoopTheme.cardElevated)
-        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+        .frame(maxWidth: .infinity)
+        .noopField(isFocused: focus.wrappedValue == macro)
     }
 
     private var minusButton: some View {
@@ -89,13 +87,13 @@ struct MacroGoalRow: View {
     }
 
     private var name: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: NoopTheme.Space.xs) {
             Circle()
                 .fill(macro.color)
                 .frame(width: 10, height: 10)
                 .accessibilityHidden(true)
             Text(verbatim: macro.title)
-                .font(.subheadline.weight(.semibold))
+                .font(.body.weight(.semibold))
                 .foregroundStyle(NoopTheme.textPrimary)
         }
     }
@@ -126,11 +124,8 @@ struct MacroGoalRow: View {
     private func button(_ symbol: String, label: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: symbol)
-                .font(.body.weight(.semibold))
-                .frame(minWidth: 28, minHeight: 32)
         }
-        .buttonStyle(.bordered)
-        .tint(NoopTheme.strainCyan)
+        .buttonStyle(.noopIcon)
         .accessibilityLabel(label)
     }
 

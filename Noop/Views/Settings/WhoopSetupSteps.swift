@@ -4,9 +4,9 @@ struct WhoopSetupSteps: View {
     @Environment(AppState.self) private var appState
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: NoopTheme.Space.s) {
             Text("Comment faire")
-                .font(.headline)
+                .font(.title3.weight(.semibold))
                 .foregroundStyle(NoopTheme.textPrimary)
             SettingsNote("1. Crée une application sur developer-dashboard.whoop.com.")
             SettingsNote("2. Colle dans son champ « Redirect URI » cette adresse, qui permet à WHOOP de te renvoyer vers Noop.")
