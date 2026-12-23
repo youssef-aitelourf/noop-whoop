@@ -54,6 +54,8 @@ final class BackupSync {
         var hashes: [String: String] = [:]
         var lastSyncedAt: Date?
         var lastExportedAt: Date?
+        /// This iPhone lost its data: the copy of `account` comes back first. Optional: older files do not have it.
+        var needsRestore: Bool?
     }
 
     init(nutrition: NutritionStore) {
@@ -72,10 +74,13 @@ final class BackupSync {
 
     var holdsAccount: Bool { saved.account != nil }
 
-    /// This iPhone lost its data: the account's copy must come back, not be written over.
+    /// This iPhone lost its data: the account's copy must come back, not be written over. Whose data it
+    /// was is kept: what is left here never goes to another account without being asked for.
     func forgetCopies() {
         scheduled?.cancel()
-        saved = Saved()
+        saved.hashes = [:]
+        saved.lastSyncedAt = nil
+        saved.needsRestore = true
         lastSyncedAt = nil
         save()
     }
@@ -103,7 +108,7 @@ final class BackupSync {
         isSyncing = true
         defer { finishSync() }
         do {
-            if saved.account != account {
+            if saved.account != account || saved.needsRestore == true {
                 guard try await attach(to: account, source: source) else { return }
             }
             try await send(source.personalData, force: false)
@@ -120,7 +125,7 @@ final class BackupSync {
         let copies = try await nutrition.call { try await $0.backupList() }
         accountHasCopy = !copies.isEmpty
         // Data already copied to another account never goes to this one without being asked for.
-        let belongsToAnother = saved.account != nil
+        let belongsToAnother = saved.account != nil && saved.account != account
         if belongsToAnother && (source.hasPersonalData || accountHasCopy) {
             needsChoice = true
             return false
