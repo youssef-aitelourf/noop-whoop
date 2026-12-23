@@ -260,8 +260,9 @@ final class AppState {
         NoopCoachService.maskedKeyPreview(cachedAiApiKey)
     }
 
-    /// The account's server answers, unless the user prefers their own key.
-    var coachUsesServer: Bool { !usesOwnAiKey && nutrition.isConnected && !nutrition.needsPassword }
+    /// The account's server answers, unless the user prefers their own key. Also true once the session has
+    /// ended: a key saved earlier must not send the measurements to another service without being asked.
+    var coachUsesServer: Bool { !usesOwnAiKey && nutrition.isConnected }
 
     /// What the server said about the coach, nil until asked.
     var coachServer: CoachServerState? {
@@ -270,7 +271,9 @@ final class AppState {
 
     /// Who answers the next message.
     var coachSource: CoachSource {
-        if coachUsesServer { return coachServer?.available == false ? .local : .server }
+        if coachUsesServer {
+            return nutrition.needsPassword || coachServer?.available == false ? .local : .server
+        }
         return aiDetectedProvider.map(CoachSource.ownKey) ?? .local
     }
 
@@ -694,8 +697,10 @@ final class AppState {
     // MARK: Coach on the server
 
     private var coachServerRoute: CoachServerRoute {
-        { [nutrition] instructions, messages in
-            try await nutrition.call { try await $0.coachReply(instructions: instructions, messages: messages) }
+        { [nutrition, account = nutrition.account] instructions, messages in
+            // Another account was connected while the message was being prepared.
+            guard await nutrition.account == account else { throw CancellationError() }
+            return try await nutrition.call { try await $0.coachReply(instructions: instructions, messages: messages) }
         }
     }
 

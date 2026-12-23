@@ -22,7 +22,10 @@ struct CoachSummaryCard: View {
                 Button {
                     appState.showSettings = true
                 } label: {
-                    Label("Ajouter une clé", systemImage: "key")
+                    Label(
+                        appState.nutrition.needsPassword ? "Se reconnecter" : "Ajouter une clé",
+                        systemImage: appState.nutrition.needsPassword ? "person.crop.circle" : "key"
+                    )
                         .font(.footnote.weight(.semibold))
                         .foregroundStyle(NoopTheme.accent)
                         .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)

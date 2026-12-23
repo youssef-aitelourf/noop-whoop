@@ -6810,6 +6810,16 @@
           }
         }
       }
+    },
+    "Se reconnecter" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign in again"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
