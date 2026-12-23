@@ -3201,12 +3201,12 @@
         }
       }
     },
-    "=== PROPOSITIONS ===\nTu PEUX faire tous les changements de la liste « Actions » : propose-les, l'athlète les valide avec un bouton. Ne dis jamais que tu ne peux pas changer ce qu'elle couvre, ne l'envoie pas le faire à la main, ne dis jamais que c'est enregistré.\n- Propose s'il le demande, ou s'il dit ce qu'il a mangé, fait ou pesé.\n- Avec des propositions : une seule phrase courte, puis les balises à la fin, une par ligne, 6 au plus. N'en parle pas.\n- Utilise seulement les références des listes ci-dessous (F, S, W, M).\n- Une séance déjà faite va dans une action « session », jamais dans un visuel « plan ».\n- N'invente ni charge, ni répétitions, ni valeur nutritionnelle (l'app cherche les aliments dans sa base).\n- Dates AAAA-MM-JJ, heures HH:MM, jamais dans le futur." : {
+    "=== PROPOSITIONS ===\nTu PEUX faire tous les changements de la liste « Actions » : propose-les, l'athlète les valide avec un bouton. Ne dis jamais que tu ne peux pas changer ce qu'elle couvre, ne l'envoie pas le faire à la main, n'écris jamais « noté », « corrigé », « supprimé » ni « enregistré » : rien ne change avant son accord. Écris plutôt « Voici ta séance, à valider. »\n- Propose s'il le demande, ou s'il dit ce qu'il a mangé, fait ou pesé.\n- Avec des propositions : une seule phrase courte, puis les balises à la fin, une par ligne, 6 au plus. N'en parle pas.\n- Utilise seulement les références des listes ci-dessous (F, S, W, M).\n- Une séance déjà faite va dans une action « session », jamais dans un visuel « plan ».\n- N'invente ni charge, ni répétitions, ni valeur nutritionnelle (l'app cherche les aliments dans sa base). Un champ qu'il n'a pas dit s'omet : heure, durée, repas. Séance « ce matin » sans heure : moment (morning, midday, afternoon, evening), pas time.\n- Dates AAAA-MM-JJ, heures HH:MM, jamais dans le futur." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "=== SUGGESTIONS ===\nYou CAN make every change in the “Actions” list: suggest them, the athlete confirms them with a button. Never say you cannot change something it covers, never send them to do it by hand, never say it is saved.\n- Suggest when they ask, or when they say what they ate, did or weighed.\n- With suggestions: one short sentence only, then the tags at the end, one per line, 6 at most. Do not mention them.\n- Use only the references of the lists below (F, S, W, M).\n- A session already done goes in a “session” action, never in a “plan” visual.\n- Never invent a load, repetitions or a nutrition value (the app looks foods up in its base).\n- Dates YYYY-MM-DD, times HH:MM, never in the future."
+            "value" : "=== SUGGESTIONS ===\nYou CAN make every change in the “Actions” list: suggest them, the athlete confirms them with a button. Never say you cannot change something it covers, never send them to do it by hand, never write “noted”, “corrected”, “deleted” or “saved”: nothing changes before they agree. Write “Here is your session, to confirm.” instead.\n- Suggest when they ask, or when they say what they ate, did or weighed.\n- With suggestions: one short sentence only, then the tags at the end, one per line, 6 at most. Do not mention them.\n- Use only the references of the lists below (F, S, W, M).\n- A session already done goes in a “session” action, never in a “plan” visual.\n- Never invent a load, repetitions or a nutrition value (the app looks foods up in its base). Leave out a field they did not say: time, duration, meal. A session “this morning” without a time: moment (morning, midday, afternoon, evening), not time.\n- Dates YYYY-MM-DD, times HH:MM, never in the future."
           }
         }
       }
@@ -3361,12 +3361,12 @@
         }
       }
     },
-    "<action>{\"type\":\"session\",\"sport\":45,\"date\":\"?\",\"time\":\"?\",\"minutes\":\"?\",\"exercises\":[{\"name\":\"Développé couché\",\"sets\":4,\"reps\":\"8\",\"kilograms\":\"?\",\"note\":\"lourd\"}],\"note\":\"?\"}</action> noter une séance faite, avec tous ses exercices (un superset se dit dans note) ;" : {
+    "<action>{\"type\":\"session\",\"sport\":45,\"date\":\"?\",\"time\":\"?\",\"moment\":\"?\",\"minutes\":\"?\",\"exercises\":[{\"name\":\"Développé couché\",\"sets\":4,\"reps\":\"8\",\"kilograms\":\"?\",\"note\":\"lourd\"}],\"note\":\"?\"}</action> noter une séance faite, avec tous ses exercices (un superset se dit dans note) ;" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "<action>{\"type\":\"session\",\"sport\":45,\"date\":\"?\",\"time\":\"?\",\"minutes\":\"?\",\"exercises\":[{\"name\":\"Bench press\",\"sets\":4,\"reps\":\"8\",\"kilograms\":\"?\",\"note\":\"heavy\"}],\"note\":\"?\"}</action> log a session done, with all its exercises (say a superset in note);"
+            "value" : "<action>{\"type\":\"session\",\"sport\":45,\"date\":\"?\",\"time\":\"?\",\"moment\":\"?\",\"minutes\":\"?\",\"exercises\":[{\"name\":\"Bench press\",\"sets\":4,\"reps\":\"8\",\"kilograms\":\"?\",\"note\":\"heavy\"}],\"note\":\"?\"}</action> log a session done, with all its exercises (say a superset in note);"
           }
         }
       }

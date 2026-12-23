@@ -109,6 +109,10 @@ final class CoachActionTests: XCTestCase {
     func testMissingTimeAndDurationAreEstimated() {
         let past = added(#","date":"2026-12-22""#)
         XCTAssertEqual(past?.0.start, Self.instant(Self.yesterday, "18:00"))
+        // "This morning", without a time; "?" is the placeholder of the instructions, copied as is.
+        let morning = added(#","date":"\#(Self.yesterday)","moment":"morning","time":"?""#)
+        XCTAssertEqual(morning?.0.start, Self.instant(Self.yesterday, "09:00"))
+        XCTAssertEqual(morning?.1, true)
         XCTAssertEqual(past?.0.minutes, 60)
         XCTAssertEqual(past?.1, true)
 

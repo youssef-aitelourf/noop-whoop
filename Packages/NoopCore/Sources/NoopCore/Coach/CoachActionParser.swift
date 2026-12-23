@@ -185,7 +185,11 @@ private struct ActionDraft {
             guard minutes <= elapsed else { throw Unusable() }
         } else {
             let latest = context.now.addingTimeInterval(Double(-minutes * 60))
-            if date == context.today {
+            let usual = ["morning": "09:00", "midday": "12:30", "afternoon": "15:00", "evening": "19:00"]
+            if let clock = usual[try text("moment")?.lowercased() ?? ""] {
+                start = min(try required(context.instant(date: date, time: clock)), latest)
+                date = LocalDay.key(for: start, timeZone: context.timeZone)
+            } else if date == context.today {
                 start = latest
                 date = LocalDay.key(for: start, timeZone: context.timeZone)
             } else {
@@ -261,7 +265,7 @@ private struct ActionDraft {
         case nil, .null: return nil
         case .string(let text):
             let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-            return trimmed.isEmpty || trimmed == "null" ? nil : trimmed
+            return trimmed.isEmpty || ["null", "?"].contains(trimmed) ? nil : trimmed
         case .number(let number):
             return number == number.rounded() && abs(number) < 1e9 ? String(Int(number)) : String(number)
         default: throw Unusable()

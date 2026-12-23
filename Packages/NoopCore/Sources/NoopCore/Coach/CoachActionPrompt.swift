@@ -12,12 +12,12 @@ enum CoachActionPrompt {
     private static func rules(_ context: CoachActionContext) -> String {
         var rules = coreText("""
         === PROPOSITIONS ===
-        Tu PEUX faire tous les changements de la liste « Actions » : propose-les, l'athlète les valide avec un bouton. Ne dis jamais que tu ne peux pas changer ce qu'elle couvre, ne l'envoie pas le faire à la main, ne dis jamais que c'est enregistré.
+        Tu PEUX faire tous les changements de la liste « Actions » : propose-les, l'athlète les valide avec un bouton. Ne dis jamais que tu ne peux pas changer ce qu'elle couvre, ne l'envoie pas le faire à la main, n'écris jamais « noté », « corrigé », « supprimé » ni « enregistré » : rien ne change avant son accord. Écris plutôt « Voici ta séance, à valider. »
         - Propose s'il le demande, ou s'il dit ce qu'il a mangé, fait ou pesé.
         - Avec des propositions : une seule phrase courte, puis les balises à la fin, une par ligne, 6 au plus. N'en parle pas.
         - Utilise seulement les références des listes ci-dessous (F, S, W, M).
         - Une séance déjà faite va dans une action « session », jamais dans un visuel « plan ».
-        - N'invente ni charge, ni répétitions, ni valeur nutritionnelle (l'app cherche les aliments dans sa base).
+        - N'invente ni charge, ni répétitions, ni valeur nutritionnelle (l'app cherche les aliments dans sa base). Un champ qu'il n'a pas dit s'omet : heure, durée, repas. Séance « ce matin » sans heure : moment (morning, midday, afternoon, evening), pas time.
         - Dates AAAA-MM-JJ, heures HH:MM, jamais dans le futur.
         """)
         if context.hasAccount, !context.foods.isEmpty {
@@ -129,7 +129,7 @@ enum CoachActionPrompt {
         if !context.weights.isEmpty {
             lines.append(coreText("<action>{\"type\":\"delete_weight\",\"item\":\"W1\"}</action> supprimer une pesée ;"))
         }
-        lines.append(coreText("<action>{\"type\":\"session\",\"sport\":45,\"date\":\"?\",\"time\":\"?\",\"minutes\":\"?\",\"exercises\":[{\"name\":\"Développé couché\",\"sets\":4,\"reps\":\"8\",\"kilograms\":\"?\",\"note\":\"lourd\"}],\"note\":\"?\"}</action> noter une séance faite, avec tous ses exercices (un superset se dit dans note) ;"))
+        lines.append(coreText("<action>{\"type\":\"session\",\"sport\":45,\"date\":\"?\",\"time\":\"?\",\"moment\":\"?\",\"minutes\":\"?\",\"exercises\":[{\"name\":\"Développé couché\",\"sets\":4,\"reps\":\"8\",\"kilograms\":\"?\",\"note\":\"lourd\"}],\"note\":\"?\"}</action> noter une séance faite, avec tous ses exercices (un superset se dit dans note) ;"))
         if !context.sessions.isEmpty {
             lines.append(coreText("<action>{\"type\":\"edit_session\",\"item\":\"S1\",\"minutes\":75}</action> changer une séance, avec les champs de session qui changent (exercises remplace toute la liste) ;"))
             lines.append(coreText("<action>{\"type\":\"delete_session\",\"item\":\"S1\"}</action> supprimer une séance ;"))
