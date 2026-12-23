@@ -35,7 +35,12 @@ struct CoachComposer: View {
             }
 
             HStack(alignment: .bottom, spacing: NoopTheme.Space.xxs) {
-                TextField("Pose une question au coach...", text: $text, axis: .vertical)
+                TextField(
+                    "Pose une question au coach...",
+                    text: $text,
+                    prompt: Text("Pose une question au coach...").foregroundStyle(NoopTheme.textMuted),
+                    axis: .vertical
+                )
                     // One row when empty: a long placeholder would wrap at large sizes.
                     .lineLimit(text.isEmpty ? 1 ... 1 : 1 ... 4)
                     .focused(isFocused)

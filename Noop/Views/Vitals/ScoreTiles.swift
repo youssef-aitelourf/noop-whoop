@@ -125,6 +125,9 @@ struct ScoreCard: View {
                 Text(verbatim: metric.title)
                     .font(.title2.weight(.semibold))
                     .foregroundStyle(NoopTheme.textSecondary)
+                    // One long word: smaller rather than cut.
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.5)
                 TileFigure(figure: summary.figure, missing: summary.missing, size: .hero)
                 if let state = summary.state {
                     StateMark(state)
