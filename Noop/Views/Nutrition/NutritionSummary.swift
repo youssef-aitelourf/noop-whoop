@@ -14,15 +14,14 @@ struct NutritionSummary: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: NoopTheme.Space.s) {
-            headline
             ViewThatFits(in: .horizontal) {
-                HStack(alignment: .center, spacing: NoopTheme.Space.s) {
-                    eaten
+                HStack(alignment: .top, spacing: NoopTheme.Space.s) {
+                    headline
                     Spacer(minLength: 0)
                     burnedLink(alignment: .trailing)
                 }
                 VStack(alignment: .leading, spacing: 0) {
-                    eaten
+                    headline
                     burnedLink(alignment: .leading)
                 }
             }
@@ -61,6 +60,7 @@ struct NutritionSummary: View {
             Text(verbatim: caption)
                 .font(.subheadline)
                 .foregroundStyle(NoopTheme.textSecondary)
+            eaten
         }
         .accessibilityElement(children: .combine)
     }
@@ -123,7 +123,7 @@ struct NutritionSummary: View {
                 .font(.subheadline.weight(.semibold).monospacedDigit())
                 .foregroundStyle(NoopTheme.textPrimary)
             if let target {
-                ThinBar(fraction: fraction(grams, of: target), color: macro.color)
+                ThinBar(fraction: fraction(grams, of: target), color: macro.fillColor)
                 if let excess = excess(grams, over: target) {
                     remark(String(localized: "\(excess) g au-dessus"))
                 }

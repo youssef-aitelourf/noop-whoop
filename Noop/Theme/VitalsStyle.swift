@@ -25,7 +25,8 @@ extension VitalsMetric {
 
     func color(for day: DaySummary) -> Color {
         switch self {
-        case .recovery: NoopTheme.recoveryColor(for: day.recoveryZone)
+        case .recovery:
+            day.recoveryZone == .yellow ? NoopTheme.amberFill : NoopTheme.recoveryColor(for: day.recoveryZone)
         case .strain: NoopTheme.strainCyan
         case .sleep: NoopTheme.sleepLavender
         }

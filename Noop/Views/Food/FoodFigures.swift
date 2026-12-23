@@ -20,14 +20,14 @@ struct FoodFigures: View {
                 .foregroundStyle(NoopTheme.textPrimary)
 
             if let shares {
-                SegmentBar(segments: Macro.allCases.map { (amount: $0.share(in: shares), color: $0.color) }
+                SegmentBar(segments: Macro.allCases.map { (amount: $0.share(in: shares), color: $0.fillColor) }
                     + [(amount: shares.alcohol, color: NoopTheme.textSecondary)])
             }
 
             ForEach(Macro.allCases) { macro in
                 MacroLine(
                     name: macro.title,
-                    color: macro.color,
+                    color: macro.fillColor,
                     grams: nutrients.map { macro.grams(in: $0) },
                     percent: shares.map { macro.share(in: $0) }
                 )

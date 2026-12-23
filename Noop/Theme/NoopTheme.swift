@@ -54,6 +54,8 @@ enum NoopTheme {
     static let recoveryRed = Color(0xC81E3A, 0xFF6B7C)
     static let strainCyan = Color(0x0A66C2, 0x55ADFF)
     static let sleepLavender = Color(0x6A4FD0, 0xA897FF)
+    /// Amber bars, segments, dots and chart marks: `recoveryYellow` looks brown as a fill on light.
+    static let amberFill = Color(0xC77F00, 0xF5B700)
 
     enum Space {
         static let xxs: CGFloat = 4

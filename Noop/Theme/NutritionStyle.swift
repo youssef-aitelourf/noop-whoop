@@ -34,6 +34,9 @@ enum Macro: CaseIterable, Identifiable {
         }
     }
 
+    /// For bars, segments and dots; `color` is for text.
+    var fillColor: Color { self == .netCarbs ? NoopTheme.amberFill : color }
+
     var kcalPerGram: Double { self == .fat ? 9 : 4 }
 
     func grams(in nutrients: Nutrients) -> Double {

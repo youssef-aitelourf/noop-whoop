@@ -16,7 +16,7 @@ struct MacroGoalEditor: View {
                     .foregroundStyle(NoopTheme.textPrimary)
                     .accessibilityLabel("Total : \(targets.kcal.kcalText)")
                 SegmentBar(segments: Macro.allCases.map {
-                    (amount: Int(($0.grams(in: targets) * $0.kcalPerGram).rounded()), color: $0.color)
+                    (amount: Int(($0.grams(in: targets) * $0.kcalPerGram).rounded()), color: $0.fillColor)
                 })
             }
             ForEach(Macro.allCases) { macro in

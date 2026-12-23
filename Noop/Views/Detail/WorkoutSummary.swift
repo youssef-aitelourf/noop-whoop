@@ -39,7 +39,7 @@ private struct HeartRateZones: View {
     private var zones: [Zone] {
         let colors = [
             NoopTheme.textMuted, NoopTheme.strainCyan.opacity(0.5), NoopTheme.strainCyan,
-            NoopTheme.recoveryGreen, NoopTheme.recoveryYellow, NoopTheme.recoveryRed,
+            NoopTheme.recoveryGreen, NoopTheme.amberFill, NoopTheme.recoveryRed,
         ]
         let millis = [
             durations.zoneZeroMilli, durations.zoneOneMilli, durations.zoneTwoMilli,

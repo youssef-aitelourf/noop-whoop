@@ -89,7 +89,7 @@ struct MacroGoalRow: View {
     private var name: some View {
         HStack(spacing: NoopTheme.Space.xs) {
             Circle()
-                .fill(macro.color)
+                .fill(macro.fillColor)
                 .frame(width: 10, height: 10)
                 .accessibilityHidden(true)
             Text(verbatim: macro.title)

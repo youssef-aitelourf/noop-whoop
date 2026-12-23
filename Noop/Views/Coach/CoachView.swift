@@ -26,6 +26,12 @@ struct CoachView: View {
         return suggestions
     }
 
+    /// With a key, an answer of the local engine stands for one the AI service failed to give.
+    private var hasNewAnswer: Bool {
+        guard let last = appState.coachMessages.last, last.role == .assistant else { return false }
+        return !appState.aiHasKey || last.providerUsed != NoopCoachService.localProviderId
+    }
+
     var body: some View {
         NavigationStack {
             messageFeed
@@ -58,7 +64,7 @@ struct CoachView: View {
                     Text("Les messages sont effacés. La mémoire du coach reste.")
                 }
                 .sensoryFeedback(.success, trigger: appState.isSendingCoach) { wasSending, isSending in
-                    wasSending && !isSending
+                    wasSending && !isSending && hasNewAnswer
                 }
         }
     }
