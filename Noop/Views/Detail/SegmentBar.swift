@@ -28,7 +28,7 @@ struct LegendItem: View {
     let color: Color
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 6) {
+        HStack(alignment: .firstTextBaseline, spacing: NoopTheme.Space.xs) {
             Circle()
                 .fill(color)
                 .frame(width: 8, height: 8)

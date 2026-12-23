@@ -67,7 +67,7 @@ struct LoadVigilanceSection: View {
             case .elevated: (String(localized: "Plusieurs signaux inhabituels"), NoopTheme.recoveryRed)
             }
         }
-        return VStack(alignment: .leading, spacing: 4) {
+        return VStack(alignment: .leading, spacing: NoopTheme.Space.xxs) {
             DetailRow(
                 name: String(localized: "Signaux du corps"),
                 value: measured ? "\(context.illnessTriggers.count)" : "–",

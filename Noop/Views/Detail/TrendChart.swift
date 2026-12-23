@@ -14,13 +14,12 @@ struct TrendChart: View {
 
     var body: some View {
         if values.isEmpty {
-            Text("Aucune donnée sur cette période.")
-                .font(.subheadline)
-                .foregroundStyle(NoopTheme.textSecondary)
-                .frame(maxWidth: .infinity, alignment: .leading)
+            EmptyStateView(symbol: "chart.bar", message: "Aucune donnée sur cette période.")
         } else {
             chart
                 .frame(height: height)
+                // Larger axis labels would run into each other.
+                .dynamicTypeSize(...DynamicTypeSize.accessibility1)
                 .accessibilityElement(children: .contain)
                 .accessibilityLabel(Text("\(label), \(points.count) jours"))
         }
@@ -59,21 +58,21 @@ struct TrendChart: View {
                 AxisValueLabel(collisionResolution: .disabled) {
                     if let date = axisValue.as(String.self), labelledDates.contains(date) {
                         Text(verbatim: axisLabel(date))
-                            .font(.caption)
-                            .foregroundStyle(NoopTheme.textSecondary)
+                            .font(.footnote)
+                            .foregroundStyle(NoopTheme.textMuted)
                             .fixedSize()
                     }
                 }
             }
         }
         .chartYAxis {
-            AxisMarks { axisValue in
+            AxisMarks(values: .automatic(desiredCount: 4)) { axisValue in
                 AxisGridLine().foregroundStyle(NoopTheme.separator)
                 AxisValueLabel {
                     if let value = axisValue.as(Double.self) {
                         Text(verbatim: format(value))
-                            .font(.caption)
-                            .foregroundStyle(NoopTheme.textSecondary)
+                            .font(.footnote)
+                            .foregroundStyle(NoopTheme.textMuted)
                     }
                 }
             }
@@ -85,7 +84,7 @@ struct TrendChart: View {
             if let value = point.value {
                 BarMark(x: .value("Jour", point.date), y: .value(label, value))
                     .foregroundStyle(color(of: point))
-                    .cornerRadius(3)
+                    .cornerRadius(6)
                     .accessibilityLabel(DayKey.long(point.date))
                     .accessibilityValue(format(value))
             }
@@ -138,28 +137,27 @@ struct TrendChart: View {
 struct PeriodPicker: View {
     @Binding var days: Int
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     var body: some View {
-        HStack(spacing: 4) {
+        HStack(spacing: NoopTheme.Space.xxs) {
             ForEach([7, 14, 30], id: \.self) { option in
                 Button {
-                    days = option
+                    withAnimation(reduceMotion ? nil : .snappy) { days = option }
                 } label: {
                     Text("\(option) jours")
                         .font(.subheadline.weight(.semibold))
                         .multilineTextAlignment(.center)
                         .foregroundStyle(option == days ? NoopTheme.textPrimary : NoopTheme.textSecondary)
                         .frame(maxWidth: .infinity, minHeight: 44)
-                        .background(
-                            option == days ? NoopTheme.cardElevated : .clear,
-                            in: RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        )
-                        .contentShape(Rectangle())
+                        .background(option == days ? NoopTheme.cardElevated : .clear, in: Capsule())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.pressable)
                 .accessibilityAddTraits(option == days ? .isSelected : [])
             }
         }
-        .padding(4)
-        .background(NoopTheme.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .padding(NoopTheme.Space.xxs)
+        .background(NoopTheme.card, in: Capsule())
+        .sensoryFeedback(.selection, trigger: days)
     }
 }

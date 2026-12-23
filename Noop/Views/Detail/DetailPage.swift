@@ -18,14 +18,15 @@ struct DetailPage<Detail: View>: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
+            VStack(alignment: .leading, spacing: NoopTheme.Space.m) {
                 header
                 PeriodPicker(days: $days)
                 TrendChart(points: points(days), color: color, label: title, format: format, startsAtZero: chartStartsAtZero)
                     .noopCard()
                 detail
             }
-            .padding(16)
+            .padding(.horizontal, NoopTheme.Space.screen)
+            .padding(.vertical, NoopTheme.Space.m)
         }
         .background(NoopTheme.background)
         .navigationTitle(title)
@@ -33,13 +34,15 @@ struct DetailPage<Detail: View>: View {
     }
 
     private var header: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: NoopTheme.Space.xxs) {
             Text(verbatim: DayKey.long(date))
                 .font(.subheadline)
                 .foregroundStyle(NoopTheme.textSecondary)
             Text(verbatim: value)
-                .font(.system(size: valueSize, weight: .bold))
+                .font(.system(size: valueSize, weight: .semibold))
+                .tracking(-1)
                 .monospacedDigit()
+                .contentTransition(.numericText())
                 .foregroundStyle(NoopTheme.textPrimary)
             if let sentence {
                 Text(verbatim: sentence)
