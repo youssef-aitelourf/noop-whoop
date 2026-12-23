@@ -13,7 +13,7 @@ struct HealthKitSettingsView: View {
             if let error = appState.healthKitError {
                 errorCard(error)
             }
-            SettingsNote("Noop utilise Apple Santé pour compléter ton poids, tes pas (30 jours) et tes séances, et pour y enregistrer tes repas. Les données restent sur ton iPhone.")
+            SettingsNote("Noop utilise Apple Santé pour compléter ton poids, tes pas (30 jours) et tes séances, et pour y enregistrer tes repas. Ton poids, tes pas et tes séances sont aussi copiés sur ton serveur Noop si tu y es connecté.")
         }
     }
 

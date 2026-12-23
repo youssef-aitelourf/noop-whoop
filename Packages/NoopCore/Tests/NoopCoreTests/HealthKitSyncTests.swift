@@ -42,21 +42,61 @@ final class HealthKitSyncTests: XCTestCase {
         )
     }
 
-    func testMergeWorkoutsDeduplicatesByUUIDAndPreservesManualSessions() {
-        let manualId = UUID()
-        let hkId = UUID()
-        let t1 = Date(timeIntervalSince1970: 1_700_000_000)
-        let t2 = Date(timeIntervalSince1970: 1_700_010_000)
+    private func session(_ sportId: Int, at minute: Double, minutes: Int, id: UUID = UUID()) -> ManualSession {
+        ManualSession(
+            id: id, date: "2026-12-22", sportId: sportId,
+            start: Date(timeIntervalSince1970: 1_700_000_000 + minute * 60), minutes: minutes
+        )
+    }
 
-        let manual = ManualSession(id: manualId, date: "2026-12-22", sportId: 45, start: t1, minutes: 50)
-        let hkOld = ManualSession(id: hkId, date: "2026-12-22", sportId: 0, start: t2, minutes: 30)
-        let hkUpdated = ManualSession(id: hkId, date: "2026-12-22", sportId: 0, start: t2, minutes: 35)
-        let hkZero = ManualSession(id: UUID(), date: "2026-12-22", sportId: 63, start: t2, minutes: 0)
+    func testMergeWorkoutsAddsNewOnesAndKeepsEditedOnes() {
+        let manual = session(45, at: 0, minutes: 50)
+        let edited = session(0, at: 200, minutes: 30)
+        let sameFromHealth = session(0, at: 200, minutes: 35, id: edited.id)
+        let new = session(63, at: 100, minutes: 20)
+        let empty = session(63, at: 400, minutes: 0)
 
-        let merged = HealthKitSyncLogic.mergeWorkouts(local: [manual, hkOld], imported: [hkUpdated, hkZero])
-        XCTAssertEqual(merged.count, 2)
-        XCTAssertEqual(merged[0], manual)
-        XCTAssertEqual(merged[1], hkUpdated)
+        XCTAssertEqual(
+            HealthKitSyncLogic.mergeWorkouts(local: [manual, edited], imported: [sameFromHealth, new, empty]),
+            [manual, new, edited]
+        )
+    }
+
+    func testTheSameEffortCountsOnce() {
+        let manual = session(0, at: 0, minutes: 60)
+        let sameRun = session(0, at: 5, minutes: 52)
+        let rightAfter = session(44, at: 58, minutes: 20)
+        let rightAfterFromStrap = session(44, at: 59, minutes: 20)
+
+        XCTAssertEqual(
+            HealthKitSyncLogic.mergeWorkouts(local: [manual], imported: [sameRun, rightAfter, rightAfterFromStrap]),
+            [manual, rightAfter]
+        )
+    }
+
+    func testWhatWasDeletedInNoopDoesNotComeBack() throws {
+        let workout = session(0, at: 0, minutes: 30)
+        let weight = WeightEntry(date: "2026-12-21", kilograms: 74)
+
+        var never = HealthKitSyncPreferences()
+        never.markWeightRemoved(on: weight.date)
+        XCTAssertNil(never.removedWeightDays, "Nothing to remember before the first sync")
+
+        var preferences = HealthKitSyncPreferences(isEnabled: true, lastSyncedAt: Date(timeIntervalSince1970: 0))
+        preferences.markWeightRemoved(on: weight.date)
+        preferences.markWorkoutRemoved(workout.id)
+        preferences = try JSONDecoder().decode(
+            HealthKitSyncPreferences.self, from: JSONEncoder().encode(preferences)
+        )
+        XCTAssertEqual(HealthKitSyncLogic.mergeWeights(
+            local: [], imported: [weight], removed: preferences.removedWeightDays ?? []
+        ), [])
+        XCTAssertEqual(HealthKitSyncLogic.mergeWorkouts(
+            local: [], imported: [workout], removed: preferences.removedWorkouts ?? []
+        ), [])
+
+        preferences.markWeightKept(on: weight.date)
+        XCTAssertEqual(preferences.removedWeightDays, [])
     }
 
     func testNutritionPayloadProducesDeterministicSyncIdentifiers() {

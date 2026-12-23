@@ -4011,12 +4011,12 @@
         }
       }
     },
-    "Noop utilise Apple Santé pour compléter ton poids, tes pas (30 jours) et tes séances, et pour y enregistrer tes repas. Les données restent sur ton iPhone." : {
+    "Noop utilise Apple Santé pour compléter ton poids, tes pas (30 jours) et tes séances, et pour y enregistrer tes repas. Ton poids, tes pas et tes séances sont aussi copiés sur ton serveur Noop si tu y es connecté." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Noop uses Apple Health to complete your weight, steps (30 days), and workouts, and to save your meals there. Data stays on your iPhone."
+            "value" : "Noop uses Apple Health to complete your weight, steps (30 days), and workouts, and to save your meals there. Your weight, steps, and workouts are also copied to your Noop server if you are signed in to it."
           }
         }
       }
