@@ -39,6 +39,10 @@ struct CoachView: View {
                     ToolbarItem(placement: .topBarTrailing) { moreMenu }
                     SettingsToolbarItem()
                 }
+                // Gives the answers the name of their model.
+                .task {
+                    if appState.coachUsesServer, appState.coachServer == nil { try? await appState.loadCoachServer() }
+                }
                 .sheet(isPresented: $showMemorySheet) {
                     CoachMemorySheet()
                         .statusToast()

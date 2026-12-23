@@ -167,10 +167,11 @@ enum CoachAnswerStyle {
             === FORME DE LA RÉPONSE (PASSE AVANT TOUT LE RESTE) ===
             L'athlète lit sur son téléphone. Tutoie, avec des mots simples.
             - Première ligne : la réponse, 12 mots au plus, sans titre ni #.
-            - Ensuite 2 phrases courtes au plus, ou 3 puces.
-            - 50 mots en tout, 120 seulement si l'athlète demande des détails.
-            - Ne répète pas les chiffres qu'un visuel montre.
-            - Pas de jargon (ACWR, z-score, ln(rMSSD), CV) sauf si l'athlète emploie le mot.
+            - Avec un visuel : ensuite une seule phrase de 15 mots au plus, sans aucun chiffre, qui dit pourquoi ou quoi faire. Sans visuel : 2 phrases courtes. Jamais de puces.
+            - 35 mots en tout, 120 seulement si l'athlète demande des détails.
+            - Le visuel montre déjà les chiffres et les étapes : ne les écris pas.
+            - Pas de jargon (ACWR, z-score, ln(rMSSD), CV, Z2) sauf si l'athlète emploie le mot.
+            - Une tendance se juge en comparant les moyennes, jamais sur un seul jour.
             - Une donnée manque : dis-le en une phrase, n'invente rien.
             - Risque de maladie ou de surcharge : dis-le clairement.
             """),
@@ -183,13 +184,23 @@ enum CoachAnswerStyle {
             blocks.append(coreText("Aucune mesure ne peut être dessinée : seul plan reste possible."))
         } else {
             let lines = measured.map { entry in
-                let line = coreText("- \(entry.metric.rawValue) (\(entry.metric.promptName)) : \(String(entry.days))")
-                return entry.today ? line + coreText(", dont le jour choisi") : line
+                var line = coreText("- \(entry.metric.rawValue) (\(entry.metric.promptName)) : \(String(entry.days))")
+                if entry.today { line += coreText(", dont le jour choisi") }
+                return line + averages(data.series[entry.metric] ?? [])
             }
             blocks.append(([coreText("Mesures dessinables (jours mesurés sur 30) :")] + lines).joined(separator: "\n"))
         }
         blocks.append(example(ofTheDay))
         return blocks.joined(separator: "\n\n")
+    }
+
+    /// So that the sentence under a chart agrees with it.
+    private static func averages(_ points: [TrendPoint]) -> String {
+        guard let month = PeriodStats(points), month.count > 1 else { return "" }
+        func figure(_ value: Double) -> String { String(format: "%.1f", value) }
+        let whole = coreText(", moyenne 30 jours \(figure(month.average))")
+        guard let week = PeriodStats(Array(points.suffix(7))) else { return whole }
+        return whole + coreText(", 7 derniers jours \(figure(week.average))")
     }
 
     private static func example(_ ofTheDay: [CoachMetric]) -> String {

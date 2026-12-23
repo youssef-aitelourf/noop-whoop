@@ -3091,12 +3091,12 @@
         }
       }
     },
-    "=== FORME DE LA RÉPONSE (PASSE AVANT TOUT LE RESTE) ===\nL'athlète lit sur son téléphone. Tutoie, avec des mots simples.\n- Première ligne : la réponse, 12 mots au plus, sans titre ni #.\n- Ensuite 2 phrases courtes au plus, ou 3 puces.\n- 50 mots en tout, 120 seulement si l'athlète demande des détails.\n- Ne répète pas les chiffres qu'un visuel montre.\n- Pas de jargon (ACWR, z-score, ln(rMSSD), CV) sauf si l'athlète emploie le mot.\n- Une donnée manque : dis-le en une phrase, n'invente rien.\n- Risque de maladie ou de surcharge : dis-le clairement." : {
+    "=== FORME DE LA RÉPONSE (PASSE AVANT TOUT LE RESTE) ===\nL'athlète lit sur son téléphone. Tutoie, avec des mots simples.\n- Première ligne : la réponse, 12 mots au plus, sans titre ni #.\n- Avec un visuel : ensuite une seule phrase de 15 mots au plus, sans aucun chiffre, qui dit pourquoi ou quoi faire. Sans visuel : 2 phrases courtes. Jamais de puces.\n- 35 mots en tout, 120 seulement si l'athlète demande des détails.\n- Le visuel montre déjà les chiffres et les étapes : ne les écris pas.\n- Pas de jargon (ACWR, z-score, ln(rMSSD), CV, Z2) sauf si l'athlète emploie le mot.\n- Une tendance se juge en comparant les moyennes, jamais sur un seul jour.\n- Une donnée manque : dis-le en une phrase, n'invente rien.\n- Risque de maladie ou de surcharge : dis-le clairement." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "=== SHAPE OF THE ANSWER (COMES BEFORE EVERYTHING ELSE) ===\nThe athlete reads on a phone. Speak to them directly, in simple words.\n- First line: the answer, 12 words at most, no heading, no #.\n- Then 2 short sentences at most, or 3 bullets.\n- 50 words in all, 120 only if the athlete asks for details.\n- Do not repeat the figures a visual shows.\n- No jargon (ACWR, z-score, ln(rMSSD), CV) unless the athlete uses the word.\n- Missing data: say so in one sentence, make nothing up.\n- Risk of illness or overload: say it clearly."
+            "value" : "=== SHAPE OF THE ANSWER (COMES BEFORE EVERYTHING ELSE) ===\nThe athlete reads on a phone. Speak to them directly, in simple words.\n- First line: the answer, 12 words at most, no heading, no #.\n- With a visual: then a single sentence of 15 words at most, without any figure, saying why or what to do. Without a visual: 2 short sentences. Never bullets.\n- 35 words in all, 120 only if the athlete asks for details.\n- The visual already shows the figures and the steps: do not write them.\n- No jargon (ACWR, z-score, ln(rMSSD), CV, Z2) unless the athlete uses the word.\n- Judge a trend by comparing the averages, never on a single day.\n- Missing data: say so in one sentence, make nothing up.\n- Risk of illness or overload: say it clearly."
           }
         }
       }
@@ -3227,6 +3227,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Walk 30 minutes and go to bed early."
+          }
+        }
+      }
+    },
+    ", moyenne 30 jours %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : ", 30-day average %@"
+          }
+        }
+      }
+    },
+    ", 7 derniers jours %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : ", last 7 days %@"
           }
         }
       }

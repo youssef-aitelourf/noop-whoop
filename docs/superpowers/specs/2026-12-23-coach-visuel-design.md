@@ -25,7 +25,7 @@ Autres voies écartées : l'appel d'outils natif (différent selon les quatre fo
 ## Texte
 
 - Première ligne : la réponse, 12 mots au plus, sans titre ni `#`.
-- Ensuite au plus 2 phrases courtes, ou 3 puces. 50 mots en tout, 120 si l'athlète demande des détails.
+- Avec un visuel, une seule phrase courte ensuite ; sans visuel, 2. Pas de puces. 35 mots en tout, 120 si l'athlète demande des détails.
 - Ne pas répéter les chiffres que le visuel montre. Pas de jargon (ACWR, z-score, ln(rMSSD), CV) sauf si l'athlète emploie le mot.
 - Ces règles sont à la fin des instructions, après les mesures, et ne sont jamais coupées. Elles valent sans compte nutrition.
 

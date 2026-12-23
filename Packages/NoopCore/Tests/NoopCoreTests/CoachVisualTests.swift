@@ -172,7 +172,7 @@ final class CoachVisualTests: XCTestCase {
             )
             XCTAssertLessThanOrEqual(sent.instructions.unicodeScalars.count, CoachTurn.instructionsLimit)
             XCTAssertTrue(sent.instructions.contains("=== FORME DE LA RÉPONSE"))
-            XCTAssertTrue(sent.instructions.contains("- recovery (récupération) : 30, dont le jour choisi"))
+            XCTAssertTrue(sent.instructions.contains("- recovery (récupération) : 30, dont le jour choisi, moyenne 30 jours"))
             XCTAssertTrue(sent.instructions.hasSuffix("Marche 30 minutes et couche-toi tôt."))
             XCTAssertFalse(sent.instructions.contains("=== PROPOSITIONS ==="))
         }
