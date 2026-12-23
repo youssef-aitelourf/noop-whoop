@@ -43,13 +43,13 @@ New fields of `PersistedNoopState` and `HealthKitSyncPreferences` are optional.
 | textPrimary, accent (actions) | 0A0A0C | FFFFFF | 000000 / FFFFFF |
 | onAccent | FFFFFF | 0A0A0C | same |
 | textSecondary | 55555F | B6B6C0 | 1C1C22 / FFFFFF |
-| textMuted | 696974 | 94949F | 1C1C22 / FFFFFF |
-| recoveryGreen | 0A8049 | 3ECF8E | 00572F / 6BF0B5 |
+| textMuted | 656570 | 94949F | 1C1C22 / FFFFFF |
+| recoveryGreen | 0A7F48 | 3ECF8E | 00572F / 6BF0B5 |
 | recoveryYellow | 8A5A00 | FFC233 | 6B4600 / FFD84D |
 | recoveryRed | C4281C | FF7A6E | same |
-| strain | 2F6BFF | 5C98FF | 1F57E0 / 5C98FF |
+| strain | 2C63EC | 5C98FF | 1F57E0 / 5C98FF |
 | sleep | 5A35C0 | C3B2FF | same |
-| protein, carbs, fat | CE3566, 956300, 007893 | FF7A9C, F2C230, 3FB6C9 | A3123F, 6B4600, 005468 / FFA3BA, FFD84D, 7FE0EF |
+| protein, carbs, fat | C83363, 956300, 007893 | FF7A9C, F2C230, 3FB6C9 | A3123F, 6B4600, 005468 / FFA3BA, FFD84D, 7FE0EF |
 
 - Colors only carry data. Actions are black in light mode, white in dark mode.
 - High contrast follows the iPhone and can be forced in the app (trait override on the windows).
