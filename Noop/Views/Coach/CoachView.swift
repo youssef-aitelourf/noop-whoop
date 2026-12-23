@@ -8,12 +8,9 @@ struct CoachView: View {
     @State private var showMemorySheet = false
     @State private var showDataSheet = false
     @State private var confirmsClear = false
+    @State private var showHistory = false
     @State private var briefingVisible = true
     @FocusState private var composerFocused: Bool
-    #if DEBUG
-    @State private var samples: [CoachMessage] = []
-    #endif
-
     /// An answer of the local engine stands for one no AI service gave.
     private var hasNewAnswer: Bool {
         guard let last = appState.coachMessages.last, last.role == .assistant else { return false }
@@ -50,11 +47,15 @@ struct CoachView: View {
                 .sheet(isPresented: $showDataSheet) {
                     CoachDataSheet()
                 }
+                .sheet(isPresented: $showHistory) {
+                    CoachHistoryView()
+                        .statusToast()
+                }
                 .alert("Effacer la conversation ?", isPresented: $confirmsClear) {
                     Button("Effacer la conversation", role: .destructive) { appState.clearCoachHistory() }
                     Button("Annuler", role: .cancel) {}
                 } message: {
-                    Text("Les messages sont effacés. La mémoire du coach reste.")
+                    Text("L'écran est vidé. L'historique garde les messages, et la mémoire du coach reste.")
                 }
                 .noopFeedback(.success, trigger: appState.isSendingCoach) { wasSending, isSending in
                     wasSending && !isSending && hasNewAnswer
@@ -78,6 +79,11 @@ struct CoachView: View {
                 } icon: {
                     Image(systemName: "brain.head.profile")
                 }
+            }
+            Button {
+                showHistory = true
+            } label: {
+                Label("Historique", systemImage: "clock.arrow.circlepath")
             }
             Button {
                 showDataSheet = true
@@ -111,7 +117,7 @@ struct CoachView: View {
                             .id(message.id)
                     }
                     #if DEBUG
-                    ForEach(samples) { CoachMessageView(message: $0) }
+                    ForEach(appState.sampleCoachMessages) { CoachMessageView(message: $0) }
                     #endif
                     if appState.isSendingCoach {
                         CoachTypingIndicator()
@@ -135,7 +141,7 @@ struct CoachView: View {
                 if isInConversation { scrollToLatest(proxy: proxy, animated: false) }
             }
             #if DEBUG
-            .task { samples = await appState.coachSamples() }
+            .task { appState.sampleCoachMessages = await appState.coachSamples() }
             #endif
         }
     }

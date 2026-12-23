@@ -70,7 +70,7 @@ extension AppState {
                 role: .assistant, content: "Voici un exemple de réponse.\nLe texte court vient sous le visuel.",
                 visuals: [$0]
             )
-        }
+        } + CoachProposalSamples.messages()
     }
     #endif
 }

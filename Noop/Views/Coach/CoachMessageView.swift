@@ -37,6 +37,7 @@ struct CoachMessageView: View {
                 ForEach(message.proposals ?? []) { proposal in
                     CoachProposalCard(proposal: proposal, message: message)
                 }
+                CoachAcceptAllButton(message: message)
 
                 footnote(modelName.map { "\(timestamp) · \($0)" } ?? timestamp)
             }

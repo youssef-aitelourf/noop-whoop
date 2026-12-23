@@ -2,31 +2,32 @@ import NoopCore
 import SwiftUI
 
 struct SessionEditorView: View {
-    let date: String
     /// Nil to add a session.
     let session: ManualSession?
-
-    private static let range = 5...600
-    private static let step = 5
+    /// Set to accept a suggestion of the coach instead of saving directly.
+    let onAccept: ((ManualSession) async throws -> Void)?
 
     @Environment(AppState.self) private var appState
     @Environment(\.dismiss) private var dismiss
+    @State private var date: String
+    @State private var failure: String?
     @State private var sportId: Int
     @State private var start: Date
     @State private var minutesText: String
     @State private var isSaving = false
     @FocusState private var isTyping: Bool
 
-    init(date: String, session: ManualSession?) {
-        self.date = date
+    init(date: String, session: ManualSession?, onAccept: ((ManualSession) async throws -> Void)? = nil) {
         self.session = session
+        self.onAccept = onAccept
+        _date = State(initialValue: date)
         let day = SessionTime.day(date)
         var minutes = 60
         var start = day.start.addingTimeInterval(18 * 3600)
         if date == LocalDay.today {
             // The last hour, or what has passed since midnight, on whole five minutes.
             let elapsed = Int(Date().timeIntervalSince(day.start) / 300) * 5
-            minutes = min(60, max(Self.range.lowerBound, elapsed))
+            minutes = min(60, max(SessionDurationField.range.lowerBound, elapsed))
             start = day.start.addingTimeInterval(Double(max(0, elapsed - minutes)) * 60)
         }
         _sportId = State(initialValue: session?.sportId ?? EnergyExpenditure.sports.first?.id ?? 71)
@@ -35,7 +36,7 @@ struct SessionEditorView: View {
     }
 
     private var minutes: Int? {
-        Int(minutesText).flatMap { Self.range.contains($0) ? $0 : nil }
+        Int(minutesText).flatMap { SessionDurationField.range.contains($0) ? $0 : nil }
     }
 
     private var end: Date? { minutes.map { start.addingTimeInterval(Double($0) * 60) } }
@@ -48,6 +49,13 @@ struct SessionEditorView: View {
                 VStack(alignment: .leading, spacing: NoopTheme.Space.m) {
                     fields
                     summary
+                    if let session, session.exercises?.isEmpty == false || session.note?.isEmpty == false {
+                        ExerciseList(session: session)
+                            .noopCard()
+                    }
+                    if let failure {
+                        FormMessage(text: failure)
+                    }
                 }
                 .padding(.horizontal, NoopTheme.Space.screen)
                 .padding(.vertical, NoopTheme.Space.m)
@@ -95,6 +103,14 @@ struct SessionEditorView: View {
             }
 
             VStack(alignment: .leading, spacing: NoopTheme.Space.xxs) {
+                label("Jour")
+                DatePicker("Jour", selection: day, in: CoachClock.editableDays, displayedComponents: .date)
+                    .labelsHidden()
+                    .environment(\.locale, AppLocale.current)
+                    .frame(minHeight: 44)
+            }
+
+            VStack(alignment: .leading, spacing: NoopTheme.Space.xxs) {
                 label("Début, le \(DayKey.inSentence(date))")
                 DatePicker("Début", selection: $start, in: startRange, displayedComponents: .hourAndMinute)
                     .labelsHidden()
@@ -103,54 +119,28 @@ struct SessionEditorView: View {
 
             VStack(alignment: .leading, spacing: NoopTheme.Space.xxs) {
                 label("Durée")
-                duration
+                SessionDurationField(text: $minutesText, isTyping: $isTyping)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .noopCard()
     }
 
+    /// Changing the day keeps the time of the start.
+    private var day: Binding<Date> {
+        Binding(
+            get: { SessionTime.day(date).start.addingTimeInterval(12 * 3600) },
+            set: { chosen in
+                date = LocalDay.key(for: chosen)
+                start = CoachClock.moving(start, to: date)
+            }
+        )
+    }
+
     /// Never in the future: today stops now, a past day at its last minute.
     private var startRange: ClosedRange<Date> {
         let day = SessionTime.day(date)
         return day.start...max(day.start, min(Date(), day.end.addingTimeInterval(-60)))
-    }
-
-    private var duration: some View {
-        HStack(spacing: NoopTheme.Space.xs) {
-            stepButton("minus", label: "5 minutes de moins", offset: -Self.step)
-            HStack(alignment: .firstTextBaseline, spacing: NoopTheme.Space.xxs) {
-                TextField("Durée", text: $minutesText)
-                    .keyboardType(.numberPad)
-                    .focused($isTyping)
-                    .multilineTextAlignment(.trailing)
-                    .font(.title2.weight(.semibold).monospacedDigit())
-                    .foregroundStyle(NoopTheme.textPrimary)
-                    .fixedSize()
-                    .frame(minWidth: 44, minHeight: 44, alignment: .trailing)
-                    .accessibilityLabel("Durée en minutes")
-                Text(verbatim: "min")
-                    .foregroundStyle(NoopTheme.textSecondary)
-                    .accessibilityHidden(true)
-            }
-            .frame(maxWidth: .infinity)
-            .noopField(isFocused: isTyping)
-            .contentShape(Rectangle())
-            .onTapGesture { isTyping = true }
-            stepButton("plus", label: "5 minutes de plus", offset: Self.step)
-        }
-    }
-
-    private func stepButton(_ symbol: String, label: LocalizedStringKey, offset: Int) -> some View {
-        Button {
-            isTyping = false
-            let next = (Int(minutesText) ?? 60) + offset
-            minutesText = String(min(Self.range.upperBound, max(Self.range.lowerBound, next)))
-        } label: {
-            Image(systemName: symbol)
-        }
-        .buttonStyle(.noopIcon)
-        .accessibilityLabel(label)
     }
 
     private func label(_ text: LocalizedStringKey) -> some View {
@@ -206,7 +196,7 @@ struct SessionEditorView: View {
                 if isSaving {
                     ProgressView()
                 }
-                Text("Enregistrer")
+                Text(onAccept == nil ? "Enregistrer" : "Accepter")
             }
         }
         .buttonStyle(.noopPrimary)
@@ -222,7 +212,8 @@ struct SessionEditorView: View {
     private func draft(minutes: Int, steps: Int) -> ManualSession {
         ManualSession(
             id: session?.id ?? UUID(), date: date, sportId: sportId,
-            start: start, minutes: minutes, steps: steps
+            start: start, minutes: minutes, steps: steps,
+            exercises: session?.exercises, note: session?.note
         )
     }
 
@@ -237,7 +228,19 @@ struct SessionEditorView: View {
         } else {
             steps = await StepCounter.steps(from: start, to: end)
         }
-        appState.saveSession(draft(minutes: minutes, steps: steps))
-        dismiss()
+        guard let onAccept else {
+            appState.saveSession(draft(minutes: minutes, steps: steps))
+            dismiss()
+            return
+        }
+        failure = nil
+        do {
+            try await onAccept(draft(minutes: minutes, steps: steps))
+            dismiss()
+        } catch {
+            failure = error.localizedDescription
+            isSaving = false
+            AccessibilityNotification.Announcement(error.localizedDescription).post()
+        }
     }
 }

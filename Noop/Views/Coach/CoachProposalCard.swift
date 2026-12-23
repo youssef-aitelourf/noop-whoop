@@ -11,10 +11,10 @@ struct CoachProposalCard: View {
 
     @Environment(AppState.self) private var appState
     @Environment(\.dynamicTypeSize) private var typeSize
-    @State private var isSaving = false
-    @State private var failure: String?
     @State private var foods: SentenceProposalModel?
     @State private var isEditing = false
+
+    private var isSaving: Bool { appState.applyingProposals.contains(proposal.id) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: NoopTheme.Space.xs) {
@@ -23,9 +23,9 @@ struct CoachProposalCard: View {
                     .font(.title3.weight(.semibold))
                     .foregroundStyle(NoopTheme.textPrimary)
                     .accessibilityAddTraits(.isHeader)
-                detail
+                CoachProposalDetail(proposal: proposal, day: day)
                 decision
-                if let failure {
+                if proposal.status == .pending, let failure = appState.proposalFailures[proposal.id] {
                     status("exclamationmark.triangle.fill", Text(verbatim: failure), color: NoopTheme.recoveryYellow)
                 }
             }
@@ -56,62 +56,28 @@ struct CoachProposalCard: View {
         case .goals: "Nouvel objectif"
         case .weight: "Nouveau poids"
         case .food: "Aliments à noter"
-        }
-    }
-
-    // MARK: - What would change
-
-    @ViewBuilder
-    private var detail: some View {
-        switch proposal.action {
-        case .goals(let targets):
-            CoachProposalTable(rows: goalRows(targets))
-        case .weight(let kilograms, _):
-            VStack(alignment: .leading, spacing: NoopTheme.Space.xs) {
-                Text("Pour le \(NoopTheme.formatShortDate(day))")
-                    .font(.subheadline)
-                    .foregroundStyle(NoopTheme.textSecondary)
-                CoachProposalTable(rows: [weightRow(kilograms)])
+        case .editFoods(_, let change):
+            if change.meal != nil || change.grams != nil || (change.date != nil && change.time != nil) {
+                "Modifier les aliments"
+            } else {
+                change.time != nil ? "Changer l'heure" : "Changer le jour"
             }
-        case .food(let text, _, _):
-            VStack(alignment: .leading, spacing: NoopTheme.Space.xxs) {
-                Text(verbatim: text)
-                    .foregroundStyle(NoopTheme.textPrimary)
-                Text("Vérifie les quantités et les calories avant de les ajouter.")
-                    .font(.subheadline)
-                    .foregroundStyle(NoopTheme.textSecondary)
-            }
+        case .deleteFoods: "Supprimer des aliments"
+        case .deleteWeight: "Supprimer une pesée"
+        case .addSession: "Nouvelle séance"
+        case .editSession: "Modifier la séance"
+        case .deleteSession: "Supprimer la séance"
+        case .journal: "Journal"
+        case .remember: "À retenir"
+        case .forget: "Oublier"
         }
-    }
-
-    /// The goal it would replace. Once decided, the comparison no longer makes sense.
-    private func goalRows(_ targets: MacroTargets) -> [CoachProposalTable.Row] {
-        let current = proposal.status == .pending ? appState.nutrition.goal(on: day)?.targets : nil
-        let macros = Macro.allCases.map { macro in
-            CoachProposalTable.Row(
-                macro: macro, name: macro.title, unit: "g",
-                before: current.map { macro.grams(in: $0) }, after: macro.grams(in: targets)
-            )
-        }
-        let calories = CoachProposalTable.Row(
-            name: String(localized: "Calories"), unit: "kcal", before: current?.kcal, after: targets.kcal
-        )
-        return macros + [calories]
-    }
-
-    private func weightRow(_ kilograms: Double) -> CoachProposalTable.Row {
-        let last = proposal.status == .pending ? appState.weights.last { $0.date <= day } : nil
-        return CoachProposalTable.Row(
-            name: String(localized: "Poids (kg)"), unit: "kg", before: last?.kilograms, after: kilograms, decimals: 1
-        )
     }
 
     // MARK: - Decision
 
-    /// A goal is saved on the account: without a session it cannot be.
+    /// What lives on the account cannot be saved without a session.
     private var isSessionOver: Bool {
-        guard case .goals = proposal.action else { return false }
-        return !appState.nutrition.isConnected || appState.nutrition.needsPassword
+        proposal.action.needsAccount && (!appState.nutrition.isConnected || appState.nutrition.needsPassword)
     }
 
     @ViewBuilder
@@ -133,7 +99,7 @@ struct CoachProposalCard: View {
                         }
                     }
                     Button(acceptTitle, action: accept)
-                        .buttonStyle(.noopPrimary)
+                        .buttonStyle(NoopButtonStyle(kind: proposal.action.isDeletion ? .destructive : .primary))
                     secondaryButtons
                 }
             }
@@ -147,8 +113,7 @@ struct CoachProposalCard: View {
 
     @ViewBuilder
     private var secondaryButtons: some View {
-        // Foods are corrected on the verification screen.
-        if case .food = proposal.action {
+        if !proposal.action.isEditable {
             refuseButton
         } else {
             let layout = typeSize.isAccessibilitySize
@@ -156,7 +121,7 @@ struct CoachProposalCard: View {
                 : AnyLayout(HStackLayout(spacing: NoopTheme.Space.xs))
             layout {
                 Button("Modifier") {
-                    failure = nil
+                    appState.proposalFailures[proposal.id] = nil
                     isEditing = true
                 }
                 .buttonStyle(.noopSecondary)
@@ -171,7 +136,8 @@ struct CoachProposalCard: View {
     }
 
     private var acceptTitle: LocalizedStringKey {
-        if case .food = proposal.action { "Vérifier" } else { "Accepter" }
+        if proposal.action.isFoodToNote { return "Vérifier" }
+        return proposal.action.isDeletion ? "Supprimer" : "Accepter"
     }
 
     private func status(_ symbol: String, _ text: Text, color: Color = NoopTheme.textPrimary) -> some View {
@@ -188,20 +154,59 @@ struct CoachProposalCard: View {
     }
 
     private func accept() {
-        failure = nil
-        if case .food(let text, _, _) = proposal.action {
-            foods = SentenceProposalModel(sentence: text, date: day)
+        if case .food(let text, let date, let time) = proposal.action {
+            let model = SentenceProposalModel(sentence: text, date: date ?? day, time: time)
+            model.onFailure = { appState.coachFoodsFailed(proposal, in: message, detail: $0) }
+            foods = model
             return
         }
-        isSaving = true
         Task {
-            defer { isSaving = false }
             do {
                 try await appState.accept(proposal, in: message)
+            } catch is CancellationError {
             } catch {
-                failure = error.localizedDescription
                 AccessibilityNotification.Announcement(error.localizedDescription).post()
             }
+        }
+    }
+}
+
+/// Accepts several pending changes in order, stopping at the first failure.
+struct CoachAcceptAllButton: View {
+    let message: CoachMessage
+
+    @Environment(AppState.self) private var appState
+    @State private var isRunning = false
+
+    /// Foods to note need their verification screen, deletions their own confirmation.
+    private var pending: [CoachProposal] {
+        let pending = (message.proposals ?? []).filter { $0.status == .pending }
+        let isAllowed = pending.count >= 2
+            && !pending.contains { $0.action.isDeletion || $0.action.isFoodToNote }
+        return isAllowed ? pending : []
+    }
+
+    var body: some View {
+        let proposals = pending
+        if !proposals.isEmpty {
+            let isSessionOver = proposals.contains { $0.action.needsAccount }
+                && (!appState.nutrition.isConnected || appState.nutrition.needsPassword)
+            Button("Tout accepter") {
+                isRunning = true
+                Task {
+                    defer { isRunning = false }
+                    for proposal in proposals {
+                        do {
+                            try await appState.accept(proposal, in: message)
+                        } catch {
+                            AccessibilityNotification.Announcement(error.localizedDescription).post()
+                            break
+                        }
+                    }
+                }
+            }
+            .buttonStyle(.noopPrimary)
+            .disabled(isSessionOver || isRunning || proposals.contains { appState.applyingProposals.contains($0.id) })
         }
     }
 }
