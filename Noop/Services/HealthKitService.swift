@@ -20,7 +20,7 @@ enum HealthKitError: LocalizedError, Sendable {
         case .unavailable:
             String(localized: "Apple Santé n'est pas disponible sur cet appareil.")
         case .missingEntitlement:
-            String(localized: "Le profil de signature de cette app ne contient pas l'autorisation HealthKit. Signe l'app via Xcode ou un compte Apple Developer pour activer Apple Santé.")
+            String(localized: "L'autorisation Apple Santé a été retirée à l'installation de Noop. Active HealthKit pour Noop depuis ton Mac (scripts/enable-healthkit.sh), puis mets l'app à jour dans SideStore.")
         case .authorizationDenied:
             String(localized: "Accès à Apple Santé refusé. Vérifie les autorisations dans Réglages iOS → Santé → Accès aux données et appareils → Noop.")
         case .failed(let message):

@@ -110,6 +110,12 @@ MIGRATIONS = [
     );
     CREATE INDEX removed_entries_food ON removed_entries(user_id, food_id);
     """,
+    """
+    CREATE TABLE coach_settings (
+        user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+        model TEXT NOT NULL
+    );
+    """,
 ]
 
 

@@ -111,7 +111,7 @@ private struct SessionRow: View {
     @ViewBuilder
     private var energy: some View {
         if let kilograms = WeightLog.value(on: session.date, in: appState.weights) ?? appState.weights.first?.kilograms {
-            Text(verbatim: EnergyExpenditure.kilocalories(of: session, kilograms: kilograms).kcalText)
+            Text(verbatim: EnergyExpenditure.kilocalories(of: session, kilograms: kilograms).wholeKcalText)
                 .font(.subheadline.weight(.bold))
                 .monospacedDigit()
                 .foregroundStyle(NoopTheme.textPrimary)

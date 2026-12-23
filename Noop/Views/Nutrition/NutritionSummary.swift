@@ -42,7 +42,8 @@ struct NutritionSummary: View {
         let value: Double
         let caption: String
         if let goal {
-            let left = goal.kcal.rounded() - totals.kcal.rounded()
+            // From the figures as written, so that eaten and left add up to the goal.
+            let left = NutritionFigure.tenths(goal.kcal.rounded() - NutritionFigure.tenths(totals.kcal))
             value = abs(left)
             caption = left < 0 ? String(localized: "kcal au-dessus") : String(localized: "kcal restantes")
         } else {
@@ -50,7 +51,7 @@ struct NutritionSummary: View {
             caption = "kcal"
         }
         return VStack(alignment: .leading, spacing: 0) {
-            Text(verbatim: rounded(value))
+            Text(verbatim: NutritionFigure.text(value))
                 .font(.system(size: figureSize, weight: .semibold))
                 .monospacedDigit()
                 .tracking(-1)
@@ -68,7 +69,7 @@ struct NutritionSummary: View {
     @ViewBuilder
     private var eaten: some View {
         if let goal {
-            Text("\(rounded(totals.kcal)) sur \(rounded(goal.kcal)) kcal")
+            Text("\(NutritionFigure.text(totals.kcal)) sur \(rounded(goal.kcal)) kcal")
                 .font(.subheadline.monospacedDigit())
                 .foregroundStyle(NoopTheme.textSecondary)
         }
@@ -119,7 +120,7 @@ struct NutritionSummary: View {
             Text(macro.title)
                 .font(.footnote)
                 .foregroundStyle(NoopTheme.textSecondary)
-            Text(verbatim: target.map { "\(rounded(grams)) / \(rounded($0))\u{00A0}g" } ?? "\(rounded(grams))\u{00A0}g")
+            Text(verbatim: target.map { "\(NutritionFigure.text(grams)) / \(rounded($0))\u{00A0}g" } ?? grams.gramsText)
                 .font(.subheadline.weight(.semibold).monospacedDigit())
                 .foregroundStyle(NoopTheme.textPrimary)
             if let target {
@@ -147,9 +148,9 @@ struct NutritionSummary: View {
         target > 0 ? value / target : (value > 0 ? 1 : 0)
     }
 
-    /// Compared once rounded, so that the figures on screen always add up.
+    /// Compared as written, so that the figures on screen always add up.
     private func excess(_ value: Double, over target: Double) -> String? {
-        let difference = value.rounded() - target.rounded()
-        return difference > 0 ? rounded(difference) : nil
+        let difference = NutritionFigure.tenths(NutritionFigure.tenths(value) - target.rounded())
+        return difference > 0 ? NutritionFigure.text(difference) : nil
     }
 }

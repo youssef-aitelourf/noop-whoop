@@ -115,9 +115,9 @@ struct NutritionView: View {
     private var placeholder: some View {
         VStack(spacing: NoopTheme.Space.m) {
             VStack(alignment: .leading, spacing: NoopTheme.Space.s) {
-                Text(verbatim: "0 000")
+                Text(verbatim: "0 000,0")
                     .font(.largeTitle)
-                Text(verbatim: "0 000 sur 0 000 kcal")
+                Text(verbatim: "0 000,0 sur 0 000 kcal")
                 ThinBar(fraction: 0, color: NoopTheme.track)
             }
             .frame(maxWidth: .infinity, alignment: .leading)

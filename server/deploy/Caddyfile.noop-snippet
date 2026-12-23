@@ -17,7 +17,8 @@ noop.example.com {
         -Via
     }
 
-    # A backup block is 5 MiB at most; the server itself limits every other request to 64 KiB.
+    # A backup block is 5 MiB at most; the server itself limits a message to the coach
+    # to 512 KiB and every other request to 64 KiB.
     request_body {
         max_size 6MB
     }

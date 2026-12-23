@@ -20,6 +20,7 @@ class Settings(BaseSettings):
     )
     openrouter_api_key: str = Field(default="", alias="OPENROUTER_API_KEY")
     ai_model: str = Field(default="deepseek/deepseek-v4.1-flash-1214", alias="AI_MODEL")
+    coach_model: str = Field(default="anthropic/claude-haiku-5.5", alias="COACH_MODEL")
     ai_requests_per_day: int = Field(default=300, alias="AI_REQUESTS_PER_DAY")
 
     def trusted_networks(self) -> tuple[Network, ...]:

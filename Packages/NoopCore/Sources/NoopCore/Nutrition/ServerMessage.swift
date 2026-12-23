@@ -32,6 +32,21 @@ enum ServerMessage {
             coreText("Date de copie dans le futur. Vérifie l'heure de ton iPhone.")
         case "Le serveur a une copie plus récente.": coreText("Le serveur a une copie plus récente.")
         case "Aucune copie.": coreText("Aucune copie.")
+        case "Ce modèle n'est pas proposé par ton serveur. Choisis-en un dans la liste.":
+            coreText("Ce modèle n'est pas proposé par ton serveur. Choisis-en un dans la liste.")
+        case "Le coach n'est pas activé sur ton serveur.":
+            coreText("Le coach n'est pas activé sur ton serveur.")
+        case "Limite de messages au coach atteinte pour aujourd'hui. Reviens demain.":
+            coreText("Limite de messages au coach atteinte pour aujourd'hui. Reviens demain.")
+        case "Le modèle ne répond pas. Réessaie, ou choisis un autre modèle.":
+            coreText("Le modèle ne répond pas. Réessaie, ou choisis un autre modèle.")
+        case "Rapide et économique":
+            coreText("Rapide et économique")
+        case "Plus fin, plus cher":
+            coreText("Plus fin, plus cher")
+        case "Le moins cher":
+            coreText("Le moins cher")
+        case "Équilibré": coreText("Équilibré")
         default: period(message) ?? message
         }
     }

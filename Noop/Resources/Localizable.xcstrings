@@ -2491,6 +2491,16 @@
         }
       }
     },
+    "Enregistrement…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saving…"
+          }
+        }
+      }
+    },
     "Enregistrer" : {
       "localizations" : {
         "en" : {
@@ -2901,16 +2911,6 @@
         }
       }
     },
-    "IA" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "AI"
-          }
-        }
-      }
-    },
     "Identifiants WHOOP enregistrés" : {
       "localizations" : {
         "en" : {
@@ -3271,6 +3271,16 @@
         }
       }
     },
+    "La clé d'IA reste sur ton serveur. Tes mesures passent par lui jusqu'au modèle d'IA." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The AI key stays on your server. Your measurements go through it to the AI model."
+          }
+        }
+      }
+    },
     "La clé reste dans le trousseau sécurisé de l'iPhone (Keychain)." : {
       "localizations" : {
         "en" : {
@@ -3411,6 +3421,16 @@
         }
       }
     },
+    "Le coach utilise ta clé : ton serveur ne reçoit pas tes messages." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The coach uses your key: your server does not receive your messages."
+          }
+        }
+      }
+    },
     "Le coach écrit…" : {
       "localizations" : {
         "en" : {
@@ -3471,12 +3491,12 @@
         }
       }
     },
-    "Le profil de signature de cette app ne contient pas l'autorisation HealthKit. Signe l'app via Xcode ou un compte Apple Developer pour activer Apple Santé." : {
+    "L'autorisation Apple Santé a été retirée à l'installation de Noop. Active HealthKit pour Noop depuis ton Mac (scripts/enable-healthkit.sh), puis mets l'app à jour dans SideStore." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "This app's signing profile does not include the HealthKit entitlement. Sign the app with Xcode or an Apple Developer account to enable Apple Health."
+            "value" : "The Apple Health permission was removed when Noop was installed. Turn HealthKit on for Noop from your Mac (scripts/enable-healthkit.sh), then update the app in SideStore."
           }
         }
       }
@@ -5871,6 +5891,16 @@
         }
       }
     },
+    "Ta session est terminée. Saisis ton mot de passe dans Compte Noop." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your session has ended. Enter your password in Noop account."
+          }
+        }
+      }
+    },
     "Ta session est terminée. Saisis ton mot de passe dans la page Compte Noop." : {
       "localizations" : {
         "en" : {
@@ -6121,6 +6151,26 @@
         }
       }
     },
+    "Ton serveur" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your server"
+          }
+        }
+      }
+    },
+    "Ton serveur n'a pas de clé d'IA : le coach répond avec son moteur intégré." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your server has no AI key: the coach answers with its built-in engine."
+          }
+        }
+      }
+    },
     "Total : %@" : {
       "localizations" : {
         "en" : {
@@ -6317,6 +6367,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "A serving needs a name and a weight."
+          }
+        }
+      }
+    },
+    "Utiliser ma propre clé" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use my own key"
           }
         }
       }
@@ -6747,6 +6807,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "— bpm"
+          }
+        }
+      }
+    },
+    "Se reconnecter" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign in again"
           }
         }
       }

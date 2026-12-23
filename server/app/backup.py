@@ -100,6 +100,7 @@ def export_account(store: Store, user_id: str, email: str) -> dict[str, Any]:
         favorites = own_rows("SELECT * FROM favorites WHERE user_id = ? ORDER BY created_at, food_id")
         custom = own_rows("SELECT * FROM custom_foods WHERE user_id = ? ORDER BY created_at, id")
         blocks = own_rows("SELECT * FROM backups WHERE user_id = ? ORDER BY block")
+        coach = own_rows("SELECT * FROM coach_settings WHERE user_id = ?")
     return {
         "exported_at": utc_now(),
         "email": email,
@@ -107,6 +108,7 @@ def export_account(store: Store, user_id: str, email: str) -> dict[str, Any]:
         "goals": goals,
         "entries": entries,
         "favorites": favorites,
+        "coach_model": coach[0]["model"] if coach else None,
         "custom_foods": [json.loads(row["food"]) | {"barcode": row["barcode"]} for row in custom],
         "backup": {row["block"]: _block_body(row["updated_at"], row["payload"]) for row in blocks},
     }

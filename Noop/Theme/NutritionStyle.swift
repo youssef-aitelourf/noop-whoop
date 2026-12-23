@@ -65,13 +65,14 @@ enum Macro: CaseIterable, Identifiable {
 }
 
 extension Double {
-    /// "1 240 kcal"
-    var kcalText: String { "\(appFormatted(decimals: 0))\u{00A0}kcal" }
+    /// Eaten calories: "66,2 kcal", "336 kcal".
+    var kcalText: String { "\(NutritionFigure.text(self))\u{00A0}kcal" }
+
+    /// Calories burned and goals: "1 240 kcal".
+    var wholeKcalText: String { "\(appFormatted(decimals: 0))\u{00A0}kcal" }
 
     /// "7,5 g", without a useless zero: "30 g".
-    var gramsText: String {
-        "\(formatted(.number.precision(.fractionLength(0...1)).locale(AppLocale.current)))\u{00A0}g"
-    }
+    var gramsText: String { "\(NutritionFigure.text(self))\u{00A0}g" }
 }
 
 extension FoodOrigin {

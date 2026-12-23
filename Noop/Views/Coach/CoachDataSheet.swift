@@ -33,6 +33,10 @@ struct CoachDataSheet: View {
             }
         }
         .presentationDragIndicator(.visible)
+        // Only for the model's name: without it the row still says who answers.
+        .task {
+            if appState.coachUsesServer { try? await appState.loadCoachServer() }
+        }
     }
 
     private var day: some View {
@@ -46,11 +50,27 @@ struct CoachDataSheet: View {
             row(String(localized: "VFC"), recovery.map { VitalsTile.hrv.format($0.hrvRmssdMilli) })
             row(VitalsTile.rhr.title, recovery.map { VitalsTile.rhr.format($0.restingHeartRate) })
             row(String(localized: "Source"), source)
-            if appState.aiHasKey {
-                let provider = appState.aiDetectedProvider?.displayName ?? String(localized: "IA")
-                row(String(localized: "Service"), appState.aiModel.isEmpty ? provider : "\(provider) · \(appState.aiModel)")
+            if let service {
+                row(String(localized: "Service"), service)
             }
         }
+    }
+
+    /// Nil when the engine of the app answers.
+    private var service: String? {
+        let name: String
+        let model: String?
+        switch appState.coachSource {
+        case .server:
+            name = String(localized: "Ton serveur")
+            model = appState.coachServerModelName
+        case .ownKey(let provider):
+            name = provider.displayName
+            model = appState.aiModel.isEmpty ? nil : appState.aiModel
+        case .local:
+            return nil
+        }
+        return model.map { "\(name) · \($0)" } ?? name
     }
 
     private var indicators: some View {

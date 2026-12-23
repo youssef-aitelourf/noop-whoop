@@ -59,6 +59,10 @@ struct SettingsHomeView: View {
                 }
             }
         }
+        .task {
+            // The name of the model in use; without an answer the row says "Ton serveur".
+            if appState.coachUsesServer, appState.coachServer == nil { try? await appState.loadCoachServer() }
+        }
         .sheet(isPresented: $showMemory) {
             CoachMemorySheet()
                 .statusToast()
@@ -116,10 +120,14 @@ struct SettingsHomeView: View {
     }
 
     private var coachValue: String {
-        guard appState.aiHasKey, let provider = appState.aiDetectedProvider else {
-            return String(localized: "Sans clé")
+        switch appState.coachSource {
+        case .server: appState.coachServerModelName ?? String(localized: "Ton serveur")
+        case .ownKey(let provider): provider.displayName
+        case .local:
+            appState.coachUsesServer && appState.nutrition.needsPassword
+                ? String(localized: "Mot de passe à saisir")
+                : String(localized: "Sans clé")
         }
-        return provider.displayName
     }
 
     private var memoryValue: String {
