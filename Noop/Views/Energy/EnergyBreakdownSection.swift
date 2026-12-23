@@ -49,7 +49,7 @@ struct EnergyBreakdownSection: View {
                 ),
                 Part(
                     name: String(localized: "Sport"), kilocalories: sport, color: NoopTheme.strainCyan,
-                    explanation: String(localized: "Les séances d'Apple Santé gardent leurs calories, les autres sont estimées selon l'intensité habituelle du sport.")
+                    explanation: String(localized: "Calculé par Noop avec ton poids, la durée et l'intensité habituelle du sport.")
                 ),
             ]
         case .measured(let sport, let rest):

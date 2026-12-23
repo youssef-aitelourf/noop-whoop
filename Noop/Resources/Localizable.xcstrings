@@ -8621,12 +8621,12 @@
         }
       }
     },
-    "Les séances d'Apple Santé gardent leurs calories, les autres sont estimées selon l'intensité habituelle du sport." : {
+    "Calculé par Noop avec ton poids, la durée et l'intensité habituelle du sport." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Apple Health workouts keep their own calories. The others are estimated from the sport's usual intensity."
+            "value" : "Calculated by Noop from your weight, the duration and the sport's usual intensity."
           }
         }
       }
@@ -8641,22 +8641,22 @@
         }
       }
     },
-    "Noop utilise Apple Santé pour compléter ton poids, tes pas, tes séances et leurs calories, ton sommeil, ton cœur et ta respiration (30 jours), et pour y enregistrer tes repas. Ton poids, tes pas et tes séances sont aussi copiés sur ton serveur Noop si tu y es connecté." : {
+    "Noop utilise Apple Santé pour compléter ton poids, tes pas, tes séances, ton sommeil, ton cœur et ta respiration (30 jours), et pour y enregistrer tes repas. Ton poids, tes pas et tes séances sont aussi copiés sur ton serveur Noop si tu y es connecté." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Noop uses Apple Health to fill in your weight, steps, workouts and their calories, sleep, heart and breathing (30 days), and to save your meals there. Your weight, steps and workouts are also copied to your Noop server if you are signed in to it."
+            "value" : "Noop uses Apple Health to fill in your weight, steps, workouts, sleep, heart and breathing (30 days), and to save your meals there. Your weight, steps and workouts are also copied to your Noop server if you are signed in to it."
           }
         }
       }
     },
-    "Séances de sport et leurs calories (lecture)" : {
+    "Séances de sport (lecture)" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Workouts and their calories (read)"
+            "value" : "Workouts (read)"
           }
         }
       }

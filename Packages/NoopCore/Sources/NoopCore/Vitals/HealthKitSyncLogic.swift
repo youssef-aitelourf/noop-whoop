@@ -130,7 +130,7 @@ public enum HealthKitSyncLogic {
     }
 
     /// Adds the workouts of Apple Health that Noop does not have yet. A session already in Noop keeps its values,
-    /// since it may have been edited, and takes the recorded calories. The same effort is often recorded twice
+    /// since it may have been edited. The same effort is often recorded twice
     /// (watch, strap, by hand): it stays one session, so that its calories count once.
     public static func mergeWorkouts(
         local: [ManualSession], imported: [ManualSession], removed: [UUID] = []
@@ -147,31 +147,16 @@ public enum HealthKitSyncLogic {
                result.contains(where: { $0.id != workout.id && $0.fromAppleHealth != true && isSameEffort($0, workout) }) {
                 result.remove(at: copy)
             }
-            if let index = result.firstIndex(where: { $0.id == workout.id }) {
-                // A changed duration is estimated again.
-                record(workout, in: &result[index], takesEnergy: result[index].minutes == workout.minutes)
-            } else if let index = result.firstIndex(where: { isSameEffort($0, workout) }) {
-                // Only the first time: later, no calories means the session was edited since.
-                let wasMarked = local.contains { $0.id == result[index].id && $0.fromAppleHealth == true }
-                // A short part of the session does not speak for all of it either.
-                let coversMost = workout.minutes * 2 >= result[index].minutes
-                record(
-                    workout, in: &result[index],
-                    takesEnergy: !wasMarked && coversMost && result[index].appleHealthKcal == nil
-                )
+            if let index = result.firstIndex(where: { $0.id == workout.id })
+                ?? result.firstIndex(where: { isSameEffort($0, workout) }) {
+                result[index].fromAppleHealth = true
+                // The session's own calories cover its steps: they must not count as walking too.
+                if result[index].steps == 0 { result[index].steps = workout.steps }
             } else {
                 result.append(workout)
             }
         }
         return result == local ? local : result.sorted { $0.start < $1.start }
-    }
-
-    private static func record(_ workout: ManualSession, in session: inout ManualSession, takesEnergy: Bool) {
-        session.fromAppleHealth = true
-        guard takesEnergy, let kcal = workout.appleHealthKcal else { return }
-        session.appleHealthKcal = kcal
-        // Its steps are in the recorded calories: they must not count as walking too.
-        if session.steps == 0 { session.steps = workout.steps }
     }
 
     /// At least half of the shorter one is inside the other.

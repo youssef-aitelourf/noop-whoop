@@ -349,18 +349,10 @@ actor HealthKitService {
                 start: workout.startDate,
                 minutes: minutes,
                 steps: await steps(during: workout, store: store),
-                fromAppleHealth: true,
-                appleHealthKcal: Self.activeKcal(of: workout)
+                fromAppleHealth: true
             ))
         }
         return sessions
-    }
-
-    /// Nil when nothing was recorded: the session is then estimated.
-    private static func activeKcal(of workout: HKWorkout) -> Double? {
-        let sum = workout.statistics(for: HKQuantityType(.activeEnergyBurned))?.sumQuantity()
-        let kcal = sum?.doubleValue(for: .kilocalorie()) ?? 0
-        return kcal > 0 ? kcal : nil
     }
 
     /// The steps of a run are in the day's steps too: without them, the run would count twice.
@@ -492,9 +484,6 @@ actor HealthKitService {
         if preferences.syncWorkouts {
             types.insert(HKObjectType.workoutType())
             if let steps = HKObjectType.quantityType(forIdentifier: .stepCount) { types.insert(steps) }
-            if let activeEnergy = HKObjectType.quantityType(forIdentifier: .activeEnergyBurned) {
-                types.insert(activeEnergy)
-            }
         }
         if preferences.readsVitals {
             let identifiers: [HKQuantityTypeIdentifier] = [

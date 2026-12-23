@@ -14,7 +14,7 @@ Une app iPhone (iOS 17 et plus, SwiftUI) qui accompagne un bracelet **WHOOP 4.0*
 
 - Quand WHOOP (bracelet ou compte) a mesuré la journée, **sa mesure passe en premier**.
 - Sinon, **Noop calcule lui-même** : le repos (poids, taille, âge, sexe), la marche (les pas) et les séances.
-- Une séance enregistrée par Apple Santé **garde ses propres calories**. Les totaux quotidiens d'Apple Santé ne sont pas utilisés.
+- **Aucune calorie d'Apple Santé n'est utilisée.** D'une séance enregistrée là-bas, Noop garde le sport, l'heure, la durée et les pas, puis calcule ses calories.
 
 ## Installer sur iPhone (SideStore)
 
