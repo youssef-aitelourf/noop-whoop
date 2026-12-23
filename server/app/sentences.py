@@ -167,7 +167,12 @@ def parse_sentence(model: LanguageModel, foods: FoodSource, body: ParseIn) -> Pr
     proposal = []
     for item, candidates, food in zip(items, found, chosen, strict=True):
         kept = _kept(item, current)
-        proposal.append(_restored(foods, kept) if kept else _proposed(item, food, candidates))
+        if kept:
+            proposal.append(_restored(foods, kept))
+            continue
+        proposed = _proposed(item, food, candidates)
+        replaced = _replaced(item, food, current, foods)
+        proposal.append(_in_plain_unit(proposed, item, replaced) if replaced else proposed)
     return Proposal(items=proposal)
 
 
@@ -318,6 +323,44 @@ def _proposed(item: ReadItem, food: Food | None, candidates: list[Food]) -> Prop
         estimated=estimated,
         meal=item.meal,
         alternatives=[other for other in candidates if food is None or other.id != food.id][:ALTERNATIVES],
+    )
+
+
+def _replaced(
+    item: ReadItem, food: Food | None, current: list[CurrentItem], foods: FoodSource
+) -> CurrentItem | None:
+    """The food this one takes the place of, when the piece counted is still named after it.
+
+    A correction keeps the old unit: a kiwi would be counted in "banane".
+    """
+    wanted = _plain(item.piece_name or "")
+    if food is None or item.unit != "piece" or not wanted:
+        return None
+    if wanted in _plain(food.name).split() or _matching_portion(food, wanted):
+        return None
+    return next(
+        (
+            old
+            for old in current
+            if _plain(old.portion_label) == wanted and wanted in _plain(_name_of(foods, old)).split()
+        ),
+        None,
+    )
+
+
+def _in_plain_unit(proposed: ProposedFood, item: ReadItem, replaced: CurrentItem) -> ProposedFood:
+    """The same weight as before, or in proportion when the correction changes the number."""
+    food = proposed.food
+    grams = replaced.grams * (item.amount or replaced.quantity) / replaced.quantity
+    grams = round(min(max(grams, 0.1), MAX_GRAMS), 1)
+    per_ml = food.grams_per_ml if food.unit == "ml" else 1
+    return proposed.model_copy(
+        update={
+            "quantity": round(grams / per_ml, 2),
+            "portion_label": food.unit,
+            "grams": grams,
+            "estimated": replaced.estimated,
+        }
     )
 
 
