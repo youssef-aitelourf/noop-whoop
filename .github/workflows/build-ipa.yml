@@ -14,6 +14,9 @@ permissions:
   contents: read
 
 jobs:
+  server:
+    uses: ./.github/workflows/server.yml
+
   build-ipa:
     runs-on: macos-latest
     steps:
@@ -56,7 +59,7 @@ jobs:
           retention-days: 30
 
   publish-release:
-    needs: build-ipa
+    needs: [build-ipa, server]
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:

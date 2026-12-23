@@ -235,3 +235,26 @@ def test_choose_retries_once_on_empty_choices(client, model):
     ]
     item = parse(client, "50g de pain complet").json()["items"][0]
     assert item["food"]["id"] == "ciqual:2"
+
+
+def test_time_said_in_the_sentence(client, model):
+    model.answers = [{"items": [read("pain complet", time="08:00"), read("pain complet")]}, choices(0, 0)]
+    first, second = parse(client, "ce matin à 8h du pain").json()["items"]
+    assert (first["time"], second["time"]) == ("08:00", None)
+
+
+@pytest.mark.parametrize("time", ["8h", "24:00", "08:60", "08:00\n", "", 8, ["08:00"]])
+def test_an_unusable_time_is_dropped(client, model, time):
+    model.answers = [{"items": [read("pain complet", time=time)]}, choices(0)]
+    response = parse(client)
+    assert response.status_code == 200
+    assert response.json()["items"][0]["time"] is None
+
+
+def test_correction_keeps_the_time(client, model):
+    current = [{"query": "pain", "food_id": "ciqual:2", "quantity": 1, "portion_label": "g", "grams": 30,
+                "time": "08:00"}]
+    model.answers = [{"items": [read("ignoré", keep=0)]}]
+    assert parse(client, "oui", current=current).json()["items"][0]["time"] == "08:00"
+    assert model.received[0]["liste_actuelle"][0]["heure_prise"] == "08:00"
+    assert parse(client, current=[current[0] | {"time": "8h"}]).status_code == 422

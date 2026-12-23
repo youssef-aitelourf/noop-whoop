@@ -1,5 +1,6 @@
 import re
 
+from app.config import Settings
 from tests.conftest import PASSWORD, add_user
 
 
@@ -94,3 +95,14 @@ def test_health_reports_missing_foods(anonymous, settings):
     assert anonymous.get("/health").status_code == 503
     open(settings.foods_path, "w").close()
     assert anonymous.get("/health").status_code == 200
+
+
+def test_health_gives_the_deployed_version(anonymous, settings):
+    assert anonymous.get("/health").json()["version"] == "dev"
+    settings.version = "abc1234-dirty"
+    assert anonymous.get("/health").json()["version"] == "abc1234-dirty"
+
+
+def test_version_comes_from_the_environment(monkeypatch):
+    monkeypatch.setenv("NOOP_VERSION", "abc1234")
+    assert Settings(_env_file=None).version == "abc1234"
