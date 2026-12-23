@@ -7270,6 +7270,716 @@
           }
         }
       }
+    },
+    "Ta nuit a été courte." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your night was short."
+          }
+        }
+      }
+    },
+    "Rien de mesuré ce jour-là." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing was measured that day."
+          }
+        }
+      }
+    },
+    "Je n'ai pas encore de mesures." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I have no measurements yet."
+          }
+        }
+      }
+    },
+    "Apple Santé n'a rien pour ce jour. Le bracelet ajoute la récupération et le strain." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Health has nothing for this day. The strap adds recovery and strain."
+          }
+        }
+      }
+    },
+    "Active Apple Santé ou connecte ton bracelet : je te conseillerai avec tes mesures." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn on Apple Health or connect your strap: I'll advise you from your measurements."
+          }
+        }
+      }
+    },
+    "Voici le bilan de cette journée." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Here is how that day went."
+          }
+        }
+      }
+    },
+    "Ce qui a été mesuré est juste en dessous." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What was measured is just below."
+          }
+        }
+      }
+    },
+    "Aujourd'hui, vas-y doucement." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Take it easy today."
+          }
+        }
+      }
+    },
+    "Ta récupération est basse." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your recovery is low."
+          }
+        }
+      }
+    },
+    "Tu en as assez fait aujourd'hui." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You've done enough for today."
+          }
+        }
+      }
+    },
+    "Tu as dépassé ta cible de strain." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You went past your strain target."
+          }
+        }
+      }
+    },
+    "Tu es dans ta cible." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You're on target."
+          }
+        }
+      }
+    },
+    "Pas besoin d'en faire plus." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No need to do more."
+          }
+        }
+      }
+    },
+    "Bouge sans forcer aujourd'hui." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move gently today."
+          }
+        }
+      }
+    },
+    "Tu as encore de la marge aujourd'hui." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You still have room today."
+          }
+        }
+      }
+    },
+    "Il te manque %@ de strain pour atteindre ta cible." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You need %@ more strain to reach your target."
+          }
+        }
+      }
+    },
+    "Garde une soirée calme." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep the evening quiet."
+          }
+        }
+      }
+    },
+    "Tu es sous ta cible, mais il est tard pour forcer." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You're under target, but it's late to push."
+          }
+        }
+      }
+    },
+    "Entraîne-toi, sans chercher le record." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Train, but don't chase a record."
+          }
+        }
+      }
+    },
+    "Bonne journée pour t'entraîner." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A good day to train."
+          }
+        }
+      }
+    },
+    "Ta récupération est haute." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your recovery is high."
+          }
+        }
+      }
+    },
+    "Entraîne-toi sans forcer." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Train without pushing."
+          }
+        }
+      }
+    },
+    "Ta récupération est moyenne." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your recovery is moderate."
+          }
+        }
+      }
+    },
+    "Couche-toi plus tôt ce soir." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Go to bed earlier tonight."
+          }
+        }
+      }
+    },
+    "Tu as dormi %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You slept %@."
+          }
+        }
+      }
+    },
+    "Une marche ce soir ?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A walk this evening?"
+          }
+        }
+      }
+    },
+    "Tu as fait %@ pas, moins que d'habitude." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You've taken %@ steps, fewer than usual."
+          }
+        }
+      }
+    },
+    "Tu bouges comme d'habitude." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You're moving as usual."
+          }
+        }
+      }
+    },
+    "Tu as fait %@ pas jusqu'ici." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You've taken %@ steps so far."
+          }
+        }
+      }
+    },
+    "Il te reste %@ aujourd'hui." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You have %@ left today."
+          }
+        }
+      }
+    },
+    "Tu as noté %@ sur %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You've logged %@ of %@."
+          }
+        }
+      }
+    },
+    "Voici ta journée jusqu'ici." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Here is your day so far."
+          }
+        }
+      }
+    },
+    "Pose une question pour aller plus loin." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ask a question to go further."
+          }
+        }
+      }
+    },
+    "Vise un strain entre %@ et %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aim for a strain between %@ and %@."
+          }
+        }
+      }
+    },
+    "Tu as atteint ta cible de strain." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You reached your strain target."
+          }
+        }
+      }
+    },
+    "Tu n'as pas atteint ta cible de strain." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You didn't reach your strain target."
+          }
+        }
+      }
+    },
+    "Quoi manger ce soir ?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What should I eat tonight?"
+          }
+        }
+      }
+    },
+    "Prépare ma séance de demain" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plan my session for tomorrow"
+          }
+        }
+      }
+    },
+    "Explique mon sommeil" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Explain my sleep"
+          }
+        }
+      }
+    },
+    "Comment améliorer ma récupération ?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How can I improve my recovery?"
+          }
+        }
+      }
+    },
+    "Comment bouger un peu plus aujourd'hui ?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How can I move a bit more today?"
+          }
+        }
+      }
+    },
+    "Où en sont mes calories aujourd'hui ?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Where are my calories today?"
+          }
+        }
+      }
+    },
+    "Fais le bilan du %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sum up %@"
+          }
+        }
+      }
+    },
+    "Qu'est-ce que tu peux faire pour moi ?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What can you do for me?"
+          }
+        }
+      }
+    },
+    "Comment suivre mon sommeil ?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How do I track my sleep?"
+          }
+        }
+      }
+    },
+    "Propose-moi une séance" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suggest a session"
+          }
+        }
+      }
+    },
+    "Le point de %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As of %@"
+          }
+        }
+      }
+    },
+    "Le point du %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Summary for %@"
+          }
+        }
+      }
+    },
+    "Envoie la question au coach" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sends the question to the coach"
+          }
+        }
+      }
+    },
+    "Calories notées" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Calories logged"
+          }
+        }
+      }
+    },
+    "Moins que d'habitude" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fewer than usual"
+          }
+        }
+      }
+    },
+    "Plus que d'habitude" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "More than usual"
+          }
+        }
+      }
+    },
+    "Comme d'habitude" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As usual"
+          }
+        }
+      }
+    },
+    "Rien ne change tant que tu n'as pas accepté." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing changes until you accept."
+          }
+        }
+      }
+    },
+    "Nouveau poids" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New weight"
+          }
+        }
+      }
+    },
+    "Pour le %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "For %@"
+          }
+        }
+      }
+    },
+    "Poids (kg)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weight (kg)"
+          }
+        }
+      }
+    },
+    "Vérifie les quantités et les calories avant de les ajouter." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check the amounts and calories before adding them."
+          }
+        }
+      }
+    },
+    "Session terminée. Reconnecte-toi pour accepter." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Session ended. Sign in again to accept."
+          }
+        }
+      }
+    },
+    "%@ de plus" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ more"
+          }
+        }
+      }
+    },
+    "%@ de moins" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ less"
+          }
+        }
+      }
+    },
+    "%@ : avant %@, après %@, %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: before %@, after %@, %@"
+          }
+        }
+      }
+    },
+    "sans changement" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "no change"
+          }
+        }
+      }
+    },
+    "Avant" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Before"
+          }
+        }
+      }
+    },
+    "Après" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "After"
+          }
+        }
+      }
+    },
+    "Écart" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Change"
+          }
+        }
+      }
+    },
+    "Avant : %@ %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Before: %@ %@"
+          }
+        }
+      }
+    },
+    "Après : %@ %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "After: %@ %@"
+          }
+        }
+      }
+    },
+    "Écart : %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Change: %@"
+          }
+        }
+      }
+    },
+    "Une proposition attend ta réponse." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A suggestion is waiting for your answer."
+          }
+        }
+      }
+    },
+    "Standard" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Standard"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
