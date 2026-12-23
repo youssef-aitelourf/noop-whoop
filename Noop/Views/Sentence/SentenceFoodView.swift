@@ -191,7 +191,7 @@ struct SentenceFoodView: View {
                         Text("L \(nutrients.fat.gramsText)")
                             .foregroundStyle(Macro.fat.color)
                     }
-                    .font(.caption.weight(.medium))
+                    .font(.footnote.weight(.medium))
                     .monospacedDigit()
                 }
                 .multilineTextAlignment(.leading)

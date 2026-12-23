@@ -11,7 +11,7 @@ struct ProductTextField<Field: Hashable>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: NoopTheme.Space.xs) {
             Text(title)
-                .font(.caption.weight(.medium))
+                .font(.footnote.weight(.medium))
                 .foregroundStyle(NoopTheme.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityHidden(true)

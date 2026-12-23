@@ -85,14 +85,6 @@ enum NoopTheme {
         recoveryColor(for: NoopAnalyticsEngine.recoveryZone(for: score))
     }
 
-    static func healthStatusColor(for status: HealthMetricStatus) -> Color {
-        switch status {
-        case .optimal: recoveryGreen
-        case .warning: recoveryYellow
-        case .alert: recoveryRed
-        }
-    }
-
     // MARK: Formatting
 
     /// "7h 42min" in French, "7h 42m" in English.

@@ -140,7 +140,7 @@ struct SentenceRowView: View {
             Text("L \(nutrients.fat.gramsText)")
                 .foregroundStyle(Macro.fat.color)
         }
-        .font(.caption.weight(.medium))
+        .font(.footnote.weight(.medium))
         .monospacedDigit()
     }
 

@@ -107,7 +107,7 @@ struct SentenceFoodDetailSheet: View {
     private func stat(label: String, value: String, color: Color) -> some View {
         VStack(alignment: .leading, spacing: NoopTheme.Space.xxs) {
             Text(verbatim: label)
-                .font(.caption)
+                .font(.footnote)
                 .foregroundStyle(NoopTheme.textSecondary)
             Text(verbatim: value)
                 .font(.footnote.weight(.semibold))
