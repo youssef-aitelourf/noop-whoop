@@ -22,7 +22,7 @@ public enum VitalsReader {
         switch tile {
         case .calories:
             let measured = day.cycle?.score != nil || day.workouts.contains { $0.score != nil }
-            return measured ? Double(day.caloriesBurned) : nil
+            return measured && day.caloriesBurned > 0 ? Double(day.caloriesBurned) : nil
         case .skinTemp: return recovery?.skinTempCelsius
         case .hrv: return recovery?.hrvRmssdMilli
         case .rhr: return recovery?.restingHeartRate

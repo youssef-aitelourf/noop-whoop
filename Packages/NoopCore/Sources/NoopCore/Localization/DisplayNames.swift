@@ -5,6 +5,7 @@ extension DataMode {
     public var label: String {
         switch self {
         case .bluetooth: labelFr
+        case .phone: coreText("Mes données")
         case .synthetic: coreText("Synthétique")
         case .live: coreText("API Cloud")
         }

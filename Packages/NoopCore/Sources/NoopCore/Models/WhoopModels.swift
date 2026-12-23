@@ -495,9 +495,15 @@ public enum DataMode: String, Codable, Sendable, Equatable, CaseIterable {
     case bluetooth
     case synthetic
     case live
+    /// My data: the choice saved in the settings, and a snapshot with no WHOOP measurement.
+    case phone
+
+    /// What the settings offer. Strap and account are no longer chosen: they are part of My data.
+    public var choice: DataMode { self == .synthetic ? .synthetic : .phone }
 
     public var labelFr: String {
         switch self {
+        case .phone: "Mes données"
         case .bluetooth: "Bluetooth 4.0"
         case .synthetic: "Synthétique"
         case .live: "API Cloud"
@@ -1163,7 +1169,7 @@ public struct CoachTelemetryContext: Codable, Sendable, Equatable {
 
     // 1. Autonomic Nervous System (Plews / Buchheit ln(rMSSD) methodology)
     public let recoveryScore: Double?
-    public let recoveryZone: RecoveryZone
+    public let recoveryZone: RecoveryZone?
     public let hrvRmssdTodayMs: Double?
     public let lnRmssdToday: Double?
     public let lnRmssd7dAvg: Double?
@@ -1176,14 +1182,14 @@ public struct CoachTelemetryContext: Codable, Sendable, Equatable {
 
     // 2. Training Load & Adaptation (Gabbett ACWR + Foster Monotony)
     public let strainToday: Double?
-    public let strainTargetMin: Double
-    public let strainTargetMax: Double
-    public let acuteLoad7d: Double // 7-day rolling mean daily strain
-    public let chronicLoad28d: Double // 28-day rolling mean daily strain
-    public let acwr: Double // Acute:Chronic Workload Ratio (0.8–1.3 sweet spot; >1.5 injury/overreaching risk)
-    public let monotonyIndex7d: Double // mean / sd of 7d strain (>2.0 = high monotony risk)
-    public let workoutsLast7dCount: Int
-    public let zoneDistribution7d: ZoneDistribution
+    public let strainTargetMin: Double?
+    public let strainTargetMax: Double?
+    public let acuteLoad7d: Double? // 7-day rolling mean daily strain
+    public let chronicLoad28d: Double? // 28-day rolling mean daily strain
+    public let acwr: Double? // Acute:Chronic Workload Ratio (0.8–1.3 sweet spot; >1.5 injury/overreaching risk)
+    public let monotonyIndex7d: Double? // mean / sd of 7d strain (>2.0 = high monotony risk)
+    public let workoutsLast7dCount: Int?
+    public let zoneDistribution7d: ZoneDistribution?
 
     // 3. Sleep & Circadian Architecture
     public let sleepDurationHours: Double?
@@ -1202,7 +1208,7 @@ public struct CoachTelemetryContext: Codable, Sendable, Equatable {
     public let respiratoryRateRpm: Double?
     public let respiratoryRateDeltaRpm: Double?
     public let spo2Pct: Double?
-    public let illnessRiskLevel: IllnessRiskLevel
+    public let illnessRiskLevel: IllnessRiskLevel?
     public let illnessTriggers: [String]
 
     // 5. Behavioral Correlations & Long-Term Athlete Memory
@@ -1210,12 +1216,15 @@ public struct CoachTelemetryContext: Codable, Sendable, Equatable {
     public let topNegativeHabits: [String]
     public let athleteMemory: [CoachMemoryItem]
 
+    /// What Apple Health adds to the selected day. WHOOP values are never repeated here.
+    public let appleHealth: PhoneHealthDay?
+
     public init(
         generatedAt: String,
         selectedDate: String,
         dataMode: DataMode,
         recoveryScore: Double?,
-        recoveryZone: RecoveryZone,
+        recoveryZone: RecoveryZone?,
         hrvRmssdTodayMs: Double?,
         lnRmssdToday: Double?,
         lnRmssd7dAvg: Double?,
@@ -1226,14 +1235,14 @@ public struct CoachTelemetryContext: Codable, Sendable, Equatable {
         rhr28dBaselineBpm: Double?,
         rhrZScore: Double?,
         strainToday: Double?,
-        strainTargetMin: Double,
-        strainTargetMax: Double,
-        acuteLoad7d: Double,
-        chronicLoad28d: Double,
-        acwr: Double,
-        monotonyIndex7d: Double,
-        workoutsLast7dCount: Int,
-        zoneDistribution7d: ZoneDistribution,
+        strainTargetMin: Double?,
+        strainTargetMax: Double?,
+        acuteLoad7d: Double?,
+        chronicLoad28d: Double?,
+        acwr: Double?,
+        monotonyIndex7d: Double?,
+        workoutsLast7dCount: Int?,
+        zoneDistribution7d: ZoneDistribution?,
         sleepDurationHours: Double?,
         sleepNeedHours: Double?,
         sleepDebtHours: Double?,
@@ -1248,11 +1257,12 @@ public struct CoachTelemetryContext: Codable, Sendable, Equatable {
         respiratoryRateRpm: Double?,
         respiratoryRateDeltaRpm: Double?,
         spo2Pct: Double?,
-        illnessRiskLevel: IllnessRiskLevel,
+        illnessRiskLevel: IllnessRiskLevel?,
         illnessTriggers: [String],
         topPositiveHabits: [String],
         topNegativeHabits: [String],
-        athleteMemory: [CoachMemoryItem]
+        athleteMemory: [CoachMemoryItem],
+        appleHealth: PhoneHealthDay? = nil
     ) {
         self.generatedAt = generatedAt
         self.selectedDate = selectedDate
@@ -1296,5 +1306,6 @@ public struct CoachTelemetryContext: Codable, Sendable, Equatable {
         self.topPositiveHabits = topPositiveHabits
         self.topNegativeHabits = topNegativeHabits
         self.athleteMemory = athleteMemory
+        self.appleHealth = appleHealth
     }
 }

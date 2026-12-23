@@ -229,7 +229,7 @@ public struct WhoopAPIClient: Sendable {
         do {
             return try await fetchSingle(path: "/user/measurement/body", accessToken: accessToken)
         } catch let WhoopAPIError.httpError(statusCode, _) where statusCode == 404 {
-            return WhoopBodyMeasurement(heightMeter: 1.78, weightKilogram: 74.0, maxHeartRate: 190)
+            return WhoopBodyMeasurement(heightMeter: 0, weightKilogram: 0, maxHeartRate: 0)
         }
     }
 
