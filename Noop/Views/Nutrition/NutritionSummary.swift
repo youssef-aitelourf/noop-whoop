@@ -111,7 +111,7 @@ struct NutritionSummary: View {
     private func row(_ macro: Macro) -> some View {
         let grams = macro.grams(in: totals)
         let target = goal.map { macro.grams(in: $0.targets) }
-        let excess = target.flatMap { excess(grams, over: $0) }
+        let surplus = target.flatMap { excess(grams, over: $0) }
         let isStacked = dynamicTypeSize >= .xxLarge
         return VStack(alignment: isStacked ? .leading : .trailing, spacing: NoopTheme.Space.xxs) {
             if isStacked {
@@ -146,8 +146,8 @@ struct NutritionSummary: View {
                     .fixedSize()
                 }
             }
-            if let excess {
-                Text("\(excess) g au-dessus")
+            if let surplus {
+                Text("\(surplus) g au-dessus")
                     .font(.footnote.monospacedDigit())
                     .foregroundStyle(NoopTheme.textSecondary)
             }
@@ -156,7 +156,7 @@ struct NutritionSummary: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(macro.title)
-        .accessibilityValue(spoken(grams, of: target, excess: excess))
+        .accessibilityValue(spoken(grams, of: target, excess: surplus))
     }
 
     @ViewBuilder
