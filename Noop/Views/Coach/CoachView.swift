@@ -10,6 +10,9 @@ struct CoachView: View {
     @State private var confirmsClear = false
     @State private var briefingVisible = true
     @FocusState private var composerFocused: Bool
+    #if DEBUG
+    @State private var samples: [CoachMessage] = []
+    #endif
 
     /// An answer of the local engine stands for one no AI service gave.
     private var hasNewAnswer: Bool {
@@ -103,6 +106,9 @@ struct CoachView: View {
                         CoachMessageView(message: message)
                             .id(message.id)
                     }
+                    #if DEBUG
+                    ForEach(samples) { CoachMessageView(message: $0) }
+                    #endif
                     if appState.isSendingCoach {
                         CoachTypingIndicator()
                             .id("typing")
@@ -124,6 +130,9 @@ struct CoachView: View {
             .onAppear {
                 if isInConversation { scrollToBottom(proxy: proxy, animated: false) }
             }
+            #if DEBUG
+            .task { samples = await appState.coachSamples() }
+            #endif
         }
     }
 
@@ -146,6 +155,10 @@ struct CoachView: View {
         var text = String(CoachMessageView.readable(last.content).characters)
         if last.proposals?.isEmpty == false {
             text += " " + String(localized: "Une proposition attend ta réponse.")
+        }
+        if let visuals = last.visuals, !visuals.isEmpty {
+            let names = visuals.map(\.name).formatted(.list(type: .and).locale(AppLocale.current))
+            text += " " + String(localized: "Visuels : \(names).")
         }
         AccessibilityNotification.Announcement(text).post()
     }

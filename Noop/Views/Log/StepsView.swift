@@ -101,14 +101,9 @@ private struct StepsSummary: View {
             .accessibilityElement(children: .combine)
 
             TrendSection(
-                series: TrendSeriesStyle(
-                    title: VitalsTile.steps.title,
-                    color: NoopTheme.strainCyan,
-                    format: VitalsTile.steps.format,
-                    barText: { VitalsTile.steps.figure($0).number },
-                    startsAtZero: true,
-                    points: { appState.trend(for: .steps, days: $0) }
-                ),
+                series: .tile(.steps, title: VitalsTile.steps.title, startsAtZero: true) {
+                    appState.trend(for: .steps, days: $0)
+                },
                 date: date,
                 missing: missing
             )

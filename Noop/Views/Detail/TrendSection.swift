@@ -35,7 +35,7 @@ struct TrendSection: View {
             PeriodPicker(days: $days)
             TrendChart(points: points, series: series)
             if let stats, stats.count > 1, days <= 7 {
-                averageCaption(stats)
+                AverageCaption(stats: stats, days: days, format: series.format)
             }
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: NoopTheme.Space.xs) { actions(points, stats) }
@@ -45,23 +45,6 @@ struct TrendSection: View {
         .sheet(isPresented: $showTable) {
             TrendTable(points: points, series: series)
         }
-    }
-
-    private func averageCaption(_ stats: PeriodStats) -> some View {
-        let average = series.format(stats.average)
-        return HStack(spacing: NoopTheme.Space.xs) {
-            Capsule()
-                .fill(NoopTheme.textPrimary)
-                .frame(width: 22, height: 3)
-                .accessibilityHidden(true)
-            Text(stats.missing == 0
-                ? String(localized: "Moyenne des \(days) jours : \(average)")
-                : String(localized: "Moyenne des \(stats.count) jours mesurés : \(average)"))
-                .font(.footnote)
-                .monospacedDigit()
-                .foregroundStyle(NoopTheme.textSecondary)
-        }
-        .accessibilityElement(children: .combine)
     }
 
     @ViewBuilder
@@ -100,6 +83,33 @@ struct TrendSection: View {
             sentences.append(String(localized: "Jours sans mesure : \(stats.missing)."))
         }
         return sentences.joined(separator: " ")
+    }
+}
+
+struct AverageCaption: View {
+    let stats: PeriodStats
+    let days: Int
+    let format: (Double) -> String
+    /// The mark of the line the chart draws.
+    var showsLine = true
+
+    var body: some View {
+        let average = format(stats.average)
+        HStack(spacing: NoopTheme.Space.xs) {
+            if showsLine {
+                Capsule()
+                    .fill(NoopTheme.textPrimary)
+                    .frame(width: 22, height: 3)
+                    .accessibilityHidden(true)
+            }
+            Text(stats.missing == 0
+                ? String(localized: "Moyenne des \(days) jours : \(average)")
+                : String(localized: "Moyenne des \(stats.count) jours mesurés : \(average)"))
+                .font(.footnote)
+                .monospacedDigit()
+                .foregroundStyle(NoopTheme.textSecondary)
+        }
+        .accessibilityElement(children: .combine)
     }
 }
 
