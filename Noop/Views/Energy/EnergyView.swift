@@ -31,8 +31,10 @@ struct EnergyView: View {
 
     private func sentence(_ energy: EnergyBurned?, hasValue: Bool) -> String {
         guard let energy else {
-            if !hasValue { return String(localized: "Pas de données") }
-            return appState.snapshot.mode == .synthetic
+            if !hasValue {
+                return appState.missingReason(.calories, on: date)?.label ?? String(localized: "Pas de données")
+            }
+            return appState.showsExamples
                 ? String(localized: "kcal. Donnée d'exemple")
                 : String(localized: "kcal. Mesure incomplète")
         }

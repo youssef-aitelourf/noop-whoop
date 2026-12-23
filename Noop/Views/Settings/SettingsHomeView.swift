@@ -95,14 +95,7 @@ struct SettingsHomeView: View {
     }
 
     private var dataSourceValue: String {
-        switch appState.mode {
-        case .bluetooth:
-            appState.bluetoothDataset == nil
-                ? String(localized: "Bracelet, en attente")
-                : String(localized: "Bracelet")
-        case .synthetic: String(localized: "Exemples")
-        case .live: String(localized: "Compte WHOOP")
-        }
+        appState.showsExamples ? String(localized: "Exemples") : String(localized: "Mes données")
     }
 
     private var whoopValue: String {
