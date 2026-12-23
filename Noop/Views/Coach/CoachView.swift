@@ -8,6 +8,7 @@ struct CoachView: View {
     @State private var showMemorySheet = false
     @State private var showDataSheet = false
     @State private var confirmsClear = false
+    @State private var briefingVisible = true
     @FocusState private var composerFocused: Bool
 
     /// An answer of the local engine stands for one no AI service gave.
@@ -23,7 +24,8 @@ struct CoachView: View {
                     CoachComposer(
                         text: $inputText,
                         isFocused: $composerFocused,
-                        showsSuggestions: !appState.coachMessages.isEmpty,
+                        // The briefing lists the same questions.
+                        showsSuggestions: !appState.coachMessages.isEmpty && !briefingVisible,
                         submit: submit
                     )
                 }
@@ -95,6 +97,8 @@ struct CoachView: View {
             ScrollView {
                 LazyVStack(spacing: NoopTheme.Space.m) {
                     CoachBriefing(submit: submit)
+                        .onAppear { briefingVisible = true }
+                        .onDisappear { briefingVisible = false }
                     ForEach(appState.coachMessages) { message in
                         CoachMessageView(message: message)
                             .id(message.id)
