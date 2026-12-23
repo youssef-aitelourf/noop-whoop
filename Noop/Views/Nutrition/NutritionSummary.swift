@@ -4,15 +4,40 @@ import SwiftUI
 /// Calories left in the day, the calories burned, and the macros against the goal.
 struct NutritionSummary: View {
     let totals: Nutrients
-    let goal: NutritionGoal?
+    private let goalKcal: Double?
+    private let targets: MacroTargets?
     let burned: EnergyBurned?
     let date: String
+    private var title: String?
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    init(totals: Nutrients, goal: NutritionGoal?, burned: EnergyBurned?, date: String) {
+        self.totals = totals
+        goalKcal = goal?.kcal
+        targets = goal?.targets
+        self.burned = burned
+        self.date = date
+    }
+
+    /// What a coach message keeps of a day: no calories burned, and no goal but the macros.
+    init(title: String, totals: Nutrients, targets: MacroTargets?) {
+        self.title = title
+        self.totals = totals
+        goalKcal = targets?.kcal
+        self.targets = targets
+        burned = nil
+        date = ""
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: NoopTheme.Space.s) {
+            if let title {
+                Text(verbatim: title)
+                    .font(.headline)
+                    .foregroundStyle(NoopTheme.textPrimary)
+            }
             VStack(alignment: .leading, spacing: 0) {
                 calories
                 burnedLink
@@ -31,9 +56,9 @@ struct NutritionSummary: View {
 
     /// What is left of the goal, or by how much it is passed, in the same calm color.
     private var headline: (value: String, caption: String) {
-        guard let goal else { return (NutritionFigure.text(totals.kcal), "kcal") }
+        guard let goalKcal else { return (NutritionFigure.text(totals.kcal), "kcal") }
         // From the figures as written, so that eaten and left add up to the goal.
-        let left = NutritionFigure.tenths(goal.kcal.rounded() - NutritionFigure.tenths(totals.kcal))
+        let left = NutritionFigure.tenths(goalKcal.rounded() - NutritionFigure.tenths(totals.kcal))
         return (
             NutritionFigure.text(abs(left)),
             left < 0 ? String(localized: "kcal au-dessus") : String(localized: "kcal restantes")
@@ -70,12 +95,12 @@ struct NutritionSummary: View {
 
     @ViewBuilder
     private var eaten: some View {
-        if let goal {
+        if let goalKcal {
             let eaten = NutritionFigure.text(totals.kcal)
-            Text(verbatim: "\(eaten) / \(rounded(goal.kcal))")
+            Text(verbatim: "\(eaten) / \(rounded(goalKcal))")
                 .font(.subheadline.monospacedDigit())
                 .foregroundStyle(NoopTheme.textSecondary)
-                .accessibilityLabel("\(eaten) sur \(rounded(goal.kcal)) kcal")
+                .accessibilityLabel("\(eaten) sur \(rounded(goalKcal)) kcal")
         }
     }
 
@@ -110,7 +135,7 @@ struct NutritionSummary: View {
 
     private func row(_ macro: Macro) -> some View {
         let grams = macro.grams(in: totals)
-        let target = goal.map { macro.grams(in: $0.targets) }
+        let target = targets.map { macro.grams(in: $0) }
         let surplus = target.flatMap { excess(grams, over: $0) }
         let isStacked = dynamicTypeSize >= .xxLarge
         return VStack(alignment: isStacked ? .leading : .trailing, spacing: NoopTheme.Space.xxs) {
@@ -138,7 +163,7 @@ struct NutritionSummary: View {
                         .padding(.horizontal, NoopTheme.Space.xxs)
                     ZStack(alignment: .trailing) {
                         ForEach(Macro.allCases) { other in
-                            Text(figures(other.grams(in: totals), of: goal.map { other.grams(in: $0.targets) }))
+                            Text(figures(other.grams(in: totals), of: targets.map { other.grams(in: $0) }))
                                 .hidden()
                         }
                         Text(figures(grams, of: target))

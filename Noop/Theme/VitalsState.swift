@@ -30,10 +30,14 @@ struct VitalsState {
 
     /// Ink: under or over a target is neither good nor bad.
     static func strain(_ value: Double, target: StrainTarget) -> VitalsState {
+        strain(value, target: target.min ... target.max)
+    }
+
+    static func strain(_ value: Double, target: ClosedRange<Double>) -> VitalsState {
         let color = NoopTheme.textPrimary
-        return if value < target.min {
+        return if value < target.lowerBound {
             VitalsState(level: .low, word: String(localized: "Sous la cible"), color: color)
-        } else if value > target.max {
+        } else if value > target.upperBound {
             VitalsState(level: .high, word: String(localized: "Au-dessus"), color: color)
         } else {
             VitalsState(level: .middle, word: String(localized: "Dans la cible"), color: color)

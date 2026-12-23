@@ -1,12 +1,21 @@
 import SwiftUI
 import UIKit
 
+/// How the app looks. High contrast follows the light or dark setting of the iPhone.
+enum Appearance: String, CaseIterable, Identifiable {
+    case system, light, dark, highContrast
+
+    var id: Self { self }
+}
+
 /// The choices of "Affichage et accessibilité", kept in UserDefaults.
 @Observable
 @MainActor
 final class AccessibilityOptions {
     private enum Key {
         static let simplifiedHome = "simplifiedHome"
+        static let appearance = "appearance"
+        /// The switch of 0.1.28, read once.
         static let highContrast = "highContrast"
         static let showsListen = "showsListen"
         /// Also read outside this class.
@@ -16,10 +25,10 @@ final class AccessibilityOptions {
     }
 
     var simplifiedHome: Bool { didSet { save(simplifiedHome, Key.simplifiedHome) } }
-    var highContrast: Bool {
+    var appearance: Appearance {
         didSet {
-            save(highContrast, Key.highContrast)
-            applyContrast()
+            defaults.set(appearance.rawValue, forKey: Key.appearance)
+            applyAppearance()
         }
     }
     var showsListen: Bool { didSet { save(showsListen, Key.showsListen) } }
@@ -32,7 +41,8 @@ final class AccessibilityOptions {
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         simplifiedHome = defaults.bool(forKey: Key.simplifiedHome)
-        highContrast = defaults.bool(forKey: Key.highContrast)
+        appearance = defaults.string(forKey: Key.appearance).flatMap(Appearance.init)
+            ?? (defaults.bool(forKey: Key.highContrast) ? .highContrast : .system)
         showsListen = defaults.object(forKey: Key.showsListen) as? Bool ?? true
         messagesStay = defaults.bool(forKey: Key.messagesStay)
         haptics = defaults.object(forKey: Key.haptics) as? Bool ?? true
@@ -44,11 +54,16 @@ final class AccessibilityOptions {
         UserDefaults.standard.object(forKey: Key.haptics) as? Bool ?? true
     }
 
-    /// Forces Increase Contrast on the windows, which sheets and covers inherit. Off follows the iPhone.
-    func applyContrast() {
+    /// Set on the windows, which sheets and covers inherit. Increase Contrast of the iPhone always counts.
+    func applyAppearance() {
         let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
         for window in scenes.flatMap(\.windows) {
-            if highContrast {
+            window.overrideUserInterfaceStyle = switch appearance {
+            case .light: .light
+            case .dark: .dark
+            case .system, .highContrast: .unspecified
+            }
+            if appearance == .highContrast {
                 window.traitOverrides.accessibilityContrast = .high
             } else {
                 window.traitOverrides.remove(UITraitAccessibilityContrast.self)

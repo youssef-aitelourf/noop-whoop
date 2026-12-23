@@ -80,11 +80,10 @@ private struct Outline<S: Shape>: ViewModifier {
     @Environment(\.colorSchemeContrast) private var contrast
 
     func body(content: Content) -> some View {
-        let width = NoopTheme.outlineWidth(contrast)
         content.overlay {
             if !onlyHighContrast || contrast == .increased {
                 // Twice the width, clipped: the line stays inside any shape.
-                shape.stroke(color, lineWidth: width * 2)
+                shape.stroke(color, lineWidth: NoopTheme.outlineWidth * 2)
                     .clipShape(shape)
                     .allowsHitTesting(false)
             }

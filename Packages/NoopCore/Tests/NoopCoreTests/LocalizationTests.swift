@@ -77,10 +77,10 @@ final class LocalizationTests: XCTestCase {
         let service = NoopCoachService()
         let snapshot = snapshot
         let questions = [
-            ("What time should I go to bed tonight?", "Sleep & bedtime analysis"),
-            ("Which session do you suggest today?", "Training & Strain plan"),
-            ("Am I showing signs of overtraining?", "HRV, resting HR & Health Monitor analysis"),
-            ("Give me a recovery check for today", "Physiological check for"),
+            ("What time should I go to bed tonight?", "Go to bed around"),
+            ("Which session do you suggest today?", "session"),
+            ("Am I showing signs of overtraining?", "No sign of overtraining"),
+            ("Give me a recovery check for today", "Green light"),
         ]
         await AppLanguage.$override.withValue(.english) {
             for (question, heading) in questions {

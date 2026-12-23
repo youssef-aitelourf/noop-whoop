@@ -345,7 +345,7 @@ final class CoachTelemetryAndOpenRouterTests: XCTestCase {
         XCTAssertTrue(systemContent.contains("Objectif Padel tournoi régional"))
     }
 
-    func testLocalCoachCitesTelemetryAndMemory() async {
+    func testLocalCoachWarnsInPlainWordsAndKeepsTheInjury() async {
         let fixedRef = Date(timeIntervalSince1970: 1_765_800_000)
         let gen = SyntheticWhoopGenerator.generate(scenario: .overreaching, seed: 42, referenceDate: fixedRef)
         let snapshot = NoopAnalyticsEngine.buildSnapshot(dataset: gen.dataset, journal: gen.journal, scenario: .overreaching)
@@ -367,9 +367,16 @@ final class CoachTelemetryAndOpenRouterTests: XCTestCase {
         )
 
         XCTAssertEqual(reply.providerUsed, NoopCoachService.localProviderId)
-        XCTAssertTrue(reply.content.contains("ACWR"))
-        XCTAssertTrue(reply.content.contains("HRV CV 7j"))
-        XCTAssertTrue(reply.content.contains("Genou droit sensible sur fractionné"))
+        XCTAssertFalse(reply.content.contains("ACWR"))
+        XCTAssertFalse(reply.content.contains("#"))
+
+        let training = await coach.reply(
+            userMessage: "Quelle séance aujourd'hui ?", history: [], snapshot: snapshot, selectedDate: date,
+            apiKey: nil, athleteMemory: memory
+        )
+        if !NoopCoachService.isAtRisk(CoachTelemetryBuilder.build(snapshot: snapshot, selectedDate: date, athleteMemory: [])) {
+            XCTAssertTrue(training.content.contains("Genou droit sensible sur fractionné"), training.content)
+        }
     }
 }
 

@@ -902,6 +902,8 @@ public struct CoachMessage: Codable, Sendable, Equatable, Identifiable {
     public let modelUsed: String?
     /// Optional: conversations saved by older versions do not have it.
     public var proposals: [CoachProposal]?
+    /// Optional for the same reason.
+    public var visuals: [CoachVisual]?
 
     public init(
         id: String = UUID().uuidString,
@@ -910,7 +912,8 @@ public struct CoachMessage: Codable, Sendable, Equatable, Identifiable {
         timestamp: Date = Date(),
         providerUsed: String? = nil,
         modelUsed: String? = nil,
-        proposals: [CoachProposal]? = nil
+        proposals: [CoachProposal]? = nil,
+        visuals: [CoachVisual]? = nil
     ) {
         self.id = id
         self.role = role
@@ -919,6 +922,7 @@ public struct CoachMessage: Codable, Sendable, Equatable, Identifiable {
         self.providerUsed = providerUsed
         self.modelUsed = modelUsed
         self.proposals = proposals
+        self.visuals = visuals
     }
 }
 

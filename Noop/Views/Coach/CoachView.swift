@@ -10,6 +10,9 @@ struct CoachView: View {
     @State private var confirmsClear = false
     @State private var briefingVisible = true
     @FocusState private var composerFocused: Bool
+    #if DEBUG
+    @State private var samples: [CoachMessage] = []
+    #endif
 
     /// An answer of the local engine stands for one no AI service gave.
     private var hasNewAnswer: Bool {
@@ -35,6 +38,10 @@ struct CoachView: View {
                 .toolbar {
                     ToolbarItem(placement: .topBarTrailing) { moreMenu }
                     SettingsToolbarItem()
+                }
+                // Gives the answers the name of their model.
+                .task {
+                    if appState.coachUsesServer, appState.coachServer == nil { try? await appState.loadCoachServer() }
                 }
                 .sheet(isPresented: $showMemorySheet) {
                     CoachMemorySheet()
@@ -103,6 +110,9 @@ struct CoachView: View {
                         CoachMessageView(message: message)
                             .id(message.id)
                     }
+                    #if DEBUG
+                    ForEach(samples) { CoachMessageView(message: $0) }
+                    #endif
                     if appState.isSendingCoach {
                         CoachTypingIndicator()
                             .id("typing")
@@ -115,15 +125,18 @@ struct CoachView: View {
                 .padding(.vertical, NoopTheme.Space.s)
             }
             .onChange(of: appState.coachMessages.count) { old, new in
-                if new > old, isInConversation { scrollToBottom(proxy: proxy) }
+                if new > old, isInConversation { scrollToLatest(proxy: proxy) }
             }
             .onChange(of: appState.isSendingCoach) {
-                scrollToBottom(proxy: proxy)
+                scrollToLatest(proxy: proxy)
             }
             // The page opens on the advice, unless a conversation is under way.
             .onAppear {
-                if isInConversation { scrollToBottom(proxy: proxy, animated: false) }
+                if isInConversation { scrollToLatest(proxy: proxy, animated: false) }
             }
+            #if DEBUG
+            .task { samples = await appState.coachSamples() }
+            #endif
         }
     }
 
@@ -133,10 +146,15 @@ struct CoachView: View {
         return Date().timeIntervalSince(last.timestamp) < 3600
     }
 
-    private func scrollToBottom(proxy: ScrollViewProxy, animated: Bool = true) {
+    private func scrollToLatest(proxy: ScrollViewProxy, animated: Bool = true) {
         guard !appState.coachMessages.isEmpty || appState.isSendingCoach else { return }
         withAnimation(animated && !reduceMotion ? .snappy : nil) {
-            proxy.scrollTo("bottom", anchor: .bottom)
+            if !appState.isSendingCoach, let last = appState.coachMessages.last, last.role == .assistant {
+                // An answer opens on its first line, even when its charts are taller than the screen.
+                proxy.scrollTo(last.id, anchor: .top)
+            } else {
+                proxy.scrollTo("bottom", anchor: .bottom)
+            }
         }
     }
 
@@ -146,6 +164,10 @@ struct CoachView: View {
         var text = String(CoachMessageView.readable(last.content).characters)
         if last.proposals?.isEmpty == false {
             text += " " + String(localized: "Une proposition attend ta réponse.")
+        }
+        if let visuals = last.visuals, !visuals.isEmpty {
+            let names = visuals.map(\.name).formatted(.list(type: .and).locale(AppLocale.current))
+            text += " " + String(localized: "Visuels : \(names).")
         }
         AccessibilityNotification.Announcement(text).post()
     }

@@ -30,7 +30,7 @@ struct NotchBar: View {
                             .animation(reduceMotion ? nil : .snappy, value: fraction)
                     }
                     .overlay {
-                        if contrast == .increased { shape.strokeBorder(NoopTheme.separator, lineWidth: 1) }
+                        if contrast == .increased { shape.strokeBorder(NoopTheme.outline, lineWidth: 1) }
                     }
                     .frame(height: Self.height)
                 if let mark {
@@ -91,7 +91,7 @@ struct RangeBar: View {
                 Capsule()
                     .fill(NoopTheme.track)
                     .overlay {
-                        if contrast == .increased { Capsule().strokeBorder(NoopTheme.separator, lineWidth: 1) }
+                        if contrast == .increased { Capsule().strokeBorder(NoopTheme.outline, lineWidth: 1) }
                     }
                     .frame(height: 6)
                 RoundedRectangle(cornerRadius: NoopTheme.Radius.bar, style: .continuous)
@@ -125,7 +125,6 @@ struct MiniBars: View {
     var labels: [String] = []
     var height: CGFloat = 56
 
-    @Environment(\.colorSchemeContrast) private var contrast
 
     var body: some View {
         let top = maximum ?? values.compactMap { $0 }.max() ?? 0
@@ -161,7 +160,7 @@ struct MiniBars: View {
                 if let value, top > 0 {
                     shape
                         .fill(isFilled ? color : .clear)
-                        .overlay { shape.strokeBorder(color, lineWidth: NoopTheme.outlineWidth(contrast)) }
+                        .overlay { shape.strokeBorder(color, lineWidth: NoopTheme.outlineWidth) }
                         .frame(height: max(6, height * clamped(value / top)))
                 }
             }

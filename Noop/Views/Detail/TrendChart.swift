@@ -7,6 +7,8 @@ import SwiftUI
 struct TrendChart: View {
     let points: [TrendPoint]
     let series: TrendSeriesStyle
+    /// Lower, for a chart in a conversation.
+    var isCompact = false
 
     var body: some View {
         if let stats = PeriodStats(points) {
@@ -27,9 +29,12 @@ struct TrendChart: View {
     private func content(_ stats: PeriodStats) -> some View {
         let usesLine = !series.startsAtZero && stats.minimum > stats.maximum * 0.9
         if !usesLine && points.count <= 7 {
-            WeekBars(points: points, series: series, stats: stats)
+            WeekBars(points: points, series: series, stats: stats, heightScale: isCompact ? 0.6 : 1)
         } else {
-            PeriodChart(points: points, series: series, usesLine: usesLine, average: average(stats))
+            PeriodChart(
+                points: points, series: series, usesLine: usesLine, average: average(stats),
+                heightScale: isCompact ? 0.6 : 1
+            )
         }
     }
 
@@ -43,11 +48,12 @@ private struct WeekBars: View {
     let points: [TrendPoint]
     let series: TrendSeriesStyle
     let stats: PeriodStats
+    let heightScale: Double
 
-    @ScaledMetric(relativeTo: .body) private var height = 180.0
+    @ScaledMetric(relativeTo: .body) private var fullHeight = 180.0
     @ScaledMetric(relativeTo: .footnote) private var valueHeight = 22.0
-    @Environment(\.colorSchemeContrast) private var contrast
 
+    private var height: Double { fullHeight * heightScale }
     private var top: Double { max(stats.maximum, .leastNonzeroMagnitude) }
 
     var body: some View {
@@ -99,7 +105,7 @@ private struct WeekBars: View {
                     .background(NoopTheme.background)
                 shape
                     .fill(isLast ? color : NoopTheme.background)
-                    .overlay { shape.strokeBorder(color, lineWidth: NoopTheme.outlineWidth(contrast)) }
+                    .overlay { shape.strokeBorder(color, lineWidth: NoopTheme.outlineWidth) }
                     .overlay(alignment: .top) {
                         if let state = series.state(point), barHeight >= 32 {
                             Image(systemName: state.level.symbol)
@@ -123,8 +129,10 @@ private struct PeriodChart: View {
     let series: TrendSeriesStyle
     let usesLine: Bool
     var average: Double?
+    let heightScale: Double
 
     @ScaledMetric(relativeTo: .body) private var height = 200.0
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var touched: String?
 
     /// Past days stay at 3:1 on the background, in light and dark.
@@ -143,7 +151,7 @@ private struct PeriodChart: View {
                     .foregroundStyle(NoopTheme.textPrimary)
             }
             chart
-                .frame(height: height)
+                .frame(height: height * heightScale)
         }
         .noopFeedback(.selection, trigger: touched)
     }
@@ -238,7 +246,8 @@ private struct PeriodChart: View {
 
     /// Counted back from the displayed day, so it always has a label.
     private var labelledDates: Set<String> {
-        let step = points.count <= 7 ? 1 : (points.count <= 14 ? 3 : 7)
+        // Half as many with large text, where they would overlap.
+        let step = (points.count <= 7 ? 1 : (points.count <= 14 ? 3 : 7)) * (typeSize.isAccessibilitySize ? 2 : 1)
         return Set(points.reversed().enumerated().filter { $0.offset % step == 0 }.map(\.element.date))
     }
 

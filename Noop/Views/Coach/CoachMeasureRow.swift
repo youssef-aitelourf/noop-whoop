@@ -8,7 +8,7 @@ struct CoachMeasureLine: Identifiable {
         case range(value: Double, usual: ClosedRange<Double>)
     }
 
-    let id: CoachAdvice.Measure
+    let id: String
     let name: String
     let value: String
     var state: VitalsState?
@@ -19,8 +19,16 @@ struct CoachMeasureLine: Identifiable {
         [name, value, state?.word].compactMap { $0 }.joined(separator: ", ") + "."
     }
 
+    init(id: String, name: String, value: String, state: VitalsState? = nil, bar: Bar? = nil) {
+        self.id = id
+        self.name = name
+        self.value = value
+        self.state = state
+        self.bar = bar
+    }
+
     init?(_ measure: CoachAdvice.Measure, input: CoachAdvice.Input) {
-        id = measure
+        id = "\(measure)"
         switch measure {
         case .recovery:
             guard let score = input.recovery, let zone = input.recoveryZone else { return nil }
@@ -74,7 +82,7 @@ struct CoachMeasureLine: Identifiable {
     }
 }
 
-private extension VitalsState {
+extension VitalsState {
     static func steps(_ steps: Double, usual: ClosedRange<Double>, showsUnder: Bool) -> VitalsState? {
         let color = NoopTheme.textPrimary
         if steps < usual.lowerBound {

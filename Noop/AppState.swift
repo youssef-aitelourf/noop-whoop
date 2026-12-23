@@ -533,9 +533,9 @@ final class AppState {
         persist()
     }
 
-    func trend(for metric: VitalsMetric, days: Int) -> [TrendPoint] {
+    func trend(for metric: VitalsMetric, days: Int, ending: String? = nil) -> [TrendPoint] {
         let byDate = daysByDate
-        return TrendSeries.points(ending: selectedDay.date, count: days) { date in
+        return TrendSeries.points(ending: ending ?? selectedDay.date, count: days) { date in
             guard let day = byDate[date], case .value(let value) = VitalsReader.reading(metric, in: day) else { return nil }
             return value
         }
@@ -844,14 +844,15 @@ final class AppState {
             athleteMemory: coachMemory,
             nutrition: nutritionContext,
             server: server,
-            phone: phone
+            phone: phone,
+            visualData: coachVisualData(nutrition: nutritionContext)
         )
         coachMessages.append(reply)
         persist()
     }
 
     /// Nil without a usable account: the coach then says nothing about meals and proposes nothing.
-    private func coachNutritionContext() async -> CoachNutritionContext? {
+    func coachNutritionContext() async -> CoachNutritionContext? {
         guard nutrition.isConnected, !nutrition.needsPassword else { return nil }
         let today = LocalDay.today
         async let loadedDay: Void? = try? nutrition.loadDay(today)

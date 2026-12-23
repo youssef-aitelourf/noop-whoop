@@ -119,14 +119,15 @@ final class CoachServerTests: XCTestCase {
             throw NoopServerError.refused(status: 429, message: "Limite de messages au coach atteinte pour aujourd'hui. Reviens demain.")
         }
         XCTAssertEqual(message.providerUsed, NoopCoachService.localProviderId)
-        XCTAssertTrue(message.content.hasPrefix(
-            "_Note : Limite de messages au coach atteinte pour aujourd'hui. Reviens demain. Réponse générée"
+        XCTAssertFalse(message.content.hasPrefix("_Note"), message.content)
+        XCTAssertTrue(message.content.contains(
+            "\n\n_Note : Limite de messages au coach atteinte pour aujourd'hui. Reviens demain. Réponse générée"
         ), message.content)
 
         let english = await AppLanguage.$override.withValue(.english) {
             await reply { _, _ in throw NoopServerError.refused(status: 503, message: "Le coach n'est pas activé sur ton serveur.") }
         }
-        XCTAssertTrue(english.content.hasPrefix("_Note: The coach is not enabled on your server."), english.content)
+        XCTAssertTrue(english.content.contains("\n\n_Note: The coach is not enabled on your server."), english.content)
     }
 
     // MARK: Figures
