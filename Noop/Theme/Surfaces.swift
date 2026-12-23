@@ -22,6 +22,18 @@ extension View {
     }
 }
 
+extension View {
+    /// Floating bar at the bottom of a screen, around its main action.
+    func noopActionBar() -> some View {
+        self
+            .frame(maxWidth: .infinity)
+            .padding(NoopTheme.Space.s)
+            .noopGlass(in: RoundedRectangle(cornerRadius: NoopTheme.Radius.card, style: .continuous))
+            .padding(.horizontal, NoopTheme.Space.s)
+            .padding(.bottom, NoopTheme.Space.xs)
+    }
+}
+
 /// Line between two rows of a same card.
 struct Hairline: View {
     @Environment(\.displayScale) private var displayScale

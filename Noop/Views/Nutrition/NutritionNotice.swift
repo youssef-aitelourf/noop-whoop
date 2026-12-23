@@ -31,10 +31,10 @@ struct NutritionNotice: View {
         Button(action: perform) {
             Text(action)
                 .font(.footnote.weight(.semibold))
-                .foregroundStyle(NoopTheme.strainCyan)
+                .foregroundStyle(NoopTheme.accent)
                 .frame(minWidth: 44, minHeight: 44)
                 .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.pressable)
     }
 }

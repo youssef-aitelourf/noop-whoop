@@ -9,42 +9,69 @@ struct NutritionSummary: View {
     let date: String
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @ScaledMetric(relativeTo: .largeTitle) private var figureSize: CGFloat = 48
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: NoopTheme.Space.s) {
+            headline
             ViewThatFits(in: .horizontal) {
-                HStack(alignment: .center, spacing: 12) {
+                HStack(alignment: .center, spacing: NoopTheme.Space.s) {
                     eaten
                     Spacer(minLength: 0)
                     burnedLink(alignment: .trailing)
                 }
-                VStack(alignment: .leading, spacing: 4) {
+                VStack(alignment: .leading, spacing: 0) {
                     eaten
                     burnedLink(alignment: .leading)
                 }
             }
             if let goal {
                 ThinBar(fraction: fraction(totals.kcal, of: goal.kcal), color: NoopTheme.recoveryGreen)
-                if let excess = excess(totals.kcal, over: goal.kcal) {
-                    remark(String(localized: "\(excess) kcal au-dessus"))
-                }
             }
             macros
-                .padding(.top, 4)
+                .padding(.top, NoopTheme.Space.xs)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .contentTransition(.numericText())
+        .animation(reduceMotion ? nil : .snappy, value: totals.kcal)
+        .noopCard(padding: NoopTheme.Space.screen)
     }
 
+    /// What is left of the goal, or by how much it is passed, in the same calm color.
+    private var headline: some View {
+        let value: Double
+        let caption: String
+        if let goal {
+            let left = goal.kcal.rounded() - totals.kcal.rounded()
+            value = abs(left)
+            caption = left < 0 ? String(localized: "kcal au-dessus") : String(localized: "kcal restantes")
+        } else {
+            value = totals.kcal
+            caption = "kcal"
+        }
+        return VStack(alignment: .leading, spacing: 0) {
+            Text(verbatim: rounded(value))
+                .font(.system(size: figureSize, weight: .semibold))
+                .monospacedDigit()
+                .tracking(-1)
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
+                .foregroundStyle(NoopTheme.textPrimary)
+            Text(verbatim: caption)
+                .font(.subheadline)
+                .foregroundStyle(NoopTheme.textSecondary)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    @ViewBuilder
     private var eaten: some View {
-        Text(verbatim: eatenText)
-            .font(.title2.weight(.semibold).monospacedDigit())
-            .foregroundStyle(NoopTheme.textPrimary)
-            .frame(minHeight: 44)
-    }
-
-    private var eatenText: String {
-        guard let goal else { return totals.kcal.kcalText }
-        return String(localized: "\(rounded(totals.kcal)) sur \(rounded(goal.kcal)) kcal")
+        if let goal {
+            Text("\(rounded(totals.kcal)) sur \(rounded(goal.kcal)) kcal")
+                .font(.subheadline.monospacedDigit())
+                .foregroundStyle(NoopTheme.textSecondary)
+        }
     }
 
     @ViewBuilder
@@ -53,28 +80,31 @@ struct NutritionSummary: View {
             NavigationLink {
                 EnergyView(date: date)
             } label: {
-                VStack(alignment: alignment, spacing: 2) {
-                    Text("\(rounded(burned.total)) dépensées")
-                        .font(.subheadline.monospacedDigit())
-                        .foregroundStyle(NoopTheme.textPrimary)
-                    if burned.isEstimated {
-                        Text("estimées")
-                            .font(.footnote)
-                            .foregroundStyle(NoopTheme.textSecondary)
+                HStack(spacing: NoopTheme.Space.xxs) {
+                    VStack(alignment: alignment, spacing: 0) {
+                        Text("\(rounded(burned.total)) dépensées")
+                            .font(.subheadline.monospacedDigit())
+                        if burned.isEstimated {
+                            Text("estimées")
+                                .font(.footnote)
+                        }
                     }
+                    Image(systemName: "chevron.right")
+                        .font(.footnote.weight(.semibold))
+                        .accessibilityHidden(true)
                 }
+                .foregroundStyle(NoopTheme.textSecondary)
                 .frame(minWidth: 44, minHeight: 44)
-                .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.pressable)
             .accessibilityHint("Ouvre le détail de la dépense")
         }
     }
 
     private var macros: some View {
         let layout = dynamicTypeSize >= .xxLarge
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
-            : AnyLayout(HStackLayout(alignment: .top, spacing: 12))
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: NoopTheme.Space.s))
+            : AnyLayout(HStackLayout(alignment: .top, spacing: NoopTheme.Space.s))
         return layout {
             ForEach(Macro.allCases) { macro in
                 column(macro)

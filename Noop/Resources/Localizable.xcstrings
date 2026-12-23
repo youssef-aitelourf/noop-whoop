@@ -6501,6 +6501,16 @@
         }
       }
     },
+    "kcal au-dessus" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "kcal over"
+          }
+        }
+      }
+    },
     "kcal dépensées" : {
       "localizations" : {
         "en" : {
@@ -6517,6 +6527,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "kcal estimated"
+          }
+        }
+      }
+    },
+    "kcal restantes" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "kcal left"
           }
         }
       }
