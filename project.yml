@@ -39,8 +39,8 @@ targets:
         NSBluetoothAlwaysUsageDescription: Noop se connecte à ton bracelet WHOOP 4.0 pour récupérer tes mesures.
         NSMotionUsageDescription: Noop lit les pas comptés par ton iPhone pour les afficher dans Vitals.
         NSCameraUsageDescription: Noop utilise l'appareil photo pour lire un code-barres ou une étiquette nutritionnelle.
-        NSMicrophoneUsageDescription: Noop utilise le micro quand tu dictes ce que tu as mangé.
-        NSSpeechRecognitionUsageDescription: Noop transforme ta voix en texte pour noter ton repas.
+        NSMicrophoneUsageDescription: Noop utilise le micro quand tu dictes ce que tu as mangé ou une question au coach.
+        NSSpeechRecognitionUsageDescription: Noop transforme ta voix en texte pour noter ton repas ou poser une question au coach.
         NSHealthShareUsageDescription: Noop lit depuis Apple Santé ton poids, tes pas, tes séances, ton sommeil, ton cœur, ta respiration et ta température au poignet, pour compléter Vitals, tes dépenses et les conseils du coach.
         NSHealthUpdateUsageDescription: Noop enregistre ton poids et tes repas (calories et macros) dans Apple Santé.
         NoopDefaultServerURL: $(NOOP_DEFAULT_SERVER_URL)

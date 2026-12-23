@@ -75,13 +75,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Noop uses the microphone when you dictate what you ate."
+            "value" : "Noop uses the microphone when you dictate what you ate or a question for the coach."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Noop utilise le micro quand tu dictes ce que tu as mangé."
+            "value" : "Noop utilise le micro quand tu dictes ce que tu as mangé ou une question au coach."
           }
         }
       }
@@ -109,13 +109,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Noop turns your voice into text to log your meal."
+            "value" : "Noop turns your voice into text to log your meal or ask the coach a question."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Noop transforme ta voix en texte pour noter ton repas."
+            "value" : "Noop transforme ta voix en texte pour noter ton repas ou poser une question au coach."
           }
         }
       }

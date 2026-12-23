@@ -1,16 +1,13 @@
 import NoopCore
 import SwiftUI
-import UIKit
 
 struct SentenceBar: View {
     let date: String
 
-    @Environment(\.openURL) private var openURL
+    @Environment(AppState.self) private var appState
     @State private var text = ""
     @State private var dictation = Dictation()
     @State private var proposal: SentenceProposalModel?
-    @AppStorage("noop.dictation.appleNoticeShown") private var noticeShown = false
-    @State private var showsAppleNotice = false
     @FocusState private var isEditing: Bool
 
     private static let limit = 500
@@ -36,13 +33,9 @@ struct SentenceBar: View {
                     .padding(.leading, NoopTheme.Space.m)
                     .frame(minHeight: 44)
 
-                if dictation.isActive {
-                    button("stop.circle.fill", label: Text("Arrêter la dictée"), color: NoopTheme.accent, action: dictate)
-                } else {
-                    button("mic.fill", label: Text("Dicter"), color: NoopTheme.textSecondary, action: dictate)
-                    if !sentence.isEmpty {
-                        button("arrow.up.circle.fill", label: Text("Envoyer"), color: NoopTheme.accent, action: send)
-                    }
+                VoiceButton(dictation: dictation, action: dictate)
+                if !dictation.isActive, !sentence.isEmpty {
+                    button("arrow.up.circle.fill", label: Text("Envoyer"), color: NoopTheme.accent, action: send)
                 }
             }
             .noopGlass(in: shape)
@@ -50,7 +43,7 @@ struct SentenceBar: View {
                 if isEditing { shape.strokeBorder(NoopTheme.accent, lineWidth: 2) }
             }
 
-            notes
+            VoiceNotes(dictation: dictation)
         }
         .padding(.horizontal, NoopTheme.Space.m)
         .padding(.bottom, NoopTheme.Space.xs)
@@ -64,11 +57,6 @@ struct SentenceBar: View {
             }
             if text.count > Self.limit { text = String(text.prefix(Self.limit)) }
         }
-        .onChange(of: dictation.isSentToApple) { _, isSent in
-            guard isSent, !noticeShown else { return }
-            noticeShown = true
-            showsAppleNotice = true
-        }
         .onDisappear { dictation.cancel() }
         .sheet(item: $proposal) { model in
             SentenceProposalView(model: model) { text = "" }
@@ -77,33 +65,6 @@ struct SentenceBar: View {
 
     private var shape: RoundedRectangle {
         RoundedRectangle(cornerRadius: NoopTheme.Radius.card, style: .continuous)
-    }
-
-    @ViewBuilder
-    private var notes: some View {
-        if showsAppleNotice {
-            note(Text("Ta voix est envoyée à Apple pour être transcrite."))
-        }
-        if let problem = dictation.problem {
-            note(Text(verbatim: problem.message))
-            if problem == .denied, let settings = URL(string: UIApplication.openSettingsURLString) {
-                Button("Ouvrir les réglages") { openURL(settings) }
-                    .font(.footnote.weight(.semibold))
-                    .frame(minHeight: 44)
-                    .padding(.horizontal, NoopTheme.Space.s)
-                    .noopGlass(in: Capsule())
-            }
-        }
-    }
-
-    private func note(_ text: Text) -> some View {
-        text
-            .font(.footnote)
-            .foregroundStyle(NoopTheme.textPrimary)
-            .fixedSize(horizontal: false, vertical: true)
-            .padding(.horizontal, NoopTheme.Space.s)
-            .padding(.vertical, NoopTheme.Space.xs)
-            .noopGlass(in: RoundedRectangle(cornerRadius: NoopTheme.Radius.small, style: .continuous))
     }
 
     private func button(_ symbol: String, label: Text, color: Color, action: @escaping () -> Void) -> some View {
@@ -123,15 +84,20 @@ struct SentenceBar: View {
     private func dictate() {
         isEditing = false
         let typed = sentence
-        dictation.toggle { said in
-            text = String((typed.isEmpty ? said : "\(typed) \(said)").prefix(Self.limit))
+        let write = { (before: String, said: String) in
+            text = String((before.isEmpty ? said : "\(before) \(said)").prefix(Self.limit))
+        }
+        dictation.toggle(server: appState.nutrition.voice(for: .meal), onText: { write(typed, $0) }) { said in
+            // The whole sentence came at once: its proposal opens without another tap. What was typed
+            // is read now: it can have changed before a second try.
+            write(sentence, said)
+            send()
         }
     }
 
     private func send() {
         isEditing = false
         dictation.clearProblem()
-        showsAppleNotice = false
         proposal = SentenceProposalModel(sentence: sentence, date: date)
     }
 }

@@ -313,6 +313,16 @@ final class NutritionStore {
         }
     }
 
+    // MARK: Voice
+
+    /// Nil without a usable account: dictation then stays with Apple.
+    func voice(for purpose: VoicePurpose) -> Dictation.Transcriber? {
+        guard isConnected, !needsPassword else { return nil }
+        return { audio in
+            try await self.call { try await $0.transcribe(audio, purpose: purpose, language: AppLanguage.current) }
+        }
+    }
+
     // MARK: Profile and goals
 
     func saveProfile(_ profile: BodyProfile) async throws {

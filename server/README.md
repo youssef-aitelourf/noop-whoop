@@ -32,7 +32,7 @@ sudo install -d -m 700 -o 10001 -g 10001 /opt/noop/data
 install -m 600 /dev/null /opt/noop/.env
 ```
 
-Remplir `/opt/noop/.env` à partir de `.env.example` : `DOMAIN`, `BACKUP_AGE_RECIPIENT`, `OPENROUTER_API_KEY` (sans elle, la saisie en phrase et le coach sont désactivés). `COACH_MODEL` choisit le modèle du coach par défaut ; chaque compte peut en choisir un autre dans l'app.
+Remplir `/opt/noop/.env` à partir de `.env.example` : `DOMAIN`, `BACKUP_AGE_RECIPIENT`, `OPENROUTER_API_KEY` (sans elle, la saisie en phrase, la voix et le coach sont désactivés). `COACH_MODEL` choisit le modèle du coach par défaut ; chaque compte peut en choisir un autre dans l'app. `VOICE_MODEL` choisit le modèle qui transcrit la voix.
 
 Depuis le Mac, avec `noop-vps` défini dans `~/.ssh/config` :
 
@@ -66,6 +66,10 @@ Aussi : `reset-password`, `disable-user`, `enable-user`.
 ## Saisie en phrase
 
 `/v1/parse` renvoie pour chaque aliment un champ `time` (`"HH:MM"`, sur 24 h) quand la phrase donne une heure, sinon `null`. L'app peut le renvoyer dans `current` pour qu'une correction le garde.
+
+## Voix
+
+`/v1/voice` reçoit un enregistrement WAV (16 kHz, mono, 16 bits) en base64 (3 Mo au plus une fois décodé), `purpose` (`meal` ou `coach`) et `language` (`fr` ou `en`), et renvoie `{"text": "..."}`, vide si rien n'est compréhensible. Un enregistrement où aucune voix ne ressort du bruit n'est pas envoyé au modèle, qui inventerait une phrase. L'audio part vers OpenRouter avec des fournisseurs qui ne conservent rien ; le serveur ne garde ni l'audio ni le texte. Chaque envoi compte dans la limite quotidienne de la saisie en phrase.
 
 ## Historique du coach
 

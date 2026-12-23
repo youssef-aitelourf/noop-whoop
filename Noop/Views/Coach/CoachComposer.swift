@@ -9,6 +9,7 @@ struct CoachComposer: View {
     let submit: (String) -> Void
 
     @Environment(AppState.self) private var appState
+    @State private var dictation = Dictation()
 
     /// The same questions as at the top of the page: only what the data can answer.
     private var quickSuggestions: [String] {
@@ -16,9 +17,9 @@ struct CoachComposer: View {
         return CoachAdvice(appState.coachAdviceInput).questions.map { $0.text(on: date) }
     }
 
-    private var canSend: Bool {
-        !appState.isSendingCoach && !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-    }
+    private var isEmpty: Bool { text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+    /// A dictation keeps its button, even once words are in the field.
+    private var showsMicrophone: Bool { dictation.isActive || isEmpty }
 
     var body: some View {
         VStack(spacing: NoopTheme.Space.xs) {
@@ -26,7 +27,10 @@ struct CoachComposer: View {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: NoopTheme.Space.xs) {
                         ForEach(quickSuggestions, id: \.self) { prompt in
-                            CoachSuggestionPill(text: prompt) { submit(prompt) }
+                            CoachSuggestionPill(text: prompt) {
+                                dictation.cancel()
+                                submit(prompt)
+                            }
                         }
                     }
                     .padding(.horizontal, NoopTheme.Space.m)
@@ -48,21 +52,13 @@ struct CoachComposer: View {
                     .padding(.vertical, NoopTheme.Space.s)
                     .padding(.leading, NoopTheme.Space.m)
                     .frame(minHeight: 44)
-                    .disabled(appState.isSendingCoach)
+                    .disabled(appState.isSendingCoach || dictation.isActive)
 
-                Button {
-                    submit(text)
-                } label: {
-                    Image(systemName: "arrow.up.circle.fill")
-                        .font(.title2)
-                        .foregroundStyle(canSend ? NoopTheme.accent : NoopTheme.textMuted.opacity(0.5))
-                        .frame(minWidth: 44, minHeight: 44)
-                }
-                .buttonStyle(.pressable)
-                .disabled(!canSend)
-                .accessibilityLabel("Envoyer")
-                .accessibilityShowsLargeContentViewer {
-                    Label("Envoyer", systemImage: "arrow.up.circle.fill")
+                if showsMicrophone {
+                    VoiceButton(dictation: dictation, action: dictate)
+                        .disabled(appState.isSendingCoach && !dictation.isActive)
+                } else {
+                    sendButton
                 }
             }
             .noopGlass(in: shape)
@@ -70,10 +66,49 @@ struct CoachComposer: View {
                 if isFocused.wrappedValue { shape.strokeBorder(NoopTheme.accent, lineWidth: 2) }
             }
             .padding(.horizontal, NoopTheme.Space.m)
+
+            VoiceNotes(dictation: dictation)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, NoopTheme.Space.m)
         }
         .padding(.bottom, NoopTheme.Space.xs)
         .noopFadeBackdrop(fade: NoopTheme.Space.s)
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+        .onDisappear { dictation.cancel() }
+    }
+
+    private var sendButton: some View {
+        Button {
+            dictation.clearProblem()
+            submit(text)
+        } label: {
+            Image(systemName: "arrow.up.circle.fill")
+                .font(.title2)
+                .foregroundStyle(appState.isSendingCoach ? NoopTheme.textMuted.opacity(0.5) : NoopTheme.accent)
+                .frame(minWidth: 44, minHeight: 44)
+        }
+        .buttonStyle(.pressable)
+        .disabled(appState.isSendingCoach)
+        .accessibilityLabel("Envoyer")
+        .accessibilityShowsLargeContentViewer {
+            Label("Envoyer", systemImage: "arrow.up.circle.fill")
+        }
+    }
+
+    private func dictate() {
+        isFocused.wrappedValue = false
+        let typed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        let joined = { (before: String, said: String) in before.isEmpty ? said : "\(before) \(said)" }
+        dictation.toggle(server: appState.nutrition.voice(for: .coach), onText: { text = joined(typed, $0) }) { said in
+            // What was typed is read now: it can have changed before a second try.
+            let question = joined(text.trimmingCharacters(in: .whitespacesAndNewlines), said)
+            // A question asked meanwhile is being answered: this one waits in the field.
+            if appState.isSendingCoach {
+                text = question
+            } else {
+                submit(question)
+            }
+        }
     }
 
     private var shape: RoundedRectangle {

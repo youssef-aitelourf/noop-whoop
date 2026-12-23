@@ -54,11 +54,11 @@
 	<key>NSHealthUpdateUsageDescription</key>
 	<string>Noop enregistre ton poids et tes repas (calories et macros) dans Apple Santé.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Noop utilise le micro quand tu dictes ce que tu as mangé.</string>
+	<string>Noop utilise le micro quand tu dictes ce que tu as mangé ou une question au coach.</string>
 	<key>NSMotionUsageDescription</key>
 	<string>Noop lit les pas comptés par ton iPhone pour les afficher dans Vitals.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
-	<string>Noop transforme ta voix en texte pour noter ton repas.</string>
+	<string>Noop transforme ta voix en texte pour noter ton repas ou poser une question au coach.</string>
 	<key>NoopDefaultServerURL</key>
 	<string>$(NOOP_DEFAULT_SERVER_URL)</string>
 	<key>UIBackgroundModes</key>
