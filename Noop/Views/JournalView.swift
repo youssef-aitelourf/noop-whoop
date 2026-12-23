@@ -135,9 +135,6 @@ struct JournalView: View {
                         .padding(.vertical, 4)
                         .background(NoopTheme.cardElevated)
                         .clipShape(Capsule())
-                        .overlay {
-                            Capsule().stroke(NoopTheme.border, lineWidth: 1)
-                        }
                 }
             }
             .frame(maxWidth: .infinity)
@@ -187,7 +184,7 @@ struct JournalView: View {
         inactiveAccent: Color?
     ) -> some View {
         let isOn = draftHabits[habit.key] ?? false
-        let ringColor = isOn ? activeColor : (inactiveAccent ?? NoopTheme.border)
+        let ringColor = isOn ? activeColor : (inactiveAccent ?? .clear)
 
         return Button {
             withAnimation(.easeInOut(duration: 0.15)) {
@@ -249,10 +246,6 @@ struct JournalView: View {
             .padding(10)
             .background(NoopTheme.cardElevated)
             .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .stroke(NoopTheme.border, lineWidth: 1)
-            }
         }
         .noopCard()
     }
@@ -287,13 +280,9 @@ struct JournalView: View {
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, 16)
-            .foregroundStyle(NoopTheme.background)
+            .foregroundStyle(showSavedConfirmation ? NoopTheme.textPrimary : NoopTheme.onAccent)
             .background(showSavedConfirmation ? NoopTheme.recoveryGreen.opacity(0.25) : NoopTheme.recoveryGreen)
             .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .stroke(showSavedConfirmation ? NoopTheme.recoveryGreen : Color.clear, lineWidth: 1)
-            }
         }
         .buttonStyle(.plain)
         .disabled(showSavedConfirmation)

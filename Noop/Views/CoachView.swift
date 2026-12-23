@@ -67,7 +67,7 @@ struct CoachView: View {
                             if !appState.coachMemory.isEmpty {
                                 Text("\(min(appState.coachMemory.count, 99))")
                                     .font(.system(size: 9, weight: .bold, design: .rounded))
-                                    .foregroundStyle(NoopTheme.background)
+                                    .foregroundStyle(NoopTheme.onAccent)
                                     .padding(.horizontal, 4)
                                     .padding(.vertical, 2)
                                     .background(Capsule().fill(NoopTheme.sleepLavender))
@@ -206,10 +206,6 @@ struct CoachView: View {
                 Capsule()
                     .fill(NoopTheme.card)
             )
-            .overlay(
-                Capsule()
-                    .strokeBorder(NoopTheme.border, lineWidth: 1)
-            )
         } else {
             Button {
                 appState.showSettings = true
@@ -226,10 +222,6 @@ struct CoachView: View {
                 .background(
                     Capsule()
                         .fill(NoopTheme.recoveryYellow.opacity(0.12))
-                )
-                .overlay(
-                    Capsule()
-                        .strokeBorder(NoopTheme.recoveryYellow.opacity(0.35), lineWidth: 1)
                 )
             }
             .buttonStyle(.plain)
@@ -248,10 +240,6 @@ struct CoachView: View {
         .padding(.horizontal, 10)
         .padding(.vertical, 8)
         .background(NoopTheme.card)
-        .overlay(
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .strokeBorder(NoopTheme.border, lineWidth: 1)
-        )
         .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
     }
 
@@ -362,10 +350,6 @@ struct CoachView: View {
             }
             .padding(style == .prominent ? 14 : 10)
             .background(style == .prominent ? NoopTheme.card : NoopTheme.cardElevated)
-            .overlay(
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .strokeBorder(NoopTheme.border, lineWidth: 1)
-            )
             .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
         }
         .buttonStyle(.plain)
@@ -389,10 +373,6 @@ struct CoachView: View {
                 }
                 .padding(12)
                 .background(NoopTheme.strainCyan.opacity(0.18))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 16, style: .continuous)
-                        .strokeBorder(NoopTheme.strainCyan.opacity(0.35), lineWidth: 1)
-                )
                 .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
             }
 
@@ -429,10 +409,6 @@ struct CoachView: View {
                 }
                 .padding(14)
                 .background(NoopTheme.card)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 16, style: .continuous)
-                        .strokeBorder(NoopTheme.border, lineWidth: 1)
-                )
                 .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
                 Spacer(minLength: 40)
             }
@@ -464,10 +440,6 @@ struct CoachView: View {
             .padding(.horizontal, 14)
             .padding(.vertical, 12)
             .background(NoopTheme.card)
-            .overlay(
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .strokeBorder(NoopTheme.border, lineWidth: 1)
-            )
             .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
             Spacer(minLength: 40)
         }
@@ -489,12 +461,8 @@ struct CoachView: View {
                                     .foregroundStyle(NoopTheme.textSecondary)
                                     .padding(.horizontal, 12)
                                     .padding(.vertical, 8)
-                                    .background(NoopTheme.cardElevated)
+                                    .background(NoopTheme.card)
                                     .clipShape(Capsule())
-                                    .overlay(
-                                        Capsule()
-                                            .strokeBorder(NoopTheme.border, lineWidth: 1)
-                                    )
                             }
                             .buttonStyle(.plain)
                             .disabled(appState.isSendingCoach)
@@ -513,10 +481,6 @@ struct CoachView: View {
                     .padding(.horizontal, 14)
                     .padding(.vertical, 10)
                     .background(NoopTheme.card)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 22, style: .continuous)
-                            .strokeBorder(NoopTheme.border, lineWidth: 1)
-                    )
                     .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
                     .foregroundStyle(NoopTheme.textPrimary)
                     .disabled(appState.isSendingCoach)
@@ -526,7 +490,7 @@ struct CoachView: View {
                 } label: {
                     Image(systemName: "arrow.up")
                         .font(.body.weight(.semibold))
-                        .foregroundStyle(NoopTheme.background)
+                        .foregroundStyle(NoopTheme.onAccent)
                         .frame(width: 40, height: 40)
                         .background(
                             Circle()
@@ -542,12 +506,8 @@ struct CoachView: View {
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 12)
-            .background(NoopTheme.cardElevated.opacity(0.95))
-            .overlay(alignment: .top) {
-                Rectangle()
-                    .fill(NoopTheme.border)
-                    .frame(height: 1)
-            }
+            .background(NoopTheme.background)
+            .overlay(alignment: .top) { Hairline() }
         }
     }
 
@@ -644,10 +604,6 @@ struct CoachMemorySheet: View {
                             .textFieldStyle(.plain)
                             .padding(12)
                             .background(NoopTheme.card)
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                                    .strokeBorder(NoopTheme.border, lineWidth: 1)
-                            )
                             .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                             .foregroundStyle(NoopTheme.textPrimary)
                     }
@@ -660,12 +616,12 @@ struct CoachMemorySheet: View {
                             .font(.subheadline.weight(.semibold))
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 12)
-                            .foregroundStyle(trimmedDraft.isEmpty ? NoopTheme.textSecondary : NoopTheme.background)
+                            .foregroundStyle(trimmedDraft.isEmpty ? NoopTheme.textSecondary : NoopTheme.onAccent)
                             .background(
                                 RoundedRectangle(cornerRadius: 12, style: .continuous)
                                     .fill(
                                         trimmedDraft.isEmpty
-                                            ? NoopTheme.cardElevated
+                                            ? NoopTheme.track
                                             : NoopTheme.strainCyan
                                     )
                             )
@@ -693,12 +649,8 @@ struct CoachMemorySheet: View {
                                         .frame(maxWidth: .infinity, alignment: .leading)
                                 }
                                 .padding(10)
-                                .background(NoopTheme.cardElevated)
+                                .background(NoopTheme.card)
                                 .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-                                .overlay(
-                                    RoundedRectangle(cornerRadius: 10, style: .continuous)
-                                        .strokeBorder(NoopTheme.border, lineWidth: 1)
-                                )
                             }
                             .buttonStyle(.plain)
                         }
@@ -754,19 +706,12 @@ struct CoachMemorySheet: View {
                             Text(category.label)
                                 .font(.caption.weight(.semibold))
                         }
-                        .foregroundStyle(selected ? NoopTheme.background : NoopTheme.textSecondary)
+                        .foregroundStyle(selected ? NoopTheme.onAccent : NoopTheme.textSecondary)
                         .padding(.horizontal, 12)
                         .padding(.vertical, 8)
                         .background(
                             Capsule()
                                 .fill(selected ? NoopTheme.sleepLavender : NoopTheme.card)
-                        )
-                        .overlay(
-                            Capsule()
-                                .strokeBorder(
-                                    selected ? NoopTheme.sleepLavender.opacity(0.6) : NoopTheme.border,
-                                    lineWidth: 1
-                                )
                         )
                     }
                     .buttonStyle(.plain)
@@ -802,10 +747,6 @@ struct CoachMemorySheet: View {
         }
         .padding(12)
         .background(NoopTheme.card)
-        .overlay(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .strokeBorder(NoopTheme.border, lineWidth: 1)
-        )
         .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
     }
 }
@@ -840,11 +781,7 @@ private struct TelemetryInspectorSheet: View {
                                 .frame(maxWidth: .infinity, alignment: .leading)
                         }
                         .padding(12)
-                        .background(Color(hex: 0x0C0E12))
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                                .strokeBorder(NoopTheme.border, lineWidth: 1)
-                        )
+                        .background(NoopTheme.card)
                         .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
 
                         Button {
@@ -862,7 +799,7 @@ private struct TelemetryInspectorSheet: View {
                             }
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 12)
-                            .foregroundStyle(NoopTheme.background)
+                            .foregroundStyle(NoopTheme.onAccent)
                             .background(
                                 RoundedRectangle(cornerRadius: 12, style: .continuous)
                                     .fill(jsonCopied ? NoopTheme.recoveryGreen : NoopTheme.strainCyan)
@@ -930,10 +867,6 @@ private struct TelemetryInspectorSheet: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(10)
         .background(NoopTheme.card)
-        .overlay(
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .strokeBorder(NoopTheme.border, lineWidth: 1)
-        )
         .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
     }
 
@@ -953,10 +886,6 @@ private struct TelemetryInspectorSheet: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(10)
         .background(NoopTheme.card)
-        .overlay(
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .strokeBorder(NoopTheme.border, lineWidth: 1)
-        )
         .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
     }
 

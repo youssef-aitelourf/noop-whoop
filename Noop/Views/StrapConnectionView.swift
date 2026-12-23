@@ -120,10 +120,6 @@ struct StrapConnectionCard: View {
         .padding(.vertical, 8)
         .background(tint.opacity(0.15))
         .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .strokeBorder(tint.opacity(heartPulse ? 0.55 : 0.2), lineWidth: 1)
-        )
     }
 
     private func batteryPill(percent: Double) -> some View {
@@ -184,13 +180,8 @@ struct StrapConnectionCard: View {
             }
         } label: {
             Text(scanning ? "Arrêter la recherche" : "Rechercher ma WHOOP 4.0")
-                .font(.subheadline.weight(.semibold))
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 14)
-                .filledButtonLabel()
         }
-        .buttonStyle(.borderedProminent)
-        .tint(scanning ? NoopTheme.recoveryYellow : NoopTheme.strainCyan)
+        .buttonStyle(scanning ? .noopSecondary : .noopPrimary)
         .disabled(status.state == .bluetoothUnavailable)
     }
 
@@ -252,14 +243,9 @@ struct StrapConnectionCard: View {
                             .controlSize(.small)
                     }
                     Text("Synchroniser la mémoire du bracelet")
-                        .font(.subheadline.weight(.semibold))
                 }
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 12)
-                .filledButtonLabel()
             }
-            .buttonStyle(.borderedProminent)
-            .tint(NoopTheme.strainCyan)
+            .buttonStyle(.noopPrimary)
             .disabled(status.state == .syncingHistory)
 
             HStack(spacing: 10) {
@@ -396,7 +382,7 @@ struct StrapConnectionCard: View {
                         ForEach(Array(status.recentLogs.enumerated()), id: \.offset) { _, line in
                             Text(line)
                                 .font(.system(.caption2, design: .monospaced))
-                                .foregroundStyle(NoopTheme.recoveryGreen.opacity(0.9))
+                                .foregroundStyle(NoopTheme.recoveryGreen)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                         }
                     }
@@ -404,12 +390,8 @@ struct StrapConnectionCard: View {
                 .padding(10)
             }
             .frame(maxHeight: 200)
-            .background(Color(hex: 0x050608))
+            .background(NoopTheme.cardElevated)
             .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .strokeBorder(NoopTheme.border, lineWidth: 1)
-            )
             .padding(.top, 8)
         } label: {
             Text("Messages techniques du bracelet")

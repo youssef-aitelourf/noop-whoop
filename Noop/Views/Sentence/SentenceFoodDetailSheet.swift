@@ -48,10 +48,8 @@ struct SentenceFoodDetailSheet: View {
                         dismiss()
                     } label: {
                         Text("Choisir cet aliment")
-                            .frame(maxWidth: .infinity, minHeight: 32)
-                            .filledButtonLabel()
                     }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(.noopPrimary)
                     .padding(16)
                     .background(NoopTheme.background)
                 }

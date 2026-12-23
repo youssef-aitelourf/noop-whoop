@@ -40,7 +40,6 @@ struct SentenceBar: View {
                 }
             }
             .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(NoopTheme.card))
-            .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(NoopTheme.border, lineWidth: 1))
 
             notes
         }

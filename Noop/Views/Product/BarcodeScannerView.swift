@@ -42,6 +42,8 @@ struct BarcodeScannerView: View {
                     }
                 }
         }
+        // Camera screens stay dark.
+        .preferredColorScheme(.dark)
         // Again on the way back from the iPhone's settings.
         .task(id: scenePhase) { await checkCamera() }
         .task(id: step) { await lookUp() }
@@ -99,7 +101,7 @@ struct BarcodeScannerView: View {
         )
         .ignoresSafeArea(edges: .bottom)
         .overlay {
-            RoundedRectangle(cornerRadius: NoopTheme.cardRadius, style: .continuous)
+            RoundedRectangle(cornerRadius: NoopTheme.Radius.card, style: .continuous)
                 .strokeBorder(NoopTheme.textPrimary.opacity(0.8), lineWidth: 2)
                 .frame(height: 160)
                 .padding(.horizontal, 32)

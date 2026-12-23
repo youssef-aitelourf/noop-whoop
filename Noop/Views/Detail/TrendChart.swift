@@ -68,7 +68,7 @@ struct TrendChart: View {
         }
         .chartYAxis {
             AxisMarks { axisValue in
-                AxisGridLine().foregroundStyle(NoopTheme.border)
+                AxisGridLine().foregroundStyle(NoopTheme.separator)
                 AxisValueLabel {
                     if let value = axisValue.as(Double.self) {
                         Text(verbatim: format(value))

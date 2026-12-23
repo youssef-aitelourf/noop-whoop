@@ -122,10 +122,8 @@ private struct StepsActivationCard: View {
         ) {
             Button(action: activate) {
                 Text("Activer les pas")
-                    .frame(maxWidth: .infinity, minHeight: 32)
-                    .filledButtonLabel()
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(.noopPrimary)
             .disabled(isLoading)
         }
     }
@@ -143,10 +141,8 @@ private struct StepsDeniedCard: View {
                 if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
             } label: {
                 Text("Ouvrir les réglages")
-                    .frame(maxWidth: .infinity, minHeight: 32)
-                    .filledButtonLabel()
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(.noopPrimary)
         }
     }
 }

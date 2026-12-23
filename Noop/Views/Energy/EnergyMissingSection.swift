@@ -38,10 +38,8 @@ struct EnergyMissingSection: View {
                 showSetup = true
             } label: {
                 Text("Compléter mon profil")
-                    .frame(maxWidth: .infinity, minHeight: 32)
-                    .filledButtonLabel()
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(.noopPrimary)
         }
     }
 

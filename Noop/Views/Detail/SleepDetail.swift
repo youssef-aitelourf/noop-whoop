@@ -57,7 +57,7 @@ struct SleepDetail: View {
                 value: time(day.sleepDebtMilli),
                 explanation: String(localized: "Le manque de sommeil accumulé, ajouté à ton besoin de cette nuit.")
             )
-            Divider().overlay(NoopTheme.border)
+            Hairline()
             DetailNote("Le reste de ton besoin :")
             DetailRow(name: String(localized: "Base habituelle"), value: time(needed.baselineMilli))
             DetailRow(name: String(localized: "Effort récent"), value: time(needed.needFromRecentStrainMilli))

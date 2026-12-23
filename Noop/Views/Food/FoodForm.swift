@@ -153,10 +153,8 @@ struct FoodForm: View {
                         Text("Enregistrer")
                     }
                 }
-                .frame(maxWidth: .infinity, minHeight: 32)
-                .filledButtonLabel()
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(.noopPrimary)
             .disabled(!canSave)
         }
         .padding(16)

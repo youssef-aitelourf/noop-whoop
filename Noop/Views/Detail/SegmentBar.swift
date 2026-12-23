@@ -16,7 +16,7 @@ struct SegmentBar: View {
             }
         }
         .frame(height: 12)
-        .background(NoopTheme.border)
+        .background(NoopTheme.track)
         .clipShape(Capsule())
         .accessibilityHidden(true)
     }

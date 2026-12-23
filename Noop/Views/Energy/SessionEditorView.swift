@@ -201,10 +201,8 @@ struct SessionEditorView: View {
                 }
                 Text("Enregistrer")
             }
-            .frame(maxWidth: .infinity, minHeight: 32)
-            .filledButtonLabel()
         }
-        .buttonStyle(.borderedProminent)
+        .buttonStyle(.noopPrimary)
         .disabled(isSaving || minutes == nil || endsInFuture)
     }
 

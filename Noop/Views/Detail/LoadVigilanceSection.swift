@@ -9,9 +9,9 @@ struct LoadVigilanceSection: View {
     var body: some View {
         DetailSection(title: "Charge et vigilance") {
             loadRow
-            Divider().overlay(NoopTheme.border)
+            Hairline()
             steadinessRow
-            Divider().overlay(NoopTheme.border)
+            Hairline()
             signalsRow
             DetailNote("Ce sont des repères d'entraînement, pas un avis médical.")
         }

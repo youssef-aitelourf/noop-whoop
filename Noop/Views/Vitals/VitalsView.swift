@@ -82,7 +82,7 @@ private struct VitalsDayRow: View {
     ) -> some View {
         Button(action: action) {
             Image(systemName: symbol)
-                .foregroundStyle(enabled ? NoopTheme.textPrimary : NoopTheme.border)
+                .foregroundStyle(enabled ? NoopTheme.textPrimary : NoopTheme.separator)
                 .frame(minWidth: 44, minHeight: 44)
                 .contentShape(Rectangle())
         }
@@ -287,7 +287,7 @@ private struct VitalsTileCard: View {
             .padding(.horizontal, 14)
             .padding(.vertical, 12)
             .background(NoopTheme.card, in: shape)
-            .overlay(shape.strokeBorder(NoopTheme.border, lineWidth: 1))
+            .overlay(shape.strokeBorder(NoopTheme.separator, lineWidth: 1))
             .contentShape(shape)
         }
         .buttonStyle(.plain)

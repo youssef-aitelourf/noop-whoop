@@ -1351,6 +1351,16 @@
         }
       }
     },
+    "Chargement" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Loading"
+          }
+        }
+      }
+    },
     "Chercher" : {
       "localizations" : {
         "en" : {

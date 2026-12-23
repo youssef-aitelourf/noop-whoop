@@ -1,19 +1,9 @@
 import SwiftUI
-import UIKit
 
 struct RootTabView: View {
     @Environment(AppState.self) private var appState
     @Environment(\.scenePhase) private var scenePhase
     @State private var showSetup = false
-
-    init() {
-        let appearance = UITabBarAppearance()
-        appearance.configureWithOpaqueBackground()
-        appearance.backgroundColor = UIColor(NoopTheme.background)
-        appearance.shadowColor = UIColor(NoopTheme.border)
-        UITabBar.appearance().standardAppearance = appearance
-        UITabBar.appearance().scrollEdgeAppearance = appearance
-    }
 
     var body: some View {
         @Bindable var bindableState = appState
@@ -33,6 +23,9 @@ struct RootTabView: View {
         }
         .background(NoopTheme.background.ignoresSafeArea())
         .statusToast()
+        // Here only: the covers have their own toast, one haptic is enough.
+        .sensoryFeedback(.success, trigger: appState.statusMessage) { _, message in message != nil }
+        .sensoryFeedback(.error, trigger: appState.errorMessage) { _, message in message != nil }
         .fullScreenCover(isPresented: $bindableState.showSettings) {
             SettingsHomeView()
                 .statusToast()
@@ -71,12 +64,13 @@ extension View {
 
 private struct StatusToast: ViewModifier {
     @Environment(AppState.self) private var appState
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func body(content: Content) -> some View {
         content
             .overlay(alignment: .top) { toastBanner }
-            .animation(.spring(response: 0.4, dampingFraction: 0.85), value: appState.statusMessage)
-            .animation(.spring(response: 0.4, dampingFraction: 0.85), value: appState.errorMessage)
+            .animation(.snappy, value: appState.statusMessage)
+            .animation(.snappy, value: appState.errorMessage)
     }
 
     @ViewBuilder
@@ -89,30 +83,22 @@ private struct StatusToast: ViewModifier {
     }
 
     private func toast(text: String, symbol: String, color: Color) -> some View {
-        HStack(spacing: 10) {
+        HStack(spacing: NoopTheme.Space.s) {
             Image(systemName: symbol)
                 .foregroundStyle(color)
             Text(text)
-                .font(.footnote.weight(.medium))
+                .font(.footnote.weight(.semibold))
                 .foregroundStyle(NoopTheme.textPrimary)
                 .multilineTextAlignment(.leading)
                 .lineLimit(3)
             Spacer(minLength: 0)
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 11)
-        .background(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .fill(NoopTheme.cardElevated)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .strokeBorder(color.opacity(0.45), lineWidth: 1)
-        )
-        .shadow(color: .black.opacity(0.5), radius: 14, y: 6)
-        .padding(.horizontal, 16)
-        .padding(.top, 6)
-        .transition(.move(edge: .top).combined(with: .opacity))
+        .padding(.horizontal, NoopTheme.Space.m)
+        .padding(.vertical, NoopTheme.Space.s)
+        .noopGlass(in: RoundedRectangle(cornerRadius: NoopTheme.Radius.inner, style: .continuous))
+        .padding(.horizontal, NoopTheme.Space.m)
+        .padding(.top, NoopTheme.Space.xs)
+        .transition(reduceMotion ? .opacity : .move(edge: .top).combined(with: .opacity))
         .onTapGesture { appState.dismissBanner() }
         .accessibilityAddTraits(.isButton)
         .accessibilityHint("Toucher pour fermer")

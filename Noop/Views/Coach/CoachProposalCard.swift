@@ -87,18 +87,14 @@ struct CoachProposalCard: View {
                     accept()
                 } label: {
                     Text(acceptTitle)
-                        .frame(maxWidth: .infinity, minHeight: 32)
-                        .filledButtonLabel()
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.noopPrimary)
                 Button {
                     appState.refuse(proposal, in: message)
                 } label: {
                     Text("Refuser")
-                        .frame(maxWidth: .infinity, minHeight: 32)
                 }
-                .buttonStyle(.bordered)
-                .tint(NoopTheme.textSecondary)
+                .buttonStyle(.noopSecondary)
             }
             .font(.subheadline)
             .disabled(isSaving)

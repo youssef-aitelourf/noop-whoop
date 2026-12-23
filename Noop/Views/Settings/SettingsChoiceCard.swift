@@ -24,9 +24,9 @@ struct SettingsChoiceCard: View {
                     .foregroundStyle(isSelected ? NoopTheme.strainCyan : NoopTheme.textMuted)
                     .accessibilityHidden(true)
             }
-            .noopCard(padding: 14)
+            .noopCard()
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.pressable)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }

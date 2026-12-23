@@ -209,7 +209,7 @@ private struct NutritionDayRow: View {
             appState.nutrition.moveSelectedDay(by: offset)
         } label: {
             Image(systemName: symbol)
-                .foregroundStyle(enabled ? NoopTheme.textPrimary : NoopTheme.border)
+                .foregroundStyle(enabled ? NoopTheme.textPrimary : NoopTheme.separator)
                 .frame(minWidth: 44, minHeight: 44)
                 .contentShape(Rectangle())
         }

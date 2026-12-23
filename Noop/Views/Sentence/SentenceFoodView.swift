@@ -136,7 +136,7 @@ struct SentenceFoodView: View {
             }
         }
         .frame(minHeight: 44)
-        .noopCard(padding: 10)
+        .noopCard(padding: 12)
     }
 
     private func displayedCandidates(for item: ProposedFood) -> [Food] {
@@ -209,7 +209,7 @@ struct SentenceFoodView: View {
         .noopCard(padding: 12)
         .overlay {
             if isChosen {
-                RoundedRectangle(cornerRadius: NoopTheme.cardRadius, style: .continuous)
+                RoundedRectangle(cornerRadius: NoopTheme.Radius.card, style: .continuous)
                     .strokeBorder(NoopTheme.strainCyan, lineWidth: 2)
             }
         }

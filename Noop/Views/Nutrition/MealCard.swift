@@ -48,7 +48,6 @@ struct MealCard: View {
         }
         .padding(.trailing, 12)
         .background(NoopTheme.card, in: shape)
-        .overlay(shape.strokeBorder(NoopTheme.border, lineWidth: 1))
         .sheet(isPresented: $showSearch) {
             FoodSearchView(meal: meal, date: date)
                 .statusToast()
@@ -56,7 +55,7 @@ struct MealCard: View {
     }
 
     private var shape: RoundedRectangle {
-        RoundedRectangle(cornerRadius: 18, style: .continuous)
+        RoundedRectangle(cornerRadius: NoopTheme.Radius.card, style: .continuous)
     }
 
     private var summary: String {

@@ -238,10 +238,8 @@ struct SentenceProposalView: View {
     private var correctButton: some View {
         Button(action: correct) {
             Text("Corriger")
-                .frame(maxWidth: .infinity, minHeight: 32)
-                .filledButtonLabel()
         }
-        .buttonStyle(.borderedProminent)
+        .buttonStyle(.noopPrimary)
         .disabled(model.isBusy)
         .padding(.horizontal, 16)
         .padding(.vertical, 8)
@@ -265,10 +263,8 @@ struct SentenceProposalView: View {
                     Text("Ajouter \(model.pendingCount) aliments")
                 }
             }
-            .frame(maxWidth: .infinity, minHeight: 32)
-            .filledButtonLabel()
         }
-        .buttonStyle(.borderedProminent)
+        .buttonStyle(.noopPrimary)
         .disabled(model.isBusy)
         .padding(.horizontal, 16)
         .padding(.vertical, 8)

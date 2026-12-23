@@ -71,10 +71,8 @@ private struct WeightEntryCard: View {
 
             Button(action: save) {
                 Text("Enregistrer")
-                    .frame(maxWidth: .infinity, minHeight: 32)
-                    .filledButtonLabel()
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(.noopPrimary)
             .disabled(kilograms == nil)
         }
         .noopCard()

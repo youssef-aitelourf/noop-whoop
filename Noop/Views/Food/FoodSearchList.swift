@@ -178,8 +178,8 @@ struct FoodSearchList: View {
                 .accessibilityLabel(Text("Effacer la recherche"))
             }
         }
-        .background(NoopTheme.cardElevated)
-        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+        .background(NoopTheme.card)
+        .clipShape(RoundedRectangle(cornerRadius: NoopTheme.Radius.small, style: .continuous))
     }
 
     // MARK: Products
@@ -309,7 +309,7 @@ struct FoodSearchList: View {
                 FoodRow(food: food, last: last)
             }
             .buttonStyle(.plain)
-            Divider().overlay(NoopTheme.border)
+            Hairline()
         }
     }
 
