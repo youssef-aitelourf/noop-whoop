@@ -898,7 +898,7 @@ final class AppState {
         coachMessages = []
         proposalFailures = [:]
         attemptedDeletions = []
-        coachServer = nil
+        loadedCoachServer = nil
         persist()
     }
 
