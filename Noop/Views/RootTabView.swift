@@ -9,17 +9,13 @@ struct RootTabView: View {
         @Bindable var bindableState = appState
 
         TabView(selection: $bindableState.selectedTab) {
-            VitalsView()
-                .tabItem { Label("Vitals", systemImage: "waveform.path.ecg") }
-                .tag(NoopTab.vitals)
-
-            NutritionView()
-                .tabItem { Label("Nutrition", systemImage: "fork.knife") }
-                .tag(NoopTab.nutrition)
-
-            CoachView()
-                .tabItem { Label("Coach", systemImage: "sparkles") }
-                .tag(NoopTab.coach)
+            ForEach(NoopTab.all, id: \.self) { tab in
+                page(tab)
+                    // The tabs are at the top: see `MainTopBar`.
+                    .toolbar(.hidden, for: .tabBar)
+                    .tabItem { Label(tab.title, systemImage: tab.symbol) }
+                    .tag(tab)
+            }
         }
         .background(NoopTheme.background.ignoresSafeArea())
         .statusToast()
@@ -51,6 +47,15 @@ struct RootTabView: View {
             if appState.healthKit.isEnabled {
                 Task { await appState.syncHealthKit(silent: true) }
             }
+        }
+    }
+
+    @ViewBuilder
+    private func page(_ tab: NoopTab) -> some View {
+        switch tab {
+        case .vitals: VitalsView()
+        case .nutrition: NutritionView()
+        case .coach: CoachView()
         }
     }
 

@@ -49,13 +49,13 @@ All in `Noop/Theme/`. Views never write a hex value, a raw radius or a spacing o
 - **Loading:** skeleton with the shape of the content (`redacted` + soft pulse). A spinner only inside a busy button.
 - **Empty state:** SF Symbol, one sentence, one action when there is one.
 - **Bars:** glass on iOS 26 and later (system bars, `glassEffect` for our floating ones), `.ultraThinMaterial` before.
-  The tab bar uses the system look: no opaque appearance.
+  The tabs are at the top, on one line with the settings (`MainTopBar`), in place of the large titles.
 - **Motion:** spring `snappy`; figures use `.contentTransition(.numericText())`. Reduce Motion: no scale, no pulse, no movement.
 - **Haptics:** `sensoryFeedback` for a completed action (success), a changed selection, a refused action. Never on plain navigation.
 
 ## Screens
 
-1. **Navigation, Vitals:** system large titles; settings button top right; day switcher; three scores in one hero card,
+1. **Navigation, Vitals:** tabs and settings button in one bar at the top; day switcher; three scores in one hero card,
    figures larger than labels, rounded bar; data tiles without outline, icon in the data color, system font.
 2. **Nutrition:** calories as the hero figure with the remaining amount, the bar and the three macros in one card;
    the four meals as rows of one card with their "+"; the sentence field in a glass bar at the bottom.
