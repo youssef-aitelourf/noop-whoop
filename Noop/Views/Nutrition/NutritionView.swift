@@ -83,7 +83,9 @@ struct NutritionView: View {
     @ViewBuilder
     private var connectedContent: some View {
         let date = nutrition.selectedDate
-        NutritionDayRow()
+        DaySwitcher(date: date, canGoForward: nutrition.canGoToNextDay) {
+            nutrition.moveSelectedDay(by: $0)
+        }
         notice(for: date)
         if let day = nutrition.days[date] {
             NutritionSummary(
@@ -105,8 +107,14 @@ struct NutritionView: View {
                 .multilineTextAlignment(.center)
                 .padding(.top, 24)
         } else if failures[date] == nil {
-            ProgressView()
-                .padding(.top, 32)
+            VStack(spacing: NoopTheme.Space.s) {
+                ForEach(Meal.allCases) { meal in
+                    Text(meal.title)
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        .noopCard()
+                }
+            }
+            .skeleton()
         }
         if canAdd, nutrition.nextSetupStep == .profile || nutrition.nextSetupStep == .goals {
             setupRow
@@ -186,34 +194,5 @@ private struct NutritionTitleRow: View {
             }
             .accessibilityLabel("Réglages")
         }
-    }
-}
-
-private struct NutritionDayRow: View {
-    @Environment(AppState.self) private var appState
-
-    var body: some View {
-        HStack {
-            arrow("chevron.left", label: "Jour précédent", enabled: true, offset: -1)
-            Text(DayKey.long(appState.nutrition.selectedDate))
-                .font(.subheadline)
-                .foregroundStyle(NoopTheme.textSecondary)
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: .infinity)
-            arrow("chevron.right", label: "Jour suivant", enabled: appState.nutrition.canGoToNextDay, offset: 1)
-        }
-    }
-
-    private func arrow(_ symbol: String, label: LocalizedStringKey, enabled: Bool, offset: Int) -> some View {
-        Button {
-            appState.nutrition.moveSelectedDay(by: offset)
-        } label: {
-            Image(systemName: symbol)
-                .foregroundStyle(enabled ? NoopTheme.textPrimary : NoopTheme.separator)
-                .frame(minWidth: 44, minHeight: 44)
-                .contentShape(Rectangle())
-        }
-        .disabled(!enabled)
-        .accessibilityLabel(label)
     }
 }

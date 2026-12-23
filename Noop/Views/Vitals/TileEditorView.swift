@@ -19,9 +19,9 @@ struct TileEditorView: View {
                         .textCase(nil)
                 }
                 .listRowBackground(NoopTheme.card)
-                .listRowSeparatorTint(NoopTheme.border)
+                .listRowSeparatorTint(NoopTheme.separator)
             }
-            .tint(NoopTheme.recoveryGreen)
+            .sensoryFeedback(.selection, trigger: appState.vitalsTiles)
             .foregroundStyle(NoopTheme.textPrimary)
             .scrollContentBackground(.hidden)
             .background(NoopTheme.background)
@@ -30,7 +30,6 @@ struct TileEditorView: View {
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Terminé") { dismiss() }
-                        .tint(NoopTheme.textPrimary)
                 }
             }
         }
