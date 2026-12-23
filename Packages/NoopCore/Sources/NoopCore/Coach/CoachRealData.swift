@@ -60,29 +60,48 @@ extension NoopCoachService {
         snapshot: DashboardSnapshot,
         selectedDate: String,
         telemetry: CoachTelemetryContext,
-        phone: CoachPhoneData
-    ) -> String {
+        phone: CoachPhoneData,
+        visualData: CoachVisualData
+    ) -> CoachLocalAnswer {
         let day = CoachTelemetryBuilder.selectedDay(snapshot: snapshot, selectedDate: selectedDate)
-        var lines = whoopLines(snapshot: snapshot, day: day) + healthLines(day: day, phone: phone)
-        if let weight = phone.weights.last(where: { $0.date <= day.date }) {
-            lines.append(coreText("Poids : \(String(format: "%.1f", weight.kilograms)) kg (saisi le \(weight.date))"))
-        }
+        let hasMeasures = !(whoopLines(snapshot: snapshot, day: day) + healthLines(day: day, phone: phone)).isEmpty
+            || phone.weights.contains { $0.date <= day.date }
+        let atRisk = Self.isAtRisk(telemetry)
+        let riskLine = coreText("Surveille tes symptômes pendant 48 h.")
 
-        var blocks = [coreText("### Ce que je sais pour le \(day.date)")]
-        if lines.isEmpty {
-            blocks.append(coreText("Je n'ai encore aucune mesure pour ce jour, donc pas de conseil chiffré."))
-        } else {
-            blocks.append(lines.joined(separator: "\n"))
-            blocks.append(coreText("Le reste m'est inconnu : je ne l'invente pas."))
+        guard hasMeasures else {
+            return CoachLocalAnswer(
+                headline: coreText("Je n'ai aucune mesure pour ce jour."),
+                sentences: [coreText("La recovery et le strain viennent du bracelet WHOOP.")]
+            )
         }
-        if day.recovery?.score != nil {
-            blocks.append(trainingActionLine(
-                zone: day.recoveryZone, target: day.strainTarget, currentStrain: day.cycle?.score?.strain
-            ))
-        } else {
-            blocks.append(coreText("La recovery et le strain viennent du bracelet WHOOP."))
+        let requests: [CoachVisualRequest] = [
+            .figures([.recovery, .strain, .sleep, .rhr]), .figures([.hrv, .steps, .weight]),
+        ]
+        guard day.recovery?.score != nil else {
+            return CoachLocalAnswer(
+                headline: atRisk
+                    ? coreText("Repos : ton corps montre des signes anormaux.")
+                    : coreText("Il me manque ta recovery pour te conseiller."),
+                sentences: [atRisk ? riskLine : coreText("Elle vient du bracelet WHOOP : je ne l'invente pas.")],
+                requests: requests
+            )
         }
-        return blocks.joined(separator: "\n\n") + formatLocalMemorySection(telemetry.athleteMemory)
+        var sentences = [atRisk ? riskLine : Self.zoneAction(day.recoveryZone)]
+        if let injury = Self.injuryLine(telemetry.athleteMemory) {
+            sentences.append(injury)
+        } else if !atRisk, visualData.today(.strain) == nil {
+            sentences.append(Self.targetLine(day.strainTarget))
+        } else {
+            sentences.append(coreText("Des mesures manquent : je ne les invente pas."))
+        }
+        return CoachLocalAnswer(
+            headline: atRisk
+                ? coreText("Repos aujourd'hui : ton corps montre des signes anormaux.")
+                : Self.zoneHeadline(day.recoveryZone),
+            sentences: sentences,
+            requests: requests
+        )
     }
 
     // MARK: Lines

@@ -1,0 +1,205 @@
+import Foundation
+
+public enum CoachShowParser {
+    private static let trendDays = [7, 14, 30]
+
+    private struct Raw: Decodable {
+        struct Step: Decodable {
+            let label: String?
+            let detail: String?
+        }
+        let type: String
+        let metrics: [String]?
+        let days: Double?
+        let title: String?
+        let steps: [Step]?
+    }
+
+    /// Separates the text to show from the visuals it asks for. An unusable tag is dropped.
+    public static func split(_ reply: String) -> (text: String, requests: [CoachVisualRequest]) {
+        var requests: [CoachVisualRequest] = []
+        for match in reply.matches(of: /(?s)<show>(.*?)<\/show>/) {
+            guard let request = request(from: String(match.output.1)), !requests.contains(request) else { continue }
+            requests.append(request)
+        }
+        let text = reply
+            .replacing(/(?s)<show>.*?<\/show>/, with: "")
+            // An answer cut short can leave a tag open.
+            .replacing(/(?s)<show>.*$/, with: "")
+            .replacing("</show>", with: "")
+            .replacing(/\n[ \t]*\n(?:[ \t]*\n)+/, with: "\n\n")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        return (text, requests)
+    }
+
+    private static func request(from json: String) -> CoachVisualRequest? {
+        guard let raw = try? JSONDecoder().decode(Raw.self, from: Data(json.utf8)) else { return nil }
+        var metrics: [CoachMetric] = []
+        for metric in (raw.metrics ?? []).compactMap(CoachMetric.init(rawValue:)) where !metrics.contains(metric) {
+            metrics.append(metric)
+        }
+        switch raw.type {
+        case "trend":
+            guard !metrics.isEmpty else { return nil }
+            let asked = raw.days ?? 7
+            let days = trendDays.min { abs(Double($0) - asked) < abs(Double($1) - asked) } ?? 7
+            return .trend(Array(metrics.prefix(2)), days: days)
+        case "figures":
+            return metrics.isEmpty ? nil : .figures(Array(metrics.prefix(4)))
+        case "macros":
+            return .macros
+        case "plan":
+            let title = cut(raw.title, to: 60)
+            let steps = (raw.steps ?? []).compactMap { step -> CoachPlanStep? in
+                let label = cut(step.label, to: 40)
+                return label.isEmpty ? nil : CoachPlanStep(label: label, detail: cut(step.detail, to: 80))
+            }
+            guard !title.isEmpty, steps.count >= 2 else { return nil }
+            return .plan(title: title, steps: Array(steps.prefix(6)))
+        default:
+            return nil
+        }
+    }
+
+    private static func cut(_ text: String?, to limit: Int) -> String {
+        String((text ?? "").trimmingCharacters(in: .whitespacesAndNewlines).prefix(limit))
+    }
+}
+
+extension CoachVisualData {
+    private static let limit = 2
+
+    /// The visuals that have something to show, at most two.
+    func visuals(for requests: [CoachVisualRequest]) -> [CoachVisual] {
+        Array(requests.compactMap(visual(for:)).prefix(Self.limit))
+    }
+
+    func visual(for request: CoachVisualRequest) -> CoachVisual? {
+        switch request {
+        case .trend(let metrics, let days):
+            let drawn = metrics.compactMap { metric -> CoachVisual.Series? in
+                let points = Array((series[metric] ?? []).suffix(days))
+                guard points.filter({ $0.value != nil }).count >= 2 else { return nil }
+                return CoachVisual.Series(metric: metric, points: points)
+            }
+            return drawn.isEmpty ? nil : .trend(drawn)
+        case .figures(let metrics):
+            let readings = metrics.compactMap { metric in
+                today(metric).map { CoachVisual.Reading(metric: metric, value: $0, range: ranges[metric]) }
+            }
+            return readings.isEmpty ? nil : .figures(readings)
+        case .macros:
+            return eatenToday.map { .macros(eaten: $0, targets: targets) }
+        case .plan(let title, let steps):
+            return .plan(title: title, steps: steps)
+        }
+    }
+
+    func today(_ metric: CoachMetric) -> Double? {
+        series[metric]?.last?.value
+    }
+}
+
+extension CoachMetric {
+    var promptName: String {
+        switch self {
+        case .recovery: coreText("récupération")
+        case .strain: coreText("strain")
+        case .sleep: coreText("sommeil")
+        case .hrv: coreText("VFC")
+        case .rhr: coreText("FC au repos")
+        case .spo2: coreText("oxygène du sang")
+        case .respiratory: coreText("fréquence respiratoire")
+        case .steps: coreText("pas")
+        case .weight: coreText("poids")
+        case .skinTemperature: coreText("température de la peau")
+        case .burned: coreText("calories dépensées")
+        case .eaten: coreText("calories mangées")
+        case .protein: coreText("protéines")
+        case .fat: coreText("lipides")
+        case .netCarbs: coreText("glucides nets")
+        }
+    }
+}
+
+extension CoachVisual {
+    /// Reminds the coach of what it showed, without the values.
+    var historyNote: String {
+        let content = switch self {
+        case .trend(let series):
+            coreText("courbe \(series.map(\.metric.promptName).joined(separator: ", ")) sur \(String(series.first?.points.count ?? 0)) jours")
+        case .figures(let readings):
+            coreText("chiffres du jour : \(readings.map(\.metric.promptName).joined(separator: ", "))")
+        case .macros:
+            coreText("mangé aujourd'hui contre l'objectif")
+        case .plan(let title, let steps):
+            coreText("plan « \(title) » : \(steps.map(\.label).joined(separator: ", "))")
+        }
+        return coreText("[Affiché : \(content)]")
+    }
+}
+
+/// How the coach must answer and what it can show. Sent after the measurements, and never cut.
+enum CoachAnswerStyle {
+    static func instructions(_ data: CoachVisualData) -> String {
+        var measured: [(metric: CoachMetric, days: Int, today: Bool)] = []
+        for metric in CoachMetric.allCases {
+            let days = (data.series[metric] ?? []).filter { $0.value != nil }.count
+            if days > 0 { measured.append((metric, days, data.today(metric) != nil)) }
+        }
+        let ofTheDay = measured.filter(\.today).map(\.metric)
+
+        var tools: [String] = []
+        if measured.contains(where: { $0.days >= 2 }) {
+            tools.append(coreText("<show>{\"type\":\"trend\",\"metrics\":[\"recovery\"],\"days\":7}</show> : courbe de 1 ou 2 mesures sur 7, 14 ou 30 jours, avec au moins 2 jours mesurés ;"))
+        }
+        if !ofTheDay.isEmpty {
+            tools.append(coreText("<show>{\"type\":\"figures\",\"metrics\":[\"recovery\",\"sleep\"]}</show> : 1 à 4 chiffres du jour ;"))
+        }
+        if data.eatenToday != nil {
+            tools.append(coreText("<show>{\"type\":\"macros\"}</show> : mangé aujourd'hui contre l'objectif ;"))
+        }
+        tools.append(coreText("<show>{\"type\":\"plan\",\"title\":\"Séance du jour\",\"steps\":[{\"label\":\"Échauffement\",\"detail\":\"10 min, tranquille\"},{\"label\":\"Course\",\"detail\":\"25 min, tu peux parler\"}]}</show> : 2 à 6 étapes ; title 60 caractères au plus, label 40, detail 80."))
+
+        var blocks = [
+            coreText("""
+            === FORME DE LA RÉPONSE (PASSE AVANT TOUT LE RESTE) ===
+            L'athlète lit sur son téléphone. Tutoie, avec des mots simples.
+            - Première ligne : la réponse, 12 mots au plus, sans titre ni #.
+            - Ensuite 2 phrases courtes au plus, ou 3 puces.
+            - 50 mots en tout, 120 seulement si l'athlète demande des détails.
+            - Ne répète pas les chiffres qu'un visuel montre.
+            - Pas de jargon (ACWR, z-score, ln(rMSSD), CV) sauf si l'athlète emploie le mot.
+            - Une donnée manque : dis-le en une phrase, n'invente rien.
+            - Risque de maladie ou de surcharge : dis-le clairement.
+            """),
+            coreText("""
+            === VISUELS ===
+            Pour afficher un visuel, écris une balise sur sa propre ligne : l'app la remplace par un dessin avec les vraies valeurs. N'écris jamais de valeur dans une balise. 2 visuels au plus. Ne parle pas de ces balises.
+            """) + "\n" + tools.joined(separator: "\n"),
+        ]
+        if measured.isEmpty {
+            blocks.append(coreText("Aucune mesure ne peut être dessinée : seul plan reste possible."))
+        } else {
+            let lines = measured.map { entry in
+                let line = coreText("- \(entry.metric.rawValue) (\(entry.metric.promptName)) : \(String(entry.days))")
+                return entry.today ? line + coreText(", dont le jour choisi") : line
+            }
+            blocks.append(([coreText("Mesures dessinables (jours mesurés sur 30) :")] + lines).joined(separator: "\n"))
+        }
+        blocks.append(example(ofTheDay))
+        return blocks.joined(separator: "\n\n")
+    }
+
+    private static func example(_ ofTheDay: [CoachMetric]) -> String {
+        let tag = ofTheDay.isEmpty
+            ? #"<show>{"type":"plan","title":"\#(coreText("Ce soir"))","steps":[{"label":"\#(coreText("Dîner"))","detail":"\#(coreText("léger"))"},{"label":"\#(coreText("Coucher"))","detail":"\#(coreText("plus tôt"))"}]}</show>"#
+            : #"<show>{"type":"figures","metrics":[\#(ofTheDay.prefix(2).map { "\"\($0.rawValue)\"" }.joined(separator: ","))]}</show>"#
+        return [
+            coreText("Exemple de réponse :"),
+            coreText("Journée calme aujourd'hui."),
+            tag,
+            coreText("Marche 30 minutes et couche-toi tôt."),
+        ].joined(separator: "\n")
+    }
+}

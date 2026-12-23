@@ -454,8 +454,8 @@ final class NoopCoreTests: XCTestCase {
         )
         XCTAssertEqual(trainingReply.providerUsed, "noop-local")
         XCTAssertEqual(trainingReply.modelUsed, "Moteur physiologique local")
-        XCTAssertTrue(trainingReply.content.contains("\(expectedRec)%"))
-        XCTAssertTrue(trainingReply.content.contains(expectedTargetMin))
+        // Without values to draw, the target is written.
+        XCTAssertTrue(trainingReply.content.contains(expectedTargetMin), trainingReply.content)
 
         let sleepReply = await coach.reply(
             userMessage: "Analyse mon sommeil et mon heure de coucher pour ce soir",
@@ -467,7 +467,7 @@ final class NoopCoreTests: XCTestCase {
             customModel: nil
         )
         XCTAssertEqual(sleepReply.providerUsed, "noop-local")
-        XCTAssertTrue(sleepReply.content.contains("Sommeil"))
+        XCTAssertTrue(sleepReply.content.contains("Couche-toi vers"), sleepReply.content)
     }
 
     // MARK: - 6. Local Persistence Round-Trip
