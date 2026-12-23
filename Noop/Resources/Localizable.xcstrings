@@ -6831,16 +6831,6 @@
         }
       }
     },
-    "Suit l'iPhone. Tu peux le forcer ici." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Follows the iPhone. You can force it here."
-          }
-        }
-      }
-    },
     "Bouton « Écouter »" : {
       "localizations" : {
         "en" : {
@@ -7681,16 +7671,6 @@
         }
       }
     },
-    "Standard" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Standard"
-          }
-        }
-      }
-    },
     "%@ du besoin" : {
       "localizations" : {
         "en" : {
@@ -8057,6 +8037,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No steps received for this day: the total does not count them."
+          }
+        }
+      }
+    },
+    "Clair" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Light"
+          }
+        }
+      }
+    },
+    "Sombre" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dark"
+          }
+        }
+      }
+    },
+    "Apparence" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Appearance"
+          }
+        }
+      }
+    },
+    "Contraste élevé suit le mode clair ou sombre de l'iPhone." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "High contrast follows the light or dark mode of the iPhone."
           }
         }
       }

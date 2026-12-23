@@ -11,16 +11,12 @@ struct DisplaySettingsView: View {
 
         SettingsPage("Affichage et accessibilité") {
             preview
+            appearance
 
             section("Lecture") {
                 option(
                     "Accueil simplifié", "Un seul score à la fois, en grand.",
                     isOn: $options.simplifiedHome
-                )
-                Hairline()
-                option(
-                    "Contraste élevé", "Suit l'iPhone. Tu peux le forcer ici.",
-                    isOn: $options.highContrast
                 )
                 Hairline()
                 option(
@@ -43,12 +39,13 @@ struct DisplaySettingsView: View {
             }
         }
         .noopFeedback(.selection, trigger: choices)
+        .noopFeedback(.selection, trigger: options.appearance)
     }
 
     private var choices: [Bool] {
         [
-            options.simplifiedHome, options.highContrast, options.showsListen,
-            options.messagesStay, options.haptics, options.leftHanded,
+            options.simplifiedHome, options.showsListen, options.messagesStay,
+            options.haptics, options.leftHanded,
         ]
     }
 
@@ -106,6 +103,53 @@ struct DisplaySettingsView: View {
             .accessibilityHidden(true)
     }
 
+    // MARK: - Appearance
+
+    private var appearance: some View {
+        VStack(alignment: .leading, spacing: NoopTheme.Space.s) {
+            Text("Apparence")
+                .font(.title3.weight(.semibold))
+                .foregroundStyle(NoopTheme.textPrimary)
+                .accessibilityAddTraits(.isHeader)
+            let columns = Array(
+                repeating: GridItem(.flexible(), spacing: NoopTheme.Space.s),
+                count: typeSize.isAccessibilitySize ? 1 : 2
+            )
+            LazyVGrid(columns: columns, spacing: NoopTheme.Space.s) {
+                ForEach(Appearance.allCases) { choice(of: $0) }
+            }
+            Text("Contraste élevé suit le mode clair ou sombre de l'iPhone.")
+                .font(.footnote)
+                .foregroundStyle(NoopTheme.textSecondary)
+        }
+        .padding(.top, NoopTheme.Space.xs)
+    }
+
+    private func choice(of appearance: Appearance) -> some View {
+        let isSelected = options.appearance == appearance
+        let shape = RoundedRectangle(cornerRadius: NoopTheme.Radius.inner, style: .continuous)
+        return Button {
+            options.appearance = appearance
+        } label: {
+            HStack(spacing: NoopTheme.Space.xs) {
+                Image(systemName: appearance.symbol)
+                    .accessibilityHidden(true)
+                Text(verbatim: appearance.title)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+            }
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(isSelected ? NoopTheme.onAccent : NoopTheme.textPrimary)
+            .padding(.horizontal, NoopTheme.Space.m)
+            .frame(maxWidth: .infinity, minHeight: 56)
+            .background(isSelected ? NoopTheme.accent : NoopTheme.card, in: shape)
+            .noopContrastOutline(shape)
+        }
+        .buttonStyle(.pressable)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
     // MARK: - Options
 
     private func section(_ title: LocalizedStringKey, @ViewBuilder content: () -> some View) -> some View {
@@ -147,6 +191,26 @@ struct DisplaySettingsView: View {
             Text("Ouvre la page de Noop dans Réglages. Reviens ensuite en arrière, puis ouvre Accessibilité.")
                 .font(.footnote)
                 .foregroundStyle(NoopTheme.textSecondary)
+        }
+    }
+}
+
+extension Appearance {
+    var title: String {
+        switch self {
+        case .system: String(localized: "Système")
+        case .light: String(localized: "Clair")
+        case .dark: String(localized: "Sombre")
+        case .highContrast: String(localized: "Contraste élevé")
+        }
+    }
+
+    fileprivate var symbol: String {
+        switch self {
+        case .system: "iphone"
+        case .light: "sun.max"
+        case .dark: "moon"
+        case .highContrast: "circle.lefthalf.filled"
         }
     }
 }

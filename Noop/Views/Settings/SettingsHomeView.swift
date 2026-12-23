@@ -83,7 +83,7 @@ struct SettingsHomeView: View {
     }
 
     private var displayValue: String {
-        accessibility.highContrast ? String(localized: "Contraste élevé") : String(localized: "Standard")
+        accessibility.appearance.title
     }
 
     private var accountValue: String {

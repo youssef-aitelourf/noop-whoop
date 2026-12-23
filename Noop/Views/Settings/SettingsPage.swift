@@ -26,6 +26,8 @@ struct SettingsPage<Content: View>: View {
             .padding(.vertical, NoopTheme.Space.m)
         }
         .scrollDismissesKeyboard(.interactively)
+        // Here because a sheet does not inherit it from the root.
+        .toggleStyle(.noop)
         .background(NoopTheme.background.ignoresSafeArea())
         .navigationTitle(title)
         .navigationBarTitleDisplayMode(titleDisplayMode)

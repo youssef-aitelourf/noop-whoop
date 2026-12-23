@@ -46,7 +46,6 @@ private struct WeekBars: View {
 
     @ScaledMetric(relativeTo: .body) private var height = 180.0
     @ScaledMetric(relativeTo: .footnote) private var valueHeight = 22.0
-    @Environment(\.colorSchemeContrast) private var contrast
 
     private var top: Double { max(stats.maximum, .leastNonzeroMagnitude) }
 
@@ -99,7 +98,7 @@ private struct WeekBars: View {
                     .background(NoopTheme.background)
                 shape
                     .fill(isLast ? color : NoopTheme.background)
-                    .overlay { shape.strokeBorder(color, lineWidth: NoopTheme.outlineWidth(contrast)) }
+                    .overlay { shape.strokeBorder(color, lineWidth: NoopTheme.outlineWidth) }
                     .overlay(alignment: .top) {
                         if let state = series.state(point), barHeight >= 32 {
                             Image(systemName: state.level.symbol)

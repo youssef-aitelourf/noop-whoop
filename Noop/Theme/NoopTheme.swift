@@ -35,36 +35,39 @@ extension Color {
 // MARK: - Design tokens
 
 enum NoopTheme {
+    // Increased contrast (`high`): text and data at 7:1 on cards, with soft grays and muted colors rather than
+    // pure black and bright ones.
+
     // Surfaces
-    static let background = Color(0xFFFFFF, 0x000000)
-    static let card = Color(0xF1F1F5, 0x161619, high: (0xFFFFFF, 0x000000))
+    static let background = Color(0xFFFFFF, 0x000000, high: (0xF7F7FA, 0x121216))
+    static let card = Color(0xF1F1F5, 0x161619, high: (0xFFFFFF, 0x1D1D22))
     /// Field, secondary button or inner element of a card.
-    static let cardElevated = Color(0xE4E4EB, 0x28282E)
+    static let cardElevated = Color(0xE4E4EB, 0x28282E, high: (0xE6E6EC, 0x2E2E35))
     /// Outline of tiles, and of filled cards with increased contrast.
-    static let outline = Color(0x0A0A0C, 0xFFFFFF, high: (0x000000, 0xFFFFFF), alpha: (0.34, 0.42))
-    static let separator = Color(0x0A0A0C, 0xFFFFFF, high: (0x000000, 0xFFFFFF), alpha: (0.13, 0.15))
+    static let outline = Color(0x0A0A0C, 0xFFFFFF, high: (0x5C5C68, 0xA0A0AC), alpha: (0.34, 0.42))
+    static let separator = Color(0x0A0A0C, 0xFFFFFF, high: (0xA5A5B0, 0x55555F), alpha: (0.13, 0.15))
     /// Empty part of a bar, soft neutral fill.
-    static let track = Color(0xE4E4EB, 0x28282E)
+    static let track = Color(0xE4E4EB, 0x28282E, high: (0xE0E0E7, 0x34343C))
 
     // Text
-    static let textPrimary = Color(0x0A0A0C, 0xFFFFFF, high: (0x000000, 0xFFFFFF))
-    static let textSecondary = Color(0x55555F, 0xB6B6C0, high: (0x1C1C22, 0xFFFFFF))
-    static let textMuted = Color(0x656570, 0x94949F, high: (0x1C1C22, 0xFFFFFF))
+    static let textPrimary = Color(0x0A0A0C, 0xFFFFFF, high: (0x16161A, 0xF2F2F5))
+    static let textSecondary = Color(0x55555F, 0xB6B6C0, high: (0x3A3A43, 0xD0D0D8))
+    static let textMuted = Color(0x656570, 0x94949F, high: (0x44444E, 0xC0C0CA))
 
     // Actions are ink: colors only carry data.
     static let accent = textPrimary
     /// Text on a fill of `accent` or of a data color.
-    static let onAccent = Color(0xFFFFFF, 0x0A0A0C)
+    static let onAccent = Color(0xFFFFFF, 0x0A0A0C, high: (0xFFFFFF, 0x121216))
 
     // Data and states
-    static let recoveryGreen = Color(0x0A7F48, 0x3ECF8E, high: (0x00572F, 0x6BF0B5))
-    static let recoveryYellow = Color(0x8A5A00, 0xFFC233, high: (0x6B4600, 0xFFD84D))
-    static let recoveryRed = Color(0xC4281C, 0xFF7A6E)
-    static let strainCyan = Color(0x2C63EC, 0x5C98FF, high: (0x1F57E0, 0x5C98FF))
-    static let sleepLavender = Color(0x5A35C0, 0xC3B2FF)
-    static let protein = Color(0xC83363, 0xFF7A9C, high: (0xA3123F, 0xFFA3BA))
-    static let carbs = Color(0x956300, 0xF2C230, high: (0x6B4600, 0xFFD84D))
-    static let fat = Color(0x007893, 0x3FB6C9, high: (0x005468, 0x7FE0EF))
+    static let recoveryGreen = Color(0x0A7F48, 0x3ECF8E, high: (0x1D5E42, 0x86D9B0))
+    static let recoveryYellow = Color(0x8A5A00, 0xFFC233, high: (0x664A14, 0xE6C46A))
+    static let recoveryRed = Color(0xC4281C, 0xFF7A6E, high: (0x8F2F27, 0xF5A097))
+    static let strainCyan = Color(0x2C63EC, 0x5C98FF, high: (0x2A4C9E, 0x93B9F5))
+    static let sleepLavender = Color(0x5A35C0, 0xC3B2FF, high: (0x4B3A8C, 0xC9BCF2))
+    static let protein = Color(0xC83363, 0xFF7A9C, high: (0x8A2F4E, 0xF2A6B8))
+    static let carbs = Color(0x956300, 0xF2C230, high: (0x664A14, 0xE3C477))
+    static let fat = Color(0x007893, 0x3FB6C9, high: (0x1F5866, 0x8CCFDB))
     /// Amber bars and chart marks.
     static let amberFill = recoveryYellow
 
@@ -89,9 +92,7 @@ enum NoopTheme {
         static let card: CGFloat = 24
     }
 
-    static func outlineWidth(_ contrast: ColorSchemeContrast) -> CGFloat {
-        contrast == .increased ? 2 : 1.5
-    }
+    static let outlineWidth: CGFloat = 1.5
 
     static func recoveryColor(for zone: RecoveryZone) -> Color {
         switch zone {
