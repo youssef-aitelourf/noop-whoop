@@ -56,7 +56,7 @@ struct NoopButtonStyle: ButtonStyle {
             guard isEnabled else { return NoopTheme.textSecondary }
             return switch kind {
             case .primary: NoopTheme.onAccent
-            case .secondary: NoopTheme.accent
+            case .secondary: NoopTheme.textPrimary
             case .destructive: NoopTheme.recoveryRed
             }
         }
@@ -65,7 +65,7 @@ struct NoopButtonStyle: ButtonStyle {
             guard isEnabled else { return NoopTheme.track }
             return switch kind {
             case .primary: NoopTheme.accent
-            case .secondary: NoopTheme.accent.opacity(0.12)
+            case .secondary: NoopTheme.cardElevated
             case .destructive: NoopTheme.recoveryRed.opacity(0.12)
             }
         }
@@ -88,13 +88,36 @@ struct NoopIconButtonStyle: ButtonStyle {
                 .font(.body.weight(.semibold))
                 // Larger symbols would spill out of the circle.
                 .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                .accessibilityShowsLargeContentViewer()
                 .foregroundStyle(isEnabled ? NoopTheme.textPrimary : NoopTheme.textMuted.opacity(0.5))
                 .frame(minWidth: 44, minHeight: 44)
                 .background(NoopTheme.track, in: Circle())
+                .noopContrastOutline(Circle())
                 .contentShape(Circle())
                 .modifier(PressEffect(isPressed: configuration.isPressed))
         }
     }
+}
+
+/// Compact capsule, as wide as its label.
+struct NoopPillButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.subheadline.weight(.semibold))
+            .multilineTextAlignment(.center)
+            .foregroundStyle(NoopTheme.textPrimary)
+            .padding(.horizontal, NoopTheme.Space.m)
+            .padding(.vertical, NoopTheme.Space.xs)
+            .frame(minWidth: 44, minHeight: 44)
+            .background(NoopTheme.cardElevated, in: Capsule())
+            .noopContrastOutline(Capsule())
+            .contentShape(Capsule())
+            .modifier(PressEffect(isPressed: configuration.isPressed))
+    }
+}
+
+extension ButtonStyle where Self == NoopPillButtonStyle {
+    static var noopPill: NoopPillButtonStyle { NoopPillButtonStyle() }
 }
 
 extension ButtonStyle where Self == PressableButtonStyle {

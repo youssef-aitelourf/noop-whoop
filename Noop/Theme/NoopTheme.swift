@@ -16,12 +16,18 @@ extension UIColor {
 }
 
 extension Color {
-    /// A color that follows the light or dark setting.
-    fileprivate init(_ light: UInt32, _ dark: UInt32, lightAlpha: CGFloat = 1, darkAlpha: CGFloat = 1) {
+    /// A color that follows the light or dark setting and Increase Contrast.
+    fileprivate init(
+        _ light: UInt32, _ dark: UInt32,
+        high: (light: UInt32, dark: UInt32)? = nil,
+        alpha: (light: CGFloat, dark: CGFloat) = (1, 1)
+    ) {
         self.init(uiColor: UIColor { traits in
-            traits.userInterfaceStyle == .dark
-                ? UIColor(hex: dark, alpha: darkAlpha)
-                : UIColor(hex: light, alpha: lightAlpha)
+            let isDark = traits.userInterfaceStyle == .dark
+            if traits.accessibilityContrast == .high, let high {
+                return UIColor(hex: isDark ? high.dark : high.light, alpha: 1)
+            }
+            return UIColor(hex: isDark ? dark : light, alpha: isDark ? alpha.dark : alpha.light)
         })
     }
 }
@@ -30,32 +36,37 @@ extension Color {
 
 enum NoopTheme {
     // Surfaces
-    static let background = Color(0xF2F2F7, 0x000000)
-    static let card = Color(0xFFFFFF, 0x1C1C1E)
-    /// Field or inner element of a card. Same as `background` in light mode: only use it on a card.
-    static let cardElevated = Color(0xF2F2F7, 0x2C2C2E)
-    static let separator = Color(0x000000, 0xFFFFFF, lightAlpha: 0.05, darkAlpha: 0.1)
+    static let background = Color(0xFFFFFF, 0x000000)
+    static let card = Color(0xF1F1F5, 0x161619, high: (0xFFFFFF, 0x000000))
+    /// Field, secondary button or inner element of a card.
+    static let cardElevated = Color(0xE4E4EB, 0x28282E)
+    /// Outline of tiles, and of filled cards with increased contrast.
+    static let outline = Color(0x0A0A0C, 0xFFFFFF, high: (0x000000, 0xFFFFFF), alpha: (0.34, 0.42))
+    static let separator = Color(0x0A0A0C, 0xFFFFFF, high: (0x000000, 0xFFFFFF), alpha: (0.13, 0.15))
     /// Empty part of a bar, soft neutral fill.
-    static let track = Color(0x000000, 0xFFFFFF, lightAlpha: 0.08, darkAlpha: 0.12)
+    static let track = Color(0xE4E4EB, 0x28282E)
 
     // Text
-    static let textPrimary = Color(0x0B1220, 0xF5F7FA)
-    static let textSecondary = Color(0x565F6D, 0xA3ABB8)
-    static let textMuted = Color(0x656D7A, 0x8E96A3)
+    static let textPrimary = Color(0x0A0A0C, 0xFFFFFF, high: (0x000000, 0xFFFFFF))
+    static let textSecondary = Color(0x55555F, 0xB6B6C0, high: (0x1C1C22, 0xFFFFFF))
+    static let textMuted = Color(0x656570, 0x94949F, high: (0x1C1C22, 0xFFFFFF))
 
-    // Actions
-    static let accent = Color(0x0E7A4B, 0x45D18C)
+    // Actions are ink: colors only carry data.
+    static let accent = textPrimary
     /// Text on a fill of `accent` or of a data color.
-    static let onAccent = Color(0xFFFFFF, 0x0B1220)
+    static let onAccent = Color(0xFFFFFF, 0x0A0A0C)
 
     // Data and states
-    static let recoveryGreen = accent
-    static let recoveryYellow = Color(0x8F5A00, 0xF5B700)
-    static let recoveryRed = Color(0xC81E3A, 0xFF6B7C)
-    static let strainCyan = Color(0x0A66C2, 0x55ADFF)
-    static let sleepLavender = Color(0x6A4FD0, 0xA897FF)
-    /// Amber bars, segments, dots and chart marks: `recoveryYellow` looks brown as a fill on light.
-    static let amberFill = Color(0xC77F00, 0xF5B700)
+    static let recoveryGreen = Color(0x0A7F48, 0x3ECF8E, high: (0x00572F, 0x6BF0B5))
+    static let recoveryYellow = Color(0x8A5A00, 0xFFC233, high: (0x6B4600, 0xFFD84D))
+    static let recoveryRed = Color(0xC4281C, 0xFF7A6E)
+    static let strainCyan = Color(0x2C63EC, 0x5C98FF, high: (0x1F57E0, 0x5C98FF))
+    static let sleepLavender = Color(0x5A35C0, 0xC3B2FF)
+    static let protein = Color(0xC83363, 0xFF7A9C, high: (0xA3123F, 0xFFA3BA))
+    static let carbs = Color(0x956300, 0xF2C230, high: (0x6B4600, 0xFFD84D))
+    static let fat = Color(0x007893, 0x3FB6C9, high: (0x005468, 0x7FE0EF))
+    /// Amber bars and chart marks.
+    static let amberFill = recoveryYellow
 
     enum Space {
         static let xxs: CGFloat = 4
@@ -70,9 +81,16 @@ enum NoopTheme {
 
     /// Continuous corners. Buttons and pills are capsules.
     enum Radius {
+        static let bar: CGFloat = 4
+        /// Macro badge.
+        static let badge: CGFloat = 6
         static let small: CGFloat = 12
         static let inner: CGFloat = 16
         static let card: CGFloat = 24
+    }
+
+    static func outlineWidth(_ contrast: ColorSchemeContrast) -> CGFloat {
+        contrast == .increased ? 2 : 1.5
     }
 
     static func recoveryColor(for zone: RecoveryZone) -> Color {
