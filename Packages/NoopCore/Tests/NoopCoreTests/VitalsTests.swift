@@ -166,7 +166,7 @@ final class VitalsTests: XCTestCase {
         try JSONSerialization.data(withJSONObject: json).write(to: url)
         let future = store.loadState()
         XCTAssertEqual(future.coachMessages.count, 1)
-        XCTAssertEqual(VitalsTile.visible(from: future.vitalsTiles), [.calories, .weight])
+        XCTAssertEqual(VitalsTile.visible(from: future.vitalsTiles), [.weight, .calories])
         XCTAssertEqual(VitalsTile.visible(from: []), [])
     }
 

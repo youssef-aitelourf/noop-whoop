@@ -891,10 +891,11 @@ public enum LocalBiometricScorer {
         }
 
         // Supplement unrecorded portion of the 24h cycle with resting BMR (~4.3 kJ/kg/hour) only if partially recorded
-        let safeWeight = weightKg.isFinite && weightKg > 25.0 ? weightKg : 75.0
-        let basalPerSec = (safeWeight * 100.0) / 86_400.0 // ~7,500 kJ/day for 75 kg
+        let hasWeight = weightKg.isFinite && weightKg > 25.0
+        let basalPerSec = (weightKg * 100.0) / 86_400.0 // ~7,500 kJ/day for 75 kg
         let unrecordedSec = max(0.0, min(86_400.0 - activeDurationSec, activeDurationSec > 3_600 ? (86_400.0 - activeDurationSec) : 0.0))
-        let totalKj = roundTo(max(activeKj, activeKj + unrecordedSec * basalPerSec), places: 1)
+        // Calories depend on the weight: without one there are none.
+        let totalKj = hasWeight ? roundTo(max(activeKj, activeKj + unrecordedSec * basalPerSec), places: 1) : 0
 
         let avgHR = totalWeightSec > 0
             ? Int((weightedHRSum / totalWeightSec).rounded())

@@ -92,11 +92,9 @@ private struct WeightEntryCard: View {
         if let latest = appState.weights.last {
             return Text("Rien de saisi jusqu'à ce jour. Valeur proposée : ta saisie du \(DayKey.withYear(latest.date)).")
         }
-        return switch appState.snapshot.mode {
-        case .synthetic: Text("Tu n'as encore rien saisi. Cette valeur vient des données d'exemple.")
-        case .live: Text("Tu n'as encore rien saisi. Cette valeur vient de ton profil WHOOP.")
-        case .bluetooth: Text("Tu n'as encore rien saisi. Cette valeur est celle par défaut de l'app.")
-        }
+        return appState.showsExamples
+            ? Text("Tu n'as encore rien saisi. Cette valeur vient des données d'exemple.")
+            : Text("Tu n'as encore rien saisi.")
     }
 
     private func prefill() {

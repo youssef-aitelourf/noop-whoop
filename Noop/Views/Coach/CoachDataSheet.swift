@@ -47,8 +47,8 @@ struct CoachDataSheet: View {
             row(VitalsMetric.recovery.title, recovery.map { VitalsMetric.recovery.format($0.recoveryScore) })
             row(String(localized: "Strain"), day.cycle?.score.map { VitalsMetric.strain.format($0.strain) })
             row(String(localized: "Sommeil"), day.sleep?.score.map { VitalsMetric.sleep.format($0.sleepPerformancePercentage) })
-            row(String(localized: "VFC"), recovery.map { VitalsTile.hrv.format($0.hrvRmssdMilli) })
-            row(VitalsTile.rhr.title, recovery.map { VitalsTile.rhr.format($0.restingHeartRate) })
+            row(appState.hrvTitle(on: day.date), appState.tileValue(.hrv, on: day.date).map(VitalsTile.hrv.format))
+            row(VitalsTile.rhr.title, appState.tileValue(.rhr, on: day.date).map(VitalsTile.rhr.format))
             row(String(localized: "Source"), source)
             if let service {
                 row(String(localized: "Service"), service)
@@ -78,11 +78,11 @@ struct CoachDataSheet: View {
             row("ln(rMSSD)", context.lnRmssdToday.map { String(format: "%.2f", $0) })
             row("HRV z-score", context.hrvZScore.map { String(format: "%.2f", $0) })
             row(String(localized: "HRV CV 7j"), context.hrvCV7dPct.map { String(format: "%.1f%%", $0) })
-            row(String(localized: "ACWR (7j/28j)"), String(format: "%.2f", context.acwr))
-            row(String(localized: "Monotonie 7j"), String(format: "%.2f", context.monotonyIndex7d))
+            row(String(localized: "ACWR (7j/28j)"), context.acwr.map { String(format: "%.2f", $0) })
+            row(String(localized: "Monotonie 7j"), context.monotonyIndex7d.map { String(format: "%.2f", $0) })
             row(
                 String(localized: "Zones Z1–Z2"),
-                String(format: "%.0f%%", context.zoneDistribution7d.polarizedLowIntensityPct)
+                context.zoneDistribution7d.map { String(format: "%.0f%%", $0.polarizedLowIntensityPct) }
             )
             row(
                 String(localized: "Dérive circadienne"),
@@ -90,7 +90,7 @@ struct CoachDataSheet: View {
             )
             DetailRow(
                 name: String(localized: "Risque maladie"),
-                value: context.illnessRiskLevel.label,
+                value: context.illnessRiskLevel?.label ?? "–",
                 explanation: context.illnessTriggers.isEmpty
                     ? nil
                     : context.illnessTriggers.joined(separator: " · ")
@@ -122,10 +122,14 @@ struct CoachDataSheet: View {
     }
 
     private var source: String {
-        switch appState.snapshot.mode {
+        let whoop: String? = switch appState.snapshot.mode {
         case .bluetooth: "BLE 4.0"
         case .synthetic, .live: appState.snapshot.mode.label
+        case .phone: nil
         }
+        let health = context.appleHealth == nil ? nil : String(localized: "Apple Santé")
+        let parts = [whoop, health].compactMap { $0 }
+        return parts.isEmpty ? appState.snapshot.mode.label : parts.joined(separator: " · ")
     }
 
     private func row(_ name: String, _ value: String?) -> DetailRow {

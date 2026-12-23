@@ -7,6 +7,7 @@ struct HealthKitSnapshot: Sendable {
     var meters: [String: Double] = [:]
     var weights: [WeightEntry] = []
     var workouts: [ManualSession] = []
+    var vitals: [String: PhoneHealthDay] = [:]
 }
 
 enum HealthKitError: LocalizedError, Sendable {
@@ -65,6 +66,22 @@ actor HealthKitService {
         }
     }
 
+    /// Asks only when a type was never asked for, so that a sync does not bring the sheet back.
+    func requestNewAuthorization(preferences: HealthKitSyncPreferences) async throws {
+        let store = try healthStore()
+        let readTypes = Self.readTypes(for: preferences)
+        let shareTypes = Self.shareTypes(for: preferences)
+        guard !readTypes.isEmpty || !shareTypes.isEmpty else { return }
+        do {
+            let status = try await store.statusForAuthorizationRequest(toShare: shareTypes, read: readTypes)
+            if status == .shouldRequest {
+                try await requestAuthorization(preferences: preferences)
+            }
+        } catch {
+            throw Self.mapError(error)
+        }
+    }
+
     // MARK: Read
 
     func fetchRecentData(days: Int = 30, preferences: HealthKitSyncPreferences) async throws -> HealthKitSnapshot {
@@ -87,7 +104,7 @@ actor HealthKitService {
                     end: now,
                     calendar: calendar
                 )
-                snapshot.meters = try await fetchDailyCumulativeDoubles(
+                snapshot.meters = try await fetchDailyStatistics(
                     store: store,
                     identifier: .distanceWalkingRunning,
                     unit: .meter(),
@@ -103,6 +120,10 @@ actor HealthKitService {
                     start: start,
                     end: now
                 )
+            }
+
+            if preferences.readsVitals {
+                snapshot.vitals = try await fetchVitals(store: store, start: start, end: now, calendar: calendar)
             }
 
             if preferences.syncWorkouts {
@@ -253,10 +274,12 @@ actor HealthKitService {
         return totals
     }
 
-    private func fetchDailyCumulativeDoubles(
+    /// One sum or one average per day.
+    private func fetchDailyStatistics(
         store: HKHealthStore,
         identifier: HKQuantityTypeIdentifier,
         unit: HKUnit,
+        options: HKStatisticsOptions = .cumulativeSum,
         start: Date,
         end: Date,
         calendar: Calendar
@@ -265,15 +288,16 @@ actor HealthKitService {
         let predicate = HKQuery.predicateForSamples(withStart: start, end: end, options: .strictStartDate)
         let descriptor = HKStatisticsCollectionQueryDescriptor(
             predicate: .quantitySample(type: type, predicate: predicate),
-            options: .cumulativeSum,
+            options: options,
             anchorDate: start,
             intervalComponents: DateComponents(day: 1)
         )
         let collection = try await descriptor.result(for: store)
         var totals: [String: Double] = [:]
         collection.enumerateStatistics(from: start, to: end) { statistics, _ in
-            guard let sum = statistics.sumQuantity() else { return }
-            let value = sum.doubleValue(for: unit)
+            let quantity = options == .cumulativeSum ? statistics.sumQuantity() : statistics.averageQuantity()
+            guard let quantity else { return }
+            let value = quantity.doubleValue(for: unit)
             if value > 0 {
                 totals[LocalDay.key(for: statistics.startDate, timeZone: calendar.timeZone)] = value
             }
@@ -342,6 +366,121 @@ actor HealthKitService {
         return Int((sum?.doubleValue(for: .count()) ?? 0).rounded())
     }
 
+    // MARK: Vitals
+
+    /// A type that cannot be read is left empty: it must not lose the others.
+    private func fetchVitals(
+        store: HKHealthStore, start: Date, end: Date, calendar: Calendar
+    ) async throws -> [String: PhoneHealthDay] {
+        var days: [String: PhoneHealthDay] = [:]
+        func set(_ values: [String: Double], _ keyPath: WritableKeyPath<PhoneHealthDay, Double?>) {
+            for (day, value) in values {
+                days[day, default: PhoneHealthDay(date: day)][keyPath: keyPath] = value
+            }
+        }
+
+        let perMinute = HKUnit.count().unitDivided(by: .minute())
+        let measures: [(HKQuantityTypeIdentifier, HKUnit, HKStatisticsOptions, WritableKeyPath<PhoneHealthDay, Double?>)] = [
+            (.restingHeartRate, perMinute, .discreteAverage, \.restingHeartRate),
+            (.heartRateVariabilitySDNN, .secondUnit(with: .milli), .discreteAverage, \.hrvSdnn),
+            (.oxygenSaturation, .percent(), .discreteAverage, \.spo2),
+            (.respiratoryRate, perMinute, .discreteAverage, \.respiratoryRate),
+            (.activeEnergyBurned, .kilocalorie(), .cumulativeSum, \.activeKcal),
+            (.basalEnergyBurned, .kilocalorie(), .cumulativeSum, \.restingKcal),
+        ]
+        for (identifier, unit, options, keyPath) in measures {
+            do {
+                var values = try await fetchDailyStatistics(
+                    store: store, identifier: identifier, unit: unit, options: options,
+                    start: start, end: end, calendar: calendar
+                )
+                // Stored as a fraction by Apple Health.
+                if identifier == .oxygenSaturation { values = values.mapValues { $0 * 100 } }
+                set(values, keyPath)
+            } catch {
+                try Self.throwIfLocked(error)
+            }
+        }
+
+        do {
+            let samples = try await fetchSamples(store: store, identifier: .basalEnergyBurned, start: start, end: end)
+            let byDay = Dictionary(grouping: samples) { LocalDay.key(for: $0.startDate) }
+            set(byDay.mapValues { day in
+                PhoneSleep.hours(covered: day.map { DateInterval(start: $0.startDate, end: $0.endDate) })
+            }, \.restingHours)
+        } catch {
+            try Self.throwIfLocked(error)
+        }
+
+        do {
+            // The temperature of a night belongs to the day of waking.
+            let samples = try await fetchSamples(store: store, identifier: .appleSleepingWristTemperature, start: start, end: end)
+            let byDay = Dictionary(grouping: samples) { LocalDay.key(for: $0.endDate) }
+            set(byDay.mapValues { night in
+                night.reduce(0) { $0 + $1.quantity.doubleValue(for: .degreeCelsius()) } / Double(night.count)
+            }, \.wristTemperature)
+        } catch {
+            try Self.throwIfLocked(error)
+        }
+
+        do {
+            let firstDay = LocalDay.key(for: start)
+            for (day, night) in try await fetchSleep(store: store, start: start, end: end) where day >= firstDay {
+                var value = days[day] ?? PhoneHealthDay(date: day)
+                value.asleepMinutes = night.asleepMinutes
+                value.deepMinutes = night.deepMinutes
+                value.remMinutes = night.remMinutes
+                value.coreMinutes = night.coreMinutes
+                value.awakeMinutes = night.awakeMinutes
+                days[day] = value
+            }
+        } catch {
+            try Self.throwIfLocked(error)
+        }
+
+        return days
+    }
+
+    private func fetchSamples(
+        store: HKHealthStore, identifier: HKQuantityTypeIdentifier, start: Date, end: Date
+    ) async throws -> [HKQuantitySample] {
+        guard let type = HKQuantityType.quantityType(forIdentifier: identifier) else { return [] }
+        let predicate = HKQuery.predicateForSamples(withStart: start, end: end, options: .strictStartDate)
+        let descriptor = HKSampleQueryDescriptor(
+            predicates: [.quantitySample(type: type, predicate: predicate)],
+            sortDescriptors: [SortDescriptor(\.startDate, order: .forward)]
+        )
+        return try await descriptor.result(for: store)
+    }
+
+    private func fetchSleep(store: HKHealthStore, start: Date, end: Date) async throws -> [String: SleepNight] {
+        guard let type = HKObjectType.categoryType(forIdentifier: .sleepAnalysis) else { return [:] }
+        // The first night of the period began the day before.
+        let predicate = HKQuery.predicateForSamples(withStart: start.addingTimeInterval(-86_400), end: end)
+        let descriptor = HKSampleQueryDescriptor(
+            predicates: [.categorySample(type: type, predicate: predicate)],
+            sortDescriptors: [SortDescriptor(\.startDate, order: .forward)]
+        )
+        let samples = try await descriptor.result(for: store).compactMap { sample -> SleepSample? in
+            let stage: SleepStage? = switch HKCategoryValueSleepAnalysis(rawValue: sample.value) {
+            case .inBed: .inBed
+            case .asleepUnspecified: .asleep
+            case .awake: .awake
+            case .asleepCore: .core
+            case .asleepDeep: .deep
+            case .asleepREM: .rem
+            default: nil
+            }
+            return stage.map { SleepSample(stage: $0, start: sample.startDate, end: sample.endDate) }
+        }
+        return PhoneSleep.days(from: samples)
+    }
+
+    /// With the iPhone locked nothing can be read: the values already kept must stay.
+    private static func throwIfLocked(_ error: Error) throws {
+        if (error as? HKError)?.code == .errorDatabaseInaccessible { throw error }
+    }
+
     // MARK: Types & mapping
 
     private static func readTypes(for preferences: HealthKitSyncPreferences) -> Set<HKObjectType> {
@@ -359,6 +498,16 @@ actor HealthKitService {
             if let activeEnergy = HKObjectType.quantityType(forIdentifier: .activeEnergyBurned) {
                 types.insert(activeEnergy)
             }
+        }
+        if preferences.readsVitals {
+            let identifiers: [HKQuantityTypeIdentifier] = [
+                .restingHeartRate, .heartRateVariabilitySDNN, .oxygenSaturation, .respiratoryRate,
+                .appleSleepingWristTemperature, .activeEnergyBurned, .basalEnergyBurned,
+            ]
+            for id in identifiers {
+                if let type = HKObjectType.quantityType(forIdentifier: id) { types.insert(type) }
+            }
+            if let sleep = HKObjectType.categoryType(forIdentifier: .sleepAnalysis) { types.insert(sleep) }
         }
         return types
     }

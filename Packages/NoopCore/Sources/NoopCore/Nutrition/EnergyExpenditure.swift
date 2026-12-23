@@ -62,6 +62,14 @@ public enum EnergyExpenditure {
         return .measured(sport: sport, rest: total - sport)
     }
 
+    /// Apple Health's energy counts as measured when it has both parts and covers most of the hours gone by.
+    public static func measured(health day: PhoneHealthDay, elapsedHours: Double) -> EnergyBurned? {
+        guard let active = day.activeKcal, let resting = day.restingKcal, resting > 0,
+              let hours = day.restingHours, hours >= 0.75 * elapsedHours
+        else { return nil }
+        return .measured(sport: active, rest: resting)
+    }
+
     /// A total below the resting rate means the strap was only worn for part of the day.
     public static func best(measured: EnergyBurned?, estimated: EnergyBurned?) -> EnergyBurned? {
         guard let measured else { return estimated }
@@ -115,7 +123,7 @@ public enum EnergyExpenditure {
     }
 
     /// 1 for a past day, 0 for a future one, and the part already gone for today.
-    static func elapsedShare(of date: String, now: Date, timeZone: TimeZone) -> Double {
+    public static func elapsedShare(of date: String, now: Date, timeZone: TimeZone) -> Double {
         let today = LocalDay.key(for: now, timeZone: timeZone)
         if date != today { return date < today ? 1 : 0 }
         var calendar = Calendar(identifier: .gregorian)

@@ -19,6 +19,12 @@ public enum DaySelection {
         return today > latest ? dataDays + [today] : dataDays
     }
 
+    /// The last `count` days, with or without data, and the older days that have some.
+    public static func lastDays(_ count: Int, today: String, adding dataDays: [String]) -> [String] {
+        let recent = TrendSeries.points(ending: today, count: count) { _ in nil }.map(\.date)
+        return Set(recent).union(dataDays).sorted()
+    }
+
     /// Selection after new data arrives. Someone on the latest day follows it; a past day stays open.
     public static func afterRefresh(
         selected: String, previousLatest: String, dataDays: [String], today: String

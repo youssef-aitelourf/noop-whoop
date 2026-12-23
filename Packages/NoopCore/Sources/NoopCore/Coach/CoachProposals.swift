@@ -14,7 +14,7 @@ public struct CoachProposal: Codable, Equatable, Identifiable, Sendable {
     }
 
     public let id: String
-    public let action: CoachAction
+    public var action: CoachAction
     public var status: Status
 
     public init(id: String = UUID().uuidString, action: CoachAction, status: Status = .pending) {

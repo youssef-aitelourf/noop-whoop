@@ -73,6 +73,8 @@ final class AppState {
     private(set) var journalEnabled = false
     private(set) var metersByDay: [String: Double] = [:]
     private(set) var sessions: [ManualSession] = []
+    /// What Apple Health knows, day by day.
+    private(set) var phoneDays: [String: PhoneHealthDay] = [:]
 
     // MARK: Server account
     let nutrition: NutritionStore
@@ -87,7 +89,11 @@ final class AppState {
     var errorMessage: String?
 
     // MARK: Settings
+    /// The source chosen: `.phone` (my data) or `.synthetic` (examples). `snapshot.mode` says what WHOOP gives.
     var mode: DataMode
+    private var realDataSince: Date?
+    /// The day that was today at the last look, to follow it when it changes.
+    private var knownToday = LocalDay.today
     var scenario: SyntheticScenario
     var aiProvider: AiProvider
     var aiModel: String
@@ -160,12 +166,7 @@ final class AppState {
 
         let savedWeight = persisted.weights?.last?.kilograms
         let storedBluetooth = Self.loadBluetoothDataset(weight: savedWeight)
-        let resolvedMode: DataMode
-        switch persisted.mode {
-        case .live: resolvedMode = (live != nil && tokens != nil) ? .live : .synthetic
-        case .bluetooth: resolvedMode = .bluetooth
-        case .synthetic: resolvedMode = .synthetic
-        }
+        let resolvedMode = persisted.mode.choice
 
         self.mode = resolvedMode
         self.scenario = scenario
@@ -193,23 +194,22 @@ final class AppState {
         self.metersByDay = persisted.metersByDay ?? [:]
         self.sessions = persisted.sessions ?? []
         self.healthKit = persisted.healthKit ?? .default
+        self.phoneDays = persisted.phoneDays ?? [:]
+        self.realDataSince = persisted.realDataSince
         let nutrition = NutritionStore()
         self.nutrition = nutrition
         self.backup = BackupSync(nutrition: nutrition)
 
-        let activeDataset: WhoopDataset
-        switch resolvedMode {
-        case .live: activeDataset = live ?? syntheticDataset
-        case .bluetooth: activeDataset = storedBluetooth ?? syntheticDataset
-        case .synthetic: activeDataset = syntheticDataset
-        }
+        let activeDataset = resolvedMode == .synthetic
+            ? syntheticDataset
+            : WhoopDataset.real(strap: storedBluetooth, account: tokens == nil ? nil : live)
         let initial = NoopAnalyticsEngine.buildSnapshot(
             dataset: savedWeight.map(activeDataset.replacingWeight) ?? activeDataset,
             journal: persisted.journalEnabled == true ? journal : [:],
             scenario: scenario
         )
         self.snapshot = initial
-        self.selectedDate = initial.latestDay.date
+        self.selectedDate = resolvedMode == .synthetic ? initial.latestDay.date : LocalDay.today
         self.strapStatus.totalStoredSamples = NoopSQLiteStore.shared.totalSampleCount()
 
         if persisted.syntheticDataset == nil {
@@ -234,6 +234,11 @@ final class AppState {
 
     // MARK: Computed
 
+    var showsExamples: Bool { mode == .synthetic }
+
+    /// Strap or account data is on screen.
+    var hasWhoopData: Bool { snapshot.mode == .bluetooth || snapshot.mode == .live }
+
     var selectedDay: DaySummary {
         if let day = snapshot.days.first(where: { $0.date == selectedDate }) { return day }
         return selectableDates.contains(selectedDate)
@@ -243,11 +248,19 @@ final class AppState {
 
     /// The coach needs measurements: on a day without any, it talks about the latest one.
     var coachDay: DaySummary {
-        snapshot.days.first { $0.date == selectedDate } ?? snapshot.latestDay
+        if let day = snapshot.days.first(where: { $0.date == selectedDate }) { return day }
+        if !showsExamples, !hasWhoopData || phoneDay(on: selectedDate) != nil { return selectedDay }
+        return snapshot.latestDay
     }
 
     private var selectableDates: [String] {
-        DaySelection.available(dataDays: snapshot.days.map(\.date), today: LocalDay.today)
+        DaySelection.available(dataDays: openableDays, today: LocalDay.today)
+    }
+
+    /// With my data, the last 30 days can be opened whatever they hold.
+    private var openableDays: [String] {
+        let dataDays = snapshot.days.map(\.date)
+        return showsExamples ? dataDays : DaySelection.lastDays(30, today: LocalDay.today, adding: dataDays)
     }
 
     var aiHasKey: Bool { cachedAiApiKey != nil }
@@ -288,7 +301,10 @@ final class AppState {
     var bluetoothHasData: Bool { strapStatus.totalStoredSamples > 0 }
 
     var telemetryContext: CoachTelemetryContext {
-        CoachTelemetryBuilder.build(snapshot: snapshot, selectedDate: selectedDate, athleteMemory: coachMemory)
+        let date = coachDay.date
+        return CoachTelemetryBuilder.build(
+            snapshot: snapshot, selectedDate: date, athleteMemory: coachMemory, phone: phoneDay(on: date)
+        )
     }
 
     var telemetryJSON: String {
@@ -324,7 +340,7 @@ final class AppState {
 
     /// Called when the app comes back on screen, possibly on a new day.
     func refreshIfStale() {
-        if mode == .bluetooth { refreshBluetoothDataset() }
+        if !showsExamples { refreshBluetoothDataset() }
         refreshExampleData()
     }
 
@@ -340,12 +356,17 @@ final class AppState {
 
     // MARK: Vitals
 
+    func phoneDay(on date: String) -> PhoneHealthDay? {
+        showsExamples ? nil : phoneDays[date]
+    }
+
     func tileValue(_ tile: VitalsTile, on date: String) -> Double? {
         switch tile {
         case .steps:
             return stepsByDay[date].map(Double.init)
         case .weight:
-            return WeightLog.value(on: date, in: weights) ?? snapshot.bodyMeasurement.weightKilogram
+            return WeightLog.value(on: date, in: weights)
+                ?? (showsExamples ? snapshot.bodyMeasurement.weightKilogram : nil)
         case .calories:
             // Without a profile, the example or the strap's own figure.
             return energyBurned(on: date)?.total ?? sensorValue(tile, on: date)
@@ -354,21 +375,135 @@ final class AppState {
         }
     }
 
+    private func whoopDay(on date: String) -> DaySummary? {
+        snapshot.days.first { $0.date == date }
+    }
+
+    private func sensorReading(_ tile: VitalsTile, on date: String) -> (value: Double, fromHealth: Bool)? {
+        VitalsSources.reading(tile, day: whoopDay(on: date), phone: phoneDay(on: date))
+    }
+
     private func sensorValue(_ tile: VitalsTile, on date: String) -> Double? {
-        snapshot.days.first { $0.date == date }.flatMap { VitalsReader.value(tile, in: $0) }
+        sensorReading(tile, on: date)?.value
+    }
+
+    private var whoopSource: VitalsValueSource {
+        switch snapshot.mode {
+        case .bluetooth: .strap
+        case .live: .whoopAccount
+        case .synthetic, .phone: .example
+        }
+    }
+
+    func tileSource(_ tile: VitalsTile, on date: String) -> VitalsValueSource? {
+        guard tileValue(tile, on: date) != nil else { return nil }
+        switch tile {
+        case .steps:
+            return .appleHealth
+        case .weight:
+            return WeightLog.value(on: date, in: weights) == nil ? .example : .entered
+        case .calories:
+            guard let energy = energyBurned(on: date) else { return whoopSource }
+            if energy.isEstimated { return .estimated }
+            return energy == measuredEnergy(on: date) ? whoopSource : .appleHealth
+        default:
+            return sensorReading(tile, on: date)?.fromHealth == true ? .appleHealth : whoopSource
+        }
+    }
+
+    /// "VFC (SDNN)" when the value of the day comes from Apple Health.
+    func hrvTitle(on date: String) -> String {
+        VitalsValueSource.hrvTitle(tileSource(.hrv, on: date))
+    }
+
+    private func healthReason(_ reads: Bool) -> MissingReason {
+        healthKit.isEnabled && reads ? .notInHealth : .healthOff
+    }
+
+    func missingReason(_ tile: VitalsTile, on date: String) -> MissingReason? {
+        guard tileValue(tile, on: date) == nil else { return nil }
+        switch tile {
+        case .steps: return healthReason(healthKit.syncSteps)
+        case .weight: return healthReason(healthKit.syncWeight)
+        case .calories, .skinTemp, .hrv, .rhr, .spo2, .respiratory:
+            let day = whoopDay(on: date)
+            let isPending = day?.recovery?.scoreState == .pendingScore || day?.sleep?.scoreState == .pendingScore
+            return showsExamples || isPending ? .notCalculated : healthReason(healthKit.readsVitals)
+        }
+    }
+
+    func missingReason(_ metric: VitalsMetric, on date: String) -> MissingReason? {
+        let day = whoopDay(on: date)
+        if let day, case .value = VitalsReader.reading(metric, in: day) { return nil }
+        switch metric {
+        case .recovery, .strain:
+            return showsExamples || hasWhoopData ? .notCalculated : .needsStrap
+        case .sleep:
+            // Without a score, the time slept is still a value.
+            if asleepMinutes(on: date) != nil { return nil }
+            return showsExamples || day?.sleep != nil ? .notCalculated : healthReason(healthKit.readsVitals)
+        }
+    }
+
+    func hasDailyTarget(on date: String) -> Bool {
+        whoopDay(on: date)?.recovery?.score != nil
+    }
+
+    /// WHOOP first, then Apple Health.
+    func asleepMinutes(on date: String) -> Double? {
+        if let day = whoopDay(on: date), day.sleep != nil, day.sleepDurationMilli > 0 {
+            return Double(day.sleepDurationMilli) / 60_000
+        }
+        return phoneDay(on: date)?.asleepMinutes
+    }
+
+    func usualRange(_ tile: VitalsTile, ending date: String) -> ClosedRange<Double>? {
+        let before = TrendSeries.points(ending: date, count: 31) { _ in nil }.dropLast().map(\.date)
+        let values: [Double]
+        switch tile {
+        case .steps, .weight:
+            values = before.compactMap { day in
+                tile == .steps ? stepsByDay[day].map(Double.init) : weights.first { $0.date == day }?.kilograms
+            }
+        case .calories:
+            let source = tileSource(tile, on: date)
+            values = before.filter { tileSource(tile, on: $0) == source }.compactMap { tileValue(tile, on: $0) }
+        case .skinTemp, .hrv, .rhr, .spo2, .respiratory:
+            values = Array(sensorSeries(tile, dates: before, shown: date, singleSource: true).values)
+        }
+        return VitalsSources.usualRange(values)
+    }
+
+    private func sensorSeries(
+        _ tile: VitalsTile, dates: [String], shown: String, singleSource: Bool = false
+    ) -> [String: Double] {
+        VitalsSources.series(
+            tile, dates: dates, shown: shown, days: daysByDate,
+            phone: showsExamples ? [:] : phoneDays, singleSource: singleSource
+        )
     }
 
     /// Example data never counts as a measurement. Nil when nothing real is known.
     func energyBurned(on date: String, now: Date = Date()) -> EnergyBurned? {
-        EnergyExpenditure.best(measured: measuredEnergy(on: date), estimated: estimatedEnergy(on: date, now: now))
+        let estimate = estimatedEnergy(on: date, now: now)
+        if let whoop = EnergyExpenditure.best(measured: measuredEnergy(on: date), estimated: estimate),
+           !whoop.isEstimated {
+            return whoop
+        }
+        return EnergyExpenditure.best(measured: healthEnergy(on: date, now: now), estimated: estimate)
     }
 
     private func measuredEnergy(on date: String) -> EnergyBurned? {
-        guard snapshot.mode != .synthetic, let day = snapshot.days.first(where: { $0.date == date }) else { return nil }
+        guard !showsExamples, let day = whoopDay(on: date) else { return nil }
         return EnergyExpenditure.measured(
             cycleKilojoules: day.cycle?.score?.kilojoules ?? 0,
             workoutKilojoules: day.workouts.compactMap { $0.score?.kilojoules }
         )
+    }
+
+    private func healthEnergy(on date: String, now: Date) -> EnergyBurned? {
+        let hours = 24 * EnergyExpenditure.elapsedShare(of: date, now: now, timeZone: .current)
+        return phoneDay(on: date).flatMap { EnergyExpenditure.measured(health: $0, elapsedHours: hours) }
     }
 
     private func estimatedEnergy(on date: String, now: Date) -> EnergyBurned? {
@@ -407,13 +542,15 @@ final class AppState {
 
     /// Weight only has points on the days it was entered.
     func trend(for tile: VitalsTile, days: Int, ending: String? = nil) -> [TrendPoint] {
-        let byDate = daysByDate
-        return TrendSeries.points(ending: ending ?? selectedDay.date, count: days) { date in
+        let end = ending ?? selectedDay.date
+        let dates = TrendSeries.points(ending: end, count: days) { _ in nil }.map(\.date)
+        let sensor = sensorSeries(tile, dates: dates, shown: end)
+        return TrendSeries.points(ending: end, count: days) { date in
             switch tile {
             case .steps: self.stepsByDay[date].map(Double.init)
             case .weight: self.weights.first { $0.date == date }?.kilograms
             case .calories: self.tileValue(.calories, on: date)
-            default: byDate[date].flatMap { VitalsReader.value(tile, in: $0) }
+            default: sensor[date]
             }
         }
     }
@@ -423,7 +560,21 @@ final class AppState {
     }
 
     func setTile(_ tile: VitalsTile, visible: Bool) {
-        vitalsTiles = VitalsTile.allCases.filter { $0 == tile ? visible : vitalsTiles.contains($0) }
+        if !visible {
+            vitalsTiles.removeAll { $0 == tile }
+        } else if !vitalsTiles.contains(tile) {
+            vitalsTiles.append(tile)
+        }
+        persist()
+    }
+
+    func moveTile(from source: IndexSet, to destination: Int) {
+        vitalsTiles.move(fromOffsets: source, toOffset: destination)
+        persist()
+    }
+
+    func moveTile(_ tile: VitalsTile, by offset: Int) {
+        vitalsTiles = VitalsTile.moved(tile, by: offset, in: vitalsTiles)
         persist()
     }
 
@@ -453,9 +604,13 @@ final class AppState {
     }
 
     private func applyWeightChange() {
-        // Reading the strap samples back is slow; the other sources do not use them.
-        if mode == .bluetooth { refreshBluetoothDataset() } else { rebuildSnapshot() }
+        rebuildWithNewWeight()
         persist()
+    }
+
+    private func rebuildWithNewWeight() {
+        // Reading the strap samples back is slow; only their calories depend on the weight.
+        if !showsExamples, bluetoothDataset != nil { refreshBluetoothDataset() } else { rebuildSnapshot() }
     }
 
     func mergeSteps(_ steps: [String: Int], meters: [String: Double] = [:]) {
@@ -500,6 +655,7 @@ final class AppState {
 
     func disableHealthKit() {
         healthKit.isEnabled = false
+        phoneDays = [:]
         healthKitError = nil
         persist()
         showStatus(String(localized: "Apple Santé désactivé"))
@@ -526,6 +682,8 @@ final class AppState {
 
     private func performHealthKitSync(silent: Bool) async {
         do {
+            // Types added by an update are asked for once.
+            try await healthKitService.requestNewAuthorization(preferences: healthKit)
             let imported = try await healthKitService.fetchRecentData(days: 30, preferences: healthKit)
             var changed = false
             var weightsChanged = false
@@ -561,9 +719,18 @@ final class AppState {
                 }
             }
 
+            let days = TrendSeries.points(ending: LocalDay.today, count: 90) { _ in nil }.map(\.date)
+            let vitals = healthKit.readsVitals
+                ? PhoneHealthDay.merging(phoneDays, imported: imported.vitals, from: days[60], keepingFrom: days[0])
+                : [:]
+            if vitals != phoneDays {
+                phoneDays = vitals
+                changed = true
+            }
+
             healthKit.lastSyncedAt = Date()
             if weightsChanged {
-                if mode == .bluetooth { refreshBluetoothDataset() } else { rebuildSnapshot() }
+                rebuildWithNewWeight()
             }
             if changed || !silent {
                 persist()
@@ -602,30 +769,34 @@ final class AppState {
     }
 
     func setDataMode(_ mode: DataMode) {
-        if mode == .bluetooth {
-            self.mode = .bluetooth
-            refreshBluetoothDataset()
+        if mode.choice == .synthetic {
+            self.mode = .synthetic
+            rebuildSnapshot()
             refreshExampleData()
-            if bluetoothDataset == nil {
-                showStatus(String(localized: "En attente des premières données du bracelet. L'app affiche des exemples d'ici là."))
-            }
-            persist()
-            return
-        }
-        if mode == .live && liveDataset == nil {
-            if whoopConnected {
-                self.mode = .live
-                Task { await syncWhoop() }
-            } else {
-                showError(String(localized: "Connecte d'abord ton compte WHOOP dans Réglages."))
-                return
-            }
         } else {
-            self.mode = mode
+            useMyData()
+            refreshBluetoothDataset()
+            connectPhoneSources()
         }
-        rebuildSnapshot()
-        refreshExampleData()
         persist()
+    }
+
+    private func useMyData() {
+        guard mode != .phone else { return }
+        mode = .phone
+        realDataSince = Date()
+    }
+
+    /// My data works without any of these: each one only adds to it.
+    private func connectPhoneSources() {
+        if healthKit.isEnabled {
+            Task { await syncHealthKit(silent: true) }
+        } else if HealthKitService.isAvailable {
+            Task { await enableHealthKit() }
+        }
+        if whoopConnected, liveDataset == nil, bluetoothDataset == nil {
+            Task { await syncWhoop() }
+        }
     }
 
     // MARK: Journal
@@ -649,7 +820,8 @@ final class AppState {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, !isSendingCoach else { return }
 
-        let priorHistory = coachMessages
+        // What was said about the examples is not sent along with my data.
+        let priorHistory = coachMessages.filter { showsExamples || $0.timestamp >= realDataSince ?? .distantPast }
         coachMessages.append(CoachMessage(role: .user, content: trimmed))
         isSendingCoach = true
         defer { isSendingCoach = false }
@@ -657,17 +829,21 @@ final class AppState {
         // Decided before reading the meals: an ended session is then explained by the server's answer.
         let server = coachUsesServer ? coachServerRoute : nil
         let nutritionContext = await coachNutritionContext()
+        let phone = showsExamples
+            ? CoachPhoneData()
+            : CoachPhoneData(days: phoneDays, steps: stepsByDay, weights: weights, sessions: sessions)
         let reply = await coachService.reply(
             userMessage: trimmed,
             history: priorHistory,
             snapshot: snapshot,
-            selectedDate: selectedDate,
+            selectedDate: coachDay.date,
             apiKey: cachedAiApiKey,
             provider: aiProvider,
             customModel: Self.nonEmpty(aiModel),
             athleteMemory: coachMemory,
             nutrition: nutritionContext,
-            server: server
+            server: server,
+            phone: phone
         )
         coachMessages.append(reply)
         persist()
@@ -725,7 +901,12 @@ final class AppState {
 
     /// Applies a goal or a weight the user accepted. Foods go through the food proposal screen first.
     func accept(_ proposal: CoachProposal, in message: CoachMessage) async throws {
-        switch proposal.action {
+        try await accept(proposal, in: message, replacing: proposal.action)
+    }
+
+    /// The same, with the values the user corrected.
+    func accept(_ proposal: CoachProposal, in message: CoachMessage, replacing action: CoachAction) async throws {
+        switch action {
         case .goals(let targets):
             try await nutrition.saveGoal(targets)
             showStatus(String(localized: "Objectif changé"))
@@ -734,18 +915,21 @@ final class AppState {
         case .food:
             break
         }
-        setStatus(.accepted, of: proposal, in: message)
+        setStatus(.accepted, of: proposal, in: message, action: action)
     }
 
     func refuse(_ proposal: CoachProposal, in message: CoachMessage) {
         setStatus(.refused, of: proposal, in: message)
     }
 
-    private func setStatus(_ status: CoachProposal.Status, of proposal: CoachProposal, in message: CoachMessage) {
+    private func setStatus(
+        _ status: CoachProposal.Status, of proposal: CoachProposal, in message: CoachMessage, action: CoachAction? = nil
+    ) {
         guard let place = coachMessages.firstIndex(where: { $0.id == message.id }),
               let index = coachMessages[place].proposals?.firstIndex(where: { $0.id == proposal.id })
         else { return }
         coachMessages[place].proposals?[index].status = status
+        if let action { coachMessages[place].proposals?[index].action = action }
         persist()
     }
 
@@ -860,7 +1044,7 @@ final class AppState {
             )
             try storeTokens(tokens)
             isSyncingWhoop = false
-            mode = .live
+            useMyData()
             await syncWhoop()
         } catch {
             isSyncingWhoop = false
@@ -897,7 +1081,7 @@ final class AppState {
             let dataset = try await whoopClient.syncDataset(accessToken: tokens.accessToken, daysBack: 30)
             liveDataset = dataset
             whoopLastSyncedAt = Date()
-            mode = .live
+            useMyData()
             rebuildSnapshot()
             persist()
             showStatus(String(localized: "Synchronisation WHOOP terminée"))
@@ -911,7 +1095,6 @@ final class AppState {
         cachedWhoopTokens = nil
         liveDataset = nil
         whoopLastSyncedAt = nil
-        mode = .synthetic
         rebuildSnapshot()
         refreshExampleData()
         persist()
@@ -1014,7 +1197,7 @@ final class AppState {
         lastBluetoothRefreshAt = Date()
         bluetoothDataset = Self.loadBluetoothDataset(weight: weights.last?.kilograms)
         strapStatus.totalStoredSamples = NoopSQLiteStore.shared.totalSampleCount()
-        if mode == .bluetooth {
+        if !showsExamples {
             rebuildSnapshot()
         }
     }
@@ -1025,45 +1208,28 @@ final class AppState {
 
     private static func loadBluetoothDataset(weight: Double?) -> WhoopDataset? {
         let samples = NoopSQLiteStore.shared.fetchSamples(daysBack: 35)
-        guard !samples.isEmpty else { return nil }
-        let profile = WhoopProfile(
-            userId: 404040,
-            email: "youssef@local.dev",
-            firstName: "Youssef",
-            lastName: "Athlete"
-        )
-        let body = WhoopBodyMeasurement(
-            heightMeter: 1.79,
-            weightKilogram: weight ?? 75.4,
-            maxHeartRate: 193
-        )
-        return LocalBiometricScorer.buildDataset(
-            from: samples,
-            profile: profile,
-            bodyMeasurement: body
-        )
+        return samples.isEmpty ? nil : WhoopDataset.strap(samples: samples, weight: weight)
     }
 
     private func rebuildSnapshot() {
-        let dataset: WhoopDataset
-        switch mode {
-        case .live: dataset = liveDataset ?? syntheticDataset
-        case .bluetooth: dataset = bluetoothDataset ?? syntheticDataset
-        case .synthetic: dataset = syntheticDataset
-        }
+        let dataset = showsExamples
+            ? syntheticDataset
+            : WhoopDataset.real(strap: bluetoothDataset, account: liveDataset)
         let rebuilt = NoopAnalyticsEngine.buildSnapshot(
             dataset: weights.last.map { dataset.replacingWeight($0.kilograms) } ?? dataset,
             journal: journalEnabled ? journalEntries : [:],
             scenario: scenario
         )
-        let previousLatest = snapshot.latestDay.date
+        // With my data the latest day is today, with or without data.
+        let previousLatest = showsExamples ? snapshot.latestDay.date : knownToday
         snapshot = rebuilt
         selectedDate = DaySelection.afterRefresh(
             selected: selectedDate,
             previousLatest: previousLatest,
-            dataDays: rebuilt.days.map(\.date),
+            dataDays: openableDays,
             today: LocalDay.today
         )
+        knownToday = LocalDay.today
     }
 
     private func persist() {
@@ -1085,7 +1251,9 @@ final class AppState {
             metersByDay: metersByDay,
             sessions: sessions,
             healthKit: healthKit,
-            usesOwnAiKey: usesOwnAiKey
+            usesOwnAiKey: usesOwnAiKey,
+            phoneDays: phoneDays,
+            realDataSince: realDataSince
         )
         try? NoopPersistence.shared.saveState(state)
         backup.scheduleSync()
@@ -1106,7 +1274,7 @@ final class AppState {
             journal: journalEntries,
             coachMemory: coachMemory,
             tiles: TileSettings(tiles: vitalsTiles.map(\.rawValue), journalEnabled: journalEnabled),
-            whoopDays: snapshot.mode == .synthetic ? nil : snapshot.days
+            whoopDays: hasWhoopData ? snapshot.days : nil
         )
     }
 
@@ -1139,22 +1307,29 @@ final class AppState {
     func showStatus(_ message: String) {
         errorMessage = nil
         statusMessage = message
+        AccessibilityNotification.Announcement(message).post()
         statusDismissTask?.cancel()
-        statusDismissTask = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(3.5))
-            guard !Task.isCancelled else { return }
-            self?.statusMessage = nil
-        }
+        statusDismissTask = dismissal(after: 3.5) { $0.statusMessage = nil }
     }
 
     func showError(_ message: String) {
         statusMessage = nil
         errorMessage = message
+        AccessibilityNotification.Announcement(message).post()
         errorDismissTask?.cancel()
-        errorDismissTask = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(6))
-            guard !Task.isCancelled else { return }
-            self?.errorMessage = nil
+        errorDismissTask = dismissal(after: 6) { $0.errorMessage = nil }
+    }
+
+    /// Nil when the user asked for messages to stay until closed. VoiceOver needs longer to read them.
+    private func dismissal(
+        after seconds: Double, _ dismiss: @escaping @MainActor (AppState) -> Void
+    ) -> Task<Void, Never>? {
+        guard !UserDefaults.standard.bool(forKey: "messagesStay") else { return nil }
+        let delay = UIAccessibility.isVoiceOverRunning ? max(10, seconds) : seconds
+        return Task { [weak self] in
+            try? await Task.sleep(for: .seconds(delay))
+            guard !Task.isCancelled, let self else { return }
+            dismiss(self)
         }
     }
 

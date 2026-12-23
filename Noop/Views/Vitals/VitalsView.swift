@@ -276,6 +276,7 @@ private struct VitalsTileCard: View {
     }
 
     private var title: String {
+        if tile == .hrv { return appState.hrvTitle(on: appState.selectedDay.date) }
         guard tile == .calories, appState.energyBurned(on: appState.selectedDay.date)?.isEstimated == true
         else { return tile.title }
         return String(localized: "kcal estimées")

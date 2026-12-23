@@ -19,7 +19,7 @@ struct LoadVigilanceSection: View {
 
     private var loadRow: DetailRow {
         // Up to 7 days of history, the recent average is the long one: the ratio would say nothing.
-        let ratio = historyDays > 7 && context.chronicLoad28d > 0.1 ? context.acwr : nil
+        let ratio = historyDays > 7 && (context.chronicLoad28d ?? 0) > 0.1 ? context.acwr : nil
         let status: (String, Color)? = ratio.map { ratio in
             if ratio > 1.5 {
                 (String(localized: "Hausse brusque de l'effort"), NoopTheme.recoveryRed)
@@ -61,7 +61,8 @@ struct LoadVigilanceSection: View {
         let status: (String, Color) = if !measured {
             (String(localized: "Pas de mesures ce jour-là"), NoopTheme.textSecondary)
         } else {
-            switch context.illnessRiskLevel {
+            // Nil only without measures, which the branch above covers.
+            switch context.illnessRiskLevel ?? .low {
             case .low: (String(localized: "Rien d'inhabituel"), NoopTheme.recoveryGreen)
             case .moderate: (String(localized: "Un signal inhabituel"), NoopTheme.recoveryYellow)
             case .elevated: (String(localized: "Plusieurs signaux inhabituels"), NoopTheme.recoveryRed)
