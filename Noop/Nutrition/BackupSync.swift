@@ -11,6 +11,10 @@ struct StepHistory: Codable, Sendable {
 struct TileSettings: Codable, Sendable {
     let tiles: [String]
     let journalEnabled: Bool
+    // Added later: keep these optional, older copies do not have them.
+    var dayActivity: String?
+    var maxHeartRate: Int?
+    var calibration: EnergyCorrection?
 }
 
 /// What the iPhone owns. Raw strap records, keys and example data are never part of it.

@@ -7,8 +7,12 @@ struct ProfileSettingsView: View {
     @State private var isSending = false
     @State private var errorText: String?
 
+    private var profileChanged: Bool { draft.profile != appState.nutrition.profile }
+
+    private var activityChanged: Bool { draft.activity != (appState.dayActivity ?? .seated) }
+
     private var canSave: Bool {
-        !isSending && draft.profile != nil && draft.profile != appState.nutrition.profile
+        !isSending && draft.profile != nil && (profileChanged || activityChanged)
     }
 
     var body: some View {
@@ -26,22 +30,40 @@ struct ProfileSettingsView: View {
         }
         .onChange(of: appState.nutrition.profile, initial: true) {
             draft = ProfileDraft(appState.nutrition.profile)
+            draft.activity = appState.dayActivity ?? .seated
+        }
+        .onChange(of: appState.dayActivity) {
+            draft.activity = appState.dayActivity ?? .seated
         }
     }
 
     private func save() {
         guard canSave, let profile = draft.profile else { return }
-        isSending = true
+        let sendsProfile = profileChanged
         errorText = nil
+        // First, as it stays on the iPhone: the saved profile reloads the draft from what is stored.
+        let removed = activityChanged && appState.setDayActivity(draft.activity)
+        guard sendsProfile else { return showSaved(removed: removed) }
+        isSending = true
         Task {
             defer { isSending = false }
             do {
                 try await appState.nutrition.saveProfile(profile)
-                appState.showStatus(String(localized: "Profil enregistré"))
+                let dropped = appState.dropCalibration()
+                showSaved(removed: removed || dropped)
             } catch is CancellationError {
             } catch {
                 errorText = error.localizedDescription
+                if removed { appState.showStatus(String(localized: "La correction du calibrage a été retirée.")) }
             }
         }
+    }
+
+    private func showSaved(removed: Bool) {
+        appState.showStatus(
+            removed
+                ? String(localized: "Profil enregistré. La correction du calibrage a été retirée.")
+                : String(localized: "Profil enregistré")
+        )
     }
 }

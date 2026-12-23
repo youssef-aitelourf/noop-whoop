@@ -76,10 +76,25 @@ public enum EnergyBurned: Equatable, Sendable {
     }
 }
 
+/// How the day is spent outside walking and sport.
+public enum DayActivity: String, Codable, CaseIterable, Identifiable, Sendable {
+    case seated, standing, physical
+
+    public var id: String { rawValue }
+
+    /// Daily life as a share of rest. People who do not walk at all still burn 1.21 times
+    /// their resting rate (Black et al., 1996), which is the seated share.
+    public var share: Double {
+        switch self {
+        case .seated: 0.2
+        case .standing: 0.3
+        case .physical: 0.45
+        }
+    }
+}
+
 public enum EnergyExpenditure {
     static let kilojoulesPerKilocalorie = 4.184
-    /// People who do not walk at all still burn 1.21 times their resting rate (Black et al., 1996).
-    public static let dailyLifeShare = 0.2
     /// Usual walking speed, in meters per second. The cost of a kilometer hardly changes around it.
     static let walkingSpeed = 1.3
     static let kcalPerLiterOfOxygen = 4.86
@@ -121,11 +136,17 @@ public enum EnergyExpenditure {
 
     public static func estimated(
         profile: BodyProfile, kilograms: Double, date: String, now: Date = Date(),
-        steps: Int, meters: Double?, sessions: [ManualSession], timeZone: TimeZone = .current
+        steps: Int, meters: Double?, sessions: [ManualSession], timeZone: TimeZone = .current,
+        activity: DayActivity = .seated, correction: Double = 0
     ) -> EnergyBurned? {
         guard let years = age(birthDate: profile.birthDate, on: date) else { return nil }
-        let daily = restingPerDay(kilograms: kilograms, heightCm: profile.heightCm, age: years, sex: profile.sex)
-        let resting = daily * elapsedShare(of: date, now: now, timeZone: timeZone)
+        let restingDay = restingPerDay(kilograms: kilograms, heightCm: profile.heightCm, age: years, sex: profile.sex)
+        let elapsed = elapsedShare(of: date, now: now, timeZone: timeZone)
+        let calculatedRest = restingDay * elapsed
+        // The calibration is per day: today only gets the part of it already gone. What daily life
+        // cannot absorb comes off rest, or the total would stay above what was measured.
+        let daily = calculatedRest * activity.share + correction * elapsed
+        let resting = max(0, calculatedRest + min(0, daily))
 
         let sessionSteps = min(steps, sessions.reduce(0) { $0 + $1.steps })
         let distance = walkedMeters(steps: steps, meters: meters, heightCm: profile.heightCm)
@@ -134,7 +155,7 @@ public enum EnergyExpenditure {
 
         return .estimated(
             resting: resting,
-            daily: resting * dailyLifeShare,
+            daily: max(0, daily),
             steps: walking,
             sport: sessions.reduce(0) { $0 + kilocalories(of: $1, kilograms: kilograms) }
         )

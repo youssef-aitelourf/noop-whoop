@@ -32,6 +32,18 @@ struct EnergyBreakdownSection: View {
                     DetailRow(name: part.name, value: part.isKnown ? Double(amount).wholeKcalText : String(localized: "Inconnu"), explanation: part.explanation)
                 }
             }
+            if energy.isEstimated {
+                Hairline()
+                NavigationLink {
+                    EnergyCalibrationView()
+                } label: {
+                    SettingsRow(
+                        title: "Calibrage",
+                        value: appState.energyCorrection == nil ? String(localized: "Inactif") : String(localized: "Actif")
+                    )
+                }
+                .buttonStyle(.pressable)
+            }
         }
     }
 
@@ -45,7 +57,7 @@ struct EnergyBreakdownSection: View {
                 ),
                 Part(
                     name: String(localized: "Vie quotidienne"), kilocalories: daily, color: NoopTheme.recoveryYellow,
-                    explanation: String(localized: "Digestion, station debout et petits gestes que les pas ne montrent pas : 20 % du repos.")
+                    explanation: dailyExplanation
                 ),
                 Part(
                     name: String(localized: "Pas"), kilocalories: steps, color: NoopTheme.recoveryGreen,
@@ -68,6 +80,14 @@ struct EnergyBreakdownSection: View {
                 ),
             ]
         }
+    }
+
+    private var dailyExplanation: String {
+        let share = (appState.dayActivity ?? .seated).share.formatted(.percent.locale(AppLocale.current))
+        let base = String(localized: "Digestion, station debout et petits gestes que les pas ne montrent pas : \(share) du repos.")
+        guard let correction = appState.energyCorrection else { return base }
+        let amount = CalibrationFigure.signed(correction.kilocaloriesPerDay)
+        return base + " " + String(localized: "Correction du calibrage comprise : \(amount) par jour.")
     }
 
     /// The figures used are written out, so that a wrong one can be seen.

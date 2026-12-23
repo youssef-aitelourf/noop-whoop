@@ -58,7 +58,9 @@ public struct HeartRateEnergy: Equatable, Sendable {
         let resting = EnergyExpenditure.restingPerDay(
             kilograms: kilograms, heightCm: profile.heightCm, age: age, sex: profile.sex
         )
-        baseKilojoulesPerMinute = resting * (1 + EnergyExpenditure.dailyLifeShare)
+        // Always the seated share: the heart rate already shows part of the effort of a standing
+        // or physical day, which would otherwise be counted twice.
+        baseKilojoulesPerMinute = resting * (1 + DayActivity.seated.share)
             * EnergyExpenditure.kilojoulesPerKilocalorie / (24 * 60)
     }
 

@@ -9121,16 +9121,6 @@
         }
       }
     },
-    "Digestion, station debout et petits gestes que les pas ne montrent pas : 20 % du repos." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Digestion, standing and small movements that steps don't show: 20% of rest."
-          }
-        }
-      }
-    },
     "sexe non précisé" : {
       "localizations" : {
         "en" : {
@@ -9147,6 +9137,366 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Computed with %1$@, %2$@, %3$lld years old, %4$@. Correct it in Settings, Profile."
+          }
+        }
+      }
+    },
+    "Hors sport, tu passes tes journées comment ?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apart from sport, how do you spend your days?"
+          }
+        }
+      }
+    },
+    "La marche et le sport sont comptés à part : ne les inclus pas." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Walking and sport are counted separately: don't include them."
+          }
+        }
+      }
+    },
+    "Surtout assis" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostly sitting"
+          }
+        }
+      }
+    },
+    "Souvent debout" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Often standing"
+          }
+        }
+      }
+    },
+    "Travail physique" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Physical work"
+          }
+        }
+      }
+    },
+    "Bureau, études" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Office, studies"
+          }
+        }
+      }
+    },
+    "Vente, enseignement" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retail, teaching"
+          }
+        }
+      }
+    },
+    "Chantier, manutention" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Construction, lifting"
+          }
+        }
+      }
+    },
+    "La correction du calibrage a été retirée." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The calibration correction was removed."
+          }
+        }
+      }
+    },
+    "Profil enregistré. La correction du calibrage a été retirée." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Profile saved. The calibration correction was removed."
+          }
+        }
+      }
+    },
+    "Calibrage" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Calibration"
+          }
+        }
+      }
+    },
+    "Actif" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On"
+          }
+        }
+      }
+    },
+    "Inactif" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Off"
+          }
+        }
+      }
+    },
+    "Correction appliquée" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Correction applied"
+          }
+        }
+      }
+    },
+    "Correction retirée" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Correction removed"
+          }
+        }
+      }
+    },
+    "Digestion, station debout et petits gestes que les pas ne montrent pas : %@ du repos." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Digestion, standing and small movements that steps don't show: %@ of resting."
+          }
+        }
+      }
+    },
+    "Correction du calibrage comprise : %@ par jour." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Includes the calibration correction: %@ per day."
+          }
+        }
+      }
+    },
+    "Noop compare ce que tu manges à l'évolution de ton poids pour trouver ce que tu dépenses vraiment." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noop compares what you eat with how your weight changes to find what you really burn."
+          }
+        }
+      }
+    },
+    "Des repas oubliés donnent un résultat trop bas. Rien n'est appliqué sans ton accord." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Forgotten meals make the result too low. Nothing is applied without your agreement."
+          }
+        }
+      }
+    },
+    "Le calibrage n'utilise pas les données d'exemple. Choisis « Mes données » dans Source des données." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Calibration doesn't use example data. Choose “My data” in Data source."
+          }
+        }
+      }
+    },
+    "Le calibrage a besoin de tes repas, gardés sur ton compte Noop." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Calibration needs your meals, kept on your Noop account."
+          }
+        }
+      }
+    },
+    "Complète d'abord ton âge, ta taille et ton sexe." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "First fill in your age, height and sex."
+          }
+        }
+      }
+    },
+    "Ton poids varie trop pour conclure : le résultat serait à %@ près. Pèse-toi le matin, dans les mêmes conditions, et reviens dans quelques jours." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your weight varies too much to tell: the result would only be within %@. Weigh yourself in the morning, in the same conditions, and come back in a few days."
+          }
+        }
+      }
+    },
+    "Le résultat n'est pas crédible : %@ par jour d'après tes repas et ton poids, contre %@ calculées. Des repas manquent sûrement, ou ton profil n'est pas exact." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The result isn't believable: %1$@ per day from your meals and weight, against %2$@ calculated. Meals are probably missing, or your profile isn't accurate."
+          }
+        }
+      }
+    },
+    "Par jour, depuis le %@. Elle ne change pas les jours mesurés par le bracelet ou WHOOP." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per day, since %@. It doesn't change days measured by the strap or WHOOP."
+          }
+        }
+      }
+    },
+    "Retirer la correction" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove the correction"
+          }
+        }
+      }
+    },
+    "Ta dépense réelle : environ %@ par jour, à %@ près" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What you really burn: about %1$@ per day, within %2$@"
+          }
+        }
+      }
+    },
+    "Calcul de Noop" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noop's calculation"
+          }
+        }
+      }
+    },
+    "Appliquer la correction" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apply the correction"
+          }
+        }
+      }
+    },
+    "Jours entre les pesées" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Days between weigh-ins"
+          }
+        }
+      }
+    },
+    "Jours de repas notés" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Days with meals logged"
+          }
+        }
+      }
+    },
+    "%@ : %lld sur %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@: %2$lld of %3$lld"
+          }
+        }
+      }
+    },
+    "À faire : pèse-toi le matin, deux à trois fois par semaine." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To do: weigh yourself in the morning, two or three times a week."
+          }
+        }
+      }
+    },
+    "À faire : continue à te peser, il faut deux semaines entre la première et la dernière pesée." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To do: keep weighing yourself, two weeks are needed between the first and last weigh-in."
+          }
+        }
+      }
+    },
+    "À faire : note tous tes repas, chaque jour." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To do: log all your meals, every day."
+          }
+        }
+      }
+    },
+    "Seuls les 28 derniers jours comptent, sans aujourd'hui. Un jour sans pas reçus ou avec trop peu de calories notées n'est pas compté." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only the last 28 days count, without today. A day with no steps received or too few logged calories is not counted."
           }
         }
       }

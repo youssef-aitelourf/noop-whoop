@@ -6,6 +6,8 @@ struct ProfileDraft: Equatable {
     var birthDate: Date?
     var height = ""
     var sex: BodyProfile.Sex?
+    /// Kept on the iPhone, not part of the server's profile.
+    var activity = DayActivity.seated
 
     static let heightRange: ClosedRange<Double> = 100...250
 

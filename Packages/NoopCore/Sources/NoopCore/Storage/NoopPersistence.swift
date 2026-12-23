@@ -27,6 +27,10 @@ public struct PersistedNoopState: Codable, Sendable, Equatable {
     public var realDataSince: Date?
     /// Entered by the user. Nil: estimated with the age.
     public var maxHeartRate: Int?
+    /// A `DayActivity`, kept as text so that a value of a newer version cannot reset the state.
+    public var dayActivity: String?
+    /// The calibration with the weight, once the user applied it.
+    public var energyCorrection: EnergyCorrection?
 
     public init(
         mode: DataMode = .synthetic,
@@ -49,7 +53,9 @@ public struct PersistedNoopState: Codable, Sendable, Equatable {
         usesOwnAiKey: Bool? = nil,
         phoneDays: [String: PhoneHealthDay]? = nil,
         realDataSince: Date? = nil,
-        maxHeartRate: Int? = nil
+        maxHeartRate: Int? = nil,
+        dayActivity: String? = nil,
+        energyCorrection: EnergyCorrection? = nil
     ) {
         self.mode = mode
         self.scenario = scenario
@@ -72,6 +78,8 @@ public struct PersistedNoopState: Codable, Sendable, Equatable {
         self.phoneDays = phoneDays
         self.realDataSince = realDataSince
         self.maxHeartRate = maxHeartRate
+        self.dayActivity = dayActivity
+        self.energyCorrection = energyCorrection
     }
 }
 
