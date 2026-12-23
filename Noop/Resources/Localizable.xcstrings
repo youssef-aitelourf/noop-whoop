@@ -6820,6 +6820,456 @@
           }
         }
       }
+    },
+    "%@ sur %@ g" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ of %@ g"
+          }
+        }
+      }
+    },
+    "Activer Apple Santé" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn on Apple Health"
+          }
+        }
+      }
+    },
+    "Activé : pas, poids, sommeil, cœur et énergie, selon ce qui s'y trouve." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On: steps, weight, sleep, heart and energy, as far as they are there."
+          }
+        }
+      }
+    },
+    "Connecté. Le bracelet passe en premier." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connected. The strap comes first."
+          }
+        }
+      }
+    },
+    "Mes données" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "My data"
+          }
+        }
+      }
+    },
+    "Mesures reçues : recovery, strain, sommeil et cœur." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Measurements received: recovery, strain, sleep and heart."
+          }
+        }
+      }
+    },
+    "Noop utilise Apple Santé pour compléter ton poids, tes pas, tes séances, ton sommeil, ton cœur, ta respiration et ton énergie (30 jours), et pour y enregistrer tes repas. Ton poids, tes pas et tes séances sont aussi copiés sur ton serveur Noop si tu y es connecté." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noop uses Apple Health to fill in your weight, steps, workouts, sleep, heart, breathing and energy (30 days), and to save your meals there. Your weight, steps and workouts are also copied to your Noop server if you are connected to it."
+          }
+        }
+      }
+    },
+    "Pas encore de mesures. La recovery et le strain viennent de lui." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No measurements yet. Recovery and strain come from it."
+          }
+        }
+      }
+    },
+    "Sommeil, cœur, respiration et énergie (lecture)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sleep, heart, breathing and energy (read)"
+          }
+        }
+      }
+    },
+    "Ton iPhone, Apple Santé et ton bracelet WHOOP. Ce qui manque est indiqué, jamais inventé." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your iPhone, Apple Health and your WHOOP strap. What is missing is shown, never made up."
+          }
+        }
+      }
+    },
+    "Tu n'as encore rien saisi." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You have not entered anything yet."
+          }
+        }
+      }
+    },
+    "P" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "P"
+          }
+        }
+      }
+    },
+    "G" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "C"
+          }
+        }
+      }
+    },
+    "L" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "F"
+          }
+        }
+      }
+    },
+    "Haute" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "High"
+          }
+        }
+      }
+    },
+    "Moyenne" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Medium"
+          }
+        }
+      }
+    },
+    "Basse" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Low"
+          }
+        }
+      }
+    },
+    "Sous la cible" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Below target"
+          }
+        }
+      }
+    },
+    "Au-dessus" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Above target"
+          }
+        }
+      }
+    },
+    "Dans la cible" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On target"
+          }
+        }
+      }
+    },
+    "Suffisant" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enough"
+          }
+        }
+      }
+    },
+    "Court" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Short"
+          }
+        }
+      }
+    },
+    "Très court" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Very short"
+          }
+        }
+      }
+    },
+    "Arrêter" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop"
+          }
+        }
+      }
+    },
+    "Écouter" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Listen"
+          }
+        }
+      }
+    },
+    "Affichage et accessibilité" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Display and accessibility"
+          }
+        }
+      }
+    },
+    "Lecture" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reading"
+          }
+        }
+      }
+    },
+    "Accueil simplifié" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Simplified home"
+          }
+        }
+      }
+    },
+    "Un seul score à la fois, en grand." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "One score at a time, large."
+          }
+        }
+      }
+    },
+    "Contraste élevé" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "High contrast"
+          }
+        }
+      }
+    },
+    "Suit l'iPhone. Tu peux le forcer ici." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Follows the iPhone. You can force it here."
+          }
+        }
+      }
+    },
+    "Bouton « Écouter »" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“Listen” button"
+          }
+        }
+      }
+    },
+    "Lit les résumés à voix haute." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reads summaries aloud."
+          }
+        }
+      }
+    },
+    "Gestes et temps" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gestures and time"
+          }
+        }
+      }
+    },
+    "Messages sans limite de temps" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Messages with no time limit"
+          }
+        }
+      }
+    },
+    "« Annuler » reste jusqu'à ton appui." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“Undo” stays until you tap."
+          }
+        }
+      }
+    },
+    "Vibrations" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vibrations"
+          }
+        }
+      }
+    },
+    "Confirment ce que tu fais." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "They confirm what you do."
+          }
+        }
+      }
+    },
+    "Boutons du côté gauche" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buttons on the left"
+          }
+        }
+      }
+    },
+    "Les « + » passent à gauche." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The “+” buttons move to the left."
+          }
+        }
+      }
+    },
+    "Aperçu" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preview"
+          }
+        }
+      }
+    },
+    "Exemple : récupération 78 %, haute." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Example: recovery 78%, high."
+          }
+        }
+      }
+    },
+    "Taille du texte, gras, animations" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Text size, bold, motion"
+          }
+        }
+      }
+    },
+    "Ouvre la page de Noop dans Réglages. Reviens ensuite en arrière, puis ouvre Accessibilité." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opens Noop's page in Settings. Then go back and open Accessibility."
+          }
+        }
+      }
+    },
+    "Plus bas %@, plus haut %@, moyenne %@, dernière valeur %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lowest %@, highest %@, average %@, last value %@."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

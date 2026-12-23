@@ -195,7 +195,8 @@ final class AppState {
         self.sessions = persisted.sessions ?? []
         self.healthKit = persisted.healthKit ?? .default
         self.phoneDays = persisted.phoneDays ?? [:]
-        self.realDataSince = persisted.realDataSince
+        // The strap and account modes of older versions could show examples: their messages are not real data.
+        self.realDataSince = persisted.realDataSince ?? (resolvedMode == .synthetic ? nil : Date())
         let nutrition = NutritionStore()
         self.nutrition = nutrition
         self.backup = BackupSync(nutrition: nutrition)
@@ -212,7 +213,7 @@ final class AppState {
         self.selectedDate = resolvedMode == .synthetic ? initial.latestDay.date : LocalDay.today
         self.strapStatus.totalStoredSamples = NoopSQLiteStore.shared.totalSampleCount()
 
-        if persisted.syntheticDataset == nil {
+        if persisted.syntheticDataset == nil || persisted.realDataSince != realDataSince {
             persist()
         }
 
