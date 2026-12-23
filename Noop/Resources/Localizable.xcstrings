@@ -701,6 +701,16 @@
         }
       }
     },
+    "Ajouter une clé" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add a key"
+          }
+        }
+      }
+    },
     "Ajouter une séance" : {
       "localizations" : {
         "en" : {
@@ -1571,16 +1581,6 @@
         }
       }
     },
-    "Coach local. Ajouter une clé" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Local coach. Add a key"
-          }
-        }
-      }
-    },
     "Coche ce que tu as fait ce jour-là" : {
       "localizations" : {
         "en" : {
@@ -2361,6 +2361,16 @@
         }
       }
     },
+    "Effacer la conversation ?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear the conversation?"
+          }
+        }
+      }
+    },
     "Effacer la recherche" : {
       "localizations" : {
         "en" : {
@@ -3041,6 +3051,16 @@
         }
       }
     },
+    "Indicateurs" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Indicators"
+          }
+        }
+      }
+    },
     "Indique une quantité plus grande que zéro." : {
       "localizations" : {
         "en" : {
@@ -3321,6 +3341,16 @@
         }
       }
     },
+    "La journée" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The day"
+          }
+        }
+      }
+    },
     "La nuit" : {
       "localizations" : {
         "en" : {
@@ -3387,6 +3417,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The change counts from today. Past days keep their goal."
+          }
+        }
+      }
+    },
+    "Le coach écrit…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The coach is typing…"
           }
         }
       }
@@ -3547,6 +3587,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The macros add up to more than 100 g per 100 g. Check the values."
+          }
+        }
+      }
+    },
+    "Les messages sont effacés. La mémoire du coach reste." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The messages are deleted. The coach's memory stays."
           }
         }
       }
@@ -4447,6 +4497,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lower than usual is a good sign."
+          }
+        }
+      }
+    },
+    "Plus d'actions" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "More actions"
           }
         }
       }
@@ -5381,6 +5441,16 @@
         }
       }
     },
+    "Service" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Service"
+          }
+        }
+      }
+    },
     "Service utilisé : %@" : {
       "localizations" : {
         "en" : {
@@ -5967,16 +6037,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Your steps"
-          }
-        }
-      }
-    },
-    "Ton coach" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your coach"
           }
         }
       }
