@@ -26,10 +26,10 @@ struct CoachView: View {
         return suggestions
     }
 
-    /// With a key, an answer of the local engine stands for one the AI service failed to give.
+    /// An answer of the local engine stands for one no AI service gave.
     private var hasNewAnswer: Bool {
         guard let last = appState.coachMessages.last, last.role == .assistant else { return false }
-        return !appState.aiHasKey || last.providerUsed != NoopCoachService.localProviderId
+        return last.providerUsed != NoopCoachService.localProviderId
     }
 
     var body: some View {

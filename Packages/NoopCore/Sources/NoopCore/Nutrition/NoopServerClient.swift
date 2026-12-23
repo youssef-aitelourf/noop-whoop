@@ -200,6 +200,26 @@ public struct NoopServerClient: Sendable {
         )
     }
 
+    // MARK: Coach
+
+    public func coach() async throws -> CoachServerState {
+        try await send("GET", ["coach"])
+    }
+
+    public func setCoachModel(_ model: String) async throws -> CoachServerState {
+        try await send("PUT", ["coach"], body: ["model": model])
+    }
+
+    /// The model can take a while.
+    public func coachReply(instructions: String, messages: [CoachTurn]) async throws -> CoachServerReply {
+        struct Body: Encodable {
+            let instructions: String, messages: [CoachTurn]
+        }
+        return try await send(
+            "POST", ["coach", "reply"], body: Body(instructions: instructions, messages: messages), timeout: 75
+        )
+    }
+
     // MARK: Copy of the iPhone's data
 
     public func backupList() async throws -> [BackupBlockInfo] {

@@ -5,6 +5,8 @@ import SwiftUI
 struct CoachMessageView: View {
     let message: CoachMessage
 
+    @Environment(AppState.self) private var appState
+
     var body: some View {
         switch message.role {
         case .user:
@@ -67,9 +69,13 @@ struct CoachMessageView: View {
 
     /// The local engine is stored under its French name, whatever the language.
     private var modelName: String? {
-        message.modelUsed == NoopCoachService.localModelDisplayName
-            ? String(localized: "Moteur physiologique local")
-            : message.modelUsed ?? message.providerUsed
+        if message.modelUsed == NoopCoachService.localModelDisplayName {
+            return String(localized: "Moteur physiologique local")
+        }
+        if message.providerUsed == NoopCoachService.serverProviderId, let model = message.modelUsed {
+            return CoachModel.readableName(model, in: appState.coachServer?.models ?? [])
+        }
+        return message.modelUsed ?? message.providerUsed
     }
 
     private var timestamp: String {

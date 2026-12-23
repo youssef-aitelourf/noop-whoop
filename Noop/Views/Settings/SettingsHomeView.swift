@@ -116,10 +116,11 @@ struct SettingsHomeView: View {
     }
 
     private var coachValue: String {
-        guard appState.aiHasKey, let provider = appState.aiDetectedProvider else {
-            return String(localized: "Sans clé")
+        switch appState.coachSource {
+        case .server: appState.coachServerModelName ?? String(localized: "Ton serveur")
+        case .ownKey(let provider): provider.displayName
+        case .local: String(localized: "Sans clé")
         }
-        return provider.displayName
     }
 
     private var memoryValue: String {

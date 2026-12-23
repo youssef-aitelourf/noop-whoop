@@ -8,6 +8,7 @@ public struct NoopCoachService: Sendable {
 
     public static let localProviderId = "noop-local"
     public static let localModelDisplayName = "Moteur physiologique local"
+    public static let serverProviderId = "noop-server"
 
     private let session: URLSession
 
@@ -333,7 +334,8 @@ public struct NoopCoachService: Sendable {
         provider: AiProvider = .auto,
         customModel: String? = nil,
         athleteMemory: [CoachMemoryItem] = [],
-        nutrition: CoachNutritionContext? = nil
+        nutrition: CoachNutritionContext? = nil,
+        server: CoachServerRoute? = nil
     ) async -> CoachMessage {
         let trimmedMessage = userMessage.trimmingCharacters(in: .whitespacesAndNewlines)
         let effectiveQuestion = trimmedMessage.isEmpty ? coreText("Fais-moi un bilan physiologique du jour.") : trimmedMessage
@@ -342,16 +344,17 @@ public struct NoopCoachService: Sendable {
             selectedDate: selectedDate,
             athleteMemory: athleteMemory
         )
-        let systemPrompt = buildSystemPrompt(
+        let physiologyPrompt = buildSystemPrompt(
             snapshot: snapshot,
             selectedDate: selectedDate,
             telemetry: telemetry
-        ) + (nutrition.map { "\n\n" + $0.promptBlock } ?? "")
+        )
+        let nutritionPrompt = nutrition.map { "\n\n" + $0.promptBlock } ?? ""
+        let systemPrompt = physiologyPrompt + nutritionPrompt
 
-        guard let resolvedProvider = Self.detectProvider(apiKey: apiKey, preferred: provider),
-              let trimmedKey = apiKey?.trimmingCharacters(in: .whitespacesAndNewlines),
-              !trimmedKey.isEmpty else {
-            let localContent = generateLocalReply(
+        /// The answer of the local engine, after the reason why the AI service gave none.
+        func localReply(banner: String? = nil) -> CoachMessage {
+            let content = generateLocalReply(
                 question: effectiveQuestion,
                 snapshot: snapshot,
                 selectedDate: selectedDate,
@@ -359,10 +362,51 @@ public struct NoopCoachService: Sendable {
             )
             return CoachMessage(
                 role: .assistant,
-                content: localContent,
+                content: banner.map { $0 + "\n\n" + content } ?? content,
                 providerUsed: Self.localProviderId,
                 modelUsed: Self.localModelDisplayName
             )
+        }
+
+        func aiReply(_ responseText: String, provider: String, model: String) -> CoachMessage {
+            let answer = CoachActionParser.split(responseText)
+            // Without an account there is nothing to change.
+            let proposals = nutrition == nil ? [] : answer.actions.map { CoachProposal(action: $0) }
+            return CoachMessage(
+                role: .assistant,
+                content: answer.text.isEmpty && !proposals.isEmpty ? coreText("Voici ma proposition.") : answer.text,
+                providerUsed: provider,
+                modelUsed: model,
+                proposals: proposals.isEmpty ? nil : proposals
+            )
+        }
+
+        if let server {
+            let turns = Self.normalizeHistory(history, currentQuestion: effectiveQuestion)
+                .map { CoachTurn(role: $0.role, content: CoachTurn.cut($0.content, to: CoachTurn.contentLimit)) }
+                + [CoachTurn(role: .user, content: CoachTurn.cut(effectiveQuestion, to: CoachTurn.contentLimit))]
+            // When too long, the measurements are cut, not the instructions about proposals at the end.
+            let room = CoachTurn.instructionsLimit - nutritionPrompt.unicodeScalars.count
+            let instructions = CoachTurn.cut(
+                CoachTurn.cut(physiologyPrompt, to: room) + nutritionPrompt, to: CoachTurn.instructionsLimit
+            )
+            do {
+                let answer = try await server(instructions, turns)
+                guard !answer.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+                    throw NoopServerError.unexpectedAnswer
+                }
+                return aiReply(answer.text, provider: Self.serverProviderId, model: answer.model)
+            } catch {
+                let reason = (error as? LocalizedError)?.errorDescription
+                    ?? coreText("Ton serveur n'a pas répondu.")
+                return localReply(banner: coreText("_Note : \(reason) Réponse générée par le moteur physiologique local._"))
+            }
+        }
+
+        guard let resolvedProvider = Self.detectProvider(apiKey: apiKey, preferred: provider),
+              let trimmedKey = apiKey?.trimmingCharacters(in: .whitespacesAndNewlines),
+              !trimmedKey.isEmpty else {
+            return localReply()
         }
 
         let trimmedModel = customModel?.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -417,30 +461,9 @@ public struct NoopCoachService: Sendable {
                 )
             }
 
-            let answer = CoachActionParser.split(responseText)
-            // Without an account there is nothing to change.
-            let proposals = nutrition == nil ? [] : answer.actions.map { CoachProposal(action: $0) }
-            return CoachMessage(
-                role: .assistant,
-                content: answer.text.isEmpty && !proposals.isEmpty ? coreText("Voici ma proposition.") : answer.text,
-                providerUsed: resolvedProvider.rawValue,
-                modelUsed: activeModel,
-                proposals: proposals.isEmpty ? nil : proposals
-            )
+            return aiReply(responseText, provider: resolvedProvider.rawValue, model: activeModel)
         } catch {
-            let localContent = generateLocalReply(
-                question: effectiveQuestion,
-                snapshot: snapshot,
-                selectedDate: selectedDate,
-                telemetry: telemetry
-            )
-            let fallbackBanner = coreText("_Note : API \(resolvedProvider.displayName) momentanément indisponible — réponse générée par le moteur physiologique local._") + "\n\n"
-            return CoachMessage(
-                role: .assistant,
-                content: fallbackBanner + localContent,
-                providerUsed: Self.localProviderId,
-                modelUsed: Self.localModelDisplayName
-            )
+            return localReply(banner: coreText("_Note : API \(resolvedProvider.displayName) momentanément indisponible — réponse générée par le moteur physiologique local._"))
         }
     }
 

@@ -9,6 +9,12 @@ enum NoopTab: Hashable {
     case vitals, nutrition, coach
 }
 
+enum CoachSource: Equatable {
+    case server
+    case ownKey(AiProvider)
+    case local
+}
+
 // MARK: - Web auth presentation anchor
 
 @MainActor
@@ -85,6 +91,9 @@ final class AppState {
     var scenario: SyntheticScenario
     var aiProvider: AiProvider
     var aiModel: String
+    private(set) var usesOwnAiKey: Bool
+    /// Kept with its account, so that it is never shown for another one.
+    private var loadedCoachServer: (account: NutritionStore.Account, state: CoachServerState)?
     var whoopClientId: String
     var whoopRedirectUri: String
     var whoopLastSyncedAt: Date?
@@ -167,6 +176,7 @@ final class AppState {
             ?? Self.nonEmpty(env["WHOOP_REDIRECT_URI"])
             ?? WhoopAPIClient.defaultRedirectURI
         self.whoopLastSyncedAt = persisted.whoopLastSyncedAt
+        self.usesOwnAiKey = persisted.usesOwnAiKey ?? false
         self.coachMessages = persisted.coachMessages
         self.cachedAiApiKey = aiKey
         self.cachedWhoopClientSecret = clientSecret
@@ -248,6 +258,24 @@ final class AppState {
 
     var aiKeyPreview: String? {
         NoopCoachService.maskedKeyPreview(cachedAiApiKey)
+    }
+
+    /// The account's server answers, unless the user prefers their own key.
+    var coachUsesServer: Bool { !usesOwnAiKey && nutrition.isConnected && !nutrition.needsPassword }
+
+    /// What the server said about the coach, nil until asked.
+    var coachServer: CoachServerState? {
+        loadedCoachServer.flatMap { $0.account == nutrition.account ? $0.state : nil }
+    }
+
+    /// Who answers the next message.
+    var coachSource: CoachSource {
+        if coachUsesServer { return coachServer?.available == false ? .local : .server }
+        return aiDetectedProvider.map(CoachSource.ownKey) ?? .local
+    }
+
+    var coachServerModelName: String? {
+        coachServer.map { CoachModel.readableName($0.model, in: $0.models) }
     }
 
     var whoopHasClientSecret: Bool { cachedWhoopClientSecret != nil }
@@ -623,6 +651,8 @@ final class AppState {
         isSendingCoach = true
         defer { isSendingCoach = false }
 
+        // Decided before reading the meals: an ended session is then explained by the server's answer.
+        let server = coachUsesServer ? coachServerRoute : nil
         let nutritionContext = await coachNutritionContext()
         let reply = await coachService.reply(
             userMessage: trimmed,
@@ -633,7 +663,8 @@ final class AppState {
             provider: aiProvider,
             customModel: Self.nonEmpty(aiModel),
             athleteMemory: coachMemory,
-            nutrition: nutritionContext
+            nutrition: nutritionContext,
+            server: server
         )
         coachMessages.append(reply)
         persist()
@@ -658,6 +689,31 @@ final class AppState {
             burnedToday: energyBurned(on: today),
             weightKilograms: weights.last?.kilograms
         )
+    }
+
+    // MARK: Coach on the server
+
+    private var coachServerRoute: CoachServerRoute {
+        { [nutrition] instructions, messages in
+            try await nutrition.call { try await $0.coachReply(instructions: instructions, messages: messages) }
+        }
+    }
+
+    func loadCoachServer() async throws {
+        guard let account = nutrition.account else { return }
+        let state = try await nutrition.call { try await $0.coach() }
+        loadedCoachServer = (account, state)
+    }
+
+    func chooseCoachModel(_ id: String) async throws {
+        guard let account = nutrition.account else { return }
+        let state = try await nutrition.call { try await $0.setCoachModel(id) }
+        loadedCoachServer = (account, state)
+    }
+
+    func setUsesOwnAiKey(_ usesOwnKey: Bool) {
+        usesOwnAiKey = usesOwnKey
+        persist()
     }
 
     // MARK: Coach proposals
@@ -1023,7 +1079,8 @@ final class AppState {
             journalEnabled: journalEnabled,
             metersByDay: metersByDay,
             sessions: sessions,
-            healthKit: healthKit
+            healthKit: healthKit,
+            usesOwnAiKey: usesOwnAiKey
         )
         try? NoopPersistence.shared.saveState(state)
         backup.scheduleSync()

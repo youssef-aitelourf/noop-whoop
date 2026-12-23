@@ -99,7 +99,7 @@ struct MacroGoalRow: View {
     }
 
     private var energy: some View {
-        Text(verbatim: (grams * macro.kcalPerGram).kcalText)
+        Text(verbatim: (grams * macro.kcalPerGram).wholeKcalText)
             .font(.footnote)
             .monospacedDigit()
             .foregroundStyle(NoopTheme.textSecondary)

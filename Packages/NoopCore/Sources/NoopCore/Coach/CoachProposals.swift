@@ -142,7 +142,8 @@ public struct CoachNutritionContext: Sendable {
     }
 
     private static func macros(_ kcal: Double, _ protein: Double, _ netCarbs: Double, _ fat: Double) -> String {
-        coreText("\(String(Int(kcal.rounded()))) kcal, protéines \(String(Int(protein.rounded()))) g, glucides nets \(String(Int(netCarbs.rounded()))) g, lipides \(String(Int(fat.rounded()))) g")
+        func figure(_ value: Double) -> String { NutritionFigure.text(value, grouping: false) }
+        return coreText("\(figure(kcal)) kcal, protéines \(figure(protein)) g, glucides nets \(figure(netCarbs)) g, lipides \(figure(fat)) g")
     }
 
     private static var actionInstructions: String {

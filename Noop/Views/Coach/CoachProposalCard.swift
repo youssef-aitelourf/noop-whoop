@@ -51,7 +51,7 @@ struct CoachProposalCard: View {
         switch proposal.action {
         case .goals(let targets):
             VStack(alignment: .leading, spacing: NoopTheme.Space.xxs) {
-                line(String(localized: "Calories"), targets.kcal.kcalText, current?.kcal.kcalText)
+                line(String(localized: "Calories"), targets.kcal.wholeKcalText, current?.kcal.wholeKcalText)
                 ForEach(Macro.allCases) { macro in
                     line(macro.title, macro.grams(in: targets).gramsText, current.map { macro.grams(in: $0).gramsText })
                 }

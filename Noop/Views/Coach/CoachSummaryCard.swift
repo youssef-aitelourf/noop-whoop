@@ -17,7 +17,7 @@ struct CoachSummaryCard: View {
                     VStack(alignment: .leading, spacing: NoopTheme.Space.xs) { values(day) }
                 }
             }
-            if !appState.aiHasKey {
+            if appState.coachSource == .local {
                 Hairline()
                 Button {
                     appState.showSettings = true

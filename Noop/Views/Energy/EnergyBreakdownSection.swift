@@ -28,7 +28,7 @@ struct EnergyBreakdownSection: View {
                         .fill(part.color)
                         .frame(width: 8, height: 8)
                         .accessibilityHidden(true)
-                    DetailRow(name: part.name, value: Double(amount).kcalText, explanation: part.explanation)
+                    DetailRow(name: part.name, value: Double(amount).wholeKcalText, explanation: part.explanation)
                 }
             }
         }

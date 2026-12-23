@@ -12,7 +12,7 @@ struct FoodRowsSkeleton: View {
                             .font(.footnote)
                     }
                     Spacer(minLength: NoopTheme.Space.s)
-                    Text(verbatim: "000 kcal")
+                    Text(verbatim: "000,0 kcal")
                 }
                 .padding(.vertical, NoopTheme.Space.s)
             }
