@@ -24,6 +24,7 @@ Basé sur le modèle TalkFlow pour compiler **Noop** en IPA non signée via CI e
 2. Ouvrir une PR vers `main` : la CI GitHub Actions exécute `swift test` et compile `Noop.ipa`.
 3. Merger dans `main` : la CI publie la release rolling `latest` avec `Noop.ipa`, `source.json` et `AppIcon.png`.
 4. Dans SideStore sur l'iPhone → **Sources** → ajouter `https://github.com/youssef-aitelourf/noop-whoop/releases/download/latest/source.json`, puis installer et actualiser l'app.
+5. Pour Apple Santé, activer HealthKit une fois sur le Mac : voir [healthkit-sidestore.md](healthkit-sidestore.md).
 
 ## Sécurité
 
