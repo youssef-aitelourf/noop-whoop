@@ -3,6 +3,7 @@ import SwiftUI
 
 struct SettingsHomeView: View {
     @Environment(AppState.self) private var appState
+    @Environment(AccessibilityOptions.self) private var accessibility
 
     @State private var showMemory = false
     @State private var language = LanguagePreference.stored
@@ -41,6 +42,8 @@ struct SettingsHomeView: View {
                     }
                 }
                 SettingsGroup("Application") {
+                    link("Affichage et accessibilité", value: displayValue) { DisplaySettingsView() }
+                    Hairline()
                     link("Langue", value: language.title) {
                         LanguageSettingsView().onDisappear { language = .stored }
                     }
@@ -77,6 +80,10 @@ struct SettingsHomeView: View {
         NavigationLink(destination: destination) {
             SettingsRow(title: title, value: value)
         }
+    }
+
+    private var displayValue: String {
+        accessibility.highContrast ? String(localized: "Contraste élevé") : String(localized: "Standard")
     }
 
     private var accountValue: String {

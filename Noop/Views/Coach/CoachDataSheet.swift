@@ -117,7 +117,7 @@ struct CoachDataSheet: View {
                 Label(jsonCopied ? "Copié !" : "Copier le JSON", systemImage: jsonCopied ? "checkmark" : "doc.on.doc")
             }
             .buttonStyle(.noopSecondary)
-            .sensoryFeedback(.success, trigger: jsonCopied) { _, copied in copied }
+            .noopFeedback(.success, trigger: jsonCopied) { _, copied in copied }
         }
     }
 

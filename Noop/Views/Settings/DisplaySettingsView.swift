@@ -115,6 +115,7 @@ struct DisplaySettingsView: View {
                 .foregroundStyle(NoopTheme.textPrimary)
                 .accessibilityAddTraits(.isHeader)
             VStack(spacing: 0) {
+                Hairline()
                 content()
             }
         }
