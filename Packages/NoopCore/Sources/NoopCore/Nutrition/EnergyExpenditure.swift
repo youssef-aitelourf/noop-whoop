@@ -26,12 +26,12 @@ public struct ManualSession: Codable, Equatable, Identifiable, Sendable {
     public let start: Date
     public let minutes: Int
     /// Steps the iPhone counted during the session: they are not counted a second time.
-    public let steps: Int
+    public var steps: Int
     /// Optional: sessions saved by older versions do not have it.
     public var exercises: [SessionExercise]?
     /// Optional for the same reason.
     public var note: String?
-    /// Optional: true when imported from Apple Health so manual sessions can be added on top of Apple Health energy.
+    /// Optional: true when Apple Health also recorded this workout. Its calories are never read.
     public var fromAppleHealth: Bool?
 
     public init(
@@ -47,6 +47,13 @@ public struct ManualSession: Codable, Equatable, Identifiable, Sendable {
         self.exercises = exercises
         self.note = note
         self.fromAppleHealth = fromAppleHealth
+    }
+
+    /// For an edited copy of `old`.
+    public func keepingAppleHealth(of old: ManualSession) -> ManualSession {
+        var session = self
+        session.fromAppleHealth = old.fromAppleHealth
+        return session
     }
 }
 
@@ -92,14 +99,6 @@ public enum EnergyExpenditure {
         return .measured(sport: sport, rest: total - sport)
     }
 
-    /// Apple Health's energy counts as measured when it has both parts and covers most of the hours gone by.
-    public static func measured(health day: PhoneHealthDay, elapsedHours: Double) -> EnergyBurned? {
-        guard let active = day.activeKcal, let resting = day.restingKcal, resting > 0,
-              let hours = day.restingHours, hours >= 0.75 * elapsedHours
-        else { return nil }
-        return .measured(sport: active, rest: resting)
-    }
-
     /// A total below the resting rate means the strap was only worn for part of the day.
     public static func best(measured: EnergyBurned?, estimated: EnergyBurned?) -> EnergyBurned? {
         guard let measured else { return estimated }
@@ -107,38 +106,10 @@ public enum EnergyExpenditure {
         return measured
     }
 
-    /// Picks the best energy figure for a day.
-    ///
-    /// Priority:
-    /// 1. WHOOP strap measurement (already includes all workouts).
-    /// 2. Apple Health measurement: when the user also logged manual sessions in Noop (not imported from Apple Health),
-    ///    their estimated sport energy is added on top of Apple Health's resting + active energy, minus any walking
-    ///    energy already counted during those sessions.
-    /// 3. Full local estimate (resting + steps + sessions).
-    public static func resolve(
-        whoop: EnergyBurned?,
-        health: EnergyBurned?,
-        estimated: EnergyBurned?,
-        sessions: [ManualSession],
-        kilograms: Double?,
-        heightCm: Double? = nil
-    ) -> EnergyBurned? {
-        if let whoopBest = best(measured: whoop, estimated: estimated), !whoopBest.isEstimated {
-            return whoopBest
-        }
-        guard let healthBest = best(measured: health, estimated: estimated) else { return estimated }
-        guard case .measured(let active, let rest) = healthBest else { return healthBest }
-        let manual = sessions.filter { $0.fromAppleHealth != true }
-        guard !manual.isEmpty, let kilograms, kilograms > 0 else { return healthBest }
-
-        let extraSport = manual.reduce(0.0) { $0 + kilocalories(of: $1, kilograms: kilograms) }
-        guard extraSport > 0 else { return healthBest }
-
-        let sessionSteps = manual.reduce(0) { $0 + max(0, $1.steps) }
-        let stepMeters = Double(sessionSteps) * (heightCm ?? 175) / 100 * stepLengthPerHeight
-        let sessionWalking = walkingKcalPerKgPerKm * kilograms * stepMeters / 1000
-        let adjustedActive = max(0, active - sessionWalking)
-        return .estimated(resting: rest, steps: adjustedActive, sport: extraSport)
+    /// The strap or the account measures the day. Without them Noop computes everything itself:
+    /// no calories of Apple Health are ever used, not even those of a workout.
+    public static func resolve(whoop: EnergyBurned?, estimated: EnergyBurned?) -> EnergyBurned? {
+        best(measured: whoop, estimated: estimated)
     }
 
     public static func estimated(
@@ -162,6 +133,7 @@ public enum EnergyExpenditure {
     }
 
     /// Energy of a session above rest, which the day already counts.
+    /// The same for a workout Apple Health recorded: only its sport and duration are used.
     public static func kilocalories(of session: ManualSession, kilograms: Double) -> Double {
         let intensity = intensity[session.sportId] ?? 5
         return max(0, intensity - 1) * kilograms * Double(session.minutes) / 60

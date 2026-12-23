@@ -37,7 +37,9 @@ final class BackupSync {
 
     @ObservationIgnored weak var source: AppState?
     @ObservationIgnored private let nutrition: NutritionStore
-    @ObservationIgnored private var saved: Saved
+    @ObservationIgnored private var saved = Saved()
+    /// Its file cannot be read yet: nothing is written over it.
+    @ObservationIgnored private(set) var isUnreadable = false
     @ObservationIgnored private var scheduled: Task<Void, Never>?
     @ObservationIgnored private var pendingSync = false
     @ObservationIgnored private let file = NoopPersistence.shared.fileURL
@@ -52,13 +54,35 @@ final class BackupSync {
         var hashes: [String: String] = [:]
         var lastSyncedAt: Date?
         var lastExportedAt: Date?
+        /// This iPhone lost its data: the copy of `account` comes back first. Optional: older files do not have it.
+        var needsRestore: Bool?
     }
 
     init(nutrition: NutritionStore) {
         self.nutrition = nutrition
-        saved = (try? Data(contentsOf: file)).flatMap { try? JSONDecoder().decode(Saved.self, from: $0) } ?? Saved()
-        lastSyncedAt = saved.lastSyncedAt
         nutrition.onAccountClosed = { [weak self] in self?.accountClosed() }
+        reload()
+    }
+
+    /// Also called once an unreadable file can be read.
+    func reload() {
+        let read = StoredFile.read(at: file) { try JSONDecoder().decode(Saved.self, from: $0) }
+        isUnreadable = read.isUnreadable
+        saved = read.value ?? Saved()
+        lastSyncedAt = saved.lastSyncedAt
+    }
+
+    var holdsAccount: Bool { saved.account != nil }
+
+    /// This iPhone lost its data: the account's copy must come back, not be written over. Whose data it
+    /// was is kept: what is left here never goes to another account without being asked for.
+    func forgetCopies() {
+        scheduled?.cancel()
+        saved.hashes = [:]
+        saved.lastSyncedAt = nil
+        saved.needsRestore = true
+        lastSyncedAt = nil
+        save()
     }
 
     /// Groups changes made close together into one copy.
@@ -78,17 +102,13 @@ final class BackupSync {
     }
 
     func sync() async {
-        guard !isSyncing, !needsChoice, !nutrition.needsPassword, let account = nutrition.account, let source else { return }
+        guard !isSyncing, !needsChoice, !nutrition.needsPassword, let account = nutrition.account, let source,
+              !source.isStorageBlocked
+        else { return }
         isSyncing = true
-        defer {
-            isSyncing = false
-            if pendingSync {
-                pendingSync = false
-                scheduleSync(after: .seconds(1))
-            }
-        }
+        defer { finishSync() }
         do {
-            if saved.account != account {
+            if saved.account != account || saved.needsRestore == true {
                 guard try await attach(to: account, source: source) else { return }
             }
             try await send(source.personalData, force: false)
@@ -105,7 +125,7 @@ final class BackupSync {
         let copies = try await nutrition.call { try await $0.backupList() }
         accountHasCopy = !copies.isEmpty
         // Data already copied to another account never goes to this one without being asked for.
-        let belongsToAnother = saved.account != nil
+        let belongsToAnother = saved.account != nil && saved.account != account
         if belongsToAnother && (source.hasPersonalData || accountHasCopy) {
             needsChoice = true
             return false
@@ -115,6 +135,7 @@ final class BackupSync {
             return false
         }
         source.restore(try await download(copies))
+        NoopPersistence.shared.flush()
         saved = Saved(account: account)
         save()
         return true
@@ -124,7 +145,7 @@ final class BackupSync {
         guard let account = nutrition.account, let source else { return }
         scheduled?.cancel()
         isSyncing = true
-        defer { isSyncing = false }
+        defer { finishSync() }
         let previousSaved = saved
         saved = Saved(account: account)
         do {
@@ -142,7 +163,7 @@ final class BackupSync {
         guard let account = nutrition.account, let source else { return }
         scheduled?.cancel()
         isSyncing = true
-        defer { isSyncing = false }
+        defer { finishSync() }
         let copies = try await nutrition.call { try await $0.backupList() }
         accountHasCopy = !copies.isEmpty
         // An empty account has nothing to restore. Emptying this iPhone would lose the only copy.
@@ -158,10 +179,21 @@ final class BackupSync {
         data.workouts = data.workouts ?? []
         data.journal = data.journal ?? [:]
         data.coachMemory = data.coachMemory ?? []
+        source.restore(data, replacingSteps: true)
+        // Recorded once the data is on disk: a restore cut short is asked for again.
+        NoopPersistence.shared.flush()
         saved = Saved(account: account)
         needsChoice = false
         save()
-        source.restore(data, replacingSteps: true)
+    }
+
+    /// A change made during a copy is sent after it.
+    private func finishSync() {
+        isSyncing = false
+        if pendingSync {
+            pendingSync = false
+            scheduleSync(after: .seconds(1))
+        }
     }
 
     /// Keeps which account the data was copied to, to notice a different one later.
@@ -262,7 +294,7 @@ final class BackupSync {
     }
 
     private func save() {
-        guard let data = try? JSONEncoder().encode(saved) else { return }
+        guard !isUnreadable, let data = try? JSONEncoder().encode(saved) else { return }
         try? data.write(to: file, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
     }
 }

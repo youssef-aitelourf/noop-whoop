@@ -6,60 +6,14 @@ final class AuditShiftLeftTests: XCTestCase {
     private let profile = BodyProfile(birthDate: "2002-11-03", heightCm: 180, sex: .male)
     private let yesterday = "2026-12-22"
 
-    // MARK: EnergyExpenditure.resolve (Apple Health + manual sessions)
+    // MARK: EnergyExpenditure
 
-    func testManualSessionAddedOnTopOfAppleHealthWithoutDoubleCountingSteps() throws {
-        let session = ManualSession(
-            date: yesterday,
-            sportId: 45, // Musculation (MET 5 -> 4 * 84.5 * 70/60 = 394.33 kcal)
-            start: Date(timeIntervalSince1970: 1_797_921_000),
-            minutes: 70,
-            steps: 1788,
-            fromAppleHealth: nil
-        )
-        let health = EnergyBurned.measured(sport: 320, rest: 1850)
-        let estimated = EnergyExpenditure.estimated(
-            profile: profile, kilograms: 84.5, date: yesterday,
-            steps: 9148, meters: 6450, sessions: [session]
-        )
-
-        let resolved = try XCTUnwrap(EnergyExpenditure.resolve(
-            whoop: nil, health: health, estimated: estimated,
-            sessions: [session], kilograms: 84.5, heightCm: 180
-        ))
-
-        guard case .estimated(let resting, let steps, let sport) = resolved else {
-            return XCTFail("Expected .estimated combining Apple Health + manual session, got \(resolved)")
-        }
-        XCTAssertEqual(resting, 1850, accuracy: 0.1)
-        XCTAssertEqual(sport, 394.33, accuracy: 0.5)
-        // Walking energy of 1788 steps (~56.3 kcal) is deducted from Apple Health active (320 -> ~263.7).
-        XCTAssertLessThan(steps, 320)
-        XCTAssertGreaterThan(steps, 250)
-        XCTAssertGreaterThan(resolved.total, health.total + 300)
-    }
-
-    func testAppleHealthWorkoutIsNotDoubleCountedOnTopOfAppleHealth() throws {
-        let hkWorkout = ManualSession(
-            date: yesterday, sportId: 45, start: Date(), minutes: 60, steps: 0, fromAppleHealth: true
-        )
-        let health = EnergyBurned.measured(sport: 450, rest: 1850)
-        let resolved = try XCTUnwrap(EnergyExpenditure.resolve(
-            whoop: nil, health: health, estimated: nil,
-            sessions: [hkWorkout], kilograms: 84.5, heightCm: 180
-        ))
-        XCTAssertEqual(resolved, health)
-    }
-
-    func testWhoopMeasuredTakesPriorityOverManualSessionsAndAppleHealth() throws {
-        let manual = ManualSession(date: yesterday, sportId: 45, start: Date(), minutes: 60, steps: 0)
+    func testWhoopMeasuredTakesPriorityOverTheEstimate() {
         let whoop = EnergyBurned.measured(sport: 500, rest: 1900)
-        let health = EnergyBurned.measured(sport: 300, rest: 1850)
-        let resolved = try XCTUnwrap(EnergyExpenditure.resolve(
-            whoop: whoop, health: health, estimated: nil,
-            sessions: [manual], kilograms: 84.5, heightCm: 180
-        ))
-        XCTAssertEqual(resolved, whoop)
+        let estimated = EnergyBurned.estimated(resting: 1850, steps: 200, sport: 300)
+        XCTAssertEqual(EnergyExpenditure.resolve(whoop: whoop, estimated: estimated), whoop)
+        XCTAssertEqual(EnergyExpenditure.resolve(whoop: nil, estimated: estimated), estimated)
+        XCTAssertNil(EnergyExpenditure.resolve(whoop: nil, estimated: nil))
     }
 
     func testEstimatedEnergyCountsMetersEvenWhenStepsAreZero() throws {

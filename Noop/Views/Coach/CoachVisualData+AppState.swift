@@ -60,7 +60,7 @@ extension AppState {
         if let eaten = data.eatenToday ?? example {
             visuals.append(.macros(eaten: eaten, targets: data.targets ?? (showsExamples ? .initial : nil)))
         }
-        visuals.append(.plan(title: "Séance du jour", steps: [
+        visuals.append(.plan(title: String(localized: "Séance du jour"), steps: [
             CoachPlanStep(label: "Échauffement", detail: "10 min, tranquille"),
             CoachPlanStep(label: "Bloc principal", detail: "4 × 5 min soutenues, 2 min de récupération"),
             CoachPlanStep(label: "Retour au calme", detail: "8 min faciles"),

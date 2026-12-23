@@ -13,7 +13,7 @@ struct HealthKitSettingsView: View {
             if let error = appState.healthKitError {
                 errorCard(error)
             }
-            SettingsNote("Noop utilise Apple Santé pour compléter ton poids, tes pas, tes séances, ton sommeil, ton cœur, ta respiration et ton énergie (30 jours), et pour y enregistrer tes repas. Ton poids, tes pas et tes séances sont aussi copiés sur ton serveur Noop si tu y es connecté.")
+            SettingsNote("Noop utilise Apple Santé pour compléter ton poids, tes pas, tes séances, ton sommeil, ton cœur et ta respiration (30 jours), et pour y enregistrer tes repas. Ton poids, tes pas et tes séances sont aussi copiés sur ton serveur Noop si tu y es connecté.")
         }
     }
 
@@ -75,7 +75,7 @@ struct HealthKitSettingsView: View {
             Hairline()
             toggle("Séances de sport (lecture)", value: binding(\.syncWorkouts))
             Hairline()
-            toggle("Sommeil, cœur, respiration et énergie (lecture)", value: vitalsBinding)
+            toggle("Sommeil, cœur et respiration (lecture)", value: vitalsBinding)
         }
     }
 

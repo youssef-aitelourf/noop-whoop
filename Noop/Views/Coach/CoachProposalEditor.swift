@@ -53,7 +53,7 @@ private struct CoachValuesEditor: View {
                 .padding(.horizontal, NoopTheme.Space.screen)
                 .padding(.vertical, NoopTheme.Space.m)
             }
-            .scrollDismissesKeyboard(.interactively)
+            .noopKeyboard()
             .safeAreaInset(edge: .bottom) {
                 SettingsButton(title: "Accepter", isProminent: true, isBusy: isSaving, action: save)
                     .disabled(edited == nil || isSaving)

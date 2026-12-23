@@ -86,7 +86,7 @@ struct ProductEditorView: View {
                     }
             }
         }
-        .scrollDismissesKeyboard(.interactively)
+        .noopKeyboard()
         .background(NoopTheme.background.ignoresSafeArea())
         .navigationTitle("Nouveau produit")
         .navigationBarTitleDisplayMode(.inline)

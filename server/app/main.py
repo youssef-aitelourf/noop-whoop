@@ -110,7 +110,8 @@ def create_app(
         with app.state.store.read() as db:
             db.execute("SELECT 1 FROM users LIMIT 1").fetchone()
         has_foods = Path(settings.foods_path).is_file()
-        return JSONResponse({"ok": has_foods, "foods": has_foods}, status_code=200 if has_foods else 503)
+        body = {"ok": has_foods, "foods": has_foods, "version": settings.version}
+        return JSONResponse(body, status_code=200 if has_foods else 503)
 
     app.include_router(auth.router)
     # `meals` comes before `foods`: /v1/foods/recent must not be read as a food identifier.

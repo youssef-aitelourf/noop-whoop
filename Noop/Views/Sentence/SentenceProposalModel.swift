@@ -58,6 +58,11 @@ final class SentenceProposalModel: Identifiable {
         keepsOwnMeals ? item.meal ?? meal : meal
     }
 
+    /// The time said for this food, on the day looked at. Nil when none was said, or it is still to come.
+    func saidTime(of item: ProposedFood) -> Date? {
+        item.time.flatMap { CoachClock.date(date, $0) }.flatMap { $0 <= Date() ? $0 : nil }
+    }
+
     // MARK: Understanding
 
     func load(using store: NutritionStore) async {
@@ -160,13 +165,16 @@ final class SentenceProposalModel: Identifiable {
         errorMessage = nil
         offersSearch = false
         defer { isAdding = false }
-        let eatenAt = time.flatMap { CoachClock.date(date, $0) } ?? Self.instant(on: date, at: Date())
+        let now = Date()
+        // For the foods whose time was not said. Never in the future.
+        let usualTime = min(time.flatMap { CoachClock.date(date, $0) } ?? Self.instant(on: date, at: now), now)
         for row in found where !row.isAdded {
             guard let food = row.item.food else { continue }
             let clampedGrams = min(max(row.item.grams, 0.1), 5000)
             let clampedQty = min(max(row.item.quantity, 0.01), 10_000)
             let draft = EntryDraft(
-                id: row.id, date: date, meal: meal(of: row.item), eatenAt: eatenAt, foodId: food.id,
+                id: row.id, date: date, meal: meal(of: row.item), eatenAt: saidTime(of: row.item) ?? usualTime,
+                foodId: food.id,
                 quantity: clampedQty, portionLabel: String(row.item.portionLabel.prefix(60)), grams: clampedGrams
             )
             do {

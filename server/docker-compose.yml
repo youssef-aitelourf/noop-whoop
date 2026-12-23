@@ -8,7 +8,10 @@ name: noop
 services:
   # Not "api": on the shared network a service name is also a DNS name, and another stack uses it.
   noop-api:
-    build: .
+    build:
+      context: .
+      args:
+        NOOP_VERSION: ${NOOP_VERSION:-dev}
     container_name: noop-api
     restart: unless-stopped
     # PID 1 = tini: reaps orphaned healthcheck processes, which otherwise pile up until pids_limit.

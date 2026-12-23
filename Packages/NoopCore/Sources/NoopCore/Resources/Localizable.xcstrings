@@ -1531,16 +1531,6 @@
         }
       }
     },
-    "_Note : API %@ momentanément indisponible — réponse générée par le moteur physiologique local._" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "_Note: the %@ API is unavailable for now. This answer comes from the local physiology engine._"
-          }
-        }
-      }
-    },
     "acceptée" : {
       "localizations" : {
         "en" : {
@@ -2037,16 +2027,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "- Wrist temp. at night: %@ °C"
-          }
-        }
-      }
-    },
-    "- Énergie active : %@ kcal" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "- Active energy: %@ kcal"
           }
         }
       }
@@ -3607,6 +3587,126 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Forget: %@"
+          }
+        }
+      }
+    },
+    "_La réponse a été coupée avant la fin._" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "_The answer was cut off before the end._"
+          }
+        }
+      }
+    },
+    "Clé d'accès refusée par %@. Vérifie-la dans les réglages." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ refused the access key. Check it in settings."
+          }
+        }
+      }
+    },
+    "Crédit épuisé ou limite atteinte chez %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Out of credit or limit reached at %@."
+          }
+        }
+      }
+    },
+    "Modèle « %@ » inconnu chez %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%2$@ doesn't know the model “%1$@”."
+          }
+        }
+      }
+    },
+    "%@ est surchargé. Réessaie dans un moment." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ is overloaded. Try again in a moment."
+          }
+        }
+      }
+    },
+    "%@ a refusé la demande (erreur %@)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ rejected the request (error %@)."
+          }
+        }
+      }
+    },
+    "Pas de connexion internet." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No internet connection."
+          }
+        }
+      }
+    },
+    "%@ a mis trop de temps à répondre." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ took too long to answer."
+          }
+        }
+      }
+    },
+    "Impossible de joindre %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't reach %@."
+          }
+        }
+      }
+    },
+    "%@ n'a pas voulu répondre à cette question." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ declined to answer this question."
+          }
+        }
+      }
+    },
+    "La réponse de %@ a été coupée avant de commencer." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The answer from %@ was cut off before it started."
+          }
+        }
+      }
+    },
+    "%@ a renvoyé une réponse illisible." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ sent back an unreadable answer."
           }
         }
       }

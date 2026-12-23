@@ -202,3 +202,58 @@ def test_routes_need_a_session(settings, database):
     client = TestClient(create_app(settings, SQLiteFoodSource(database)))
     assert client.get("/v1/foods/search?q=riz").status_code == 401
     assert client.get("/v1/foods/ciqual:3").status_code == 401
+
+
+@pytest.fixture
+def numbered(tmp_path):
+    path = tmp_path / "numbers.db"
+    build_foods.write_database(path, [
+        (food("ciqual:1", "Boeuf, steak haché 15% MG cru"), 90),
+        (food("ciqual:2", "Boeuf, steak haché 5% MG cru"), 10),
+        (food("ciqual:3", "Lait à 1,5% de matière grasse"), 80),
+        (food("ciqual:4", "Skyr 0%"), 0),
+        (food("ciqual:5", "Banane, crue"), 9),
+        (food("ciqual:6", "Poulet, filet, cru"), 9),
+        (food("ciqual:7", "Lait entier"), 9),
+        (food("off:1", "Steak haché 50% végétal"), 5000),
+        (food("off:2", "Bannane"), 3),
+        (food("off:3", "Oeufs surprise 2", "Ferme"), 100),
+        (food("ciqual:8", "Oeuf, cru"), 9),
+        (food("ciqual:9", "Lait à 5%"), 1),
+        (food("off:4", "Original", "Banene"), 1),
+    ])
+    return SQLiteFoodSource(path)
+
+
+@pytest.mark.parametrize("query, first", [
+    ("steak haché 5%", "ciqual:2"), ("steak haché 15%", "ciqual:1"), ("skyr 0%", "ciqual:4"),
+    ("lait 1,5%", "ciqual:3"), ("lait 1.5", "ciqual:3"),
+])
+def test_the_number_asked_for_comes_first(numbered, query, first):
+    assert ids(numbered.search(query))[0] == first
+
+
+def test_a_number_is_a_whole_word(numbered):
+    # "5" is not "50", nor the end of "1,5".
+    assert ids(numbered.search("steak haché 5%"))[0] == "ciqual:2"
+    assert ids(numbered.search("lait 5%"))[0] == "ciqual:9"
+
+
+def test_a_number_nobody_has_still_gives_results(numbered):
+    assert set(ids(numbered.search("steak haché 7%"))) == {"ciqual:1", "ciqual:2", "off:1"}
+
+
+def test_a_count_of_pieces_is_not_a_number_to_find(numbered):
+    assert ids(numbered.search("2 oeufs"))[0] == "ciqual:8"
+
+
+def test_a_typing_mistake_is_corrected_and_the_typed_word_kept(numbered):
+    assert ids(numbered.search("bannane")) == ["ciqual:5", "off:2"]
+    # "chiken" is one letter from the English "chicken", then translated.
+    assert ids(numbered.search("chiken"))[0] == "ciqual:6"
+    assert numbered._corrected("banan") == "banan"  # the start of a known word
+
+
+def test_a_brand_is_not_corrected(numbered):
+    # "banene" is one letter from "banane", but it is a brand.
+    assert ids(numbered.search("banene")) == ["off:4"]

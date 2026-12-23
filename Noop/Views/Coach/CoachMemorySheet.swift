@@ -36,7 +36,7 @@ struct CoachMemorySheet: View {
                 }
                 .padding(.vertical, NoopTheme.Space.m)
             }
-            .scrollDismissesKeyboard(.interactively)
+            .noopKeyboard()
             .background(NoopTheme.background.ignoresSafeArea())
             .navigationTitle("Mémoire Coach")
             .navigationBarTitleDisplayMode(.inline)

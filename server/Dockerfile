@@ -16,6 +16,10 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY app ./app
 RUN mkdir -p /data && chown noop:noop /data
 
+# Set by deploy.sh and shown by /health. Last, so that a new commit does not rebuild what is above.
+ARG NOOP_VERSION=dev
+ENV NOOP_VERSION=$NOOP_VERSION
+
 USER 10001:10001
 
 EXPOSE 8000

@@ -31,15 +31,7 @@ struct CoachView: View {
                 }
                 .background(NoopTheme.background.ignoresSafeArea())
                 .navigationTitle("Coach")
-                .toolbarTitleDisplayMode(.inlineLarge)
-                .toolbar {
-                    ToolbarItem(placement: .topBarTrailing) { moreMenu }
-                    SettingsToolbarItem()
-                    ToolbarItemGroup(placement: .keyboard) {
-                        Spacer()
-                        Button("OK") { composerFocused = false }
-                    }
-                }
+                .mainTopBar { moreMenu }
                 // Gives the answers the name of their model.
                 .task {
                     if appState.coachUsesServer, appState.coachServer == nil { try? await appState.loadCoachServer() }
@@ -98,12 +90,13 @@ struct CoachView: View {
             Button(role: .destructive) {
                 confirmsClear = true
             } label: {
-                Label("Tout effacer", systemImage: "trash")
+                Label("Effacer la conversation", systemImage: "trash")
             }
             .disabled(appState.coachMessages.isEmpty)
         } label: {
             Image(systemName: "ellipsis")
         }
+        .buttonStyle(.noopIcon)
         .accessibilityLabel("Plus d'actions")
     }
 
@@ -134,8 +127,7 @@ struct CoachView: View {
                 .padding(.horizontal, NoopTheme.Space.screen)
                 .padding(.vertical, NoopTheme.Space.s)
             }
-            .scrollDismissesKeyboard(.interactively)
-            .refreshable { await appState.refreshAll() }
+            .noopKeyboard()
             .onTapGesture {
                 if composerFocused { composerFocused = false }
             }

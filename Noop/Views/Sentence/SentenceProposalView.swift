@@ -46,7 +46,7 @@ struct SentenceProposalView: View {
                     Task { scroll.scrollTo(Self.correctionID, anchor: .bottom) }
                 }
             }
-            .scrollDismissesKeyboard(.interactively)
+            .noopKeyboard()
             .background(NoopTheme.background.ignoresSafeArea())
             .navigationTitle("Proposition")
             .navigationBarTitleDisplayMode(.inline)

@@ -67,7 +67,7 @@ struct DataSourceSettingsView: View {
     private var healthStatus: String {
         if !HealthKitService.isAvailable { return String(localized: "Indisponible") }
         return appState.healthKit.isEnabled
-            ? String(localized: "Activé : pas, poids, sommeil, cœur et énergie, selon ce qui s'y trouve.")
+            ? String(localized: "Activé : pas, poids, séances, sommeil et cœur, selon ce qui s'y trouve.")
             : String(localized: "Désactivé")
     }
 

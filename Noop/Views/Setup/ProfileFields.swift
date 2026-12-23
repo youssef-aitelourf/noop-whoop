@@ -29,12 +29,6 @@ struct ProfileFields: View {
         }
         .noopCard()
         .noopFeedback(.selection, trigger: draft.sex)
-        .toolbar {
-            ToolbarItemGroup(placement: .keyboard) {
-                Spacer()
-                Button("OK") { focus = nil }
-            }
-        }
     }
 
     private var birthDate: some View {

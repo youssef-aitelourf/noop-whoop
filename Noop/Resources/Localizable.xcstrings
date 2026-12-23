@@ -881,16 +881,6 @@
         }
       }
     },
-    "Analyse d'Impact" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Impact analysis"
-          }
-        }
-      }
-    },
     "Annuler" : {
       "localizations" : {
         "en" : {
@@ -3291,16 +3281,6 @@
         }
       }
     },
-    "Intensité habituelle de chaque sport, sans le repos déjà compté." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Usual intensity of each sport, without the rest already counted."
-          }
-        }
-      }
-    },
     "Introuvable dans la base : « %@ »" : {
       "localizations" : {
         "en" : {
@@ -3751,16 +3731,6 @@
         }
       }
     },
-    "Le total est mesuré : les séances saisies à la main n'y sont pas ajoutées." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The total is measured: sessions typed by hand are not added to it."
-          }
-        }
-      }
-    },
     "Lecture impossible" : {
       "localizations" : {
         "en" : {
@@ -3867,16 +3837,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Meals already saved keep their values."
-          }
-        }
-      }
-    },
-    "Les repas gardés sur cet iPhone pour la lecture sont effacés. Tout reste sur le serveur, et tes poids et tes séances restent sur cet iPhone." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Meals kept on this iPhone for reading are erased. Everything stays on the server, and your weights and sessions stay on this iPhone."
           }
         }
       }
@@ -6211,16 +6171,6 @@
         }
       }
     },
-    "Séances de sport (lecture)" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Workouts (read)"
-          }
-        }
-      }
-    },
     "Série" : {
       "localizations" : {
         "en" : {
@@ -6597,16 +6547,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Accept all"
-          }
-        }
-      }
-    },
-    "Tout effacer" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Clear all"
           }
         }
       }
@@ -7201,16 +7141,6 @@
         }
       }
     },
-    "Activé : pas, poids, sommeil, cœur et énergie, selon ce qui s'y trouve." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "On: steps, weight, sleep, heart and energy, as far as they are there."
-          }
-        }
-      }
-    },
     "Connecté. Le bracelet passe en premier." : {
       "localizations" : {
         "en" : {
@@ -7241,32 +7171,12 @@
         }
       }
     },
-    "Noop utilise Apple Santé pour compléter ton poids, tes pas, tes séances, ton sommeil, ton cœur, ta respiration et ton énergie (30 jours), et pour y enregistrer tes repas. Ton poids, tes pas et tes séances sont aussi copiés sur ton serveur Noop si tu y es connecté." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Noop uses Apple Health to fill in your weight, steps, workouts, sleep, heart, breathing and energy (30 days), and to save your meals there. Your weight, steps and workouts are also copied to your Noop server if you are connected to it."
-          }
-        }
-      }
-    },
     "Pas encore de mesures. La recovery et le strain viennent de lui." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "No measurements yet. Recovery and strain come from it."
-          }
-        }
-      }
-    },
-    "Sommeil, cœur, respiration et énergie (lecture)" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sleep, heart, breathing and energy (read)"
           }
         }
       }
@@ -8651,26 +8561,6 @@
         }
       }
     },
-    "L'énergie active d'Apple Santé." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Active energy from Apple Health."
-          }
-        }
-      }
-    },
-    "L'énergie au repos d'Apple Santé." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Resting energy from Apple Health."
-          }
-        }
-      }
-    },
     "Activité" : {
       "localizations" : {
         "en" : {
@@ -8727,6 +8617,196 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "High contrast follows the light or dark mode of the iPhone."
+          }
+        }
+      }
+    },
+    "Calculé par Noop avec ton poids, la durée et l'intensité habituelle du sport." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Calculated by Noop from your weight, the duration and the sport's usual intensity."
+          }
+        }
+      }
+    },
+    "Le total vient du bracelet ou de WHOOP et comprend déjà le sport : les séances n'y sont pas ajoutées." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The total comes from the strap or WHOOP and already includes exercise, so workouts are not added to it."
+          }
+        }
+      }
+    },
+    "Noop utilise Apple Santé pour compléter ton poids, tes pas, tes séances, ton sommeil, ton cœur et ta respiration (30 jours), et pour y enregistrer tes repas. Ton poids, tes pas et tes séances sont aussi copiés sur ton serveur Noop si tu y es connecté." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noop uses Apple Health to fill in your weight, steps, workouts, sleep, heart and breathing (30 days), and to save your meals there. Your weight, steps and workouts are also copied to your Noop server if you are signed in to it."
+          }
+        }
+      }
+    },
+    "Séances de sport (lecture)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Workouts (read)"
+          }
+        }
+      }
+    },
+    "Sommeil, cœur et respiration (lecture)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sleep, heart and breathing (read)"
+          }
+        }
+      }
+    },
+    "Activé : pas, poids, séances, sommeil et cœur, selon ce qui s'y trouve." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On: steps, weight, workouts, sleep and heart, depending on what is there."
+          }
+        }
+      }
+    },
+    "En attente de ton accord" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waiting for your approval"
+          }
+        }
+      }
+    },
+    "1 jour" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 day"
+          }
+        }
+      }
+    },
+    "Analyse d'impact" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impact analysis"
+          }
+        }
+      }
+    },
+    "Pas assez de données" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not enough data"
+          }
+        }
+      }
+    },
+    "Indique une quantité entre 0,1 et 5 000 g." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter an amount between 0.1 and 5,000 g."
+          }
+        }
+      }
+    },
+    "Séance du jour" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Today's workout"
+          }
+        }
+      }
+    },
+    "L'historique local n'est pas encore accessible. Déverrouille l'iPhone et réessaie." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The history on this iPhone isn't available yet. Unlock your iPhone and try again."
+          }
+        }
+      }
+    },
+    "Aucune pesée enregistrée jusqu'à ce jour." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No weight recorded up to this day."
+          }
+        }
+      }
+    },
+    "Des données de Noop étaient illisibles sur cet iPhone. Une copie a été gardée." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Some Noop data on this iPhone couldn't be read. A copy was kept."
+          }
+        }
+      }
+    },
+    "Apple Santé n'a pas pris ta dernière modification. Elle reste dans Noop." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Health didn't take your last change. It stays in Noop."
+          }
+        }
+      }
+    },
+    "Déverrouille ton iPhone pour lire tes données." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unlock your iPhone to read your data."
+          }
+        }
+      }
+    },
+    "Les repas gardés sur cet iPhone pour la lecture et la conversation du coach à l'écran sont effacés. Tout reste sur le serveur, et tes poids et tes séances restent sur cet iPhone." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The meals kept on this iPhone for reading and the coach conversation on screen are erased. Everything stays on the server, and your weights and workouts stay on this iPhone."
+          }
+        }
+      }
+    },
+    "À %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "At %@"
           }
         }
       }

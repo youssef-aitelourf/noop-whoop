@@ -7,7 +7,7 @@ import Observation
 @MainActor
 final class CoachHistory {
     struct Line: Codable, Sendable {
-        /// The account that was connected. Nil is claimed by the first account that receives it.
+        /// The account that was connected. Nil is claimed by the first account connected after it.
         var owner: String?
         /// About example data: never sent.
         var isExample: Bool?
@@ -22,6 +22,8 @@ final class CoachHistory {
         /// Accounts whose older lines were fetched since signing in.
         var fetched: Set<String> = []
         var isBackfilled = false
+        /// Lines written signed out: the first account connected after them. Optional: older files do not have it.
+        var claimed: [String: String]?
     }
 
     /// In the order they were written.
@@ -54,16 +56,29 @@ final class CoachHistory {
         return lines.filter { belongs($0, to: account) }
     }
 
-    /// An unclaimed line belongs to the account that received it, if any.
+    /// A line nobody claimed yet is shown to whoever is here.
     private func belongs(_ line: Line, to account: String?) -> Bool {
-        guard let owner = line.owner ?? state.sent[line.event.id.uuidString] else { return true }
+        guard let owner = owner(of: line) else { return true }
         return owner == account
+    }
+
+    func owner(of line: Line) -> String? {
+        let id = line.event.id.uuidString
+        return line.owner ?? state.sent[id] ?? state.claimed?[id]
+    }
+
+    /// Before any request: without a network, they must not wait for the next account.
+    func claimLines(for account: String) {
+        let free = lines.filter { owner(of: $0) == nil }.map(\.event.id.uuidString)
+        guard !free.isEmpty else { return }
+        state.claimed = (state.claimed ?? [:]).merging(free.map { ($0, account) }) { old, _ in old }
+        saveState()
     }
 
     /// A decision goes where its message went, even when the account changed since.
     private func owner(ofMessage id: CoachMessage.ID) -> String? {
         guard let line = lines.last(where: { $0.event.message?.id == id }) else { return accountKey }
-        return line.owner ?? state.sent[line.event.id.uuidString]
+        return owner(of: line)
     }
 
     // MARK: Reading
@@ -212,6 +227,7 @@ final class CoachHistory {
         known = Set(kept.map(\.event.id))
         state.sent = state.sent.filter { ids.contains($0.key) }
         state.rejected.formIntersection(ids)
+        state.claimed = state.claimed?.filter { ids.contains($0.key) }
         saveState()
     }
 }

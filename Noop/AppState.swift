@@ -87,6 +87,11 @@ final class AppState {
     var applyingProposals: Set<String> = []
     var proposalFailures: [String: String] = [:]
     @ObservationIgnored var attemptedDeletions: Set<String> = []
+    /// The saved state cannot be read yet (locked iPhone): nothing is written or copied until it is.
+    private(set) var isStorageBlocked = false
+    /// Whose conversation is on screen.
+    @ObservationIgnored private var conversationAccount: NutritionStore.Account?
+    @ObservationIgnored private var hasReportedHealthWriteFailure = false
     /// Debug samples: never saved, never filed.
     var sampleCoachMessages: [CoachMessage] = []
     var isSyncingWhoop: Bool = false
@@ -137,7 +142,59 @@ final class AppState {
 
     init() {
         let env = ProcessInfo.processInfo.environment
-        let persisted = NoopPersistence.shared.loadState()
+        let nutrition = NutritionStore()
+        self.nutrition = nutrition
+        self.backup = BackupSync(nutrition: nutrition)
+        self.history = CoachHistory(nutrition: nutrition)
+
+        // Empty values, replaced by what is saved: `adopt` also runs again after an unreadable start.
+        let placeholder = PersistedNoopState()
+        self.mode = .phone
+        self.scenario = placeholder.scenario
+        self.aiProvider = placeholder.aiProvider
+        self.aiModel = ""
+        self.whoopClientId = ""
+        self.whoopRedirectUri = placeholder.whoopRedirectUri
+        self.usesOwnAiKey = false
+        self.coachMessages = []
+        self.healthKit = .default
+        self.journalEntries = [:]
+        let empty = WhoopDataset.real(strap: nil, account: nil)
+        self.syntheticDataset = empty
+        self.snapshot = NoopAnalyticsEngine.buildSnapshot(dataset: empty, journal: [:], scenario: placeholder.scenario)
+        self.selectedDate = LocalDay.today
+        self.conversationAccount = nutrition.account
+
+        adopt(NoopPersistence.shared.load())
+
+        configureBluetoothCallbacks()
+        configureHealthKitCallbacks()
+        backup.source = self
+        refreshExampleData()
+        // Without the saved conversation, filing it now would file nothing and count as done.
+        if !isStorageBlocked { syncCoachHistory() }
+        NotificationCenter.default.addObserver(
+            forName: UIApplication.protectedDataDidBecomeAvailableNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.reloadIfBlocked() }
+        }
+
+        if let tabOverride = env["NOOP_INITIAL_TAB"]?.lowercased() {
+            switch tabOverride {
+            case "vitals": self.selectedTab = .vitals
+            case "nutrition": self.selectedTab = .nutrition
+            case "coach": self.selectedTab = .coach
+            case "settings": self.showSettings = true
+            default: break
+            }
+        }
+    }
+
+    /// Takes what is saved: the state, the keys of the Keychain and the strap samples.
+    private func adopt(_ read: StoredFile<PersistedNoopState>) {
+        isStorageBlocked = read.isUnreadable
+        let env = ProcessInfo.processInfo.environment
+        let persisted = read.value ?? PersistedNoopState()
         let keychain = KeychainStore.shared
 
         let scenario = persisted.scenario
@@ -151,7 +208,6 @@ final class AppState {
         }
 
         let live = persisted.liveDataset
-
         // Secrets : Keychain d'abord, puis variables d'environnement (dev simulateur).
         let aiKey = Self.nonEmpty(keychain.read(forKey: KeychainStore.Keys.aiApiKey))
             ?? Self.nonEmpty(env["NOOP_AI_API_KEY"])
@@ -173,7 +229,9 @@ final class AppState {
 
         let savedWeight = persisted.weights?.last?.kilograms
         let storedBluetooth = Self.loadBluetoothDataset(weight: savedWeight)
-        let resolvedMode = persisted.mode.choice
+        // Lost or unreadable data never gives way to examples: they would pass for the user's own figures.
+        let isLost = read.isUnreadable || read.isCorrupt || (read.isAbsent && backup.holdsAccount)
+        let resolvedMode = isLost ? .phone : persisted.mode.choice
 
         self.mode = resolvedMode
         self.scenario = scenario
@@ -204,11 +262,6 @@ final class AppState {
         self.phoneDays = persisted.phoneDays ?? [:]
         // The strap and account modes of older versions could show examples: their messages are not real data.
         self.realDataSince = persisted.realDataSince ?? (resolvedMode == .synthetic ? nil : Date())
-        let nutrition = NutritionStore()
-        self.nutrition = nutrition
-        self.backup = BackupSync(nutrition: nutrition)
-        self.history = CoachHistory(nutrition: nutrition)
-
         let activeDataset = resolvedMode == .synthetic
             ? syntheticDataset
             : WhoopDataset.real(strap: storedBluetooth, account: tokens == nil ? nil : live)
@@ -221,25 +274,46 @@ final class AppState {
         self.selectedDate = resolvedMode == .synthetic ? initial.latestDay.date : LocalDay.today
         self.strapStatus.totalStoredSamples = NoopSQLiteStore.shared.totalSampleCount()
 
+        // The data was lost on this iPhone: the account's copy is restored instead of being written over.
+        if isLost, !read.isUnreadable { backup.forgetCopies() }
+        if read.isCorrupt { reportCorruptData() }
+        if nutrition.wasCorrupt { forgetUnknownConversation() }
+
         if persisted.syntheticDataset == nil || persisted.realDataSince != realDataSince {
             persist()
         }
 
-        configureBluetoothCallbacks()
-        configureHealthKitCallbacks()
-        backup.source = self
-        refreshExampleData()
-        syncCoachHistory()
+    }
 
-        if let tabOverride = env["NOOP_INITIAL_TAB"]?.lowercased() {
-            switch tabOverride {
-            case "vitals": self.selectedTab = .vitals
-            case "nutrition": self.selectedTab = .nutrition
-            case "coach": self.selectedTab = .coach
-            case "settings": self.showSettings = true
-            default: break
-            }
+    /// Loads again once the data becomes readable. There is only ever one `AppState`, with its Bluetooth manager.
+    func reloadIfBlocked() {
+        guard isStorageBlocked || nutrition.isUnreadable || backup.isUnreadable else { return }
+        if nutrition.isUnreadable {
+            nutrition.reload()
+            conversationAccount = nutrition.account
+            if nutrition.wasCorrupt { forgetUnknownConversation() }
         }
+        if backup.isUnreadable { backup.reload() }
+        if isStorageBlocked {
+            let read = NoopPersistence.shared.load()
+            guard !read.isUnreadable else { return }
+            adopt(read)
+            refreshExampleData()
+            syncCoachHistory()
+        }
+        backup.scheduleSync()
+    }
+
+    private func reportCorruptData() {
+        showError(String(localized: "Des données de Noop étaient illisibles sur cet iPhone. Une copie a été gardée."))
+    }
+
+    /// The account file was damaged: the conversation on screen may be that account's, so it must not
+    /// follow the next one signed in. The history keeps it.
+    private func forgetUnknownConversation() {
+        coachMessages = []
+        reportCorruptData()
+        persist()
     }
 
     // MARK: Computed
@@ -350,6 +424,7 @@ final class AppState {
 
     /// Called when the app comes back on screen, possibly on a new day.
     func refreshIfStale() {
+        reloadIfBlocked()
         if !showsExamples { refreshBluetoothDataset() }
         refreshExampleData()
     }
@@ -413,9 +488,7 @@ final class AppState {
         case .weight:
             return WeightLog.value(on: date, in: weights) == nil ? .example : .entered
         case .calories:
-            guard let energy = energyBurned(on: date) else { return whoopSource }
-            if energy.isEstimated { return .estimated }
-            return energy == measuredEnergy(on: date) ? whoopSource : .appleHealth
+            return energyBurned(on: date)?.isEstimated == true ? .estimated : whoopSource
         default:
             return sensorReading(tile, on: date)?.fromHealth == true ? .appleHealth : whoopSource
         }
@@ -435,7 +508,9 @@ final class AppState {
         switch tile {
         case .steps: return healthReason(healthKit.syncSteps)
         case .weight: return healthReason(healthKit.syncWeight)
-        case .calories, .skinTemp, .hrv, .rhr, .spo2, .respiratory:
+        // Calories are computed by Noop: Apple Health has no say in them.
+        case .calories: return .notCalculated
+        case .skinTemp, .hrv, .rhr, .spo2, .respiratory:
             let day = whoopDay(on: date)
             let isPending = day?.recovery?.scoreState == .pendingScore || day?.sleep?.scoreState == .pendingScore
             return showsExamples || isPending ? .notCalculated : healthReason(healthKit.readsVitals)
@@ -495,23 +570,14 @@ final class AppState {
 
     /// Example data never counts as a measurement. Nil when nothing real is known.
     func energyBurned(on date: String, now: Date = Date()) -> EnergyBurned? {
-        let estimate = estimatedEnergy(on: date, now: now)
-        let daySessions = sessions(on: date)
-        let kilograms = WeightLog.value(on: date, in: weights) ?? weights.first?.kilograms
-        return EnergyExpenditure.resolve(
-            whoop: measuredEnergy(on: date),
-            health: healthEnergy(on: date, now: now),
-            estimated: estimate,
-            sessions: daySessions,
-            kilograms: kilograms,
-            heightCm: nutrition.profile?.heightCm
-        )
+        EnergyExpenditure.resolve(whoop: measuredEnergy(on: date), estimated: estimatedEnergy(on: date, now: now))
     }
 
     /// Pull-to-refresh across Vitals, Nutrition, Energy, Steps, and Coach.
-    func refreshAll() async {
+    /// A screen that loads its own day or steps says so: one request each.
+    func refreshAll(loadsDay: Bool = true, readsSteps: Bool = true) async {
         refreshIfStale()
-        if StepCounter.isAuthorized, let week = try? await StepCounter.lastWeek() {
+        if readsSteps, StepCounter.isAuthorized, let week = try? await StepCounter.lastWeek() {
             mergeSteps(week.steps, meters: week.meters)
         }
         if healthKit.isEnabled {
@@ -519,7 +585,7 @@ final class AppState {
         }
         if nutrition.isConnected, !nutrition.needsPassword {
             await nutrition.refreshAccountState()
-            try? await nutrition.loadDay(nutrition.selectedDate)
+            if loadsDay { try? await nutrition.loadDay(nutrition.selectedDate) }
         }
         syncCoachHistory()
         backup.scheduleSync(after: .seconds(1))
@@ -531,11 +597,6 @@ final class AppState {
             cycleKilojoules: day.cycle?.score?.kilojoules ?? 0,
             workoutKilojoules: day.workouts.compactMap { $0.score?.kilojoules }
         )
-    }
-
-    private func healthEnergy(on date: String, now: Date) -> EnergyBurned? {
-        let hours = 24 * EnergyExpenditure.elapsedShare(of: date, now: now, timeZone: .current)
-        return phoneDay(on: date).flatMap { EnergyExpenditure.measured(health: $0, elapsedHours: hours) }
     }
 
     private func estimatedEnergy(on date: String, now: Date) -> EnergyBurned? {
@@ -556,6 +617,8 @@ final class AppState {
         sessions = (sessions.filter { $0.id != session.id } + [session]).sorted { $0.start < $1.start }
         persist()
         showStatus(String(localized: "Séance enregistrée"))
+        // The copy imported for the same effort must not stay counted until the next refresh.
+        if healthKit.isEnabled { Task { await syncHealthKit(silent: true) } }
     }
 
     func deleteSession(id: UUID) {
@@ -620,8 +683,7 @@ final class AppState {
         applyWeightChange()
         showStatus(String(localized: "Poids enregistré"))
         if healthKit.isEnabled, healthKit.syncWeight {
-            let service = healthKitService
-            Task { try? await service.saveWeight(kilograms, on: date) }
+            writeToHealth { try await $0.saveWeight(kilograms, on: date) }
         }
     }
 
@@ -630,8 +692,7 @@ final class AppState {
         healthKit.markWeightRemoved(on: date)
         applyWeightChange()
         if healthKit.isEnabled, healthKit.syncWeight {
-            let service = healthKitService
-            Task { try? await service.deleteWeight(on: date) }
+            writeToHealth { try await $0.deleteWeight(on: date) }
         }
     }
 
@@ -659,13 +720,26 @@ final class AppState {
     private func configureHealthKitCallbacks() {
         nutrition.onEntrySaved = { [weak self] entry in
             guard let self, self.healthKit.isEnabled, self.healthKit.syncNutrition else { return }
-            let service = self.healthKitService
-            Task { try? await service.saveNutritionEntry(entry) }
+            self.writeToHealth { try await $0.saveNutritionEntry(entry) }
         }
         nutrition.onEntryDeleted = { [weak self] id in
             guard let self, self.healthKit.isEnabled, self.healthKit.syncNutrition else { return }
-            let service = self.healthKitService
-            Task { try? await service.deleteNutritionEntry(id: id) }
+            self.writeToHealth { try await $0.deleteNutritionEntry(id: id) }
+        }
+    }
+
+    /// Says once per launch that Apple Health did not take a change. A refused access is the user's choice.
+    private func writeToHealth(_ write: @escaping @Sendable (HealthKitService) async throws -> Void) {
+        let service = healthKitService
+        Task {
+            do {
+                try await write(service)
+            } catch HealthKitError.authorizationDenied {
+            } catch {
+                guard !hasReportedHealthWriteFailure else { return }
+                hasReportedHealthWriteFailure = true
+                showError(String(localized: "Apple Santé n'a pas pris ta dernière modification. Elle reste dans Noop."))
+            }
         }
     }
 
@@ -865,9 +939,9 @@ final class AppState {
 
         // Decided before reading the meals: an ended session is then explained by the server's answer.
         let server = coachUsesServer ? coachServerRoute : nil
-        async let loadedActions = coachActionContext()
-        let nutritionContext = await coachNutritionContext()
-        let actions = await loadedActions
+        let actions = await coachActionContext()
+        // With my data the actions have just loaded today: it is not asked for twice.
+        let nutritionContext = await coachNutritionContext(loadsToday: showsExamples)
         let phone = showsExamples
             ? CoachPhoneData()
             : CoachPhoneData(days: phoneDays, steps: stepsByDay, weights: weights, sessions: sessions)
@@ -887,28 +961,33 @@ final class AppState {
             actions: actions
         )
         // Do not append an orphan reply if the user switched accounts or cleared the conversation mid-request.
-        guard history.accountKey == owner, coachMessages.contains(where: { $0.id == question.id }) else { return }
+        // A first sign-in keeps the conversation, and so its reply.
+        guard owner == nil || history.accountKey == owner, coachMessages.contains(where: { $0.id == question.id }) else { return }
         coachMessages.append(reply)
         history.append(.message(reply), isExample: isAboutExamples, owner: owner)
         persist()
     }
 
-    /// Clears the active coach screen and transient proposal state when switching or signing out of an account.
+    /// Signing out, or going from one account to another, clears the conversation on screen. A first
+    /// sign-in keeps it: it was written on this iPhone, like the weights sent to the new account.
     func handleAccountChange() {
+        let previous = conversationAccount
+        conversationAccount = nutrition.account
+        loadedCoachServer = nil
+        guard let previous, previous != nutrition.account else { return }
         coachMessages = []
         proposalFailures = [:]
         attemptedDeletions = []
-        loadedCoachServer = nil
         persist()
     }
 
     /// Nil without a usable account: the coach then says nothing about meals and proposes nothing.
-    func coachNutritionContext() async -> CoachNutritionContext? {
+    func coachNutritionContext(loadsToday: Bool = true) async -> CoachNutritionContext? {
         guard nutrition.isConnected, !nutrition.needsPassword else { return nil }
         let today = LocalDay.today
-        async let loadedDay: Void? = try? nutrition.loadDay(today)
         async let loadedTotals = try? nutrition.recentTotals()
-        let (_, totals) = await (loadedDay, loadedTotals)
+        if loadsToday { try? await nutrition.loadDay(today) }
+        let totals = await loadedTotals
         // Offline: the days kept on the iPhone.
         let saved = nutrition.days.values.sorted { $0.date < $1.date }.suffix(7).map {
             NutritionDayTotals(date: $0.date, totals: $0.totals, goal: $0.goal, entryCount: $0.entries.count)
@@ -1260,7 +1339,9 @@ final class AppState {
         knownToday = LocalDay.today
     }
 
+    /// The state is taken now, then encoded and written off the main thread, in order.
     func persist() {
+        guard !isStorageBlocked else { return }
         let state = PersistedNoopState(
             mode: mode,
             scenario: scenario,
@@ -1283,7 +1364,7 @@ final class AppState {
             phoneDays: phoneDays,
             realDataSince: realDataSince
         )
-        try? NoopPersistence.shared.saveState(state)
+        try? NoopPersistence.shared.enqueueState(state)
         backup.scheduleSync()
     }
 

@@ -2,6 +2,8 @@ import re
 import sqlite3
 import threading
 import unicodedata
+from collections import Counter
+from functools import cached_property
 from pathlib import Path
 from typing import Protocol
 
@@ -39,6 +41,12 @@ WORD_SYNONYMS = {
     "chicken": "poulet",
     "potato": "pomme terre",
 }
+# A number on its own ("5%", "1,5"). "b12" and "125g" stay words.
+NUMBER = re.compile(r"(?<![\w.,])\d+(?:[.,]\d+)?(?![^\W_]|[.,]\d)")
+# "2 oeufs" counts eggs: it says nothing about the food searched.
+COUNT = re.compile(r"^\s*[1-9]\d?\s+(?=[^\W\d_])")
+# Shorter words are too close to each other to be corrected safely.
+CORRECTED_LENGTH = 5
 
 
 def normalize(text: str) -> str:
@@ -49,6 +57,10 @@ def normalize(text: str) -> str:
     return " ".join(word[:-1] if len(word) > 3 and word[-1] in "sx" else word for word in words)
 
 
+def numbers(text: str) -> list[str]:
+    return [number.replace(",", ".") for number in NUMBER.findall(text)]
+
+
 def significant(words: list[str]) -> list[str]:
     return [word for word in words if word not in STOPWORDS] or words
 
@@ -56,6 +68,15 @@ def significant(words: list[str]) -> list[str]:
 def _same(word: str, query_word: str) -> bool:
     """The same word, give or take its ending."""
     return word.startswith(query_word) and word[len(query_word):] in ENDINGS
+
+
+def _one_edit(first: str, second: str) -> bool:
+    """One letter added, removed or replaced."""
+    if first == second or abs(len(first) - len(second)) > 1:
+        return False
+    short, long = sorted((first, second), key=len)
+    start = next((i for i, (a, b) in enumerate(zip(short, long)) if a != b), len(short))
+    return short[start + (len(short) == len(long)):] == long[start + 1:]
 
 
 def _kcal_incoherent(row: sqlite3.Row) -> bool:
@@ -101,13 +122,15 @@ def _query_variants(words: list[str]) -> list[list[str]]:
     return unique
 
 
-def _rank(row: sqlite3.Row, query: list[str]) -> tuple:
+def _rank(row: sqlite3.Row, query: list[str], wanted: list[str]) -> tuple:
     """Sort key: the smaller, the better."""
     name = significant(row["search_text"].split())
     brand = significant(row["search_brand"].split())
     words = name + brand
     missing = sum(not any(word.startswith(q) for word in words) for q in query)
     inexact = sum(not any(_same(word, q) for word in words) for q in query)
+    # The number as a whole: "5" is neither "15" nor the end of "1,5".
+    absent = len(set(wanted) - set(numbers(f"{row['name']} {row['brand'] or ''}"))) if wanted else 0
     head = len(name) >= len(query) and all(map(_same, name, query))
     if head or (brand and all(word in query for word in brand)):
         match = 0
@@ -123,7 +146,7 @@ def _rank(row: sqlite3.Row, query: list[str]) -> tuple:
     # A basic food whose name starts like the query comes before brand products; one that only
     # mentions the words further on does not. Then coherent kcal before corrupted OFF entries,
     # then the most common or the most scanned.
-    return (missing, inexact > 0, match >= 2, row["source"] != "ciqual", match,
+    return (missing, absent, inexact > 0, match >= 2, row["source"] != "ciqual", match,
             _kcal_incoherent(row), -row["popularity"], len(name), row["rowid"])
 
 
@@ -154,34 +177,24 @@ class SQLiteFoodSource:
         return self._food(row) if row else None
 
     def search(self, query: str, limit: int = 40) -> list[Food]:
-        normalized = normalize(query[:MAX_QUERY_LENGTH])
-        words = significant(normalized.split())[:MAX_QUERY_WORDS]
-        if len("".join(words)) < 2:
+        query = COUNT.sub("", query[:MAX_QUERY_LENGTH])
+        wanted = numbers(query)
+        words = significant(normalize(NUMBER.sub(" ", query)).split())[:MAX_QUERY_WORDS]
+        if not words:
+            # Nothing but numbers: they are all there is to search.
+            words, wanted = significant(normalize(query).split())[:MAX_QUERY_WORDS], []
+        if len("".join(words + wanted)) < 2:
             return []
         if len(words) > 1:
             words = [word for word in words if len(word) > 1] or words
-        variants = _query_variants(words)
-        rows_by_id: dict[int, sqlite3.Row] = {}
-        for variant in variants:
-            for row in self._candidates(variant, " AND "):
-                rows_by_id[row["rowid"]] = row
-        if not rows_by_id:
-            for variant in variants:
-                for row in self._candidates(variant, " OR "):
-                    rows_by_id[row["rowid"]] = row
-        rows = list(rows_by_id.values())
+        corrected = [self._corrected(word) for word in words]
+        rows = self._ranked(corrected, wanted)
+        # What was typed stays findable, after the correction.
+        if corrected != words:
+            rows += self._ranked(words, wanted)
         results: list[Food] = []
         seen = set()
-
-        def best_rank(row: sqlite3.Row) -> tuple:
-            return min(
-                (index, _rank(row, variant)) if variants[0] != words and variant != words else (len(variants), _rank(row, variant))
-                for index, variant in enumerate(variants)
-            )[1] if len(variants) == 1 else min(
-                (_rank(row, variant), index) for index, variant in enumerate(variants)
-            )
-
-        for row in sorted(rows, key=best_rank):
+        for row in rows:
             # The same product is often scanned under several barcodes.
             key = (row["search_text"], row["search_brand"])
             if key in seen:
@@ -192,11 +205,51 @@ class SQLiteFoodSource:
                 break
         return results
 
-    def _candidates(self, words: list[str], operator: str) -> list[sqlite3.Row]:
+    @cached_property
+    def _vocabulary(self) -> Counter[str]:
+        """The words of the basic foods, with the number of foods that hold each one."""
+        names = self._connection().execute("SELECT search_text FROM foods WHERE source = 'ciqual'")
+        vocabulary = Counter(word for row in names for word in set(row["search_text"].split()))
+        for word in WORD_SYNONYMS:
+            vocabulary.setdefault(word, 0)
+        return vocabulary
+
+    def _corrected(self, word: str) -> str:
+        """The word one typing mistake away, when no basic food nor brand is written like this one."""
+        vocabulary = self._vocabulary
+        if len(word) < CORRECTED_LENGTH or not word.isalpha() or any(known.startswith(word) for known in vocabulary):
+            return word
+        close = [known for known in vocabulary if _one_edit(word, known)]
+        if not close or self._connection().execute(
+            "SELECT 1 FROM foods_fts WHERE foods_fts MATCH ? LIMIT 1", (f'brand : "{word}"',)
+        ).fetchone():
+            return word
+        return min(close, key=lambda known: (-vocabulary[known], known))
+
+    def _ranked(self, words: list[str], wanted: list[str]) -> list[sqlite3.Row]:
+        """Rows for these words, the best first. A missing number only moves a food down."""
+        variants = _query_variants(words)
+        rows: dict[int, sqlite3.Row] = {}
+        for operator in (" AND ", " OR "):
+            for variant in variants:
+                # Asked with the numbers too: the foods that hold them may be far down the list.
+                for held in [wanted, []] if wanted else [[]]:
+                    for row in self._candidates(variant, operator, held):
+                        rows[row["rowid"]] = row
+            if rows:
+                break
+        return sorted(
+            rows.values(),
+            key=lambda row: min((_rank(row, variant, wanted), index) for index, variant in enumerate(variants)),
+        )
+
+    def _candidates(self, words: list[str], operator: str, wanted: list[str]) -> list[sqlite3.Row]:
         """A few hundred likely rows. Row ids follow popularity, so the first ones are the best."""
         # Words hold letters and digits only, and are quoted: no input reaches the FTS5 syntax.
         terms = [f'"{word}" *' for word in words]
         every = operator.join(terms)
+        # Numbers are whole words, never the start of a longer one.
+        exact = "".join(f' AND "{part}"' for number in wanted for part in number.split("."))
         matches = [every]
         matches += [f"(name : ^ {term}) AND ({every})" for term in terms]
         matches.append(operator.join(f"brand : {term}" for term in terms))
@@ -206,7 +259,7 @@ class SQLiteFoodSource:
                 """SELECT foods.rowid, foods.* FROM
                        (SELECT rowid FROM foods_fts WHERE foods_fts MATCH ? ORDER BY rowid LIMIT ?) AS found
                    JOIN foods ON foods.rowid = found.rowid""",
-                (match, CANDIDATES),
+                (f"({match}){exact}" if exact else match, CANDIDATES),
             ):
                 rows[row["rowid"]] = row
         return list(rows.values())

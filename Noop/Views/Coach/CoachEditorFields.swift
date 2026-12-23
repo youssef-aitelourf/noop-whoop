@@ -58,12 +58,6 @@ struct CoachWeightFields: View {
         }
         .onChange(of: text) { update() }
         .onChange(of: day) { update() }
-        .toolbar {
-            ToolbarItemGroup(placement: .keyboard) {
-                Spacer()
-                Button("OK") { isFocused = false }
-            }
-        }
     }
 
     private func update() {
@@ -75,31 +69,30 @@ struct CoachWeightFields: View {
 struct CoachFoodFields: View {
     let entries: [NutritionEntry]
     @Binding var edited: CoachAction?
-    @State private var change: CoachFoodChange
+    @State private var draft: CoachFoodDraft
     @State private var day: Date
-    @State private var clock: Date
-    @State private var gramsText: String
-    @State private var initialGramsText: String
-    @State private var gramsInvalid = false
     @FocusState private var isTypingGrams: Bool
 
     init(entries: [NutritionEntry], change: CoachFoodChange, edited: Binding<CoachAction?>) {
         self.entries = entries
         _edited = edited
-        _change = State(initialValue: change)
-        let first = entries.first.map { CoachFoodEdit($0, change) }
-        _day = State(initialValue: first.flatMap { CoachClock.date($0.date, "12:00") } ?? Date())
-        _clock = State(initialValue: first?.eatenAt ?? Date())
-        let formatted = NumericInput.format(first?.grams ?? 0, maxDecimals: 1, locale: AppLocale.current)
-        _gramsText = State(initialValue: formatted)
-        _initialGramsText = State(initialValue: formatted)
+        let grams = entries.first.map { CoachFoodEdit($0, change).grams } ?? 0
+        let draft = CoachFoodDraft(
+            entries: entries, change: change,
+            gramsText: NumericInput.format(grams, maxDecimals: 1, locale: AppLocale.current)
+        )
+        _draft = State(initialValue: draft)
+        _day = State(initialValue: CoachClock.date(draft.day, "12:00") ?? Date())
+    }
+
+    private var clock: Binding<Date> {
+        Binding(get: { draft.clock(now: Date()) }, set: { draft.pick($0, now: Date()) })
     }
 
     private var clockRange: ClosedRange<Date> {
-        let selectedDay = LocalDay.key(for: day)
-        let start = CoachClock.date(selectedDay, "00:00") ?? .distantPast
-        let end = selectedDay == LocalDay.today ? Date() : (CoachClock.date(selectedDay, "23:59") ?? Date())
-        return start ... max(start, end)
+        let start = CoachClock.date(draft.day, "00:00") ?? .distantPast
+        let end = draft.day == LocalDay.today ? Date() : (CoachClock.date(draft.day, "23:59") ?? Date())
+        return start ... max(start, end, draft.clock(now: Date()))
     }
 
     var body: some View {
@@ -107,22 +100,22 @@ struct CoachFoodFields: View {
             VStack(alignment: .leading, spacing: NoopTheme.Space.s) {
                 DatePicker("Jour", selection: $day, in: CoachClock.editableDays, displayedComponents: .date)
                     .frame(minHeight: 44)
-                DatePicker("Heure", selection: $clock, in: clockRange, displayedComponents: .hourAndMinute)
+                DatePicker("Heure", selection: clock, in: clockRange, displayedComponents: .hourAndMinute)
                     .frame(minHeight: 44)
-                Picker("Repas", selection: $change.meal) {
+                Picker("Repas", selection: $draft.meal) {
                     Text("Inchangé").tag(Meal?.none)
                     ForEach(Meal.allCases) { Text(verbatim: $0.title).tag(Meal?.some($0)) }
                 }
                 .frame(minHeight: 44)
                 if entries.count == 1 {
-                    TextField("Quantité (g)", text: $gramsText)
+                    TextField("Quantité (g)", text: $draft.gramsText)
                         .keyboardType(.decimalPad)
                         .focused($isTypingGrams)
                         .monospacedDigit()
                         .noopField(isFocused: isTypingGrams)
                         .accessibilityLabel("Quantité (g)")
-                    if gramsInvalid {
-                        FormMessage(text: String(localized: "Entre une quantité entre 0,1 et 5 000 g."))
+                    if draft.isGramsInvalid {
+                        FormMessage(text: String(localized: "Indique une quantité entre 0,1 et 5 000 g."))
                     }
                 }
             }
@@ -133,40 +126,13 @@ struct CoachFoodFields: View {
                     .font(.footnote)
                     .foregroundStyle(NoopTheme.textSecondary)
             }
-            CoachFoodChangeList(entries: entries, change: change)
+            CoachFoodChangeList(entries: entries, change: draft.change(now: Date()) ?? draft.original)
                 .noopCard()
         }
-        .onChange(of: day) {
-            let newDay = LocalDay.key(for: day)
-            change.date = newDay
-            if newDay == LocalDay.today, clock > Date() {
-                clock = Date()
-            }
+        .onChange(of: day) { draft.day = LocalDay.key(for: day) }
+        .onChange(of: draft) {
+            edited = draft.change(now: Date()).map { .editFoods(entries, change: $0) }
         }
-        .onChange(of: clock) { change.time = CoachClock.time(clock) }
-        .onChange(of: gramsText) { update() }
-        .onChange(of: change) { update() }
-        .toolbar {
-            ToolbarItemGroup(placement: .keyboard) {
-                Spacer()
-                Button("OK") { isTypingGrams = false }
-            }
-        }
-    }
-
-    private func update() {
-        var result = change
-        gramsInvalid = false
-        if entries.count == 1, gramsText != initialGramsText {
-            guard let grams = NumericInput.parse(gramsText), grams > 0, grams <= 5000 else {
-                gramsInvalid = true
-                edited = nil
-                return
-            }
-            result.grams = grams
-            change.grams = grams
-        }
-        edited = .editFoods(entries, change: result)
     }
 }
 

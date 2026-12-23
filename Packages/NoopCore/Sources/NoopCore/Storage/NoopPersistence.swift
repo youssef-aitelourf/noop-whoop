@@ -1,4 +1,5 @@
 import Foundation
+import os
 
 public struct PersistedNoopState: Codable, Sendable, Equatable {
     public var mode: DataMode
@@ -70,11 +71,74 @@ public struct PersistedNoopState: Codable, Sendable, Equatable {
     }
 }
 
+/// What reading a saved file gave. Only `absent` and `loaded` say that it may be written over safely:
+/// an `unreadable` one (iPhone restarted and still locked) holds data that a save would erase.
+public enum StoredFile<Value: Sendable>: Sendable {
+    case absent
+    case loaded(Value)
+    case unreadable
+    /// Read but not understood: a copy was kept beside it.
+    case corrupt
+
+    public var value: Value? {
+        if case .loaded(let value) = self { value } else { nil }
+    }
+
+    public var isAbsent: Bool {
+        if case .absent = self { true } else { false }
+    }
+
+    public var isUnreadable: Bool {
+        if case .unreadable = self { true } else { false }
+    }
+
+    public var isCorrupt: Bool {
+        if case .corrupt = self { true } else { false }
+    }
+
+    public static func read(at url: URL, decode: (Data) throws -> Value) -> StoredFile {
+        let data: Data
+        do {
+            data = try Data(contentsOf: url)
+        } catch CocoaError.fileReadNoSuchFile {
+            return .absent
+        } catch {
+            return .unreadable
+        }
+        do {
+            return .loaded(try decode(data))
+        } catch {
+            keepCorruptCopy(of: url)
+            return .corrupt
+        }
+    }
+
+    /// The 3 newest copies are enough to recover from, and cannot fill the iPhone.
+    private static func keepCorruptCopy(of url: URL) {
+        let manager = FileManager.default
+        let folder = url.deletingLastPathComponent()
+        let prefix = url.deletingPathExtension().lastPathComponent + ".corrupt-"
+        let copy = folder.appendingPathComponent("\(prefix)\(Int(Date().timeIntervalSince1970)).json")
+        try? manager.copyItem(at: url, to: copy)
+        let copies = ((try? manager.contentsOfDirectory(atPath: folder.path)) ?? [])
+            .filter { $0.hasPrefix(prefix) }
+            .sorted()
+        for name in copies.dropLast(3) {
+            try? manager.removeItem(at: folder.appendingPathComponent(name))
+        }
+    }
+}
+
+/// The saved state cannot be read yet: writing would erase it.
+public struct UnreadableStateError: Error, Sendable {}
+
 public final class NoopPersistence: Sendable {
     public static let shared = NoopPersistence()
 
     public let fileURL: URL
-    private let lock = NSLock()
+    /// Every read and write goes through it, in order: a load sees the saves asked before it.
+    private let queue = DispatchQueue(label: "com.youssefaitelourf.noop.persistence", qos: .userInitiated)
+    private let blocked = OSAllocatedUnfairLock(initialState: false)
 
     public init(fileURL: URL? = nil) {
         if let fileURL {
@@ -88,32 +152,41 @@ public final class NoopPersistence: Sendable {
         }
     }
 
-    public func loadState() -> PersistedNoopState {
-        lock.lock()
-        defer { lock.unlock() }
-
-        guard FileManager.default.fileExists(atPath: fileURL.path) else {
-            return PersistedNoopState()
-        }
-
-        do {
-            let data = try Data(contentsOf: fileURL)
-            let decoder = JSONDecoder()
-            decoder.dateDecodingStrategy = .iso8601
-            return try decoder.decode(PersistedNoopState.self, from: data)
-        } catch {
-            // Preserve the unreadable file for recovery instead of silently destroying it on the next persist().
-            let backupURL = fileURL
-                .deletingLastPathComponent()
-                .appendingPathComponent("state.corrupt-\(Int(Date().timeIntervalSince1970)).json")
-            try? FileManager.default.copyItem(at: fileURL, to: backupURL)
-            return PersistedNoopState()
+    public func load() -> StoredFile<PersistedNoopState> {
+        queue.sync {
+            let result = StoredFile.read(at: fileURL) { data in
+                let decoder = JSONDecoder()
+                decoder.dateDecodingStrategy = .iso8601
+                return try decoder.decode(PersistedNoopState.self, from: data)
+            }
+            blocked.withLock { $0 = result.isUnreadable }
+            return result
         }
     }
 
+    /// The saved state, or a new one when there is none to read.
+    public func loadState() -> PersistedNoopState {
+        load().value ?? PersistedNoopState()
+    }
+
+    /// Writes before returning.
     public func saveState(_ state: PersistedNoopState) throws {
-        lock.lock()
-        defer { lock.unlock() }
+        try queue.sync { try write(state) }
+    }
+
+    /// Encodes and writes later, off the caller's thread. `flush` waits for it.
+    public func enqueueState(_ state: PersistedNoopState) throws {
+        guard !blocked.withLock({ $0 }) else { throw UnreadableStateError() }
+        queue.async { try? self.write(state) }
+    }
+
+    /// Returns once every save asked before is on disk.
+    public func flush() {
+        queue.sync {}
+    }
+
+    private func write(_ state: PersistedNoopState) throws {
+        guard !blocked.withLock({ $0 }) else { throw UnreadableStateError() }
 
         let directory = fileURL.deletingLastPathComponent()
         if !FileManager.default.fileExists(atPath: directory.path) {

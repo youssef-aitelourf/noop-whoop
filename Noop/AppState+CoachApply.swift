@@ -56,7 +56,8 @@ extension AppState {
             } else {
                 after = after.counting(await StepCounter.steps(from: after.start, to: after.end))
             }
-            saveSession(after)
+            // A sync may have brought calories since the suggestion was made.
+            saveSession(after.keepingAppleHealth(of: current))
         case .deleteSession(let session):
             guard sessions.contains(where: { $0.id == session.id }) else { throw CoachApplyError.sessionGone }
             deleteSession(id: session.id)
@@ -140,9 +141,8 @@ extension ManualSession {
     var end: Date { start.addingTimeInterval(Double(minutes) * 60) }
 
     func counting(_ steps: Int) -> ManualSession {
-        ManualSession(
-            id: id, date: date, sportId: sportId, start: start, minutes: minutes, steps: steps,
-            exercises: exercises, note: note
-        )
+        var session = self
+        session.steps = steps
+        return session
     }
 }

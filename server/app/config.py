@@ -22,6 +22,8 @@ class Settings(BaseSettings):
     ai_model: str = Field(default="deepseek/deepseek-v4.1-flash-1214", alias="AI_MODEL")
     coach_model: str = Field(default="anthropic/claude-haiku-5.5", alias="COACH_MODEL")
     ai_requests_per_day: int = Field(default=300, alias="AI_REQUESTS_PER_DAY")
+    # The deployed commit, set when the image is built.
+    version: str = Field(default="dev", alias="NOOP_VERSION")
 
     def trusted_networks(self) -> tuple[Network, ...]:
         entries = (entry.strip() for entry in self.trusted_proxies.split(","))

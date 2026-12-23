@@ -25,7 +25,7 @@ struct SettingsPage<Content: View>: View {
             .padding(.horizontal, NoopTheme.Space.screen)
             .padding(.vertical, NoopTheme.Space.m)
         }
-        .scrollDismissesKeyboard(.interactively)
+        .noopKeyboard()
         // Here because a sheet does not inherit it from the root.
         .toggleStyle(.noop)
         .background(NoopTheme.background.ignoresSafeArea())

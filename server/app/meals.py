@@ -19,6 +19,8 @@ NUTRIENTS = tuple(Nutrients.model_fields)
 FIRST_DATE = date(2000, 1, 1)
 MAX_PERIOD_DAYS = 92
 RECENT_LIMIT = 30
+# Deletions kept per account, enough to put back a food that left the database.
+REMOVED_KEPT = 200
 
 
 def _check_date(day: date) -> str:
@@ -149,6 +151,12 @@ def delete_entry(store: Store, user_id: str, entry_id: UUID) -> None:
         db.execute("INSERT OR REPLACE INTO removed_entries SELECT * FROM entries WHERE user_id = ? AND id = ?",
                    (user_id, str(entry_id)))
         db.execute("DELETE FROM entries WHERE user_id = ? AND id = ?", (user_id, str(entry_id)))
+        db.execute(
+            """DELETE FROM removed_entries WHERE user_id = :user_id AND rowid NOT IN (
+                   SELECT rowid FROM removed_entries WHERE user_id = :user_id ORDER BY rowid DESC LIMIT :kept
+               )""",
+            {"user_id": user_id, "kept": REMOVED_KEPT},
+        )
 
 
 def _rows_by_day(store: Store, user_id: str, first: date, last: date) -> dict[str, list[sqlite3.Row]]:

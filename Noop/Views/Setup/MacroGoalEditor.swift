@@ -25,11 +25,5 @@ struct MacroGoalEditor: View {
             }
         }
         .noopCard()
-        .toolbar {
-            ToolbarItemGroup(placement: .keyboard) {
-                Spacer()
-                Button("OK") { focus = nil }
-            }
-        }
     }
 }

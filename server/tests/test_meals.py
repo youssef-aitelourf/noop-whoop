@@ -3,6 +3,7 @@ from uuid import uuid4
 
 import pytest
 
+from app import meals
 from app.schemas import Food
 from tests.conftest import BREAD, CREAM_CHEESE
 
@@ -276,3 +277,19 @@ def test_favorites(client, other_client, foods):
     assert client.delete(f"/v1/favorites/{CREAM_CHEESE.id}").status_code == 204
     assert client.delete(f"/v1/favorites/{BREAD.id}").status_code == 204
     assert client.get("/v1/favorites").json() == []
+
+
+def test_only_the_last_deletions_are_kept(client, other_client, store, monkeypatch):
+    monkeypatch.setattr(meals, "REMOVED_KEPT", 2)
+
+    def delete_one(who):
+        body = entry()
+        assert who.post("/v1/entries", json=body).status_code == 201
+        assert who.delete(f"/v1/entries/{body['id']}").status_code == 204
+        return body["id"]
+
+    theirs = delete_one(other_client)
+    mine = [delete_one(client) for _ in range(4)]
+    with store.read() as db:
+        kept = [row["id"] for row in db.execute("SELECT id FROM removed_entries ORDER BY rowid")]
+    assert kept == [theirs, *mine[-2:]]

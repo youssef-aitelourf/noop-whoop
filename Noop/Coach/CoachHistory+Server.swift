@@ -20,6 +20,12 @@ extension CoachHistory {
         }
     }
 
+    /// For a pull to refresh, which shows its spinner until the end.
+    func synchronizeAndWait() async {
+        synchronize()
+        await syncing?.value
+    }
+
     private func pass() async {
         await load()
         guard isLoaded else { return }
@@ -30,6 +36,7 @@ extension CoachHistory {
             }
             return
         }
+        claimLines(for: account)
         guard !nutrition.needsPassword else { return }
         if !state.fetched.contains(account) {
             do {
@@ -43,7 +50,7 @@ extension CoachHistory {
         do {
             let pending = lines.filter {
                 let id = $0.event.id.uuidString
-                return $0.isExample != true && ($0.owner == nil || $0.owner == account)
+                return $0.isExample != true && owner(of: $0) == account
                     && state.sent[id] == nil && !state.rejected.contains(id)
             }
             .map(\.event)

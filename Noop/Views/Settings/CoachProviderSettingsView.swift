@@ -205,7 +205,7 @@ struct CoachProviderSettingsView: View {
             SettingsField(
                 title: "Modèle (facultatif)",
                 prompt: provider == .openrouter
-                    ? "google/gemini-2.5-pro"
+                    ? NoopCoachService.defaultOpenRouterModel
                     : String(localized: "Modèle par défaut"),
                 text: $model
             )

@@ -386,8 +386,6 @@ actor HealthKitService {
             (.heartRateVariabilitySDNN, .secondUnit(with: .milli), .discreteAverage, \.hrvSdnn),
             (.oxygenSaturation, .percent(), .discreteAverage, \.spo2),
             (.respiratoryRate, perMinute, .discreteAverage, \.respiratoryRate),
-            (.activeEnergyBurned, .kilocalorie(), .cumulativeSum, \.activeKcal),
-            (.basalEnergyBurned, .kilocalorie(), .cumulativeSum, \.restingKcal),
         ]
         for (identifier, unit, options, keyPath) in measures {
             do {
@@ -401,16 +399,6 @@ actor HealthKitService {
             } catch {
                 try Self.throwIfLocked(error)
             }
-        }
-
-        do {
-            let samples = try await fetchSamples(store: store, identifier: .basalEnergyBurned, start: start, end: end)
-            let byDay = Dictionary(grouping: samples) { LocalDay.key(for: $0.startDate) }
-            set(byDay.mapValues { day in
-                PhoneSleep.hours(covered: day.map { DateInterval(start: $0.startDate, end: $0.endDate) })
-            }, \.restingHours)
-        } catch {
-            try Self.throwIfLocked(error)
         }
 
         do {
@@ -496,14 +484,11 @@ actor HealthKitService {
         if preferences.syncWorkouts {
             types.insert(HKObjectType.workoutType())
             if let steps = HKObjectType.quantityType(forIdentifier: .stepCount) { types.insert(steps) }
-            if let activeEnergy = HKObjectType.quantityType(forIdentifier: .activeEnergyBurned) {
-                types.insert(activeEnergy)
-            }
         }
         if preferences.readsVitals {
             let identifiers: [HKQuantityTypeIdentifier] = [
                 .restingHeartRate, .heartRateVariabilitySDNN, .oxygenSaturation, .respiratoryRate,
-                .appleSleepingWristTemperature, .activeEnergyBurned, .basalEnergyBurned,
+                .appleSleepingWristTemperature,
             ]
             for id in identifiers {
                 if let type = HKObjectType.quantityType(forIdentifier: id) { types.insert(type) }

@@ -41,6 +41,19 @@ NOOP_HOST=noop-vps ./scripts/deploy.sh --foods   # la première fois, et après 
 NOOP_HOST=noop-vps ./scripts/deploy.sh           # code seul
 ```
 
+## Déployer
+
+`deploy.sh`, dans l'ordre :
+
+1. Si le serveur tourne, il lance la sauvegarde chiffrée (`python -m app.nightly`) et s'arrête si elle échoue. `--skip-backup` la saute, seulement quand la sauvegarde elle-même ne peut pas marcher (par exemple `BACKUP_AGE_RECIPIENT` invalide et c'est ce qu'on corrige).
+2. Il garde l'image en cours sous le nom `noop-api:previous`, puis construit la nouvelle.
+3. Si le nouveau serveur ne répond pas, il remet l'image précédente, la vérifie et sort en erreur. Le code envoyé et un nouveau `foods.db` restent en place.
+4. Il affiche la version vue sur l'adresse publique.
+
+La version est le commit court du code déployé, avec `-dirty` si `server/` contient des changements non commités. `/health` la renvoie dans `version` (`dev` en local).
+
+## Compte
+
 Créer le compte, sur le VPS (mot de passe demandé sans écho, 12 caractères au moins) :
 
 ```bash
@@ -49,6 +62,10 @@ docker compose exec noop-api python -m app.admin create-user --email someone@exa
 ```
 
 Aussi : `reset-password`, `disable-user`, `enable-user`.
+
+## Saisie en phrase
+
+`/v1/parse` renvoie pour chaque aliment un champ `time` (`"HH:MM"`, sur 24 h) quand la phrase donne une heure, sinon `null`. L'app peut le renvoyer dans `current` pour qu'une correction le garde.
 
 ## Historique du coach
 

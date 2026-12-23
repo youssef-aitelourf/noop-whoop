@@ -26,7 +26,9 @@ enum CoachWording {
 
     static func weight(_ kilograms: Double) -> String { "\(kilograms.appFormatted(decimals: 1))\u{00A0}kg" }
 
-    static func grams(_ grams: Double) -> String { "\(grams.appFormatted(decimals: 0))\u{00A0}g" }
+    static func grams(_ grams: Double, decimals: Int = 0) -> String {
+        "\(grams.appFormatted(decimals: decimals))\u{00A0}g"
+    }
 
     static func food(_ entry: NutritionEntry) -> String {
         "\(entry.foodName), \(entry.quantityText), \(day(entry.date)) \(SessionTime.text(entry.eatenAt)), \(entry.meal.title)"
@@ -59,7 +61,10 @@ enum CoachWording {
         if edit.changesDate { changes.append((day(edit.entry.date), day(edit.date))) }
         if edit.changesTime { changes.append((SessionTime.text(edit.entry.eatenAt), SessionTime.text(edit.eatenAt))) }
         if edit.changesMeal { changes.append((edit.entry.meal.title, edit.meal.title)) }
-        if edit.changesGrams { changes.append((grams(edit.entry.grams), grams(edit.grams))) }
+        if edit.changesGrams {
+            let decimals = CoachGrams.decimals(before: edit.entry.grams, after: edit.grams)
+            changes.append((grams(edit.entry.grams, decimals: decimals), grams(edit.grams, decimals: decimals)))
+        }
         return changes
     }
 }
