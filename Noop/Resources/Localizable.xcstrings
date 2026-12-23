@@ -101,6 +101,16 @@
         }
       }
     },
+    "%@ sur %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ of %@"
+          }
+        }
+      }
+    },
     "%@ sur %@ kcal" : {
       "localizations" : {
         "en" : {
@@ -1201,6 +1211,16 @@
         }
       }
     },
+    "calories et macros" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "calories and macros"
+          }
+        }
+      }
+    },
     "Ce code n'est pas valide. Vérifie les chiffres." : {
       "localizations" : {
         "en" : {
@@ -1337,6 +1357,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Search another food…"
+          }
+        }
+      }
+    },
+    "chiffres %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "figures for %@"
           }
         }
       }
@@ -1861,6 +1891,16 @@
         }
       }
     },
+    "courbe %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ chart"
+          }
+        }
+      }
+    },
     "Créer 30 nouveaux jours d'exemple" : {
       "localizations" : {
         "en" : {
@@ -1927,6 +1967,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Last copy"
+          }
+        }
+      }
+    },
+    "Dernière mesure : %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Latest reading: %@."
           }
         }
       }
@@ -3577,6 +3627,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "My day"
+          }
+        }
+      }
+    },
+    "Mangé le %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eaten on %@"
           }
         }
       }
@@ -6201,6 +6261,16 @@
         }
       }
     },
+    "Visuels : %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Visuals: %@."
+          }
+        }
+      }
+    },
     "Vitals" : {
       "localizations" : {
         "en" : {
@@ -6487,6 +6557,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Energy burned"
+          }
+        }
+      }
+    },
+    "Étape %lld : %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Step %lld: %@."
           }
         }
       }

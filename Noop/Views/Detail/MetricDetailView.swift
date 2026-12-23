@@ -45,28 +45,7 @@ struct MetricDetailView: View {
         if metric == .sleep && appState.trend(for: .sleep, days: 30).allSatisfy({ $0.value == nil }) {
             return asleepSeries
         }
-        let daysByDate = Dictionary(appState.snapshot.days.map { ($0.date, $0) }, uniquingKeysWith: { _, last in last })
-        return TrendSeriesStyle(
-            title: metric.title,
-            color: metric.tint,
-            format: metric.format,
-            barText: { $0.appFormatted(decimals: metric == .strain ? 1 : 0) },
-            startsAtZero: true,
-            state: { point in
-                guard let value = point.value else { return nil }
-                switch metric {
-                case .recovery: return .recovery(NoopAnalyticsEngine.recoveryZone(for: value))
-                case .sleep: return .sleep(percent: value)
-                case .strain:
-                    guard let past = daysByDate[point.date], past.recovery?.score != nil else { return nil }
-                    return .strain(value, target: past.strainTarget)
-                }
-            },
-            barColor: metric == .recovery
-                ? { point in point.value.map { NoopTheme.recoveryColor(for: $0) } ?? metric.tint }
-                : nil,
-            points: { appState.trend(for: metric, days: $0) }
-        )
+        return .score(metric, days: appState.snapshot.days) { appState.trend(for: metric, days: $0) }
     }
 
     private var asleepSeries: TrendSeriesStyle {

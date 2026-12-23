@@ -32,9 +32,7 @@ struct CoachMessageView: View {
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(NoopTheme.textSecondary)
 
-                markdownText
-                    .font(.body)
-                    .foregroundStyle(NoopTheme.textPrimary)
+                answer
 
                 ForEach(message.proposals ?? []) { proposal in
                     CoachProposalCard(proposal: proposal, message: message)
@@ -53,8 +51,33 @@ struct CoachMessageView: View {
             .foregroundStyle(NoopTheme.textMuted)
     }
 
-    private var markdownText: Text {
-        Text(Self.readable(message.content))
+    /// The first line stands out above the visuals, the rest of the text under them.
+    @ViewBuilder
+    private var answer: some View {
+        let visuals = message.visuals ?? []
+        let content = message.content.trimmingCharacters(in: .whitespacesAndNewlines)
+        let lines = content.split(separator: "\n", maxSplits: 1).map(String.init)
+        let first = lines.first ?? ""
+        let rest = lines.count > 1 ? lines[1].trimmingCharacters(in: .whitespacesAndNewlines) : ""
+        let hasHeadline = !visuals.isEmpty || (!rest.isEmpty && Self.readable(first).characters.count <= 90)
+
+        if hasHeadline, !first.isEmpty {
+            markdownText(first)
+                .font(.title3.weight(.semibold))
+        }
+        ForEach(Array(visuals.enumerated()), id: \.offset) { _, visual in
+            CoachVisualView(visual: visual, date: message.timestamp)
+        }
+        if !hasHeadline {
+            markdownText(content)
+        } else if !rest.isEmpty {
+            markdownText(rest)
+        }
+    }
+
+    private func markdownText(_ content: String) -> some View {
+        Text(Self.readable(content))
+            .foregroundStyle(NoopTheme.textPrimary)
     }
 
     /// The answer as shown, also what VoiceOver is given.

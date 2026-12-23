@@ -7,6 +7,8 @@ import SwiftUI
 struct TrendChart: View {
     let points: [TrendPoint]
     let series: TrendSeriesStyle
+    /// Lower, for a chart in a conversation.
+    var isCompact = false
 
     var body: some View {
         if let stats = PeriodStats(points) {
@@ -27,9 +29,12 @@ struct TrendChart: View {
     private func content(_ stats: PeriodStats) -> some View {
         let usesLine = !series.startsAtZero && stats.minimum > stats.maximum * 0.9
         if !usesLine && points.count <= 7 {
-            WeekBars(points: points, series: series, stats: stats)
+            WeekBars(points: points, series: series, stats: stats, heightScale: isCompact ? 0.6 : 1)
         } else {
-            PeriodChart(points: points, series: series, usesLine: usesLine, average: average(stats))
+            PeriodChart(
+                points: points, series: series, usesLine: usesLine, average: average(stats),
+                heightScale: isCompact ? 0.6 : 1
+            )
         }
     }
 
@@ -43,10 +48,12 @@ private struct WeekBars: View {
     let points: [TrendPoint]
     let series: TrendSeriesStyle
     let stats: PeriodStats
+    let heightScale: Double
 
-    @ScaledMetric(relativeTo: .body) private var height = 180.0
+    @ScaledMetric(relativeTo: .body) private var fullHeight = 180.0
     @ScaledMetric(relativeTo: .footnote) private var valueHeight = 22.0
 
+    private var height: Double { fullHeight * heightScale }
     private var top: Double { max(stats.maximum, .leastNonzeroMagnitude) }
 
     var body: some View {
@@ -122,6 +129,7 @@ private struct PeriodChart: View {
     let series: TrendSeriesStyle
     let usesLine: Bool
     var average: Double?
+    let heightScale: Double
 
     @ScaledMetric(relativeTo: .body) private var height = 200.0
     @State private var touched: String?
@@ -142,7 +150,7 @@ private struct PeriodChart: View {
                     .foregroundStyle(NoopTheme.textPrimary)
             }
             chart
-                .frame(height: height)
+                .frame(height: height * heightScale)
         }
         .noopFeedback(.selection, trigger: touched)
     }
