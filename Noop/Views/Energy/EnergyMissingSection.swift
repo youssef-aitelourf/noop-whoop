@@ -52,8 +52,7 @@ struct EnergyMissingSection: View {
             WeightView(date: date)
         } label: {
             Text("Ajouter mon poids")
-                .frame(maxWidth: .infinity, minHeight: 32)
         }
-        .buttonStyle(.bordered)
+        .buttonStyle(.noopSecondary)
     }
 }

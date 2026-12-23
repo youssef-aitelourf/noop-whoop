@@ -45,14 +45,18 @@ struct SessionEditorView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
+                VStack(alignment: .leading, spacing: NoopTheme.Space.m) {
                     fields
                     summary
-                    saveButton
                 }
-                .padding(16)
+                .padding(.horizontal, NoopTheme.Space.screen)
+                .padding(.vertical, NoopTheme.Space.m)
             }
             .scrollDismissesKeyboard(.interactively)
+            .safeAreaInset(edge: .bottom) {
+                saveButton
+                    .noopActionBar()
+            }
             .background(NoopTheme.background.ignoresSafeArea())
             .navigationTitle(session == nil ? Text("Nouvelle séance") : Text("Modifier la séance"))
             .navigationBarTitleDisplayMode(.inline)
@@ -71,30 +75,33 @@ struct SessionEditorView: View {
     }
 
     private var fields: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: NoopTheme.Space.m) {
+            VStack(alignment: .leading, spacing: NoopTheme.Space.xxs) {
                 label("Sport")
-                Picker("Sport", selection: $sportId) {
-                    ForEach(EnergyExpenditure.sports, id: \.id) { sport in
-                        Text(verbatim: sport.localizedName).tag(sport.id)
+                Menu {
+                    Picker("Sport", selection: $sportId) {
+                        ForEach(EnergyExpenditure.sports, id: \.id) { sport in
+                            Text(verbatim: sport.localizedName).tag(sport.id)
+                        }
+                        if !EnergyExpenditure.sports.contains(where: { $0.id == sportId }) {
+                            Text(verbatim: WhoopSports.meta(for: sportId).localizedName).tag(sportId)
+                        }
                     }
-                    if !EnergyExpenditure.sports.contains(where: { $0.id == sportId }) {
-                        Text(verbatim: WhoopSports.meta(for: sportId).localizedName).tag(sportId)
-                    }
+                } label: {
+                    FieldMenuLabel(text: WhoopSports.meta(for: sportId).localizedName)
                 }
-                .labelsHidden()
-                .pickerStyle(.menu)
-                .frame(minHeight: 44)
+                .accessibilityLabel(Text("Sport"))
+                .accessibilityValue(Text(verbatim: WhoopSports.meta(for: sportId).localizedName))
             }
 
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: NoopTheme.Space.xxs) {
                 label("Début, le \(DayKey.inSentence(date))")
                 DatePicker("Début", selection: $start, in: startRange, displayedComponents: .hourAndMinute)
                     .labelsHidden()
                     .frame(minHeight: 44)
             }
 
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: NoopTheme.Space.xxs) {
                 label("Durée")
                 duration
             }
@@ -110,9 +117,9 @@ struct SessionEditorView: View {
     }
 
     private var duration: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: NoopTheme.Space.xs) {
             stepButton("minus", label: "5 minutes de moins", offset: -Self.step)
-            HStack(alignment: .firstTextBaseline, spacing: 4) {
+            HStack(alignment: .firstTextBaseline, spacing: NoopTheme.Space.xxs) {
                 TextField("Durée", text: $minutesText)
                     .keyboardType(.numberPad)
                     .focused($isTyping)
@@ -127,6 +134,7 @@ struct SessionEditorView: View {
                     .accessibilityHidden(true)
             }
             .frame(maxWidth: .infinity)
+            .noopField(isFocused: isTyping)
             .contentShape(Rectangle())
             .onTapGesture { isTyping = true }
             stepButton("plus", label: "5 minutes de plus", offset: Self.step)
@@ -140,9 +148,8 @@ struct SessionEditorView: View {
             minutesText = String(min(Self.range.upperBound, max(Self.range.lowerBound, next)))
         } label: {
             Image(systemName: symbol)
-                .frame(minWidth: 32, minHeight: 32)
         }
-        .buttonStyle(.bordered)
+        .buttonStyle(.noopIcon)
         .accessibilityLabel(label)
     }
 
@@ -154,7 +161,7 @@ struct SessionEditorView: View {
 
     @ViewBuilder
     private var summary: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: NoopTheme.Space.xs) {
             if let minutes, let end {
                 if let kilograms = WeightLog.value(on: date, in: appState.weights) ?? appState.weights.first?.kilograms {
                     let burned = EnergyExpenditure.kilocalories(of: draft(minutes: minutes, steps: 0), kilograms: kilograms)
@@ -195,7 +202,7 @@ struct SessionEditorView: View {
         Button {
             Task { await save() }
         } label: {
-            HStack(spacing: 8) {
+            HStack(spacing: NoopTheme.Space.xs) {
                 if isSaving {
                     ProgressView()
                 }

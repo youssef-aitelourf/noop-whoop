@@ -13,7 +13,7 @@ struct MealEntryRow: View {
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
             : AnyLayout(HStackLayout(alignment: .center, spacing: 12))
         layout {
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: NoopTheme.Space.xxs) {
                 Text(verbatim: entry.foodName)
                     .font(.body)
                     .foregroundStyle(NoopTheme.textPrimary)

@@ -9,17 +9,14 @@ struct BarcodeEntryField: View {
     @FocusState private var isTyping: Bool
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: NoopTheme.Space.s) {
             TextField("Chiffres du code-barres", text: $digits)
                 .keyboardType(.numberPad)
                 .focused($isTyping)
                 .font(.title3)
                 .monospacedDigit()
                 .foregroundStyle(NoopTheme.textPrimary)
-                .padding(10)
-                .frame(minHeight: 44)
-                .background(NoopTheme.cardElevated)
-                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                .noopField(isFocused: isTyping)
                 .onChange(of: digits) { isInvalid = false }
             if isInvalid {
                 FormMessage(text: String(localized: "Ce code n'est pas valide. Vérifie les chiffres."))
@@ -34,5 +31,6 @@ struct BarcodeEntryField: View {
             }
             .disabled(digits.isEmpty)
         }
+        .noopCard()
     }
 }

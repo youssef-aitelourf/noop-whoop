@@ -12,12 +12,13 @@ struct WeightView: View {
 
     var body: some View {
         ScrollView {
-            VStack(spacing: 16) {
+            VStack(spacing: NoopTheme.Space.m) {
                 WeightEntryCard(date: loggedDate)
                 WeightTrendCard(date: loggedDate, days: $days)
                 WeightHistoryCard()
             }
-            .padding(16)
+            .padding(.horizontal, NoopTheme.Space.screen)
+            .padding(.vertical, NoopTheme.Space.m)
         }
         .scrollDismissesKeyboard(.interactively)
         .background(NoopTheme.background.ignoresSafeArea())
@@ -36,19 +37,19 @@ private struct WeightEntryCard: View {
     private var kilograms: Double? { WeightLog.parse(text) }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: NoopTheme.Space.s) {
             Text("Poids du \(DayKey.inSentence(date))")
                 .font(.headline)
                 .foregroundStyle(NoopTheme.textPrimary)
 
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
+            HStack(alignment: .firstTextBaseline, spacing: NoopTheme.Space.xs) {
                 TextField("Poids", text: $text)
                     .keyboardType(.decimalPad)
                     .focused($isEditing)
                     .font(.largeTitle.weight(.semibold))
                     .foregroundStyle(NoopTheme.textPrimary)
                     .fixedSize()
-                    .frame(minHeight: 44)
+                    .noopField(isFocused: isEditing)
                     .accessibilityLabel("Poids en kilogrammes")
                 Text(verbatim: "kg")
                     .font(.title3)
@@ -116,7 +117,7 @@ private struct WeightTrendCard: View {
     @Binding var days: Int
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: NoopTheme.Space.s) {
             PeriodPicker(days: $days)
             TrendChart(
                 points: appState.trend(for: .weight, days: days, ending: date),
@@ -134,7 +135,7 @@ private struct WeightHistoryCard: View {
     @State private var entryToDelete: WeightEntry?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: NoopTheme.Space.xs) {
             Text("Historique")
                 .font(.headline)
                 .foregroundStyle(NoopTheme.textPrimary)
@@ -146,6 +147,7 @@ private struct WeightHistoryCard: View {
             }
 
             ForEach(appState.weights.reversed()) { entry in
+                if entry.date != appState.weights.last?.date { Hairline() }
                 WeightRow(entry: entry) { entryToDelete = entry }
             }
         }
@@ -170,8 +172,8 @@ private struct WeightRow: View {
     let onDelete: () -> Void
 
     var body: some View {
-        HStack(spacing: 12) {
-            VStack(alignment: .leading, spacing: 2) {
+        HStack(spacing: NoopTheme.Space.s) {
+            VStack(alignment: .leading, spacing: NoopTheme.Space.xxs) {
                 Text(VitalsTile.weight.format(entry.kilograms))
                     .font(.body.weight(.semibold))
                     .foregroundStyle(NoopTheme.textPrimary)
@@ -187,6 +189,7 @@ private struct WeightRow: View {
                     .frame(minWidth: 44, minHeight: 44)
                     .contentShape(Rectangle())
             }
+            .tint(NoopTheme.recoveryRed)
             .accessibilityLabel("Supprimer la saisie du \(DayKey.withYear(entry.date))")
         }
     }
