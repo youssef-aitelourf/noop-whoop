@@ -4811,16 +4811,6 @@
         }
       }
     },
-    "Recherche en cours" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Searching"
-          }
-        }
-      }
-    },
     "Rechercher ma WHOOP 4.0" : {
       "localizations" : {
         "en" : {
