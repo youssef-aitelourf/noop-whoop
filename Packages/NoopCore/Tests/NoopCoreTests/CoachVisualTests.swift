@@ -225,3 +225,11 @@ private final class Turns: @unchecked Sendable {
     var value: [CoachTurn] = []
     var instructions = ""
 }
+
+final class CoachVisualWeightTests: XCTestCase {
+    func testWeightFigureIsTheLastWeighIn() {
+        let points = [TrendPoint(date: "2026-12-21", value: 74.5), TrendPoint(date: "2026-12-22", value: nil)]
+        let data = CoachVisualData(series: [.weight: points, .hrv: points])
+        XCTAssertEqual(data.visual(for: .figures([.weight, .hrv])), .figures([.init(metric: .weight, value: 74.5)]))
+    }
+}

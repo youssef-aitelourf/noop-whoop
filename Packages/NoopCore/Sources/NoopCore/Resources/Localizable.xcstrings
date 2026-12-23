@@ -2361,12 +2361,12 @@
         }
       }
     },
-    "Surveille aussi : %@, hors de ta normale." : {
+    "À surveiller : %@, hors de ta normale." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Also watch: %@, outside your normal."
+            "value" : "To watch: %@, outside your normal."
           }
         }
       }

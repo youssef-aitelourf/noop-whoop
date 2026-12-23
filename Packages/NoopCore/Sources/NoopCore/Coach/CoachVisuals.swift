@@ -96,7 +96,8 @@ extension CoachVisualData {
     }
 
     func today(_ metric: CoachMetric) -> Double? {
-        series[metric]?.last?.value
+        // Weight stays valid until the next weigh-in.
+        metric == .weight ? series[metric]?.last { $0.value != nil }?.value : series[metric]?.last?.value
     }
 }
 

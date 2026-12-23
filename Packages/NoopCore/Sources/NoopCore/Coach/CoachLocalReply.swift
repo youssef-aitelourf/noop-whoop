@@ -84,7 +84,7 @@ extension NoopCoachService {
     private func localDailyAnswer(
         day: DaySummary, snapshot: DashboardSnapshot, telemetry: CoachTelemetryContext
     ) -> CoachLocalAnswer {
-        let bedtime = coreText("Ce soir, vise \(Self.formatHoursMinutes(milli: max(27_000_000, day.sleepNeededMilli))) au lit.")
+        let bedtime = coreText("Ce soir, vise \(Self.formatHoursMinutes(milli: min(32_400_000, max(27_000_000, day.sleepNeededMilli)))) au lit.")
         let requests: [CoachVisualRequest] = [
             .figures([.recovery, .sleep, .strain]), .trend([.recovery], days: 7),
         ]
@@ -105,7 +105,7 @@ extension NoopCoachService {
             action = Self.zoneAction(day.recoveryZone)
         }
         let flagged = Self.flaggedNames(snapshot)
-        let second = flagged.isEmpty ? bedtime : coreText("Surveille aussi : \(flagged), hors de ta normale.")
+        let second = flagged.isEmpty ? bedtime : coreText("À surveiller : \(flagged), hors de ta normale.")
         return CoachLocalAnswer(headline: headline, sentences: [action, second], requests: requests)
     }
 
@@ -169,10 +169,10 @@ extension NoopCoachService {
     private func localSleepAnswer(day: DaySummary) -> CoachLocalAnswer {
         let efficiency = day.sleep?.score?.sleepEfficiencyPercentage ?? 88
         let inBed = Int((Double(max(27_360_000, day.sleepNeededMilli)) / 60_000 / max(0.82, efficiency / 100)).rounded())
-        var minutes = 7 * 60 - inBed
-        if minutes < 0 { minutes += 24 * 60 }
+        // Never before 21:30: a sleep debt is not repaid in one night.
+        let minutes = (31 * 60 - min(inBed, 9 * 60 + 30)) % (24 * 60)
         let bedtime = String(
-            format: AppLanguage.current == .french ? "%02dh%02d" : "%02d:%02d", (minutes / 60) % 24, minutes % 60
+            format: AppLanguage.current == .french ? "%02dh%02d" : "%02d:%02d", minutes / 60, minutes % 60
         )
         let debt = day.sleepDebtMilli > 45 * 60_000
             ? coreText("Tu as du sommeil en retard : une sieste de 20 min aide.")
@@ -205,7 +205,7 @@ extension NoopCoachService {
         var sentences = [
             tired ? coreText("Allège pendant 2 à 3 jours et dors plus.") : coreText("Tu peux garder ton rythme."),
         ]
-        if !flagged.isEmpty { sentences.append(coreText("Surveille aussi : \(flagged), hors de ta normale.")) }
+        if !flagged.isEmpty { sentences.append(coreText("À surveiller : \(flagged), hors de ta normale.")) }
         let headline: String
         if tired {
             headline = coreText("Tu montres des signes de fatigue.")
@@ -213,7 +213,7 @@ extension NoopCoachService {
             headline = coreText("Pas de signe de surmenage aujourd'hui.")
         } else {
             headline = coreText("Une mesure sort de ta normale.")
-            sentences = [coreText("Surveille aussi : \(flagged), hors de ta normale."), coreText("Reste prudent à l'entraînement.")]
+            sentences = [coreText("À surveiller : \(flagged), hors de ta normale."), coreText("Reste prudent à l'entraînement.")]
         }
         return CoachLocalAnswer(headline: headline, sentences: sentences, requests: [.figures([.hrv, .rhr]), trend])
     }
