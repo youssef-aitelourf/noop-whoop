@@ -21,7 +21,8 @@ struct SentenceBar: View {
         VStack(alignment: .leading, spacing: NoopTheme.Space.xs) {
             HStack(alignment: .bottom, spacing: NoopTheme.Space.xxs) {
                 TextField("Dis ce que tu as mangé", text: $text, axis: .vertical)
-                    .lineLimit(1...4)
+                    // One row when empty: a long placeholder would wrap at large sizes.
+                    .lineLimit(text.isEmpty ? 1...1 : 1...4)
                     .accessibilityLabel("Dis ce que tu as mangé")
                     .focused($isEditing)
                     .disabled(dictation.isActive)
@@ -48,6 +49,7 @@ struct SentenceBar: View {
         }
         .padding(.horizontal, NoopTheme.Space.m)
         .padding(.vertical, NoopTheme.Space.xs)
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
         .onChange(of: text) { previous, _ in
             // The Return key of a multi-line field adds a line: here it sends.
             if text.contains(where: \.isNewline) {

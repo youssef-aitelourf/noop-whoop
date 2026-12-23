@@ -49,6 +49,9 @@ private struct VitalsSourceLine: View {
                 .font(.footnote)
                 .foregroundStyle(NoopTheme.textSecondary)
                 .multilineTextAlignment(.center)
+                // The short example label stays on one line; the strap status may take two.
+                .lineLimit(appState.snapshot.mode == .synthetic ? 1 : nil)
+                .minimumScaleFactor(0.6)
                 .padding(.horizontal, NoopTheme.Space.s)
                 .padding(.vertical, NoopTheme.Space.xs)
                 .background(

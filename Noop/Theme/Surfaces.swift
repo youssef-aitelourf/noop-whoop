@@ -23,14 +23,29 @@ extension View {
 }
 
 extension View {
-    /// Floating bar at the bottom of a screen, around its main action.
+    /// Main action at the bottom of a screen: what scrolls behind fades into the background, down to the edge.
     func noopActionBar() -> some View {
-        self
+        let fade = NoopTheme.Space.l
+        return self
+            // Larger labels would take several lines and hide the screen.
+            .dynamicTypeSize(...DynamicTypeSize.accessibility1)
             .frame(maxWidth: .infinity)
-            .padding(NoopTheme.Space.s)
-            .noopGlass(in: RoundedRectangle(cornerRadius: NoopTheme.Radius.card, style: .continuous))
-            .padding(.horizontal, NoopTheme.Space.s)
+            .padding(.horizontal, NoopTheme.Space.screen)
+            .padding(.top, fade)
             .padding(.bottom, NoopTheme.Space.xs)
+            .background {
+                VStack(spacing: 0) {
+                    LinearGradient(
+                        colors: [NoopTheme.background.opacity(0), NoopTheme.background],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                    .frame(height: fade)
+                    // Opaque behind the buttons: a disabled one is translucent.
+                    NoopTheme.background
+                }
+                .ignoresSafeArea(edges: .bottom)
+            }
     }
 }
 

@@ -251,6 +251,8 @@ struct JournalView: View {
                 showSavedConfirmation ? "Journal enregistré" : "Enregistrer le journal",
                 systemImage: showSavedConfirmation ? "checkmark.circle.fill" : "square.and.arrow.down"
             )
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
         }
         .buttonStyle(.noopPrimary)
         .disabled(showSavedConfirmation)

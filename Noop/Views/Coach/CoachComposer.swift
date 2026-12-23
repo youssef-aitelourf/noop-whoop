@@ -37,7 +37,8 @@ struct CoachComposer: View {
 
             HStack(alignment: .bottom, spacing: NoopTheme.Space.xxs) {
                 TextField("Pose une question au coach...", text: $text, axis: .vertical)
-                    .lineLimit(1 ... 4)
+                    // One row when empty: a long placeholder would wrap at large sizes.
+                    .lineLimit(text.isEmpty ? 1 ... 1 : 1 ... 4)
                     .focused(isFocused)
                     .foregroundStyle(NoopTheme.textPrimary)
                     .padding(.vertical, NoopTheme.Space.s)
@@ -64,6 +65,7 @@ struct CoachComposer: View {
             .padding(.horizontal, NoopTheme.Space.m)
         }
         .padding(.vertical, NoopTheme.Space.xs)
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
     }
 
     private var shape: RoundedRectangle {
