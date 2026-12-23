@@ -13,6 +13,7 @@ struct EnergyBreakdownSection: View {
         let kilocalories: Double
         let color: Color
         let explanation: String
+        var isKnown = true
 
         var id: String { name }
     }
@@ -28,7 +29,7 @@ struct EnergyBreakdownSection: View {
                         .fill(part.color)
                         .frame(width: 8, height: 8)
                         .accessibilityHidden(true)
-                    DetailRow(name: part.name, value: Double(amount).wholeKcalText, explanation: part.explanation)
+                    DetailRow(name: part.name, value: part.isKnown ? Double(amount).wholeKcalText : String(localized: "Inconnu"), explanation: part.explanation)
                 }
             }
         }
@@ -44,7 +45,7 @@ struct EnergyBreakdownSection: View {
                 ),
                 Part(
                     name: String(localized: "Pas"), kilocalories: steps, color: NoopTheme.recoveryGreen,
-                    explanation: stepsExplanation
+                    explanation: stepsExplanation, isKnown: knowsSteps
                 ),
                 Part(
                     name: String(localized: "Sport"), kilocalories: sport, color: NoopTheme.strainCyan,
@@ -54,20 +55,31 @@ struct EnergyBreakdownSection: View {
         case .measured(let sport, let rest):
             [
                 Part(
-                    name: String(localized: "Sport"), kilocalories: sport, color: NoopTheme.strainCyan,
-                    explanation: String(localized: "La part des entraînements dans le total du bracelet ou de WHOOP.")
+                    name: fromHealth ? String(localized: "Activité") : String(localized: "Sport"),
+                    kilocalories: sport, color: NoopTheme.strainCyan,
+                    explanation: fromHealth
+                        ? String(localized: "L'énergie active d'Apple Santé.")
+                        : String(localized: "La part des entraînements dans le total du bracelet ou de WHOOP.")
                 ),
                 Part(
-                    name: String(localized: "Reste de la journée"), kilocalories: rest, color: NoopTheme.sleepLavender,
-                    explanation: String(localized: "Le total du bracelet ou de WHOOP comprend déjà tout : c'est ce total, moins le sport.")
+                    name: fromHealth ? String(localized: "Repos") : String(localized: "Reste de la journée"),
+                    kilocalories: rest, color: NoopTheme.sleepLavender,
+                    explanation: fromHealth
+                        ? String(localized: "L'énergie au repos d'Apple Santé.")
+                        : String(localized: "Le total du bracelet ou de WHOOP comprend déjà tout : c'est ce total, moins le sport.")
                 ),
             ]
         }
     }
 
+    private var fromHealth: Bool { appState.tileSource(.calories, on: date) == .appleHealth }
+
+    private var knowsSteps: Bool { appState.stepsByDay[date] != nil || appState.metersByDay[date] != nil }
+
     private var stepsExplanation: String {
+        guard knowsSteps else { return String(localized: "Aucun pas reçu pour ce jour : le total ne les compte pas.") }
         // Without a distance from the iPhone, the calculation falls back on the step count.
-        appState.metersByDay[date] == nil && appState.stepsByDay[date] != nil
+        return appState.metersByDay[date] == nil && appState.stepsByDay[date] != nil
             ? String(localized: "Distance estimée avec ton nombre de pas et ta taille, sans les pas faits pendant les séances.")
             : String(localized: "Distance mesurée par l'iPhone, sans les pas faits pendant les séances.")
     }
