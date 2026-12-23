@@ -1,48 +1,52 @@
 import NoopCore
 import SwiftUI
 
-/// One eaten food in the list of a meal.
+/// One eaten food: name and quantity, calories on the right.
 struct MealEntryRow: View {
     let entry: NutritionEntry
     let isBusy: Bool
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
-    private var kcal: some View {
-        Text(verbatim: entry.nutrients.kcal.kcalText)
-            .font(.subheadline.weight(.semibold).monospacedDigit())
-            .foregroundStyle(NoopTheme.textPrimary)
-            .fixedSize()
-    }
+    private var isStacked: Bool { dynamicTypeSize.isAccessibilitySize }
 
     var body: some View {
-        let layout = dynamicTypeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
-            : AnyLayout(HStackLayout(alignment: .center, spacing: 12))
+        let layout = isStacked
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: NoopTheme.Space.xxs))
+            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: NoopTheme.Space.s))
         layout {
-            VStack(alignment: .leading, spacing: NoopTheme.Space.xxs) {
-                Text(verbatim: entry.foodName)
-                    .font(.body)
-                    .foregroundStyle(NoopTheme.textPrimary)
-                if let brand = entry.brand, !brand.isEmpty {
-                    Text(verbatim: brand)
-                        .font(.footnote)
-                        .foregroundStyle(NoopTheme.textSecondary)
-                }
-                Text(verbatim: entry.quantityText)
-                    .font(.footnote.monospacedDigit())
-                    .foregroundStyle(NoopTheme.textSecondary)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            Text(nameAndQuantity)
+                .frame(maxWidth: .infinity, alignment: .leading)
             if isBusy {
-                kcal.skeleton()
+                calories.skeleton()
             } else {
-                kcal
+                calories
             }
         }
         .multilineTextAlignment(.leading)
         .frame(minHeight: 44)
+        .padding(.vertical, NoopTheme.Space.xs)
+        .background(NoopTheme.background)
         .contentShape(Rectangle())
-        .accessibilityElement(children: .combine)
+    }
+
+    /// One text, so that a long name and its quantity wrap together.
+    private var nameAndQuantity: AttributedString {
+        var name = AttributedString(entry.foodName)
+        name.font = .body
+        name.foregroundColor = NoopTheme.textPrimary
+        var quantity = AttributedString((isStacked ? "\n" : "  ") + entry.quantityText)
+        quantity.font = .subheadline.monospacedDigit()
+        quantity.foregroundColor = NoopTheme.textSecondary
+        return name + quantity
+    }
+
+    /// The unit is only written when the figure stands on its own line.
+    private var calories: some View {
+        let kcal = entry.nutrients.kcal
+        return Text(verbatim: isStacked ? kcal.kcalText : NutritionFigure.text(kcal))
+            .font(.body.monospacedDigit())
+            .foregroundStyle(NoopTheme.textPrimary)
+            .fixedSize()
     }
 }

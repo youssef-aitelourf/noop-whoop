@@ -3,14 +3,25 @@ import SwiftUI
 
 struct NutritionView: View {
     @Environment(AppState.self) private var appState
+    @Environment(AccessibilityOptions.self) private var options
     @Environment(\.scenePhase) private var scenePhase
     /// Last load error of each day, so that a late answer never speaks about another day.
     @State private var failures: [String: String] = [:]
     @State private var favoritesAccount: String?
     @State private var showSetup = false
+    @State private var deletion = MealDeletion()
+    // A sheet belongs to the day it was opened from.
+    @State private var search: SearchTarget?
+    @State private var edited: NutritionEntry?
 
     private var nutrition: NutritionStore { appState.nutrition }
     private var canAdd: Bool { nutrition.isConnected && !nutrition.needsPassword }
+
+    private struct SearchTarget: Identifiable {
+        let meal: Meal
+        let date: String
+        var id: String { "\(date) \(meal.rawValue)" }
+    }
 
     /// Signing in, or entering the password again, loads the open day without changing it.
     private struct LoadKey: Equatable {
@@ -30,7 +41,8 @@ struct NutritionView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(spacing: NoopTheme.Space.m) {
+                // No spacing of its own: meal rows touch, the rest pads itself.
+                LazyVStack(spacing: 0) {
                     if nutrition.isConnected {
                         connectedContent
                     } else {
@@ -41,11 +53,7 @@ struct NutritionView: View {
                 .padding(.bottom, NoopTheme.Space.m)
             }
             .refreshable { await load() }
-            .safeAreaInset(edge: .bottom) {
-                if canAdd {
-                    SentenceBar(date: nutrition.selectedDate)
-                }
-            }
+            .safeAreaInset(edge: .bottom) { bottomBar }
             .background(NoopTheme.background.ignoresSafeArea())
             .navigationTitle("Nutrition")
             .toolbarTitleDisplayMode(.inlineLarge)
@@ -53,6 +61,16 @@ struct NutritionView: View {
         }
         .task(id: loadKey) { await load() }
         .task(id: loadKey) { await loadFavorites() }
+        .onChange(of: accountKey) { deletion.reset() }
+        .onChange(of: nutrition.selectedDate) { deletion.error = nil }
+        .sheet(item: $search) { target in
+            FoodSearchView(meal: target.meal, date: target.date)
+                .statusToast()
+        }
+        .sheet(item: $edited) { entry in
+            FoodSheet(mode: .edit(entry))
+                .statusToast()
+        }
         .onChange(of: scenePhase) { _, phase in
             guard phase == .active else { return }
             Task { await load() }
@@ -88,51 +106,29 @@ struct NutritionView: View {
                 burned: appState.energyBurned(on: date),
                 date: date
             )
-            VStack(spacing: 0) {
-                ForEach(Meal.allCases) { meal in
-                    if meal != Meal.allCases.first {
-                        Hairline()
-                            .padding(.leading, NoopTheme.Space.m)
-                    }
-                    MealRow(meal: meal, date: date, entries: day.entries(of: meal), canAdd: canAdd)
-                        // A sheet or a pushed page belongs to the day it was opened from.
-                        .id("\(date) \(meal.rawValue)")
-                }
+            .padding(.top, NoopTheme.Space.m)
+            ForEach(Meal.allCases) { meal in
+                MealSection(
+                    meal: meal,
+                    entries: day.entries(of: meal),
+                    canChange: canAdd,
+                    deleting: deletion.deleting,
+                    add: { search = SearchTarget(meal: meal, date: date) },
+                    open: { edited = $0 },
+                    delete: { deletion.delete($0, in: nutrition) }
+                )
             }
-            .noopCard(padding: 0)
         } else if nutrition.needsPassword || (nutrition.isOffline && failures[date] != nil) {
             EmptyStateView(symbol: "wifi.slash", message: "Ce jour n'est pas gardé sur cet iPhone.")
-                .padding(.top, NoopTheme.Space.l)
+                .padding(.top, NoopTheme.Space.xl)
         } else if failures[date] == nil {
-            placeholder
+            NutritionSkeleton()
+                .padding(.top, NoopTheme.Space.m)
         }
         if canAdd, nutrition.nextSetupStep == .profile || nutrition.nextSetupStep == .goals {
             setupRow
+                .padding(.top, NoopTheme.Space.m)
         }
-    }
-
-    /// Shaped like the calorie card and the meals.
-    private var placeholder: some View {
-        VStack(spacing: NoopTheme.Space.m) {
-            VStack(alignment: .leading, spacing: NoopTheme.Space.s) {
-                Text(verbatim: "0 000,0")
-                    .font(.largeTitle)
-                Text(verbatim: "0 000,0 sur 0 000 kcal")
-                ThinBar(fraction: 0, color: NoopTheme.track)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .noopCard(padding: NoopTheme.Space.screen)
-            VStack(spacing: 0) {
-                ForEach(Meal.allCases) { meal in
-                    Text(meal.title)
-                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                        .padding(.vertical, NoopTheme.Space.s)
-                }
-            }
-            .padding(.horizontal, NoopTheme.Space.m)
-            .noopCard(padding: 0)
-        }
-        .skeleton()
     }
 
     @ViewBuilder
@@ -162,6 +158,48 @@ struct NutritionView: View {
                 .frame(maxWidth: .infinity, minHeight: 44)
         }
         .buttonStyle(.pressable)
+    }
+
+    // MARK: Bottom bar
+
+    /// Undo and errors of deletions, above the sentence field.
+    private var bottomBar: some View {
+        VStack(spacing: 0) {
+            VStack(spacing: NoopTheme.Space.xs) {
+                if let error = deletion.error {
+                    Text(verbatim: error)
+                        .font(.footnote)
+                        .foregroundStyle(NoopTheme.textPrimary)
+                        .multilineTextAlignment(.center)
+                        .frame(maxWidth: .infinity)
+                        .padding(NoopTheme.Space.s)
+                        .noopGlass(in: RoundedRectangle(cornerRadius: NoopTheme.Radius.card, style: .continuous))
+                }
+                if let deleted = deletion.deleted {
+                    UndoDeleteBar(
+                        deleted: deleted,
+                        restore: { deletion.restore(in: nutrition) },
+                        // After a failure the bar stays: it must be possible to close it.
+                        close: options.messagesStay || deleted.error != nil ? { deletion.deleted = nil } : nil
+                    )
+                    .task(id: deleted.id) { await expire(deleted.id) }
+                }
+            }
+            .padding(.horizontal, NoopTheme.Space.m)
+            .padding(.bottom, deletion.error == nil && deletion.deleted == nil ? 0 : NoopTheme.Space.xs)
+            if canAdd {
+                SentenceBar(date: nutrition.selectedDate)
+            }
+        }
+    }
+
+    /// The offer lasts 6 seconds, 10 with VoiceOver, or until closed. Once used, it stays until the food is back.
+    private func expire(_ id: UUID) async {
+        guard !options.messagesStay else { return }
+        let delay: Duration = .seconds(UIAccessibility.isVoiceOverRunning ? 10 : 6)
+        guard (try? await Task.sleep(for: delay)) != nil else { return }
+        guard let deleted = deletion.deleted, deleted.id == id, !deleted.isRestoring, deleted.error == nil else { return }
+        deletion.deleted = nil
     }
 
     // MARK: Loading
