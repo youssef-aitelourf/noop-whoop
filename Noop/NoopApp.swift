@@ -23,6 +23,7 @@ struct NoopApp: App {
                 .environment(accessibility)
                 .environment(\.locale, AppLocale.current)
                 .tint(NoopTheme.accent)
+                .onChange(of: appState.nutrition.profile) { appState.profileChanged() }
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {

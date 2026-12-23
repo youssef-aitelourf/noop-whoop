@@ -235,17 +235,22 @@ extension WhoopDataset {
         [strap, account].compactMap { $0 }.first { !$0.isEmpty } ?? noWhoopData()
     }
 
-    /// Scores the strap's samples. Without a weight there are no calories.
-    public static func strap(samples: [BleSensorSample], weight: Double?) -> WhoopDataset {
+    /// Scores the strap's samples. Without a weight and a profile there are no calories.
+    public static func strap(samples: [BleSensorSample], body: StrapBody, now: Date = Date()) -> WhoopDataset {
+        let today = LocalDay.key(for: now)
         let dataset = LocalBiometricScorer.buildDataset(
             from: samples,
             profile: WhoopProfile(userId: 404040, email: "", firstName: "", lastName: ""),
             // The maximum heart rate is what the scoring of the zones assumes, not a measurement.
-            bodyMeasurement: WhoopBodyMeasurement(heightMeter: 0, weightKilogram: weight ?? 0, maxHeartRate: 193)
+            bodyMeasurement: WhoopBodyMeasurement(
+                heightMeter: 0, weightKilogram: body.kilograms ?? 0, maxHeartRate: MaxHeartRate.value(for: body, on: today)
+            ),
+            energy: HeartRateEnergy(body: body, on: today),
+            referenceDate: now
         )
         return dataset.with(
             source: .bluetooth,
-            bodyMeasurement: WhoopBodyMeasurement(heightMeter: 0, weightKilogram: weight ?? 0, maxHeartRate: 0)
+            bodyMeasurement: WhoopBodyMeasurement(heightMeter: 0, weightKilogram: body.kilograms ?? 0, maxHeartRate: 0)
         )
     }
 }

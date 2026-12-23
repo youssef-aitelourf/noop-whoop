@@ -60,7 +60,7 @@ final class CoachProposalTests: XCTestCase {
                 NutritionDayTotals(date: "2026-12-21", totals: .zero, goal: nil, entryCount: 0),
                 NutritionDayTotals(date: "2026-12-22", totals: Nutrients(kcal: 640, protein: 40), goal: nil, entryCount: 2),
             ],
-            todayEntries: [], burnedToday: .estimated(resting: 900, steps: 100, sport: 0), weightKilograms: 75
+            todayEntries: [], burnedToday: .estimated(resting: 800, daily: 100, steps: 100, sport: 0), weightKilograms: 75
         )
         XCTAssertTrue(nutrition.promptBlock.contains("2030 kcal"))
         XCTAssertTrue(nutrition.promptBlock.contains("2026-12-21 : rien de noté"))

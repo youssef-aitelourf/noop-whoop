@@ -31,6 +31,8 @@ struct SettingsHomeView: View {
                         Hairline()
                         link("Objectifs", value: goalValue) { GoalsSettingsView() }
                     }
+                    Hairline()
+                    link("Fréquence cardiaque max", value: maxHeartRateValue) { MaxHeartRateSettingsView() }
                 }
                 SettingsGroup("Coach") {
                     link("Fournisseur, modèle et clé", value: coachValue) { CoachProviderSettingsView() }
@@ -94,6 +96,12 @@ struct SettingsHomeView: View {
 
     private var profileValue: String {
         appState.nutrition.profile == nil ? String(localized: "À compléter") : ""
+    }
+
+    private var maxHeartRateValue: String {
+        if let entered = appState.maxHeartRate { return "\(entered)\u{00A0}bpm" }
+        guard appState.nutrition.profile != nil else { return "" }
+        return String(localized: "\(MaxHeartRate.value(for: appState.strapBody, on: LocalDay.today)) bpm, estimée")
     }
 
     private var goalValue: String {

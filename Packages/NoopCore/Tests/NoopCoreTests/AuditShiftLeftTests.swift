@@ -10,7 +10,7 @@ final class AuditShiftLeftTests: XCTestCase {
 
     func testWhoopMeasuredTakesPriorityOverTheEstimate() {
         let whoop = EnergyBurned.measured(sport: 500, rest: 1900)
-        let estimated = EnergyBurned.estimated(resting: 1850, steps: 200, sport: 300)
+        let estimated = EnergyBurned.estimated(resting: 1850, daily: 370, steps: 200, sport: 300)
         XCTAssertEqual(EnergyExpenditure.resolve(whoop: whoop, estimated: estimated), whoop)
         XCTAssertEqual(EnergyExpenditure.resolve(whoop: nil, estimated: estimated), estimated)
         XCTAssertNil(EnergyExpenditure.resolve(whoop: nil, estimated: nil))
@@ -21,8 +21,8 @@ final class AuditShiftLeftTests: XCTestCase {
             profile: profile, kilograms: 80, date: yesterday,
             steps: 0, meters: 5000, sessions: []
         ))
-        guard case .estimated(_, let stepsKcal, _) = est else { return XCTFail() }
-        // 0.5 * 80 kg * 5 km = 200 kcal
+        guard case .estimated(_, _, let stepsKcal, _) = est else { return XCTFail() }
+        // 0.589 x 80 kg x 5 km
         XCTAssertEqual(stepsKcal, 235.65, accuracy: 0.1)
     }
 

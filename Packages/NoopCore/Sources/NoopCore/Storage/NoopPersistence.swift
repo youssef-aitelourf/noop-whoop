@@ -25,6 +25,8 @@ public struct PersistedNoopState: Codable, Sendable, Equatable {
     public var phoneDays: [String: PhoneHealthDay]?
     /// When My data was chosen: the coach is not sent what was said about examples before.
     public var realDataSince: Date?
+    /// Entered by the user. Nil: estimated with the age.
+    public var maxHeartRate: Int?
 
     public init(
         mode: DataMode = .synthetic,
@@ -46,7 +48,8 @@ public struct PersistedNoopState: Codable, Sendable, Equatable {
         healthKit: HealthKitSyncPreferences? = nil,
         usesOwnAiKey: Bool? = nil,
         phoneDays: [String: PhoneHealthDay]? = nil,
-        realDataSince: Date? = nil
+        realDataSince: Date? = nil,
+        maxHeartRate: Int? = nil
     ) {
         self.mode = mode
         self.scenario = scenario
@@ -68,6 +71,7 @@ public struct PersistedNoopState: Codable, Sendable, Equatable {
         self.usesOwnAiKey = usesOwnAiKey
         self.phoneDays = phoneDays
         self.realDataSince = realDataSince
+        self.maxHeartRate = maxHeartRate
     }
 }
 

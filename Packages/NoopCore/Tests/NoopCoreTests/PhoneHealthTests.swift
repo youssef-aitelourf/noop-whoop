@@ -161,11 +161,12 @@ final class PhoneHealthTests: XCTestCase {
     func testStrapDataWithoutWeightGivesNoCalories() {
         let start = Int64(date("2026-12-01T12:00:00Z").timeIntervalSince1970)
         let samples = (0..<600).map { BleSensorSample(timestamp: start + Int64($0) * 10, heartRate: 110) }
-        let dataset = WhoopDataset.strap(samples: samples, weight: nil)
+        let dataset = WhoopDataset.strap(samples: samples, body: StrapBody())
         XCTAssertFalse(dataset.cycles.isEmpty)
         XCTAssertEqual(dataset.cycles.compactMap { $0.score?.kilojoules }.reduce(0, +), 0)
         XCTAssertEqual(dataset.bodyMeasurement, WhoopBodyMeasurement(heightMeter: 0, weightKilogram: 0, maxHeartRate: 0))
-        XCTAssertGreaterThan(WhoopDataset.strap(samples: samples, weight: 70).cycles.compactMap { $0.score?.kilojoules }.reduce(0, +), 0)
+        let body = StrapBody(profile: BodyProfile(birthDate: "2002-11-03", heightCm: 180, sex: .male), kilograms: 70)
+        XCTAssertGreaterThan(WhoopDataset.strap(samples: samples, body: body).cycles.compactMap { $0.score?.kilojoules }.reduce(0, +), 0)
     }
 
     func testStrapDataWinsOverTheAccountAndNothingIsEmpty() {

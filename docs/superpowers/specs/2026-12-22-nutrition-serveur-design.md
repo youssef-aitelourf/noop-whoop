@@ -122,10 +122,12 @@ Protéines      Glucides nets     Lipides
 | Situation | Calcul |
 | --- | --- |
 | Données du bracelet ou de WHOOP ce jour-là | Leur total, qui comprend déjà tout. Le détail montre « Sport » et « Reste de la journée » |
-| Sinon, profil rempli | Repos + pas + sport |
+| Sinon, profil rempli | Repos + vie quotidienne + pas + sport |
 | Sinon | Rien dans Nutrition. Vitals garde sa valeur d'exemple, signalée comme telle |
 
 - **Repos :** formule de Mifflin-St Jeor, comptée jusqu'à l'heure actuelle pour aujourd'hui.
+- **Vie quotidienne :** 20 % du repos, pour la digestion, la station debout et les petits gestes. Des personnes qui ne marchent pas dépensent 1,21 fois leur repos (Black et al., 1996).
+- **Bracelet :** la même base, puis la formule de Keytel et al. (2005) selon la fréquence cardiaque, le poids, l'âge et le sexe dès 60 % de la FC max (passage progressif depuis 45 %). La FC max est celle saisie dans les réglages, sinon 208 − 0,7 × âge (Tanaka et al., 2001).
 - **Pas :** formule de Ludlow et Weyand (2016) selon la taille, environ 0,59 kcal par kilo et par kilomètre, avec la distance de l'iPhone, ou celle estimée avec la taille si elle ne couvre pas les pas. Les pas faits pendant une séance sont retirés.
 - **Sport :** sans bracelet, rien ne mesure les séances. **Mon choix :** un bouton « Ajouter une séance » dans ce détail, avec le sport, l'heure et la durée. Le calcul utilise l'intensité habituelle du sport, moins le repos déjà compté.
 - La carte « kcal dépensées » de Vitals montre le même chiffre. Le mot « estimées » reste visible.
