@@ -130,6 +130,17 @@ def test_correction_keeps_the_rest(client, model):
     assert model.received[0]["liste_actuelle"][1]["aliment"] == "Fromage à tartiner nature Exemple"
 
 
+def test_a_replaced_food_does_not_give_its_name_to_the_new_one(client, model):
+    current = [
+        {"query": "pain", "food_id": "ciqual:2", "quantity": 1, "portion_label": "pain", "grams": 100}
+    ]
+    model.answers = [
+        {"items": [read("fromage à tartiner", amount=1, piece_name="pain", grams_each=40)]}, choices(0)
+    ]
+    item = parse(client, "non, du fromage", current=current).json()["items"][0]
+    assert (item["quantity"], item["portion_label"], item["grams"]) == (100, "g", 100)
+
+
 @pytest.mark.parametrize(
     "answer",
     [ModelUnavailable("x"), {}, {"items": [{"name": "pain"}]}, {"items": None},

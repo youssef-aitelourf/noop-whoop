@@ -140,8 +140,28 @@ actor HealthKitService {
         }
     }
 
+    /// Only what Noop wrote itself: a scale's own measurements stay in Apple Health.
+    func deleteWeight(on date: String) async throws {
+        let store = try healthStore()
+        guard let type = HKQuantityType.quantityType(forIdentifier: .bodyMass) else { return }
+        let predicate = NSCompoundPredicate(andPredicateWithSubpredicates: [
+            HKQuery.predicateForObjects(
+                withMetadataKey: HKMetadataKeySyncIdentifier,
+                allowedValues: [HealthKitSyncLogic.weightSyncIdentifier(for: date)]
+            ),
+            HKQuery.predicateForObjects(from: HKSource.default()),
+        ])
+        do {
+            _ = try await store.deleteObjects(of: type, predicate: predicate)
+        } catch {
+            throw Self.mapError(error)
+        }
+    }
+
     func saveNutritionEntry(_ entry: NutritionEntry) async throws {
         let store = try healthStore()
+        // A nutrient that an edit brought to zero is not written again: its old value must go.
+        try await deleteNutritionEntry(id: entry.id)
         let payload = HealthKitSyncLogic.nutritionPayload(for: entry)
         let version = Self.syncVersion()
 
@@ -294,20 +314,32 @@ actor HealthKitService {
             sortDescriptors: [SortDescriptor(\.startDate, order: .forward)]
         )
         let workouts = try await descriptor.result(for: store)
-        return workouts.compactMap { workout in
+        var sessions: [ManualSession] = []
+        for workout in workouts {
             let minutes = Int((workout.duration / 60).rounded())
-            guard minutes > 0 else { return nil }
-            let day = LocalDay.key(for: workout.startDate)
-            let sportId = Self.whoopSportId(for: workout.workoutActivityType)
-            return ManualSession(
+            guard minutes > 0 else { continue }
+            sessions.append(ManualSession(
                 id: workout.uuid,
-                date: day,
-                sportId: sportId,
+                date: LocalDay.key(for: workout.startDate),
+                sportId: Self.whoopSportId(for: workout.workoutActivityType),
                 start: workout.startDate,
                 minutes: minutes,
-                steps: 0
-            )
+                steps: await steps(during: workout, store: store)
+            ))
         }
+        return sessions
+    }
+
+    /// The steps of a run are in the day's steps too: without them, the run would count twice.
+    private func steps(during workout: HKWorkout, store: HKHealthStore) async -> Int {
+        guard let type = HKQuantityType.quantityType(forIdentifier: .stepCount) else { return 0 }
+        let period = HKQuery.predicateForSamples(withStart: workout.startDate, end: workout.endDate)
+        let descriptor = HKStatisticsQueryDescriptor(
+            predicate: .quantitySample(type: type, predicate: period), options: .cumulativeSum
+        )
+        // No steps recorded is an error for HealthKit, and simply zero here.
+        let sum = try? await descriptor.result(for: store)?.sumQuantity()
+        return Int((sum?.doubleValue(for: .count()) ?? 0).rounded())
     }
 
     // MARK: Types & mapping
@@ -323,6 +355,7 @@ actor HealthKitService {
         }
         if preferences.syncWorkouts {
             types.insert(HKObjectType.workoutType())
+            if let steps = HKObjectType.quantityType(forIdentifier: .stepCount) { types.insert(steps) }
             if let activeEnergy = HKObjectType.quantityType(forIdentifier: .activeEnergyBurned) {
                 types.insert(activeEnergy)
             }

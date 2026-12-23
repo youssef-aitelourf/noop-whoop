@@ -126,6 +126,7 @@ struct SentenceFoodView: View {
                 .autocorrectionDisabled()
                 .foregroundStyle(NoopTheme.textPrimary)
                 .submitLabel(.search)
+                .accessibilityLabel("Chercher un autre aliment…")
             if !searchQuery.isEmpty {
                 Button { searchQuery = "" } label: {
                     Image(systemName: "xmark.circle.fill")
@@ -165,6 +166,7 @@ struct SentenceFoodView: View {
                         if let brand = food.brand, !brand.isEmpty {
                             Text(verbatim: brand)
                             Text("·")
+                                .accessibilityHidden(true)
                         }
                         Text(food.source.title)
                     }

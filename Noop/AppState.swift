@@ -361,6 +361,7 @@ final class AppState {
     }
 
     func deleteSession(id: UUID) {
+        healthKit.markWorkoutRemoved(id)
         sessions.removeAll { $0.id == id }
         persist()
     }
@@ -401,6 +402,7 @@ final class AppState {
     func saveWeight(_ kilograms: Double, on date: String) {
         guard WeightLog.validRange.contains(kilograms) else { return }
         weights = WeightLog.upserting(WeightEntry(date: date, kilograms: kilograms), into: weights)
+        healthKit.markWeightKept(on: date)
         applyWeightChange()
         showStatus(String(localized: "Poids enregistré"))
         if healthKit.isEnabled, healthKit.syncWeight {
@@ -411,7 +413,12 @@ final class AppState {
 
     func deleteWeight(on date: String) {
         weights.removeAll { $0.date == date }
+        healthKit.markWeightRemoved(on: date)
         applyWeightChange()
+        if healthKit.isEnabled, healthKit.syncWeight {
+            let service = healthKitService
+            Task { try? await service.deleteWeight(on: date) }
+        }
     }
 
     private func applyWeightChange() {
@@ -503,7 +510,9 @@ final class AppState {
             }
 
             if healthKit.syncWeight {
-                let mergedWeights = HealthKitSyncLogic.mergeWeights(local: weights, imported: imported.weights)
+                let mergedWeights = HealthKitSyncLogic.mergeWeights(
+                    local: weights, imported: imported.weights, removed: healthKit.removedWeightDays ?? []
+                )
                 if mergedWeights != weights {
                     weights = mergedWeights
                     weightsChanged = true
@@ -512,7 +521,9 @@ final class AppState {
             }
 
             if healthKit.syncWorkouts {
-                let mergedWorkouts = HealthKitSyncLogic.mergeWorkouts(local: sessions, imported: imported.workouts)
+                let mergedWorkouts = HealthKitSyncLogic.mergeWorkouts(
+                    local: sessions, imported: imported.workouts, removed: healthKit.removedWorkouts ?? []
+                )
                 if mergedWorkouts != sessions {
                     sessions = mergedWorkouts
                     changed = true

@@ -24,9 +24,12 @@ def test_added_product_can_be_found_and_eaten(client):
     assert client.post("/v1/entries", json=entry).json()["nutrients"]["kcal"] == 162.5
     assert client.put(f"/v1/favorites/{food['id']}").status_code == 204
 
+    assert [recent["food"]["id"] for recent in client.get("/v1/foods/recent").json()] == [food["id"]]
+
     # Removing the product leaves the meal, with its own values.
     assert client.delete(f"/v1/custom-foods/{food['id']}").status_code == 204
     assert client.get("/v1/favorites").json() == []
+    assert client.get("/v1/foods/recent").json() == []
     assert client.get("/v1/days/2026-01-05").json()["totals"]["kcal"] == 162.5
     assert client.delete(f"/v1/custom-foods/{food['id']}").status_code == 404
 

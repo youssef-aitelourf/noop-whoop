@@ -9,6 +9,9 @@ public struct HealthKitSyncPreferences: Codable, Equatable, Sendable {
     public var syncNutrition: Bool
     public var syncWorkouts: Bool
     public var lastSyncedAt: Date?
+    /// Deleted in Noop but maybe still in Apple Health: they must not come back at the next sync.
+    public private(set) var removedWeightDays: [String]?
+    public private(set) var removedWorkouts: [UUID]?
 
     public init(
         isEnabled: Bool = false,
@@ -27,6 +30,23 @@ public struct HealthKitSyncPreferences: Codable, Equatable, Sendable {
     }
 
     public static let `default` = HealthKitSyncPreferences()
+
+    /// More than the 30 days a sync reads back, so that the lists stay small.
+    private static let maxRemoved = 200
+
+    public mutating func markWeightRemoved(on date: String) {
+        guard lastSyncedAt != nil else { return }
+        removedWeightDays = Array(((removedWeightDays ?? []).filter { $0 != date } + [date]).suffix(Self.maxRemoved))
+    }
+
+    public mutating func markWeightKept(on date: String) {
+        removedWeightDays?.removeAll { $0 == date }
+    }
+
+    public mutating func markWorkoutRemoved(_ id: UUID) {
+        guard lastSyncedAt != nil else { return }
+        removedWorkouts = Array(((removedWorkouts ?? []).filter { $0 != id } + [id]).suffix(Self.maxRemoved))
+    }
 }
 
 /// Deterministic payload produced from a `NutritionEntry` to write/update HealthKit dietary samples.
@@ -71,10 +91,13 @@ public enum HealthKitSyncLogic {
 
     /// Merges weights read from HealthKit into Noop's local weights.
     /// Days already logged in Noop keep their local value; missing days are filled from HealthKit.
-    public static func mergeWeights(local: [WeightEntry], imported: [WeightEntry]) -> [WeightEntry] {
+    /// Days in `removed` were deleted in Noop and stay empty.
+    public static func mergeWeights(
+        local: [WeightEntry], imported: [WeightEntry], removed: [String] = []
+    ) -> [WeightEntry] {
         var byDate = Dictionary(uniqueKeysWithValues: local.map { ($0.date, $0) })
         for entry in imported where WeightLog.validRange.contains(entry.kilograms) {
-            if byDate[entry.date] == nil {
+            if byDate[entry.date] == nil, !removed.contains(entry.date) {
                 byDate[entry.date] = WeightEntry(
                     date: entry.date,
                     kilograms: (entry.kilograms * 10).rounded() / 10
@@ -103,15 +126,27 @@ public enum HealthKitSyncLogic {
         return result
     }
 
-    /// Merges imported HealthKit workouts (keyed by their `HKWorkout.uuid`) with local manual sessions.
-    /// Existing sessions with other UUIDs are preserved untouched; re-syncing updates imported sessions in place.
-    public static func mergeWorkouts(local: [ManualSession], imported: [ManualSession]) -> [ManualSession] {
-        let validImported = imported.filter { $0.minutes > 0 }
-        var byId = Dictionary(uniqueKeysWithValues: local.map { ($0.id, $0) })
-        for session in validImported {
-            byId[session.id] = session
+    /// Adds the workouts of Apple Health that Noop does not have yet. A session already in Noop keeps its values,
+    /// since it may have been edited. The same effort is often recorded twice (watch, strap, by hand):
+    /// a workout that mostly overlaps a session is left out, so that its calories count once.
+    public static func mergeWorkouts(
+        local: [ManualSession], imported: [ManualSession], removed: [UUID] = []
+    ) -> [ManualSession] {
+        var result = local
+        for session in imported where session.minutes > 0 && !removed.contains(session.id) {
+            if !result.contains(where: { $0.id == session.id || isSameEffort($0, session) }) {
+                result.append(session)
+            }
         }
-        return byId.values.sorted { $0.start < $1.start }
+        return result.count == local.count ? local : result.sorted { $0.start < $1.start }
+    }
+
+    /// At least half of the shorter one is inside the other.
+    private static func isSameEffort(_ a: ManualSession, _ b: ManualSession) -> Bool {
+        let endA = a.start.addingTimeInterval(Double(a.minutes) * 60)
+        let endB = b.start.addingTimeInterval(Double(b.minutes) * 60)
+        let shared = min(endA, endB).timeIntervalSince(max(a.start, b.start))
+        return shared >= Double(min(a.minutes, b.minutes)) * 30
     }
 
     /// Builds the HealthKit dietary write payload for a meal entry.

@@ -15,7 +15,11 @@ struct SentenceRowView: View {
     private var canChange: Bool { !row.isAdded }
 
     var body: some View {
-        HStack(alignment: .center, spacing: 4) {
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .trailing, spacing: 4))
+            : AnyLayout(HStackLayout(alignment: .center, spacing: 4))
+
+        layout {
             if canChange {
                 NavigationLink(value: row.id) { content }
                     .buttonStyle(.plain)
@@ -25,33 +29,39 @@ struct SentenceRowView: View {
                 content
             }
 
-            if let food = item.food {
-                Button { showsDetail = true } label: {
-                    Image(systemName: "info.circle")
-                        .foregroundStyle(NoopTheme.strainCyan)
-                        .frame(minWidth: 44, minHeight: 44)
-                        .contentShape(Rectangle())
-                }
-                .disabled(model.isBusy)
-                .accessibilityLabel("Détail de \(food.name)")
-            }
-
-            if !row.isAdded {
-                Button { model.remove(row.id) } label: {
-                    Image(systemName: "xmark")
-                        .foregroundStyle(NoopTheme.textSecondary)
-                        .frame(minWidth: 44, minHeight: 44)
-                        .contentShape(Rectangle())
-                }
-                .disabled(model.isBusy)
-                .accessibilityLabel("Retirer \(item.food?.name ?? item.query)")
-            }
+            // Under the food at the largest text sizes, which leaves it the whole width.
+            HStack(spacing: 4) { buttons }
         }
         .noopCard(padding: 12)
         .sheet(isPresented: $showsDetail) {
             if let food = item.food {
                 SentenceFoodDetailSheet(food: food, grams: item.grams, isChosen: true)
             }
+        }
+    }
+
+    @ViewBuilder
+    private var buttons: some View {
+        if let food = item.food {
+            Button { showsDetail = true } label: {
+                Image(systemName: "info.circle")
+                    .foregroundStyle(NoopTheme.strainCyan)
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
+            }
+            .disabled(model.isBusy)
+            .accessibilityLabel("Détail de \(food.name)")
+        }
+
+        if !row.isAdded {
+            Button { model.remove(row.id) } label: {
+                Image(systemName: "xmark")
+                    .foregroundStyle(NoopTheme.textSecondary)
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
+            }
+            .disabled(model.isBusy)
+            .accessibilityLabel("Retirer \(item.food?.name ?? item.query)")
         }
     }
 
@@ -119,7 +129,10 @@ struct SentenceRowView: View {
     }
 
     private func macroLine(_ nutrients: Nutrients) -> some View {
-        HStack(spacing: 8) {
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
+            : AnyLayout(HStackLayout(spacing: 8))
+        return layout {
             Text("P \(nutrients.protein.gramsText)")
                 .foregroundStyle(Macro.protein.color)
             Text("G \(nutrients.netCarbs.gramsText)")

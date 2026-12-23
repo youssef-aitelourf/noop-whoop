@@ -1911,6 +1911,16 @@
         }
       }
     },
+    "Correction" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Correction"
+          }
+        }
+      }
+    },
     "Corrige, par exemple : non, le light" : {
       "localizations" : {
         "en" : {
@@ -2137,6 +2147,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Example data"
+          }
+        }
+      }
+    },
+    "Données envoyées au coach" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Data sent to the coach"
           }
         }
       }
@@ -3037,16 +3057,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Starting…"
-          }
-        }
-      }
-    },
-    "Inspecteur télémétrie JSON" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "JSON telemetry inspector"
           }
         }
       }
@@ -4011,12 +4021,12 @@
         }
       }
     },
-    "Noop utilise Apple Santé pour compléter ton poids, tes pas (30 jours) et tes séances, et pour y enregistrer tes repas. Les données restent sur ton iPhone." : {
+    "Noop utilise Apple Santé pour compléter ton poids, tes pas (30 jours) et tes séances, et pour y enregistrer tes repas. Ton poids, tes pas et tes séances sont aussi copiés sur ton serveur Noop si tu y es connecté." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Noop uses Apple Health to complete your weight, steps (30 days), and workouts, and to save your meals there. Data stays on your iPhone."
+            "value" : "Noop uses Apple Health to complete your weight, steps (30 days), and workouts, and to save your meals there. Your weight, steps, and workouts are also copied to your Noop server if you are signed in to it."
           }
         }
       }
@@ -6367,6 +6377,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Check the values before saving."
+          }
+        }
+      }
+    },
+    "Vérifie que le Bluetooth est activé et autorisé pour Noop." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check that Bluetooth is on and allowed for Noop."
           }
         }
       }

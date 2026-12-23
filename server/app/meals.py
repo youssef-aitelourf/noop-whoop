@@ -9,6 +9,7 @@ from uuid import UUID
 
 from fastapi import HTTPException
 
+from app import custom_foods
 from app.foods import FoodSource
 from app.goals import goal_for, list_goals, today_utc
 from app.schemas import Day, DayTotals, Entry, EntryIn, EntryPatch, Food, Nutrients, RecentFood
@@ -211,15 +212,21 @@ def recent_foods(store: Store, foods: FoodSource, user_id: str) -> list[RecentFo
                ) WHERE place = 1 ORDER BY eaten_at DESC, created_at DESC LIMIT ?""",
             (user_id, RECENT_LIMIT),
         ).fetchall()
-    return [
-        RecentFood(
-            food=foods.get(row["food_id"]) or _saved_food(row),
-            quantity=row["quantity"],
-            portion_label=row["portion_label"],
-            grams=row["grams"],
+    recents = []
+    for row in rows:
+        food = foods.get(row["food_id"])
+        # A product the user deleted is not offered again. Past meals keep their own values.
+        if food is None and row["food_id"].startswith(custom_foods.PREFIX):
+            continue
+        recents.append(
+            RecentFood(
+                food=food or _saved_food(row),
+                quantity=row["quantity"],
+                portion_label=row["portion_label"],
+                grams=row["grams"],
+            )
         )
-        for row in rows
-    ]
+    return recents
 
 
 def list_favorites(store: Store, foods: FoodSource, user_id: str) -> list[Food]:
