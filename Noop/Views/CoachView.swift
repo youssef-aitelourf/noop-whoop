@@ -83,7 +83,7 @@ struct CoachView: View {
                         Image(systemName: "curlybraces")
                             .foregroundStyle(NoopTheme.textSecondary)
                     }
-                    .accessibilityLabel("Inspecteur télémétrie JSON")
+                    .accessibilityLabel("Données envoyées au coach")
 
                     Button {
                         appState.clearCoachHistory()
@@ -660,12 +660,12 @@ struct CoachMemorySheet: View {
                             .font(.subheadline.weight(.semibold))
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 12)
-                            .foregroundStyle(NoopTheme.background)
+                            .foregroundStyle(trimmedDraft.isEmpty ? NoopTheme.textSecondary : NoopTheme.background)
                             .background(
                                 RoundedRectangle(cornerRadius: 12, style: .continuous)
                                     .fill(
                                         trimmedDraft.isEmpty
-                                            ? NoopTheme.strainCyan.opacity(0.35)
+                                            ? NoopTheme.cardElevated
                                             : NoopTheme.strainCyan
                                     )
                             )

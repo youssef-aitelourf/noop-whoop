@@ -306,7 +306,9 @@ private struct VitalsTileCard: View {
     }
 
     private var needsActivation: Bool {
+        // With Apple Health sync there is nothing to activate, even on a day without steps.
         tile == .steps && value == nil && !stepsAuthorized
+            && !(appState.healthKit.isEnabled && appState.healthKit.syncSteps)
     }
 
     private var valueText: String {

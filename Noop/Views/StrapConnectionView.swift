@@ -161,6 +161,12 @@ struct StrapConnectionCard: View {
                 connectedControls
             } else {
                 scanControls
+                if status.state == .bluetoothUnavailable {
+                    Text("Vérifie que le Bluetooth est activé et autorisé pour Noop.")
+                        .font(.footnote)
+                        .foregroundStyle(NoopTheme.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 if !appState.discoveredStraps.isEmpty {
                     discoveredStrapsList
                 }

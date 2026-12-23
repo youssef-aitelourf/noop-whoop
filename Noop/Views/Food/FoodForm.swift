@@ -191,6 +191,7 @@ struct FoodForm: View {
                 } label: {
                     Image(systemName: "ellipsis.circle")
                         .frame(minWidth: 44, minHeight: 44)
+                        .accessibilityHidden(true)
                 }
                 .accessibilityLabel(Text("Autres actions"))
                 .disabled(isBusy || accountMessage != nil)

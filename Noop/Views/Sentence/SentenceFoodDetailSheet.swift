@@ -74,6 +74,7 @@ struct SentenceFoodDetailSheet: View {
             HStack(spacing: 8) {
                 Text("Source : \(food.source.title)")
                 Text("·")
+                    .accessibilityHidden(true)
                 Text("Quantité : \(displayAmount)")
             }
             .font(.footnote)

@@ -158,6 +158,7 @@ struct FoodSearchList: View {
     private var searchField: some View {
         HStack(spacing: 4) {
             TextField("Nom de l'aliment", text: $query)
+                .accessibilityLabel("Nom de l'aliment")
                 .focused($isTyping)
                 .autocorrectionDisabled()
                 .submitLabel(.search)
