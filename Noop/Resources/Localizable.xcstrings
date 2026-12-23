@@ -121,32 +121,12 @@
         }
       }
     },
-    "%@%@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@%@"
-          }
-        }
-      }
-    },
     "%@, %@" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@, %@"
-          }
-        }
-      }
-    },
-    "%@, %lld aliments" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@, %lld foods"
           }
         }
       }
@@ -207,16 +187,6 @@
                 }
               }
             }
-          }
-        }
-      }
-    },
-    "%@, 1 aliment" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@, 1 food"
           }
         }
       }
@@ -497,16 +467,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Apple Health access was denied. Check permissions in iOS Settings → Health → Data Access & Devices → Noop."
-          }
-        }
-      }
-    },
-    "Activer" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Turn on"
           }
         }
       }
@@ -1191,16 +1151,6 @@
         }
       }
     },
-    "Bracelet, en attente" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Strap, waiting"
-          }
-        }
-      }
-    },
     "Bracelets détectés" : {
       "localizations" : {
         "en" : {
@@ -1451,16 +1401,6 @@
         }
       }
     },
-    "Choisis ce que tu veux voir sur Vitals." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Choose what you want to see on Vitals."
-          }
-        }
-      }
-    },
     "Choisis d'où viennent les chiffres affichés dans l'app." : {
       "localizations" : {
         "en" : {
@@ -1621,16 +1561,6 @@
         }
       }
     },
-    "Comment améliorer ma recovery demain ?" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "How can I improve my recovery tomorrow?"
-          }
-        }
-      }
-    },
     "Comment faire" : {
       "localizations" : {
         "en" : {
@@ -1697,16 +1627,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Setup"
-          }
-        }
-      }
-    },
-    "Connecte d'abord ton compte WHOOP dans Réglages." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Connect your WHOOP account in Settings first."
           }
         }
       }
@@ -2121,26 +2041,6 @@
         }
       }
     },
-    "Données" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Data"
-          }
-        }
-      }
-    },
-    "Données affichées" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Data shown"
-          }
-        }
-      }
-    },
     "Données d'exemple" : {
       "localizations" : {
         "en" : {
@@ -2451,36 +2351,6 @@
         }
       }
     },
-    "En attendant les premières données du bracelet, l'app affiche des exemples." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Until the first data from the strap arrives, the app shows examples."
-          }
-        }
-      }
-    },
-    "En attente" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Waiting"
-          }
-        }
-      }
-    },
-    "En attente des premières données du bracelet. L'app affiche des exemples d'ici là." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Waiting for the first data from the strap. The app shows examples until then."
-          }
-        }
-      }
-    },
     "Enregistre d'abord ton identifiant et ton secret, plus bas sur cette page." : {
       "localizations" : {
         "en" : {
@@ -2611,16 +2481,6 @@
         }
       }
     },
-    "Est-ce que je montre des signes de surentraînement ?" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Am I showing signs of overtraining?"
-          }
-        }
-      }
-    },
     "Exemples" : {
       "localizations" : {
         "en" : {
@@ -2657,16 +2517,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Optional. You need a WHOOP membership to get your account's data."
-          }
-        }
-      }
-    },
-    "Fais-moi un bilan de ma récupération aujourd'hui" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Give me a recovery check for today"
           }
         }
       }
@@ -2867,16 +2717,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Time"
-          }
-        }
-      }
-    },
-    "Historique" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "History"
           }
         }
       }
@@ -3127,16 +2967,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Looking for the foods…"
-          }
-        }
-      }
-    },
-    "Je connais ta récupération, ton sommeil et ton sport des 30 derniers jours." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "I know your recovery, sleep and sport over the last 30 days."
           }
         }
       }
@@ -3581,16 +3411,6 @@
         }
       }
     },
-    "Les données de ton compte WHOOP, avec un abonnement." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The data of your WHOOP account, with a membership."
-          }
-        }
-      }
-    },
     "Les macros dépassent 100 g pour 100 g. Vérifie les valeurs." : {
       "localizations" : {
         "en" : {
@@ -3617,16 +3437,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Readings at rest"
-          }
-        }
-      }
-    },
-    "Les mesures de ta WHOOP 4.0, reçues en Bluetooth." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The readings of your WHOOP 4.0, received over Bluetooth."
           }
         }
       }
@@ -4091,16 +3901,6 @@
         }
       }
     },
-    "Noop utilise Apple Santé pour compléter ton poids, tes pas (30 jours) et tes séances, et pour y enregistrer tes repas. Ton poids, tes pas et tes séances sont aussi copiés sur ton serveur Noop si tu y es connecté." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Noop uses Apple Health to complete your weight, steps (30 days), and workouts, and to save your meals there. Your weight, steps, and workouts are also copied to your Noop server if you are signed in to it."
-          }
-        }
-      }
-    },
     "Note ce que tu manges et suis tes objectifs." : {
       "localizations" : {
         "en" : {
@@ -4371,16 +4171,6 @@
         }
       }
     },
-    "Pas de cible : il n'y a pas de score de récupération pour ce jour." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No target: there is no recovery score for this day."
-          }
-        }
-      }
-    },
     "Pas de données" : {
       "localizations" : {
         "en" : {
@@ -4571,16 +4361,6 @@
         }
       }
     },
-    "Poids d'aujourd'hui" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Today's weight"
-          }
-        }
-      }
-    },
     "Poids d'une portion, en grammes" : {
       "localizations" : {
         "en" : {
@@ -4677,16 +4457,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "To work out what you burn"
-          }
-        }
-      }
-    },
-    "Pour choisir le compte WHOOP, connecte-le d'abord depuis la page « Compte WHOOP »." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "To choose the WHOOP account, connect it first from the “WHOOP account” page."
           }
         }
       }
@@ -5621,16 +5391,6 @@
         }
       }
     },
-    "Strain cible pour aujourd'hui ?" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Target strain for today?"
-          }
-        }
-      }
-    },
     "Strain conseillé" : {
       "localizations" : {
         "en" : {
@@ -5717,16 +5477,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Delete the key"
-          }
-        }
-      }
-    },
-    "Supprimer la saisie du %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Delete the entry from %@"
           }
         }
       }
@@ -6281,26 +6031,6 @@
         }
       }
     },
-    "Tu n'as encore rien saisi. Cette valeur est celle par défaut de l'app." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "You have not entered anything yet. This is the app's default value."
-          }
-        }
-      }
-    },
-    "Tu n'as encore rien saisi. Cette valeur vient de ton profil WHOOP." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "You have not entered anything yet. This value comes from your WHOOP profile."
-          }
-        }
-      }
-    },
     "Tu n'as encore rien saisi. Cette valeur vient des données d'exemple." : {
       "localizations" : {
         "en" : {
@@ -6471,16 +6201,6 @@
         }
       }
     },
-    "Vigilance" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Watch"
-          }
-        }
-      }
-    },
     "Vitals" : {
       "localizations" : {
         "en" : {
@@ -6577,16 +6297,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zones Z1–Z2"
-          }
-        }
-      }
-    },
-    "au lieu de %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "instead of %@"
           }
         }
       }

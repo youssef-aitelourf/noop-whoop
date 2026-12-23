@@ -70,7 +70,9 @@ public enum UsualPosition: Equatable, Sendable {
     public static func barPositions(
         _ value: Double, usual: ClosedRange<Double>
     ) -> (value: Double, usual: ClosedRange<Double>) {
-        let width = max(usual.upperBound - usual.lowerBound, abs(usual.upperBound) * 0.05, 1)
+        // The scale follows the range itself: oxygen and temperature move by tenths.
+        let spread = usual.upperBound - usual.lowerBound
+        let width = spread > 0 ? spread : 1
         let low = min(value, usual.lowerBound) - width / 2
         let span = max(value, usual.upperBound) + width / 2 - low
         func position(_ number: Double) -> Double { (number - low) / span }

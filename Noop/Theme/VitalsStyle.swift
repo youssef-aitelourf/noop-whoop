@@ -89,12 +89,3 @@ extension VitalsTile {
         }
     }
 }
-
-struct ThinBar: View {
-    let fraction: Double
-    let color: Color
-
-    var body: some View {
-        NotchBar(fraction: fraction, color: color)
-    }
-}

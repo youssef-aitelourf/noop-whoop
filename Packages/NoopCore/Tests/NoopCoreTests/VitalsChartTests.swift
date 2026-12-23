@@ -57,6 +57,8 @@ final class VitalsChartTests: XCTestCase {
         XCTAssertGreaterThan(bar.usual.lowerBound, 0)
         let flat = UsualPosition.barPositions(50, usual: 50...50)
         XCTAssertEqual(flat.value, 0.5, accuracy: 0.0001)
+        let narrow = UsualPosition.barPositions(33.4, usual: 33.4...33.6)
+        XCTAssertGreaterThan(narrow.usual.upperBound - narrow.usual.lowerBound, 0.4)
     }
 
     func testTileRows() {
