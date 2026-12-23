@@ -7,15 +7,12 @@ public enum CoachTelemetryBuilder {
     public static func build(
         snapshot: DashboardSnapshot,
         selectedDate: String,
-        athleteMemory: [CoachMemoryItem]
+        athleteMemory: [CoachMemoryItem],
+        phone: PhoneHealthDay? = nil
     ) -> CoachTelemetryContext {
         let sortedDays = snapshot.days.sorted { $0.date < $1.date }
-        let selectedIndex = sortedDays.firstIndex(where: { $0.date == selectedDate }) ?? max(0, sortedDays.count - 1)
-        let day: DaySummary = sortedDays.indices.contains(selectedIndex)
-            ? sortedDays[selectedIndex]
-            : snapshot.latestDay
-
-        let prefixDays: [DaySummary] = sortedDays.isEmpty ? [day] : Array(sortedDays[...selectedIndex])
+        let day = selectedDay(snapshot: snapshot, selectedDate: selectedDate)
+        let prefixDays = sortedDays.filter { $0.date < day.date } + [day]
         let window7 = Array(prefixDays.suffix(7))
         let window28 = Array(prefixDays.suffix(28))
         let prior28 = Array(prefixDays.dropLast().suffix(28))
@@ -67,16 +64,23 @@ public enum CoachTelemetryBuilder {
 
         // 2. Training Load & Adaptation (Gabbett ACWR + Foster Monotony + Seiler 80/20)
         let strainToday = day.cycle?.score?.strain
-        let strains7 = window7.map(dailyStrain)
-        let strains28 = window28.map(dailyStrain)
+        // A day without a measured strain is unknown, not a rest day.
+        let strains7 = window7.compactMap(dailyStrain)
+        let strains28 = window28.compactMap(dailyStrain)
 
-        let acuteLoad7d = strains7.isEmpty ? 0.0 : mean(strains7)
-        let chronicLoad28d = strains28.isEmpty ? 0.0 : mean(strains28)
-        let acwr = chronicLoad28d > 0.1 ? (acuteLoad7d / chronicLoad28d) : 1.0
-        let monotonyIndex7d = strains7.isEmpty ? 0.0 : (acuteLoad7d / max(0.5, standardDeviation(strains7)))
+        let acuteLoad7d: Double? = strains7.isEmpty ? nil : mean(strains7)
+        let chronicLoad28d: Double? = strains28.isEmpty ? nil : mean(strains28)
+        let acwr: Double? = if let acuteLoad7d, let chronicLoad28d {
+            chronicLoad28d > 0.1 ? acuteLoad7d / chronicLoad28d : 1.0
+        } else {
+            nil
+        }
+        let monotonyIndex7d = acuteLoad7d.map { $0 / max(0.5, standardDeviation(strains7)) }
 
         let workouts7 = window7.flatMap(\.workouts)
-        let zoneDistribution7d = computeZoneDistribution(workouts: workouts7)
+        let zoneDistribution7d = strains7.isEmpty && workouts7.isEmpty
+            ? nil
+            : computeZoneDistribution(workouts: workouts7)
 
         // 3. Sleep & Circadian Architecture
         let hasSleep = day.sleep != nil || day.sleepDurationMilli > 0
@@ -169,8 +173,12 @@ public enum CoachTelemetryBuilder {
             illnessTriggers.append(coreText("VFC nettement plus basse que d'habitude"))
         }
 
-        let illnessRiskLevel: IllnessRiskLevel
-        if illnessTriggers.count >= 2 {
+        // With no measure at all, "low" would be a false reassurance.
+        let hasSignals = recoveryScore != nil || respiratoryRateRpm != nil || skinTempCelsius != nil || spo2Pct != nil
+        let illnessRiskLevel: IllnessRiskLevel?
+        if !hasSignals {
+            illnessRiskLevel = nil
+        } else if illnessTriggers.count >= 2 {
             illnessRiskLevel = .elevated
         } else if illnessTriggers.count == 1 {
             illnessRiskLevel = .moderate
@@ -199,7 +207,7 @@ public enum CoachTelemetryBuilder {
             selectedDate: day.date,
             dataMode: snapshot.mode,
             recoveryScore: recoveryScore,
-            recoveryZone: day.recoveryZone,
+            recoveryZone: recoveryScore == nil ? nil : day.recoveryZone,
             hrvRmssdTodayMs: hrvToday,
             lnRmssdToday: lnRmssdToday,
             lnRmssd7dAvg: lnRmssd7dAvg,
@@ -210,13 +218,13 @@ public enum CoachTelemetryBuilder {
             rhr28dBaselineBpm: rhr28dBaselineBpm,
             rhrZScore: rhrZScore,
             strainToday: strainToday,
-            strainTargetMin: day.strainTarget.min,
-            strainTargetMax: day.strainTarget.max,
+            strainTargetMin: recoveryScore == nil ? nil : day.strainTarget.min,
+            strainTargetMax: recoveryScore == nil ? nil : day.strainTarget.max,
             acuteLoad7d: acuteLoad7d,
             chronicLoad28d: chronicLoad28d,
             acwr: acwr,
             monotonyIndex7d: monotonyIndex7d,
-            workoutsLast7dCount: workouts7.count,
+            workoutsLast7dCount: zoneDistribution7d == nil ? nil : workouts7.count,
             zoneDistribution7d: zoneDistribution7d,
             sleepDurationHours: sleepDurationHours,
             sleepNeedHours: sleepNeedHours,
@@ -236,8 +244,18 @@ public enum CoachTelemetryBuilder {
             illnessTriggers: illnessTriggers,
             topPositiveHabits: topPositiveHabits,
             topNegativeHabits: topNegativeHabits,
-            athleteMemory: athleteMemory
+            athleteMemory: athleteMemory,
+            appleHealth: snapshot.mode == .synthetic ? nil : phone?.filling(day)
         )
+    }
+
+    /// The day the coach talks about. With My data, a day without WHOOP data stays itself; examples only
+    /// have their own days.
+    static func selectedDay(snapshot: DashboardSnapshot, selectedDate: String) -> DaySummary {
+        if let day = snapshot.days.first(where: { $0.date == selectedDate }) { return day }
+        if snapshot.mode == .synthetic { return snapshot.latestDay }
+        let journal = snapshot.latestDay.date == selectedDate ? snapshot.latestDay.journal : nil
+        return NoopAnalyticsEngine.emptyDay(date: selectedDate, journal: journal.map { [selectedDate: $0] } ?? [:])
     }
 
     public static func prettyJSON(_ context: CoachTelemetryContext) -> String {
@@ -253,8 +271,8 @@ public enum CoachTelemetryBuilder {
 
     // MARK: - Calculations
 
-    private static func dailyStrain(for day: DaySummary) -> Double {
-        day.cycle?.score?.strain ?? day.workouts.compactMap { $0.score?.strain }.max() ?? 0.0
+    private static func dailyStrain(for day: DaySummary) -> Double? {
+        day.cycle?.score?.strain ?? day.workouts.compactMap { $0.score?.strain }.max()
     }
 
     private static func computeZoneDistribution(workouts: [WhoopWorkout]) -> ZoneDistribution {
