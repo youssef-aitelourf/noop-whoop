@@ -19,7 +19,7 @@ struct CoachMessageView: View {
                         .padding(.horizontal, NoopTheme.Space.m)
                         .padding(.vertical, NoopTheme.Space.s)
                         .background(
-                            NoopTheme.accent.opacity(0.14),
+                            NoopTheme.cardElevated,
                             in: RoundedRectangle(cornerRadius: NoopTheme.Radius.inner, style: .continuous)
                         )
                     footnote(timestamp)

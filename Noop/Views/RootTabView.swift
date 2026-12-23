@@ -24,8 +24,8 @@ struct RootTabView: View {
         .background(NoopTheme.background.ignoresSafeArea())
         .statusToast()
         // Here only: the covers have their own toast, one haptic is enough.
-        .sensoryFeedback(.success, trigger: appState.statusMessage) { _, message in message != nil }
-        .sensoryFeedback(.error, trigger: appState.errorMessage) { _, message in message != nil }
+        .noopFeedback(.success, trigger: appState.statusMessage) { _, message in message != nil }
+        .noopFeedback(.error, trigger: appState.errorMessage) { _, message in message != nil }
         .fullScreenCover(isPresented: $bindableState.showSettings) {
             SettingsHomeView()
                 .statusToast()
@@ -64,13 +64,14 @@ extension View {
 
 private struct StatusToast: ViewModifier {
     @Environment(AppState.self) private var appState
+    @Environment(AccessibilityOptions.self) private var options
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func body(content: Content) -> some View {
         content
             .overlay(alignment: .top) { toastBanner }
-            .animation(.snappy, value: appState.statusMessage)
-            .animation(.snappy, value: appState.errorMessage)
+            .animation(reduceMotion ? nil : .snappy, value: appState.statusMessage)
+            .animation(reduceMotion ? nil : .snappy, value: appState.errorMessage)
     }
 
     @ViewBuilder
@@ -83,15 +84,35 @@ private struct StatusToast: ViewModifier {
     }
 
     private func toast(text: String, symbol: String, color: Color) -> some View {
-        HStack(spacing: NoopTheme.Space.s) {
-            Image(systemName: symbol)
-                .foregroundStyle(color)
-            Text(text)
-                .font(.footnote.weight(.semibold))
-                .foregroundStyle(NoopTheme.textPrimary)
-                .multilineTextAlignment(.leading)
-                .lineLimit(3)
-            Spacer(minLength: 0)
+        HStack(spacing: NoopTheme.Space.xs) {
+            HStack(spacing: NoopTheme.Space.s) {
+                Image(systemName: symbol)
+                    .foregroundStyle(color)
+                    .accessibilityHidden(true)
+                Text(text)
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(NoopTheme.textPrimary)
+                    .multilineTextAlignment(.leading)
+                    // Nothing cuts a message the user can take their time to read.
+                    .lineLimit(options.messagesStay ? nil : 3)
+                Spacer(minLength: 0)
+            }
+            .contentShape(Rectangle())
+            .onTapGesture { appState.dismissBanner() }
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isButton)
+            .accessibilityHint("Toucher pour fermer")
+            .accessibilityAction { appState.dismissBanner() }
+
+            if options.messagesStay {
+                Button {
+                    appState.dismissBanner()
+                } label: {
+                    Image(systemName: "xmark")
+                }
+                .buttonStyle(.noopIcon)
+                .accessibilityLabel("Fermer")
+            }
         }
         .padding(.horizontal, NoopTheme.Space.m)
         .padding(.vertical, NoopTheme.Space.s)
@@ -99,8 +120,5 @@ private struct StatusToast: ViewModifier {
         .padding(.horizontal, NoopTheme.Space.m)
         .padding(.top, NoopTheme.Space.xs)
         .transition(reduceMotion ? .opacity : .move(edge: .top).combined(with: .opacity))
-        .onTapGesture { appState.dismissBanner() }
-        .accessibilityAddTraits(.isButton)
-        .accessibilityHint("Toucher pour fermer")
     }
 }

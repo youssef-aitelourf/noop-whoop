@@ -7,6 +7,7 @@ struct MealView: View {
     let date: String
 
     @Environment(AppState.self) private var appState
+    @Environment(AccessibilityOptions.self) private var options
     @State private var edited: NutritionEntry?
     @State private var showSearch = false
     @State private var deleting: Set<UUID> = []
@@ -136,7 +137,11 @@ struct MealView: View {
                     .noopGlass(in: RoundedRectangle(cornerRadius: NoopTheme.Radius.card, style: .continuous))
             }
             if let deleted {
-                UndoDeleteBar(deleted: deleted, restore: restore)
+                UndoDeleteBar(
+                    deleted: deleted,
+                    restore: restore,
+                    close: options.messagesStay ? { self.deleted = nil } : nil
+                )
                     .task(id: deleted.id) { await expire(deleted.id) }
             }
         }
@@ -178,9 +183,11 @@ struct MealView: View {
         }
     }
 
-    /// The offer lasts 6 seconds. Once used, it stays until the food is back.
+    /// The offer lasts 6 seconds, 10 with VoiceOver, or until closed. Once used, it stays until the food is back.
     private func expire(_ id: UUID) async {
-        guard (try? await Task.sleep(for: .seconds(6))) != nil else { return }
+        guard !options.messagesStay else { return }
+        let delay: Duration = .seconds(UIAccessibility.isVoiceOverRunning ? 10 : 6)
+        guard (try? await Task.sleep(for: delay)) != nil else { return }
         guard let deleted, deleted.id == id, !deleted.isRestoring, deleted.error == nil else { return }
         self.deleted = nil
     }

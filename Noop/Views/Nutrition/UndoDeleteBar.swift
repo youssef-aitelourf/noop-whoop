@@ -3,6 +3,8 @@ import SwiftUI
 struct UndoDeleteBar: View {
     let deleted: DeletedEntry
     let restore: () -> Void
+    /// Given when the bar does not leave by itself.
+    var close: (() -> Void)?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -11,10 +13,14 @@ struct UndoDeleteBar: View {
                     message
                     Spacer(minLength: 0)
                     button
+                    closeButton
                 }
                 VStack(alignment: .leading, spacing: 4) {
                     message
-                    button
+                    HStack(spacing: 12) {
+                        button
+                        closeButton
+                    }
                 }
             }
             if let error = deleted.error {
@@ -32,6 +38,17 @@ struct UndoDeleteBar: View {
         Text("Supprimé : \(deleted.name)")
             .font(.subheadline)
             .foregroundStyle(NoopTheme.textPrimary)
+    }
+
+    @ViewBuilder
+    private var closeButton: some View {
+        if let close {
+            Button(action: close) {
+                Image(systemName: "xmark")
+            }
+            .buttonStyle(.noopIcon)
+            .accessibilityLabel("Fermer")
+        }
     }
 
     private var button: some View {

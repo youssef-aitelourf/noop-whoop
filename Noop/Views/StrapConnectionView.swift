@@ -230,7 +230,7 @@ struct StrapConnectionCard: View {
                     .foregroundStyle(NoopTheme.accent)
                     .padding(.horizontal, NoopTheme.Space.m)
                     .frame(minHeight: 44)
-                    .background(NoopTheme.accent.opacity(0.12), in: Capsule())
+                    .background(NoopTheme.card, in: Capsule())
             }
             .buttonStyle(.pressable)
         }

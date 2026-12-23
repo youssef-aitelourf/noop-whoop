@@ -63,7 +63,7 @@ struct CoachView: View {
                 } message: {
                     Text("Les messages sont effacés. La mémoire du coach reste.")
                 }
-                .sensoryFeedback(.success, trigger: appState.isSendingCoach) { wasSending, isSending in
+                .noopFeedback(.success, trigger: appState.isSendingCoach) { wasSending, isSending in
                     wasSending && !isSending && hasNewAnswer
                 }
         }

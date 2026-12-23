@@ -21,7 +21,7 @@ struct TileEditorView: View {
                 .listRowBackground(NoopTheme.card)
                 .listRowSeparatorTint(NoopTheme.separator)
             }
-            .sensoryFeedback(.selection, trigger: appState.vitalsTiles)
+            .noopFeedback(.selection, trigger: appState.vitalsTiles)
             .foregroundStyle(NoopTheme.textPrimary)
             .scrollContentBackground(.hidden)
             .background(NoopTheme.background)

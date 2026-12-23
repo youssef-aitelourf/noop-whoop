@@ -29,7 +29,7 @@ struct CoachProposalCard: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .noopCard()
-        .sensoryFeedback(.success, trigger: proposal.status) { _, status in status == .accepted }
+        .noopFeedback(.success, trigger: proposal.status) { _, status in status == .accepted }
         .sheet(item: $foods) { model in
             SentenceProposalView(model: model) {
                 Task { try? await appState.accept(proposal, in: message) }

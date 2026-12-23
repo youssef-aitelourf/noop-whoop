@@ -110,6 +110,9 @@ struct SentenceBar: View {
                 .contentShape(Rectangle())
         }
         .accessibilityLabel(label)
+        .accessibilityShowsLargeContentViewer {
+            Label { label } icon: { Image(systemName: symbol) }
+        }
     }
 
     private func dictate() {

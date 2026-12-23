@@ -78,7 +78,7 @@ struct CoachProviderSettingsView: View {
                 modelRow(model, isSelected: model.id == server.model)
             }
         }
-        .sensoryFeedback(.selection, trigger: server.model)
+        .noopFeedback(.selection, trigger: server.model)
     }
 
     private func modelRow(_ model: CoachModel, isSelected: Bool) -> some View {
@@ -146,7 +146,6 @@ struct CoachProviderSettingsView: View {
             get: { appState.usesOwnAiKey },
             set: { appState.setUsesOwnAiKey($0) }
         ))
-        .tint(NoopTheme.accent)
         .foregroundStyle(NoopTheme.textPrimary)
         .frame(minHeight: 44)
         .noopCard()

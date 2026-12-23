@@ -57,6 +57,9 @@ struct CoachComposer: View {
                 .buttonStyle(.pressable)
                 .disabled(!canSend)
                 .accessibilityLabel("Envoyer")
+                .accessibilityShowsLargeContentViewer {
+                    Label("Envoyer", systemImage: "arrow.up.circle.fill")
+                }
             }
             .noopGlass(in: shape)
             .overlay {
@@ -95,6 +98,7 @@ struct CoachSuggestionPill: View {
                     NoopTheme.card,
                     in: RoundedRectangle(cornerRadius: NoopTheme.Radius.card, style: .continuous)
                 )
+                .noopContrastOutline(RoundedRectangle(cornerRadius: NoopTheme.Radius.card, style: .continuous))
         }
         .buttonStyle(.pressable)
     }
