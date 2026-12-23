@@ -33,6 +33,8 @@ struct ProductEditorView: View {
     @State private var isSaving = false
     @State private var errorMessage: String?
     @FocusState private var focus: Field?
+    @State private var barTop = CGFloat.infinity
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     private var accountMessage: String? {
         if !appState.nutrition.isConnected {
@@ -60,6 +62,8 @@ struct ProductEditorView: View {
                         }
                     }
                     values
+                    // In the bottom bar, at these sizes they would fill the screen above the keyboard.
+                    if typeSize.isAccessibilitySize { messages }
                     card {
                         heading("Portion (facultatif)")
                         input("Nom de la portion", $draft.portionName, .portionName)
@@ -70,9 +74,14 @@ struct ProductEditorView: View {
             }
             .safeAreaInset(edge: .bottom) {
                 bottomBar
-                    // A message appearing while typing must not cover the field.
-                    .onGeometryChange(for: CGFloat.self, of: \.size.height) { _ in
-                        if let focus { scroll.scrollTo(focus) }
+                    // The keyboard or a message can cover the field. Only when the bar moves up:
+                    // following it down would fight the swipe that closes the keyboard.
+                    .onGeometryChange(for: CGFloat.self, of: { $0.frame(in: .global).minY }) { top in
+                        if top < barTop, let focus {
+                            // A tall field with its title must show its input first.
+                            scroll.scrollTo(focus, anchor: typeSize.isAccessibilitySize ? .bottom : .center)
+                        }
+                        barTop = top
                     }
             }
         }
@@ -107,21 +116,29 @@ struct ProductEditorView: View {
         }
     }
 
+    private var product: CustomFoodDraft? { draft.food(id: draftId, barcode: barcode) }
+
+    /// What is wrong or missing before the product can be saved.
+    @ViewBuilder
+    private var messages: some View {
+        let problems = [errorMessage ?? accountMessage].compactMap { $0 } + draft.problems
+        ForEach(problems, id: \.self) { FormMessage(text: $0) }
+        // Kept beside the button: under the fields, it could be out of sight.
+        if draft.caloriesLookWrong {
+            FormMessage(text: String(localized: "Les calories ne correspondent pas aux macros. Vérifie les valeurs."))
+        }
+        if product == nil, draft.problems.isEmpty, focus == nil {
+            Text("Le nom, les calories et les trois macros sont nécessaires.")
+                .font(.footnote)
+                .foregroundStyle(NoopTheme.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
     private var bottomBar: some View {
-        let product = draft.food(id: draftId, barcode: barcode)
-        let messages = [errorMessage ?? accountMessage].compactMap { $0 } + draft.problems
+        let product = product
         return VStack(alignment: .leading, spacing: 8) {
-            ForEach(messages, id: \.self) { FormMessage(text: $0) }
-            // Kept beside the button: under the fields, it could be out of sight.
-            if draft.caloriesLookWrong {
-                FormMessage(text: String(localized: "Les calories ne correspondent pas aux macros. Vérifie les valeurs."))
-            }
-            if product == nil, draft.problems.isEmpty, focus == nil {
-                Text("Le nom, les calories et les trois macros sont nécessaires.")
-                    .font(.footnote)
-                    .foregroundStyle(NoopTheme.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
+            if !typeSize.isAccessibilitySize { messages }
             // "OK" sits here: in a keyboard toolbar it lies over the button.
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 8) {
