@@ -34,7 +34,7 @@ public enum LocalBiometricScorer {
 
     // MARK: - 2. Cardiovascular Strain & HR Zones (Edwards / Banister -> WHOOP 0–21 Scale)
 
-    /// Computes HR zone durations, metabolic kilojoules, and logarithmic WHOOP Cardiovascular Strain (`0.0...21.0`).
+    /// Computes HR zone durations, kilojoules (none without `energy`), and logarithmic WHOOP Cardiovascular Strain (`0.0...21.0`).
     /// Zones relative to `maxHeartRate`:
     /// - Z0: `< 50%`
     /// - Z1: `50% – <60%`
@@ -45,7 +45,8 @@ public enum LocalBiometricScorer {
     public static func computeStrain(
         heartRates: [Int],
         maxHeartRate: Int,
-        sampleIntervalSeconds: Double = 1.0
+        sampleIntervalSeconds: Double = 1.0,
+        energy: HeartRateEnergy? = nil
     ) -> (strain: Double, zones: WhoopZoneDurations, kilojoules: Double) {
         let validHRs = heartRates.filter { $0 > 0 && $0 <= 260 }
         let dtSec = (sampleIntervalSeconds.isFinite && sampleIntervalSeconds > 0) ? sampleIntervalSeconds : 1.0
@@ -96,7 +97,7 @@ public enum LocalBiometricScorer {
             }
 
             impulseLoad += impulseWeightPerMinute(hrFraction: pct) * dtMin
-            totalKilojoules += kilojoulesPerMinute(hrFraction: pct) * dtMin
+            totalKilojoules += (energy?.kilojoulesPerMinute(heartRate: hr) ?? 0) * dtMin
         }
 
         let strain = mapImpulseToWhoopStrain(impulseLoad)
@@ -122,6 +123,7 @@ public enum LocalBiometricScorer {
         from samples: [BleSensorSample],
         profile: WhoopProfile,
         bodyMeasurement: WhoopBodyMeasurement,
+        energy: HeartRateEnergy? = nil,
         referenceDate: Date = Date()
     ) -> WhoopDataset {
         let timeZone = TimeZone.current
@@ -375,6 +377,7 @@ public enum LocalBiometricScorer {
                 dateStr: dateStr,
                 userId: profile.userId,
                 maxUserHR: maxUserHR,
+                energy: energy,
                 typicalStepSec: typicalStepSec,
                 timeZone: timeZone,
                 timezoneOffset: timezoneOffset
@@ -395,7 +398,9 @@ public enum LocalBiometricScorer {
                 wakingSamples: wakingDaySamples,
                 dayWorkouts: dayWorkouts,
                 maxUserHR: maxUserHR,
-                weightKg: bodyMeasurement.weightKilogram,
+                energy: energy,
+                // Today only counts up to now, as in the estimate without a strap.
+                daySeconds: max(0, min(nextDayStart, referenceDate).timeIntervalSince(dayStart)),
                 typicalStepSec: typicalStepSec
             )
             previousCycleStrain = cycleScore.strain
@@ -718,6 +723,7 @@ public enum LocalBiometricScorer {
         dateStr: String,
         userId: Int,
         maxUserHR: Int,
+        energy: HeartRateEnergy?,
         typicalStepSec: Double,
         timeZone: TimeZone,
         timezoneOffset: String
@@ -785,7 +791,8 @@ public enum LocalBiometricScorer {
             let strainResult = computeStrain(
                 heartRates: hrs,
                 maxHeartRate: maxUserHR,
-                sampleIntervalSeconds: effectiveInterval
+                sampleIntervalSeconds: effectiveInterval,
+                energy: energy
             )
 
             let avgHR = Int((Double(hrs.reduce(0, +)) / Double(hrs.count)).rounded())
@@ -846,7 +853,8 @@ public enum LocalBiometricScorer {
         wakingSamples: [BleSensorSample],
         dayWorkouts: [WhoopWorkout],
         maxUserHR: Int,
-        weightKg: Double,
+        energy: HeartRateEnergy?,
+        daySeconds: Double,
         typicalStepSec: Double
     ) -> WhoopCycleScore {
         guard !cycleSamples.isEmpty else {
@@ -876,7 +884,7 @@ public enum LocalBiometricScorer {
             let pct = Double(s.heartRate) / maxHR
             let dtMin = dtSec / 60.0
             totalImpulse += impulseWeightPerMinute(hrFraction: pct) * dtMin
-            activeKj += kilojoulesPerMinute(hrFraction: pct) * dtMin
+            activeKj += (energy?.kilojoulesPerMinute(heartRate: s.heartRate) ?? 0) * dtMin
             activeDurationSec += dtSec
             weightedHRSum += Double(s.heartRate) * dtSec
             totalWeightSec += dtSec
@@ -890,12 +898,9 @@ public enum LocalBiometricScorer {
             strain = max(strain, maxWorkoutStrain)
         }
 
-        // Supplement unrecorded portion of the 24h cycle with resting BMR (~4.3 kJ/kg/hour) only if partially recorded
-        let hasWeight = weightKg.isFinite && weightKg > 25.0
-        let basalPerSec = (weightKg * 100.0) / 86_400.0 // ~7,500 kJ/day for 75 kg
-        let unrecordedSec = max(0.0, min(86_400.0 - activeDurationSec, activeDurationSec > 3_600 ? (86_400.0 - activeDurationSec) : 0.0))
-        // Calories depend on the weight: without one there are none.
-        let totalKj = hasWeight ? roundTo(max(activeKj, activeKj + unrecordedSec * basalPerSec), places: 1) : 0
+        // The time without a measurement counts as rest and daily life, once an hour has been recorded.
+        let unrecordedSec = activeDurationSec > 3_600 ? max(0, daySeconds - activeDurationSec) : 0
+        let totalKj = roundTo(activeKj + unrecordedSec / 60 * (energy?.baseKilojoulesPerMinute ?? 0), places: 1)
 
         let avgHR = totalWeightSec > 0
             ? Int((weightedHRSum / totalWeightSec).rounded())
@@ -934,15 +939,6 @@ public enum LocalBiometricScorer {
         guard impulseLoad.isFinite, impulseLoad > 0 else { return 0.0 }
         let raw = 5.15 * log(1.0 + impulseLoad / 14.0)
         return clamp(raw, min: 0.0, max: 21.0)
-    }
-
-    private static func kilojoulesPerMinute(hrFraction pct: Double) -> Double {
-        guard pct.isFinite, pct > 0 else { return 0.0 }
-        if pct < 0.50 {
-            return 5.2 + max(0.0, pct - 0.30) * 25.0
-        }
-        let norm = min(1.2, (pct - 0.50) / 0.50)
-        return 10.2 + pow(norm, 1.25) * 62.0
     }
 
     private static func computeMovementIndex(_ samples: [BleSensorSample]) -> Double {

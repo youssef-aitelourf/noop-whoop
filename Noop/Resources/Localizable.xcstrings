@@ -9020,6 +9020,136 @@
           }
         }
       }
+    },
+    "Fréquence cardiaque max" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Maximum heart rate"
+          }
+        }
+      }
+    },
+    "Ta valeur, en battements par minute" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your value, in beats per minute"
+          }
+        }
+      }
+    },
+    "Entre une valeur entre 120 et 230." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter a value between 120 and 230."
+          }
+        }
+      }
+    },
+    "Complète ton profil pour une estimation selon ton âge." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Complete your profile for an estimate based on your age."
+          }
+        }
+      }
+    },
+    "Estimée avec ton âge : %lld bpm, à 10 battements près. Si tu connais la tienne, entre-la." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estimated from your age: %lld bpm, give or take 10 beats. If you know yours, enter it."
+          }
+        }
+      }
+    },
+    "Elle sert aux zones, au strain et aux calories calculés avec le bracelet." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It is used for the zones, strain and calories computed with the strap."
+          }
+        }
+      }
+    },
+    "Revenir à l'estimation" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Go back to the estimate"
+          }
+        }
+      }
+    },
+    "Fréquence cardiaque max enregistrée" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Maximum heart rate saved"
+          }
+        }
+      }
+    },
+    "%lld bpm, estimée" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld bpm, estimated"
+          }
+        }
+      }
+    },
+    "Vie quotidienne" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Daily life"
+          }
+        }
+      }
+    },
+    "Digestion, station debout et petits gestes que les pas ne montrent pas : 20 % du repos." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Digestion, standing and small movements that steps don't show: 20% of rest."
+          }
+        }
+      }
+    },
+    "sexe non précisé" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "sex not stated"
+          }
+        }
+      }
+    },
+    "Calculé avec %@, %@, %lld ans, %@. À corriger dans Réglages, Profil." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Computed with %1$@, %2$@, %3$lld years old, %4$@. Correct it in Settings, Profile."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

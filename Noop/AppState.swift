@@ -72,6 +72,8 @@ final class AppState {
     private(set) var vitalsTiles: [VitalsTile] = VitalsTile.defaults
     private(set) var journalEnabled = false
     private(set) var metersByDay: [String: Double] = [:]
+    /// Entered by the user. Nil: estimated with the age.
+    private(set) var maxHeartRate: Int?
     private(set) var sessions: [ManualSession] = []
     /// What Apple Health knows, day by day.
     private(set) var phoneDays: [String: PhoneHealthDay] = [:]
@@ -228,7 +230,9 @@ final class AppState {
         }
 
         let savedWeight = persisted.weights?.last?.kilograms
-        let storedBluetooth = Self.loadBluetoothDataset(weight: savedWeight)
+        let storedBluetooth = Self.loadBluetoothDataset(body: StrapBody(
+            profile: nutrition.profile, kilograms: savedWeight, maxHeartRate: persisted.maxHeartRate
+        ))
         // Lost or unreadable data never gives way to examples: they would pass for the user's own figures.
         let isLost = read.isUnreadable || read.isCorrupt || (read.isAbsent && backup.holdsAccount)
         let resolvedMode = isLost ? .phone : persisted.mode.choice
@@ -257,6 +261,7 @@ final class AppState {
         self.vitalsTiles = VitalsTile.visible(from: persisted.vitalsTiles)
         self.journalEnabled = persisted.journalEnabled ?? false
         self.metersByDay = persisted.metersByDay ?? [:]
+        self.maxHeartRate = persisted.maxHeartRate
         self.sessions = persisted.sessions ?? []
         self.healthKit = persisted.healthKit ?? .default
         self.phoneDays = persisted.phoneDays ?? [:]
@@ -591,6 +596,11 @@ final class AppState {
         backup.scheduleSync(after: .seconds(1))
     }
 
+    /// The weight of the day, or the first one entered for the days before.
+    func weightForEnergy(on date: String) -> Double? {
+        WeightLog.value(on: date, in: weights) ?? weights.first?.kilograms
+    }
+
     private func measuredEnergy(on date: String) -> EnergyBurned? {
         guard !showsExamples, let day = whoopDay(on: date) else { return nil }
         return EnergyExpenditure.measured(
@@ -601,7 +611,7 @@ final class AppState {
 
     private func estimatedEnergy(on date: String, now: Date) -> EnergyBurned? {
         guard let profile = nutrition.profile, date <= LocalDay.today,
-              let kilograms = WeightLog.value(on: date, in: weights) ?? weights.first?.kilograms
+              let kilograms = weightForEnergy(on: date)
         else { return nil }
         return EnergyExpenditure.estimated(
             profile: profile, kilograms: kilograms, date: date, now: now,
@@ -696,13 +706,30 @@ final class AppState {
         }
     }
 
-    private func applyWeightChange() {
-        rebuildWithNewWeight()
+    var strapBody: StrapBody {
+        StrapBody(profile: nutrition.profile, kilograms: weights.last?.kilograms, maxHeartRate: maxHeartRate)
+    }
+
+    /// Nil goes back to the estimate.
+    func setMaxHeartRate(_ beats: Int?) {
+        if let beats, !MaxHeartRate.validRange.contains(beats) { return }
+        maxHeartRate = beats
+        rebuildWithNewBody()
         persist()
     }
 
-    private func rebuildWithNewWeight() {
-        // Reading the strap samples back is slow; only their calories depend on the weight.
+    /// The strap's zones and calories depend on the age, height, sex, weight and maximum heart rate.
+    func profileChanged() {
+        if !showsExamples, bluetoothDataset != nil { refreshBluetoothDataset() }
+    }
+
+    private func applyWeightChange() {
+        rebuildWithNewBody()
+        persist()
+    }
+
+    private func rebuildWithNewBody() {
+        // Reading the strap samples back is slow; only their scores depend on the body.
         if !showsExamples, bluetoothDataset != nil { refreshBluetoothDataset() } else { rebuildSnapshot() }
     }
 
@@ -836,7 +863,7 @@ final class AppState {
 
             healthKit.lastSyncedAt = Date()
             if weightsChanged {
-                rebuildWithNewWeight()
+                rebuildWithNewBody()
             }
             if changed || !silent {
                 persist()
@@ -1302,7 +1329,7 @@ final class AppState {
 
     private func refreshBluetoothDataset() {
         lastBluetoothRefreshAt = Date()
-        bluetoothDataset = Self.loadBluetoothDataset(weight: weights.last?.kilograms)
+        bluetoothDataset = Self.loadBluetoothDataset(body: strapBody)
         strapStatus.totalStoredSamples = NoopSQLiteStore.shared.totalSampleCount()
         if !showsExamples {
             rebuildSnapshot()
@@ -1313,9 +1340,9 @@ final class AppState {
         coachMemory = NoopSQLiteStore.shared.loadMemory()
     }
 
-    private static func loadBluetoothDataset(weight: Double?) -> WhoopDataset? {
+    private static func loadBluetoothDataset(body: StrapBody) -> WhoopDataset? {
         let samples = NoopSQLiteStore.shared.fetchSamples(daysBack: 35)
-        return samples.isEmpty ? nil : WhoopDataset.strap(samples: samples, weight: weight)
+        return samples.isEmpty ? nil : WhoopDataset.strap(samples: samples, body: body)
     }
 
     private func rebuildSnapshot() {
@@ -1362,7 +1389,8 @@ final class AppState {
             healthKit: healthKit,
             usesOwnAiKey: usesOwnAiKey,
             phoneDays: phoneDays,
-            realDataSince: realDataSince
+            realDataSince: realDataSince,
+            maxHeartRate: maxHeartRate
         )
         try? NoopPersistence.shared.enqueueState(state)
         backup.scheduleSync()

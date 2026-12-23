@@ -88,9 +88,10 @@ final class NutritionTests: XCTestCase {
             profile: profile, kilograms: 80, date: "2026-12-21", now: date("2026-12-22T11:00:00Z"),
             steps: 10000, meters: 8000, sessions: [run], timeZone: paris
         ))
-        guard case .estimated(let resting, let walking, let sport) = burned else { return XCTFail("Not an estimate") }
+        guard case .estimated(let resting, let daily, let walking, let sport) = burned else { return XCTFail("Not an estimate") }
         // 800 + 1125 - 150 + 5 ; 0.589 x 80 x 8 km, half of it during the run ; (9 - 1) x 80 x 0.5 h
         XCTAssertEqual(resting, 1780)
+        XCTAssertEqual(daily, 356, accuracy: 0.001)
         XCTAssertEqual(walking, 188.5, accuracy: 0.1)
         XCTAssertEqual(sport, 320)
     }
@@ -100,7 +101,7 @@ final class NutritionTests: XCTestCase {
             profile: BodyProfile(birthDate: "1996-12-22", heightCm: 178, sex: .male), kilograms: 74.5,
             date: "2026-12-21", now: date("2026-12-22T11:00:00Z"), steps: steps, meters: meters, sessions: [], timeZone: paris
         ))
-        guard case .estimated(_, let walking, _) = burned else { throw XCTSkip("Not an estimate") }
+        guard case .estimated(_, _, let walking, _) = burned else { throw XCTSkip("Not an estimate") }
         return walking
     }
 
@@ -121,7 +122,7 @@ final class NutritionTests: XCTestCase {
             profile: profile, kilograms: 80, date: "2026-12-22", now: date("2026-12-22T11:00:00Z"),
             steps: 0, meters: nil, sessions: [], timeZone: paris
         ))
-        XCTAssertEqual(burned.total, 890, accuracy: 0.001)
+        XCTAssertEqual(burned.total, 890 * 1.2, accuracy: 0.001)
     }
 
     func testUnspecifiedSexIsTheAverage() {
@@ -138,7 +139,7 @@ final class NutritionTests: XCTestCase {
     }
 
     func testStrapWornForPartOfTheDayDoesNotReplaceTheEstimate() {
-        let estimated = EnergyBurned.estimated(resting: 1700, steps: 100, sport: 0)
+        let estimated = EnergyBurned.estimated(resting: 1700, daily: 340, steps: 100, sport: 0)
         XCTAssertEqual(EnergyExpenditure.best(measured: .measured(sport: 0, rest: 300), estimated: estimated), estimated)
         let full = EnergyBurned.measured(sport: 300, rest: 2000)
         XCTAssertEqual(EnergyExpenditure.best(measured: full, estimated: estimated), full)

@@ -61,12 +61,13 @@ public struct ManualSession: Codable, Equatable, Identifiable, Sendable {
 public enum EnergyBurned: Equatable, Sendable {
     /// Total from the strap or WHOOP, which already includes everything.
     case measured(sport: Double, rest: Double)
-    case estimated(resting: Double, steps: Double, sport: Double)
+    /// `daily`: digestion, standing and everything the steps do not show.
+    case estimated(resting: Double, daily: Double, steps: Double, sport: Double)
 
     public var total: Double {
         switch self {
         case .measured(let sport, let rest): sport + rest
-        case .estimated(let resting, let steps, let sport): resting + steps + sport
+        case .estimated(let resting, let daily, let steps, let sport): resting + daily + steps + sport
         }
     }
 
@@ -77,6 +78,8 @@ public enum EnergyBurned: Equatable, Sendable {
 
 public enum EnergyExpenditure {
     static let kilojoulesPerKilocalorie = 4.184
+    /// People who do not walk at all still burn 1.21 times their resting rate (Black et al., 1996).
+    public static let dailyLifeShare = 0.2
     /// Usual walking speed, in meters per second. The cost of a kilometer hardly changes around it.
     static let walkingSpeed = 1.3
     static let kcalPerLiterOfOxygen = 4.86
@@ -106,7 +109,7 @@ public enum EnergyExpenditure {
     /// A total below the resting rate means the strap was only worn for part of the day.
     public static func best(measured: EnergyBurned?, estimated: EnergyBurned?) -> EnergyBurned? {
         guard let measured else { return estimated }
-        if case .estimated(let resting, _, _)? = estimated, measured.total < resting { return estimated }
+        if case .estimated(let resting, _, _, _)? = estimated, measured.total < resting { return estimated }
         return measured
     }
 
@@ -131,6 +134,7 @@ public enum EnergyExpenditure {
 
         return .estimated(
             resting: resting,
+            daily: resting * dailyLifeShare,
             steps: walking,
             sport: sessions.reduce(0) { $0 + kilocalories(of: $1, kilograms: kilograms) }
         )

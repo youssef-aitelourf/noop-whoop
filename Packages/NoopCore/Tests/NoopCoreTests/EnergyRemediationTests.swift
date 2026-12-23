@@ -32,7 +32,7 @@ final class EnergyRemediationTests: XCTestCase {
         let burned = try XCTUnwrap(EnergyExpenditure.estimated(
             profile: profile, kilograms: 80, date: date, steps: 0, meters: nil, sessions: sessions
         ))
-        guard case .estimated(_, _, let sport) = burned else { throw XCTSkip("Not an estimate") }
+        guard case .estimated(_, _, _, let sport) = burned else { throw XCTSkip("Not an estimate") }
         return sport
     }
 
@@ -142,7 +142,7 @@ final class EnergyRemediationTests: XCTestCase {
             profile: profile, kilograms: 80, date: date, steps: 0, meters: nil, sessions: [watch()]
         ))
         let resting = EnergyExpenditure.restingPerDay(kilograms: 80, heightCm: 180, age: 24, sex: .male)
-        XCTAssertEqual(EnergyExpenditure.resolve(whoop: nil, estimated: estimated)?.total, resting + usual)
+        XCTAssertEqual(EnergyExpenditure.resolve(whoop: nil, estimated: estimated)?.total ?? 0, resting * 1.2 + usual, accuracy: 0.001)
     }
 
     func testSessionTypedAfterTheImportReplacesTheImportedCopy() {

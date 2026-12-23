@@ -37,11 +37,15 @@ struct EnergyBreakdownSection: View {
 
     private var parts: [Part] {
         switch energy {
-        case .estimated(let resting, let steps, let sport):
+        case .estimated(let resting, let daily, let steps, let sport):
             [
                 Part(
                     name: String(localized: "Repos"), kilocalories: resting, color: NoopTheme.sleepLavender,
-                    explanation: String(localized: "Formule de Mifflin-St Jeor, avec ton âge, ta taille, ton sexe et ton poids.")
+                    explanation: restingExplanation
+                ),
+                Part(
+                    name: String(localized: "Vie quotidienne"), kilocalories: daily, color: NoopTheme.recoveryYellow,
+                    explanation: String(localized: "Digestion, station debout et petits gestes que les pas ne montrent pas : 20 % du repos.")
                 ),
                 Part(
                     name: String(localized: "Pas"), kilocalories: steps, color: NoopTheme.recoveryGreen,
@@ -64,6 +68,21 @@ struct EnergyBreakdownSection: View {
                 ),
             ]
         }
+    }
+
+    /// The figures used are written out, so that a wrong one can be seen.
+    private var restingExplanation: String {
+        guard let profile = appState.nutrition.profile, let kilograms = appState.weightForEnergy(on: date),
+              let age = EnergyExpenditure.age(birthDate: profile.birthDate, on: date)
+        else { return String(localized: "Formule de Mifflin-St Jeor, avec ton âge, ta taille, ton sexe et ton poids.") }
+        let sex = switch profile.sex {
+        case .male: String(localized: "Homme")
+        case .female: String(localized: "Femme")
+        case .unspecified: String(localized: "sexe non précisé")
+        }
+        let weight = VitalsTile.weight.format(kilograms)
+        let height = "\(profile.heightCm.appFormatted(decimals: 0))\u{00A0}cm"
+        return String(localized: "Calculé avec \(weight), \(height), \(age) ans, \(sex.lowercased()). À corriger dans Réglages, Profil.")
     }
 
     private var knowsSteps: Bool { appState.stepsByDay[date] != nil || appState.metersByDay[date] != nil }
