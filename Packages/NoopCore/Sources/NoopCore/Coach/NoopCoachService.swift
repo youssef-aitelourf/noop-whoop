@@ -366,6 +366,7 @@ public struct NoopCoachService: Sendable {
         let nutritionPrompt = nutrition.map { "\n\n" + $0.promptBlock } ?? ""
         // After the measurements, so that it has the last word over them.
         let rulesPrompt = "\n\n" + CoachAnswerStyle.instructions(visualData) + nutritionPrompt
+            + "\n\n" + CoachActionPrompt.block(actions)
         let systemPrompt = physiologyPrompt + rulesPrompt
 
         /// The answer of the local engine, before the reason why the AI service gave none.
@@ -389,10 +390,9 @@ public struct NoopCoachService: Sendable {
         }
 
         func aiReply(_ responseText: String, provider: String, model: String) -> CoachMessage {
-            let proposed = CoachActionParser.split(responseText)
+            let proposed = CoachActionParser.split(responseText, context: actions)
             let shown = CoachShowParser.split(proposed.text)
-            // Without an account there is nothing to change.
-            let proposals = nutrition == nil ? [] : proposed.actions.map { CoachProposal(action: $0) }
+            let proposals = proposed.actions.map { CoachProposal(action: $0) }
             let visuals = visualData.visuals(for: shown.requests)
             var content = shown.text
             if content.isEmpty {

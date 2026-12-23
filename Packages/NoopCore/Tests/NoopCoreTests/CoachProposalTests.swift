@@ -2,12 +2,14 @@ import XCTest
 @testable import NoopCore
 
 final class CoachProposalTests: XCTestCase {
+    private let context = CoachActionContext(hasAccount: true)
+
     func testProposalIsSeparatedFromTheText() {
         let reply = """
         Tu manques de protéines ces jours-ci.
         <action>{"type":"goals","protein":160,"net_carbs":200,"fat":70}</action>
         """
-        let answer = CoachActionParser.split(reply)
+        let answer = CoachActionParser.split(reply, context: context)
         XCTAssertEqual(answer.text, "Tu manques de protéines ces jours-ci.")
         XCTAssertEqual(answer.actions, [.goals(MacroTargets(protein: 160, netCarbs: 200, fat: 70))])
     }
@@ -16,7 +18,7 @@ final class CoachProposalTests: XCTestCase {
         let answer = CoachActionParser.split("""
         Noté.<action>{"type":"weight","kilograms":74.84}</action>
         <action> {"type":"food","foods":" 2 œufs "} </action>
-        """)
+        """, context: context)
         XCTAssertEqual(answer.text, "Noté.")
         XCTAssertEqual(answer.actions, [.weight(74.8), .food("2 œufs")])
     }
@@ -28,14 +30,14 @@ final class CoachProposalTests: XCTestCase {
             #"{"type":"weight"}"#, #"{"type":"food","foods":" "}"#, #"{"type":"delete"}"#, "?",
         ]
         for json in unusable {
-            let answer = CoachActionParser.split("Texte <action>\(json)</action>")
+            let answer = CoachActionParser.split("Texte <action>\(json)</action>", context: context)
             XCTAssertEqual(answer.text, "Texte", json)
             XCTAssertEqual(answer.actions, [], json)
         }
     }
 
     func testCutAnswerShowsNoTag() {
-        let answer = CoachActionParser.split("Voilà.\n<action>{\"type\":\"goa")
+        let answer = CoachActionParser.split("Voilà.\n<action>{\"type\":\"goa", context: context)
         XCTAssertEqual(answer.text, "Voilà.")
         XCTAssertEqual(answer.actions, [])
     }
@@ -52,7 +54,7 @@ final class CoachProposalTests: XCTestCase {
     }
 
     func testEmptyDaysAreNotReadAsFasting() {
-        let context = CoachNutritionContext(
+        let nutrition = CoachNutritionContext(
             today: "2026-12-22", targets: .initial,
             days: [
                 NutritionDayTotals(date: "2026-12-21", totals: .zero, goal: nil, entryCount: 0),
@@ -60,9 +62,9 @@ final class CoachProposalTests: XCTestCase {
             ],
             todayEntries: [], burnedToday: .estimated(resting: 900, steps: 100, sport: 0), weightKilograms: 75
         )
-        XCTAssertTrue(context.promptBlock.contains("2030 kcal"))
-        XCTAssertTrue(context.promptBlock.contains("2026-12-21 : rien de noté"))
-        XCTAssertTrue(context.promptBlock.contains("Aujourd'hui, noté jusqu'ici : 640 kcal"))
-        XCTAssertTrue(context.promptBlock.contains("1000 kcal (estimées)"))
+        XCTAssertTrue(nutrition.promptBlock.contains("2030 kcal"))
+        XCTAssertTrue(nutrition.promptBlock.contains("2026-12-21 : rien de noté"))
+        XCTAssertTrue(nutrition.promptBlock.contains("Aujourd'hui, noté jusqu'ici : 640 kcal"))
+        XCTAssertTrue(nutrition.promptBlock.contains("1000 kcal (estimées)"))
     }
 }

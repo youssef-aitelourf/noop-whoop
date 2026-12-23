@@ -111,16 +111,6 @@
         }
       }
     },
-    "=== PROPOSITIONS ===\nTu ne peux rien modifier toi-même. Tu peux proposer un changement, que l'athlète accepte ou refuse avec un bouton. Propose seulement s'il le demande, ou s'il dit ce qu'il a mangé ou combien il pèse aujourd'hui. Écris d'abord une phrase d'explication, puis à la fin, sur sa propre ligne :\n<action>{\"type\":\"goals\",\"protein\":160,\"net_carbs\":200,\"fat\":70}</action> pour un nouvel objectif, toujours avec les trois macros en grammes ;\n<action>{\"type\":\"weight\",\"kilograms\":74.8}</action> pour le poids d'aujourd'hui ;\n<action>{\"type\":\"food\",\"foods\":\"2 œufs et une tranche de pain complet au petit-déjeuner\"}</action> pour des aliments mangés aujourd'hui, avec ses mots.\nCalories = 4 x protéines + 4 x glucides nets + 9 x lipides. Ne donne pas de valeurs nutritionnelles inventées pour un aliment : l'app les cherche dans sa base. Ne dis jamais que c'est enregistré : c'est l'athlète qui décide. Ne parle pas de ces balises." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "=== SUGGESTIONS ===\nYou cannot change anything yourself. You can suggest a change, which the athlete accepts or declines with a button. Only suggest one if they ask, or if they say what they ate or what they weigh today. First write one sentence of explanation, then at the end, on its own line:\n<action>{\"type\":\"goals\",\"protein\":160,\"net_carbs\":200,\"fat\":70}</action> for a new goal, always with all three macros in grams;\n<action>{\"type\":\"weight\",\"kilograms\":74.8}</action> for today's weight;\n<action>{\"type\":\"food\",\"foods\":\"2 eggs and a slice of wholemeal bread for breakfast\"}</action> for foods eaten today, in their own words.\nCalories = 4 x protein + 4 x net carbs + 9 x fat. Do not give made-up nutrition values for a food: the app looks them up in its food base. Never say it is saved: the athlete decides. Do not talk about these tags."
-          }
-        }
-      }
-    },
     "API Cloud" : {
       "localizations" : {
         "en" : {
@@ -157,16 +147,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Food not found."
-          }
-        }
-      }
-    },
-    "Aliments d'aujourd'hui : %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Today's foods: %@"
           }
         }
       }
@@ -1571,16 +1551,6 @@
         }
       }
     },
-    "aliments « %@ »" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "foods “%@”"
-          }
-        }
-      }
-    },
     "déjeuner" : {
       "localizations" : {
         "en" : {
@@ -1621,32 +1591,12 @@
         }
       }
     },
-    "objectif %@ g de protéines, %@ g de glucides nets, %@ g de lipides" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "goal %@ g of protein, %@ g of net carbs, %@ g of fat"
-          }
-        }
-      }
-    },
     "petit-déjeuner" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "breakfast"
-          }
-        }
-      }
-    },
-    "poids %@ kg" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "weight %@ kg"
           }
         }
       }
@@ -3247,6 +3197,416 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : ", last 7 days %@"
+          }
+        }
+      }
+    },
+    "=== PROPOSITIONS ===\nTu PEUX faire tous les changements de la liste « Actions » : propose-les, l'athlète les valide avec un bouton. Ne dis jamais que tu ne peux pas changer ce qu'elle couvre, ne l'envoie pas le faire à la main, ne dis jamais que c'est enregistré.\n- Propose s'il le demande, ou s'il dit ce qu'il a mangé, fait ou pesé.\n- Avec des propositions : une seule phrase courte, puis les balises à la fin, une par ligne, 6 au plus. N'en parle pas.\n- Utilise seulement les références des listes ci-dessous (F, S, W, M).\n- Une séance déjà faite va dans une action « session », jamais dans un visuel « plan ».\n- N'invente ni charge, ni répétitions, ni valeur nutritionnelle (l'app cherche les aliments dans sa base).\n- Dates AAAA-MM-JJ, heures HH:MM, jamais dans le futur." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "=== SUGGESTIONS ===\nYou CAN make every change in the “Actions” list: suggest them, the athlete confirms them with a button. Never say you cannot change something it covers, never send them to do it by hand, never say it is saved.\n- Suggest when they ask, or when they say what they ate, did or weighed.\n- With suggestions: one short sentence only, then the tags at the end, one per line, 6 at most. Do not mention them.\n- Use only the references of the lists below (F, S, W, M).\n- A session already done goes in a “session” action, never in a “plan” visual.\n- Never invent a load, repetitions or a nutrition value (the app looks foods up in its base).\n- Dates YYYY-MM-DD, times HH:MM, never in the future."
+          }
+        }
+      }
+    },
+    "- Des aliments à des heures différentes : un « edit_food » par heure, avec tous ses aliments dans « items ». « Le reste » = les aliments de ce jour que l'athlète n'a pas nommés." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "- Foods at different times: one “edit_food” per time, with all its foods in “items”. “The rest” = the foods of that day the athlete did not name."
+          }
+        }
+      }
+    },
+    "Maintenant : %@ %@, %@. Hier : %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Now: %@ %@, %@. Yesterday: %@."
+          }
+        }
+      }
+    },
+    "Aliments notés (référence, heure, repas) :" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Logged foods (reference, time, meal):"
+          }
+        }
+      }
+    },
+    "Séances :" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sessions:"
+          }
+        }
+      }
+    },
+    "Pesées :" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weigh-ins:"
+          }
+        }
+      }
+    },
+    "Mémoire :" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Memory:"
+          }
+        }
+      }
+    },
+    "Dernières décisions :" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Latest decisions:"
+          }
+        }
+      }
+    },
+    "échec, rien d'enregistré" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "failed, nothing saved"
+          }
+        }
+      }
+    },
+    "Actions (le « ? » marque un champ facultatif, à omettre) :" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Actions (“?” marks an optional field, leave it out):"
+          }
+        }
+      }
+    },
+    "<action>{\"type\":\"food\",\"foods\":\"2 œufs et une tranche de pain\",\"date\":\"?\",\"time\":\"?\"}</action> noter des aliments mangés, avec ses mots ;" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "<action>{\"type\":\"food\",\"foods\":\"2 eggs and a slice of bread\",\"date\":\"?\",\"time\":\"?\"}</action> log foods eaten, in their words;"
+          }
+        }
+      }
+    },
+    "<action>{\"type\":\"edit_food\",\"items\":[\"F1\",\"F3\"],\"time\":\"10:00\"}</action> changer date, time, meal (breakfast, lunch, dinner, snack) ou grams (un seul aliment) ;" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "<action>{\"type\":\"edit_food\",\"items\":[\"F1\",\"F3\"],\"time\":\"10:00\"}</action> change date, time, meal (breakfast, lunch, dinner, snack) or grams (a single food);"
+          }
+        }
+      }
+    },
+    "<action>{\"type\":\"delete_food\",\"items\":[\"F2\"]}</action> supprimer des aliments ;" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "<action>{\"type\":\"delete_food\",\"items\":[\"F2\"]}</action> delete foods;"
+          }
+        }
+      }
+    },
+    "<action>{\"type\":\"goals\",\"protein\":160,\"net_carbs\":200,\"fat\":70}</action> nouvel objectif, les trois macros en grammes (kcal = 4 x protéines + 4 x glucides nets + 9 x lipides) ;" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "<action>{\"type\":\"goals\",\"protein\":160,\"net_carbs\":200,\"fat\":70}</action> new goal, the three macros in grams (kcal = 4 x protein + 4 x net carbs + 9 x fat);"
+          }
+        }
+      }
+    },
+    "<action>{\"type\":\"weight\",\"kilograms\":74.8,\"date\":\"?\"}</action> noter son poids ;" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "<action>{\"type\":\"weight\",\"kilograms\":74.8,\"date\":\"?\"}</action> log their weight;"
+          }
+        }
+      }
+    },
+    "<action>{\"type\":\"delete_weight\",\"item\":\"W1\"}</action> supprimer une pesée ;" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "<action>{\"type\":\"delete_weight\",\"item\":\"W1\"}</action> delete a weigh-in;"
+          }
+        }
+      }
+    },
+    "<action>{\"type\":\"session\",\"sport\":45,\"date\":\"?\",\"time\":\"?\",\"minutes\":\"?\",\"exercises\":[{\"name\":\"Développé couché\",\"sets\":4,\"reps\":\"8\",\"kilograms\":\"?\",\"note\":\"lourd\"}],\"note\":\"?\"}</action> noter une séance faite, avec tous ses exercices (un superset se dit dans note) ;" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "<action>{\"type\":\"session\",\"sport\":45,\"date\":\"?\",\"time\":\"?\",\"minutes\":\"?\",\"exercises\":[{\"name\":\"Bench press\",\"sets\":4,\"reps\":\"8\",\"kilograms\":\"?\",\"note\":\"heavy\"}],\"note\":\"?\"}</action> log a session done, with all its exercises (say a superset in note);"
+          }
+        }
+      }
+    },
+    "<action>{\"type\":\"edit_session\",\"item\":\"S1\",\"minutes\":75}</action> changer une séance, avec les champs de session qui changent (exercises remplace toute la liste) ;" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "<action>{\"type\":\"edit_session\",\"item\":\"S1\",\"minutes\":75}</action> change a session, with the session fields that change (exercises replaces the whole list);"
+          }
+        }
+      }
+    },
+    "<action>{\"type\":\"delete_session\",\"item\":\"S1\"}</action> supprimer une séance ;" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "<action>{\"type\":\"delete_session\",\"item\":\"S1\"}</action> delete a session;"
+          }
+        }
+      }
+    },
+    "<action>{\"type\":\"journal\",\"date\":\"?\",\"habits\":{\"alcohol\":true},\"notes\":\"?\"}</action> remplir le journal ; habitudes : %@ ;" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "<action>{\"type\":\"journal\",\"date\":\"?\",\"habits\":{\"alcohol\":true},\"notes\":\"?\"}</action> fill the journal; habits: %@;"
+          }
+        }
+      }
+    },
+    "<action>{\"type\":\"remember\",\"category\":\"goal\",\"content\":\"...\"}</action> retenir une chose durable (goal, injury, preference, physiology, note) ;" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "<action>{\"type\":\"remember\",\"category\":\"goal\",\"content\":\"...\"}</action> remember something lasting (goal, injury, preference, physiology, note);"
+          }
+        }
+      }
+    },
+    "<action>{\"type\":\"forget\",\"item\":\"M1\"}</action> oublier une note." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "<action>{\"type\":\"forget\",\"item\":\"M1\"}</action> forget a note."
+          }
+        }
+      }
+    },
+    "Sports (id) : %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sports (id): %@."
+          }
+        }
+      }
+    },
+    "Objectif : %@ g de protéines, %@ g de glucides nets, %@ g de lipides" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Goal: %@ g protein, %@ g net carbs, %@ g fat"
+          }
+        }
+      }
+    },
+    "Poids %@ kg" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weight %@ kg"
+          }
+        }
+      }
+    },
+    "Aliments « %@ »" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Foods “%@”"
+          }
+        }
+      }
+    },
+    "%@ à %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ at %@"
+          }
+        }
+      }
+    },
+    "%@ le %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ on %@"
+          }
+        }
+      }
+    },
+    "1 aliment" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 food"
+          }
+        }
+      }
+    },
+    "%@ aliments" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ foods"
+          }
+        }
+      }
+    },
+    "Supprimer : %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete: %@"
+          }
+        }
+      }
+    },
+    "Modifier : %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Change: %@"
+          }
+        }
+      }
+    },
+    "%@ min" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ min"
+          }
+        }
+      }
+    },
+    "1 exercice" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 exercise"
+          }
+        }
+      }
+    },
+    "%@ exercices" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ exercises"
+          }
+        }
+      }
+    },
+    "oui" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "yes"
+          }
+        }
+      }
+    },
+    "non" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "no"
+          }
+        }
+      }
+    },
+    "note « %@ »" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "note “%@”"
+          }
+        }
+      }
+    },
+    "Journal" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Journal"
+          }
+        }
+      }
+    },
+    "Retenir : %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remember: %@"
+          }
+        }
+      }
+    },
+    "Oublier : %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Forget: %@"
           }
         }
       }

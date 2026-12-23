@@ -81,7 +81,7 @@ final class CoachVisualTests: XCTestCase {
         let show = #"<show>{"type":"macros"}</show>"#
         let action = #"<action>{"type":"weight","kilograms":75}</action>"#
         for reply in ["Un.\n\n\(show)\n\n\(action)\n\nDeux.", "Un.\n\n\(action)\n\n\(show)\n\nDeux."] {
-            let proposed = CoachActionParser.split(reply)
+            let proposed = CoachActionParser.split(reply, context: CoachActionContext())
             let shown = CoachShowParser.split(proposed.text)
             XCTAssertEqual(proposed.actions, [.weight(75)])
             XCTAssertEqual(shown.requests, [.macros])
@@ -173,8 +173,10 @@ final class CoachVisualTests: XCTestCase {
             XCTAssertLessThanOrEqual(sent.instructions.unicodeScalars.count, CoachTurn.instructionsLimit)
             XCTAssertTrue(sent.instructions.contains("=== FORME DE LA RÉPONSE"))
             XCTAssertTrue(sent.instructions.contains("- recovery (récupération) : 30, dont le jour choisi, moyenne 30 jours"))
-            XCTAssertTrue(sent.instructions.hasSuffix("Marche 30 minutes et couche-toi tôt."))
-            XCTAssertFalse(sent.instructions.contains("=== PROPOSITIONS ==="))
+            XCTAssertTrue(sent.instructions.contains("Marche 30 minutes et couche-toi tôt."))
+            // Without an account, only what lives on the iPhone can be changed.
+            XCTAssertTrue(sent.instructions.contains("=== PROPOSITIONS ==="))
+            XCTAssertFalse(sent.instructions.contains(#""type":"food""#))
         }
     }
 
