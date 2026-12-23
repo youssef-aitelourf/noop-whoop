@@ -58,12 +58,6 @@ struct CoachWeightFields: View {
         }
         .onChange(of: text) { update() }
         .onChange(of: day) { update() }
-        .toolbar {
-            ToolbarItemGroup(placement: .keyboard) {
-                Spacer()
-                Button("OK") { isFocused = false }
-            }
-        }
     }
 
     private func update() {
@@ -138,12 +132,6 @@ struct CoachFoodFields: View {
         .onChange(of: day) { draft.day = LocalDay.key(for: day) }
         .onChange(of: draft) {
             edited = draft.change(now: Date()).map { .editFoods(entries, change: $0) }
-        }
-        .toolbar {
-            ToolbarItemGroup(placement: .keyboard) {
-                Spacer()
-                Button("OK") { isTypingGrams = false }
-            }
         }
     }
 }

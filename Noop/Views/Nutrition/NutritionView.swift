@@ -55,6 +55,7 @@ struct NutritionView: View {
                 .padding(.horizontal, NoopTheme.Space.screen)
                 .padding(.bottom, NoopTheme.Space.m)
             }
+            .noopKeyboard()
             .refreshable {
                 await appState.refreshAll(loadsDay: false)
                 await load()

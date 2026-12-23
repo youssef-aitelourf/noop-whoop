@@ -74,7 +74,7 @@ struct JournalView: View {
                 .padding(.horizontal, NoopTheme.Space.screen)
                 .padding(.vertical, NoopTheme.Space.m)
             }
-            .scrollDismissesKeyboard(.interactively)
+            .noopKeyboard()
             .safeAreaInset(edge: .bottom) {
                 if section == .checkIn {
                     saveButton

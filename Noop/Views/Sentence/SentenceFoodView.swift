@@ -56,7 +56,7 @@ struct SentenceFoodView: View {
                 .padding(.vertical, NoopTheme.Space.m)
             }
         }
-        .scrollDismissesKeyboard(.interactively)
+        .noopKeyboard()
         .background(NoopTheme.background.ignoresSafeArea())
         .navigationTitle(Text(verbatim: item?.query ?? ""))
         .navigationBarTitleDisplayMode(.inline)

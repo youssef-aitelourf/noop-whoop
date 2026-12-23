@@ -15,7 +15,10 @@ struct NoopApp: App {
         WindowGroup {
             RootTabView()
                 // The windows exist from here on.
-                .onAppear { accessibility.applyAppearance() }
+                .onAppear {
+                    accessibility.applyAppearance()
+                    KeyboardDismissal.shared.install()
+                }
                 .environment(appState)
                 .environment(accessibility)
                 .environment(\.locale, AppLocale.current)

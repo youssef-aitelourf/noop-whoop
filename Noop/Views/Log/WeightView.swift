@@ -201,15 +201,11 @@ private struct WeightEntrySheet: View {
                 .padding(.horizontal, NoopTheme.Space.screen)
                 .padding(.vertical, NoopTheme.Space.m)
             }
-            .scrollDismissesKeyboard(.interactively)
+            .noopKeyboard()
             .background(NoopTheme.background)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Annuler") { dismiss() }
-                }
-                ToolbarItemGroup(placement: .keyboard) {
-                    Spacer()
-                    Button("OK") { isEditing = false }
                 }
             }
         }

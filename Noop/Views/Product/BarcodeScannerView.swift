@@ -148,7 +148,7 @@ struct BarcodeScannerView: View {
             .padding(.horizontal, NoopTheme.Space.screen)
             .padding(.vertical, NoopTheme.Space.m)
         }
-        .scrollDismissesKeyboard(.interactively)
+        .noopKeyboard()
     }
 
     private func code(_ barcode: String) -> some View {

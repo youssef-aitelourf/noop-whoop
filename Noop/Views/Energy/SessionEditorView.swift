@@ -60,7 +60,7 @@ struct SessionEditorView: View {
                 .padding(.horizontal, NoopTheme.Space.screen)
                 .padding(.vertical, NoopTheme.Space.m)
             }
-            .scrollDismissesKeyboard(.interactively)
+            .noopKeyboard()
             .safeAreaInset(edge: .bottom) {
                 saveButton
                     .noopActionBar()
@@ -72,10 +72,6 @@ struct SessionEditorView: View {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Annuler") { dismiss() }
                         .disabled(isSaving)
-                }
-                ToolbarItemGroup(placement: .keyboard) {
-                    Spacer()
-                    Button("OK") { isTyping = false }
                 }
             }
         }

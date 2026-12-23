@@ -92,6 +92,7 @@ struct FoodSearchList: View {
                     .padding(.bottom, NoopTheme.Space.m)
                 }
                 .scrollDismissesKeyboard(.immediately)
+                .noopKeyboard()
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

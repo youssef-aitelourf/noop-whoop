@@ -101,7 +101,7 @@ struct FoodForm: View {
             .padding(.horizontal, NoopTheme.Space.screen)
             .padding(.vertical, NoopTheme.Space.m)
         }
-        .scrollDismissesKeyboard(.interactively)
+        .noopKeyboard()
         .background(NoopTheme.background.ignoresSafeArea())
         .safeAreaInset(edge: .bottom) { bottomBar }
         .navigationTitle(entry == nil ? Text("Ajouter") : Text("Modifier"))
@@ -201,10 +201,6 @@ struct FoodForm: View {
                 .accessibilityLabel(Text("Autres actions"))
                 .disabled(isBusy || accountMessage != nil)
             }
-        }
-        ToolbarItemGroup(placement: .keyboard) {
-            Spacer()
-            Button("OK") { isEditingQuantity = false }
         }
     }
 
