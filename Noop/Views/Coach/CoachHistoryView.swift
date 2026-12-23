@@ -40,7 +40,7 @@ struct CoachHistoryView: View {
                         ProgressView()
                     } else {
                         Button("Effacer", role: .destructive) { confirmsErase = true }
-                            .disabled(appState.history.lines.isEmpty)
+                            .disabled(appState.history.visibleLines.isEmpty)
                     }
                 }
                 ToolbarItem(placement: .topBarTrailing) {

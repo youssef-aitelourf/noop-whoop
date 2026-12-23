@@ -52,7 +52,7 @@ extension AppState {
             guard isFiled else { return }
             history.append(
                 .decision(outcome, proposalId: proposal.id, action: action, before: before, detail: detail),
-                isExample: isExample
+                on: message, isExample: isExample
             )
         }
         do {
@@ -74,7 +74,8 @@ extension AppState {
         setStatus(.refused, of: proposal, in: message)
         guard coachMessages.contains(where: { $0.id == message.id }) else { return }
         history.append(
-            .decision(.refused, proposalId: proposal.id, action: proposal.action), isExample: isExample(message)
+            .decision(.refused, proposalId: proposal.id, action: proposal.action),
+            on: message, isExample: isExample(message)
         )
     }
 
@@ -83,7 +84,7 @@ extension AppState {
         guard coachMessages.contains(where: { $0.id == message.id }) else { return }
         history.append(
             .decision(.failed, proposalId: proposal.id, action: proposal.action, detail: detail),
-            isExample: isExample(message)
+            on: message, isExample: isExample(message)
         )
     }
 

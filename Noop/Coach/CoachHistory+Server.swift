@@ -1,14 +1,6 @@
 import Foundation
 import NoopCore
 
-enum CoachHistoryError: LocalizedError {
-    case signedOut
-
-    var errorDescription: String? {
-        String(localized: "Connecte-toi à ton compte Noop pour effacer aussi l'historique du serveur.")
-    }
-}
-
 extension CoachHistory {
     private static let batch = 100
 
@@ -96,21 +88,20 @@ extension CoachHistory {
         saveState()
     }
 
-    /// The server first: when it cannot be reached, nothing is erased anywhere.
+    /// The connected account only. The server first: when it cannot be reached, nothing is erased anywhere.
     func erase() async throws {
         isErasing = true
         defer { isErasing = false }
         await syncing?.value
         await load()
-        if nutrition.isConnected {
+        let account = accountKey
+        if account != nil {
             do {
                 try await nutrition.call { try await $0.deleteCoachLog() }
             } catch NoopServerError.refused(status: 404, _) {
                 // An older server keeps no history.
             }
-        } else if !state.sent.isEmpty {
-            throw CoachHistoryError.signedOut
         }
-        removeAllLines()
+        removeLines(of: account)
     }
 }

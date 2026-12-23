@@ -1901,16 +1901,6 @@
         }
       }
     },
-    "Connecte-toi à ton compte Noop pour effacer aussi l'historique du serveur." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sign in to your Noop account to erase the server history too."
-          }
-        }
-      }
-    },
     "Connecte-toi à ton compte Noop." : {
       "localizations" : {
         "en" : {

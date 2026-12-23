@@ -834,8 +834,9 @@ final class AppState {
         let priorHistory = coachMessages.filter { showsExamples || $0.timestamp >= realDataSince ?? .distantPast }
         let question = CoachMessage(role: .user, content: trimmed)
         let isAboutExamples = showsExamples
+        let owner = history.accountKey
         coachMessages.append(question)
-        history.append(.message(question), isExample: isAboutExamples)
+        history.append(.message(question), isExample: isAboutExamples, owner: owner)
         isSendingCoach = true
         defer { isSendingCoach = false }
 
@@ -863,7 +864,7 @@ final class AppState {
             actions: actions
         )
         coachMessages.append(reply)
-        history.append(.message(reply), isExample: isAboutExamples)
+        history.append(.message(reply), isExample: isAboutExamples, owner: owner)
         persist()
     }
 

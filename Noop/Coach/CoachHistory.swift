@@ -48,6 +48,24 @@ final class CoachHistory {
         nutrition.account.map { "\($0.serverURL.absoluteString)|\($0.email)" }
     }
 
+    /// What the connected account may see. Another account's lines stay in the file, hidden.
+    var visibleLines: [Line] {
+        let account = accountKey
+        return lines.filter { belongs($0, to: account) }
+    }
+
+    /// An unclaimed line belongs to the account that received it, if any.
+    private func belongs(_ line: Line, to account: String?) -> Bool {
+        guard let owner = line.owner ?? state.sent[line.event.id.uuidString] else { return true }
+        return owner == account
+    }
+
+    /// A decision goes where its message went, even when the account changed since.
+    private func owner(ofMessage id: CoachMessage.ID) -> String? {
+        guard let line = lines.last(where: { $0.event.message?.id == id }) else { return accountKey }
+        return line.owner ?? state.sent[line.event.id.uuidString]
+    }
+
     // MARK: Reading
 
     /// Off the main thread. A file that cannot be read now (locked iPhone) is read at the next call.
@@ -86,19 +104,24 @@ final class CoachHistory {
 
     /// Newest first.
     func events(of kind: CoachLogEvent.Kind) -> [CoachLogEvent] {
-        lines.map(\.event).filter { $0.kind == kind }.sorted { $0.at > $1.at }
+        visibleLines.map(\.event).filter { $0.kind == kind }.sorted { $0.at > $1.at }
     }
 
     func recentDecisions(_ count: Int) -> [CoachLogEvent] {
-        let real = lines.filter { $0.isExample != true && $0.event.kind == .decision }.map(\.event)
+        let real = visibleLines.filter { $0.isExample != true && $0.event.kind == .decision }.map(\.event)
         return Array(real.sorted { $0.at > $1.at }.prefix(count))
     }
 
     // MARK: Writing
 
-    func append(_ event: CoachLogEvent, isExample: Bool) {
-        write([Line(owner: accountKey, isExample: isExample, event: event)])
+    /// `owner` is the account at the time of the question: it can change before the answer.
+    func append(_ event: CoachLogEvent, isExample: Bool, owner: String?) {
+        write([Line(owner: owner, isExample: isExample, event: event)])
         synchronize()
+    }
+
+    func append(_ decision: CoachLogEvent, on message: CoachMessage, isExample: Bool) {
+        append(decision, isExample: isExample, owner: owner(ofMessage: message.id))
     }
 
     /// Files once what was said before the history existed. Message identifiers make it safe to repeat.
@@ -168,13 +191,16 @@ final class CoachHistory {
         try? data.write(to: stateFile, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
     }
 
-    /// Empties this iPhone. The server is emptied first, by `erase()`.
-    func removeAllLines() {
+    /// Removes one account's lines from this iPhone. The server is emptied first, by `erase()`.
+    func removeLines(of account: String?) {
+        let kept = lines.filter { !belongs($0, to: account) }
+        let ids = Set(kept.map(\.event.id.uuidString))
         lines = []
         known = []
-        state.sent = [:]
-        state.rejected = []
         try? FileManager.default.removeItem(at: file)
+        write(kept)
+        state.sent = state.sent.filter { ids.contains($0.key) }
+        state.rejected.formIntersection(ids)
         saveState()
     }
 }

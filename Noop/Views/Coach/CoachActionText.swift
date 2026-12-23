@@ -1,7 +1,7 @@
 import Foundation
 import NoopCore
 
-// Temporary: the history title of an action, until the core's `CoachAction.summary` replaces it.
+// The history shows every value, where `CoachAction.summary` keeps one line.
 extension CoachAction {
     var historyTitle: String {
         switch self {
