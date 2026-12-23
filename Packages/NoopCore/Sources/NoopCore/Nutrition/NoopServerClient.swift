@@ -50,6 +50,11 @@ public struct BackupBlockInfo: Codable, Equatable, Sendable {
     public let size: Int
 }
 
+/// What a recording is about.
+public enum VoicePurpose: String, Encodable, Sendable {
+    case meal, coach
+}
+
 /// Calls to the user's own Noop server.
 public struct NoopServerClient: Sendable {
     public let baseURL: URL
@@ -198,6 +203,19 @@ public struct NoopServerClient: Sendable {
         return try await send(
             "POST", ["parse"], body: Body(text: text, meal: meal, localTime: localTime, current: current), timeout: 60
         )
+    }
+
+    // MARK: Voice
+
+    /// The words of a WAV recording, "" when nothing intelligible was said.
+    public func transcribe(_ wav: Data, purpose: VoicePurpose, language: AppLanguage) async throws -> String {
+        struct Body: Encodable {
+            let audio: String, format: String, purpose: VoicePurpose, language: String
+        }
+        struct Answer: Decodable { let text: String }
+        let body = Body(audio: wav.base64EncodedString(), format: "wav", purpose: purpose, language: language.rawValue)
+        let answer: Answer = try await send("POST", ["voice"], body: body, timeout: 60)
+        return answer.text
     }
 
     // MARK: Coach

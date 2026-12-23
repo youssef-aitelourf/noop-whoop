@@ -521,6 +521,26 @@
         }
       }
     },
+    "Enregistrement illisible. Réessaie." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The recording can't be read. Try again."
+          }
+        }
+      }
+    },
+    "Enregistrement vide. Réessaie." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The recording is empty. Try again."
+          }
+        }
+      }
+    },
     "Envoi trop volumineux." : {
       "localizations" : {
         "en" : {

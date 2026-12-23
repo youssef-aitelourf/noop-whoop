@@ -88,9 +88,32 @@ final class NutritionTests: XCTestCase {
             profile: profile, kilograms: 80, date: "2026-12-21", now: date("2026-12-22T11:00:00Z"),
             steps: 10000, meters: 8000, sessions: [run], timeZone: paris
         ))
-        // 800 + 1125 - 150 + 5 ; 0.5 x 80 x 8 km, half of it during the run ; (9 - 1) x 80 x 0.5 h
-        XCTAssertEqual(burned, .estimated(resting: 1780, steps: 160, sport: 320))
-        XCTAssertEqual(burned.total, 2260)
+        guard case .estimated(let resting, let walking, let sport) = burned else { return XCTFail("Not an estimate") }
+        // 800 + 1125 - 150 + 5 ; 0.589 x 80 x 8 km, half of it during the run ; (9 - 1) x 80 x 0.5 h
+        XCTAssertEqual(resting, 1780)
+        XCTAssertEqual(walking, 188.5, accuracy: 0.1)
+        XCTAssertEqual(sport, 320)
+    }
+
+    private func walking(steps: Int, meters: Double?) throws -> Double {
+        let burned = try XCTUnwrap(EnergyExpenditure.estimated(
+            profile: BodyProfile(birthDate: "1996-12-22", heightCm: 178, sex: .male), kilograms: 74.5,
+            date: "2026-12-21", now: date("2026-12-22T11:00:00Z"), steps: steps, meters: meters, sessions: [], timeZone: paris
+        ))
+        guard case .estimated(_, let walking, _) = burned else { throw XCTSkip("Not an estimate") }
+        return walking
+    }
+
+    /// 10 000 steps are 7.37 km at this height. 0.5 kcal per kg and km gave 275.
+    func testTenThousandSteps() throws {
+        XCTAssertEqual(try walking(steps: 10000, meters: nil), 325.6, accuracy: 0.5)
+    }
+
+    /// Steps of the watch, distance of an iPhone left at home: 2 km cannot be 10 000 steps.
+    func testADistanceTooShortForTheStepsIsNotUsed() throws {
+        XCTAssertEqual(try walking(steps: 10000, meters: 2000), try walking(steps: 10000, meters: nil))
+        XCTAssertEqual(try walking(steps: 10000, meters: 6500), 287.2, accuracy: 0.5)
+        XCTAssertEqual(try walking(steps: 0, meters: 1000), 44.2, accuracy: 0.5)
     }
 
     func testTodayCountsRestOnlyUpToNow() throws {

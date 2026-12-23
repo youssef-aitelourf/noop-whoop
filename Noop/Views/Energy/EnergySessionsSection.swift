@@ -41,11 +41,28 @@ struct EnergySessionsSection: View {
             SessionEditorView(date: date, session: editing.session)
                 .statusToast()
         }
-        .confirmationDialog(
+        .sessionDeletionDialog($sessionToDelete)
+    }
+}
+
+extension View {
+    /// Asks before deleting the bound session.
+    func sessionDeletionDialog(_ session: Binding<ManualSession?>) -> some View {
+        modifier(SessionDeletionDialog(session: session))
+    }
+}
+
+private struct SessionDeletionDialog: ViewModifier {
+    @Binding var session: ManualSession?
+
+    @Environment(AppState.self) private var appState
+
+    func body(content: Content) -> some View {
+        content.confirmationDialog(
             "Supprimer cette séance ?",
-            isPresented: Binding(get: { sessionToDelete != nil }, set: { if !$0 { sessionToDelete = nil } }),
+            isPresented: Binding(get: { session != nil }, set: { if !$0 { session = nil } }),
             titleVisibility: .visible,
-            presenting: sessionToDelete
+            presenting: session
         ) { session in
             Button("Supprimer", role: .destructive) { appState.deleteSession(id: session.id) }
             Button("Annuler", role: .cancel) {}

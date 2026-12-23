@@ -28,6 +28,9 @@ class FakeModel:
             raise answer
         return answer
 
+    def transcribe(self, audio_base64, format, instructions):
+        raise AssertionError("no voice here")
+
 
 def read(name, **values):
     item = {

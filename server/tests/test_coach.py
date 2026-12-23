@@ -29,6 +29,9 @@ class FakeModel:
             raise self.text
         return self.text
 
+    def transcribe(self, audio_base64, format, instructions):
+        raise AssertionError("no voice here")
+
 
 @pytest.fixture
 def model() -> FakeModel:

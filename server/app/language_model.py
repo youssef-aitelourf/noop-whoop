@@ -19,11 +19,14 @@ class LanguageModel(Protocol):
 
     def reply(self, model: str, instructions: str, messages: list[dict[str, str]]) -> str: ...
 
+    def transcribe(self, audio_base64: str, format: str, instructions: str) -> str: ...
+
 
 class OpenRouterModel:
     def __init__(self, settings: Settings, client: httpx.Client | None = None) -> None:
         self._key = settings.openrouter_api_key
         self._model = settings.ai_model
+        self._voice_model = settings.voice_model
         self._client = client or httpx.Client(timeout=httpx.Timeout(25, connect=5))
 
     def answer(self, instructions: str, content: str, schema: dict[str, Any]) -> dict[str, Any]:
@@ -65,6 +68,38 @@ class OpenRouterModel:
         text = self._complete(body, timeout=httpx.Timeout(25, connect=5, read=60))
         if not isinstance(text, str) or not text.strip():
             raise ModelUnavailable("empty answer")
+        return text.strip()
+
+    def transcribe(self, audio_base64: str, format: str, instructions: str) -> str:
+        """The words said, "" when there are none."""
+        audio = {"type": "input_audio", "input_audio": {"data": audio_base64, "format": format}}
+        schema = {
+            "type": "object",
+            # Asked first: on silence, the model otherwise makes a sentence up.
+            "properties": {"speech": {"type": "boolean"}, "text": {"type": "string"}},
+            "required": ["speech", "text"],
+            "additionalProperties": False,
+        }
+        body = {
+            "model": self._voice_model,
+            "messages": [{"role": "system", "content": instructions}, {"role": "user", "content": [audio]}],
+            "response_format": {
+                "type": "json_schema",
+                "json_schema": {"name": "answer", "strict": True, "schema": schema},
+            },
+            "provider": {"zdr": True, "require_parameters": True},
+            # No temperature: no zero-retention endpoint of the voice model supports it.
+            "reasoning": {"effort": "low"},
+            # A minute of speech, and the reasoning before it.
+            "max_tokens": 4000,
+        }
+        try:
+            answer = json.loads(self._complete(body, timeout=httpx.Timeout(25, connect=5, read=40)))
+            text = answer["text"] if answer["speech"] is True else ""
+        except (ValueError, KeyError, TypeError) as error:
+            raise ModelUnavailable(type(error).__name__) from None
+        if not isinstance(text, str):
+            raise ModelUnavailable("not a text")
         return text.strip()
 
     def _complete(self, body: dict[str, Any], **options: Any) -> Any:

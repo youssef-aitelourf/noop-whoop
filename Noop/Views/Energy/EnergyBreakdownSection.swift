@@ -70,10 +70,16 @@ struct EnergyBreakdownSection: View {
 
     private var stepsExplanation: String {
         guard knowsSteps else { return String(localized: "Aucun pas reçu pour ce jour : le total ne les compte pas.") }
-        // Without a distance from the iPhone, the calculation falls back on the step count.
-        return appState.metersByDay[date] == nil && appState.stepsByDay[date] != nil
+        return usesStepLength
             ? String(localized: "Distance estimée avec ton nombre de pas et ta taille, sans les pas faits pendant les séances.")
             : String(localized: "Distance mesurée par l'iPhone, sans les pas faits pendant les séances.")
+    }
+
+    /// Without a distance that covers the steps, the calculation falls back on the step count.
+    private var usesStepLength: Bool {
+        guard let steps = appState.stepsByDay[date] else { return false }
+        guard let meters = appState.metersByDay[date], let height = appState.nutrition.profile?.heightCm else { return true }
+        return !EnergyExpenditure.covers(meters: meters, steps: steps, heightCm: height)
     }
 
     /// Rounded so that the parts add up to the rounded total.

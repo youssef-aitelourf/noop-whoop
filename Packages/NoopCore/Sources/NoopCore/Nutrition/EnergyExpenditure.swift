@@ -77,9 +77,13 @@ public enum EnergyBurned: Equatable, Sendable {
 
 public enum EnergyExpenditure {
     static let kilojoulesPerKilocalorie = 4.184
-    static let walkingKcalPerKgPerKm = 0.5
+    /// Usual walking speed, in meters per second. The cost of a kilometer hardly changes around it.
+    static let walkingSpeed = 1.3
+    static let kcalPerLiterOfOxygen = 4.86
     /// Usual step length as a share of height, when the iPhone gives no distance.
     static let stepLengthPerHeight = 0.414
+    /// Below this share of the usual step, the distance only covers part of the day's steps.
+    static let shortestPlausibleStep = 0.6
 
     /// Typical intensity of each sport, in multiples of the resting rate (Compendium of Physical Activities).
     static let intensity: [Int: Double] = [
@@ -121,15 +125,35 @@ public enum EnergyExpenditure {
         let resting = daily * elapsedShare(of: date, now: now, timeZone: timeZone)
 
         let sessionSteps = min(steps, sessions.reduce(0) { $0 + $1.steps })
-        let distance = meters ?? Double(steps) * profile.heightCm / 100 * stepLengthPerHeight
+        let distance = walkedMeters(steps: steps, meters: meters, heightCm: profile.heightCm)
         let walkedShare = steps > 0 ? Double(steps - sessionSteps) / Double(steps) : (sessionSteps == 0 ? 1 : 0)
-        let walking = walkingKcalPerKgPerKm * kilograms * distance / 1000 * walkedShare
+        let walking = walkingKcalPerKgPerKm(heightCm: profile.heightCm) * kilograms * distance / 1000 * walkedShare
 
         return .estimated(
             resting: resting,
             steps: walking,
             sport: sessions.reduce(0) { $0 + kilocalories(of: $1, kilograms: kilograms) }
         )
+    }
+
+    /// Walking on the flat, above rest: 3.85 + 5.97 x speed² / height, in ml of oxygen per kg and minute
+    /// (Ludlow and Weyand, J Appl Physiol 2016). The usual 0.5 kcal per kg and km counts too little.
+    static func walkingKcalPerKgPerKm(heightCm: Double) -> Double {
+        let oxygenPerMinute = 3.85 + 5.97 * walkingSpeed * walkingSpeed / (heightCm / 100)
+        let minutesPerKm = 1000 / walkingSpeed / 60
+        return oxygenPerMinute * minutesPerKm / 1000 * kcalPerLiterOfOxygen
+    }
+
+    /// The iPhone's distance, or the usual step length when it is missing or covers too few of the steps:
+    /// steps and distance can come from different sources.
+    static func walkedMeters(steps: Int, meters: Double?, heightCm: Double) -> Double {
+        if let meters, covers(meters: meters, steps: steps, heightCm: heightCm) { return meters }
+        return Double(steps) * heightCm / 100 * stepLengthPerHeight
+    }
+
+    /// False when the distance is too short for the steps.
+    public static func covers(meters: Double, steps: Int, heightCm: Double) -> Bool {
+        meters >= Double(steps) * heightCm / 100 * stepLengthPerHeight * shortestPlausibleStep
     }
 
     /// Energy of a session above rest, which the day already counts.

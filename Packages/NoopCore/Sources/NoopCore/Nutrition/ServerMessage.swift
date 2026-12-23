@@ -10,6 +10,8 @@ enum ServerMessage {
         case "Trop d'essais. Attends quelques minutes.": coreText("Trop d'essais. Attends quelques minutes.")
         case "Demande invalide.": coreText("Demande invalide.")
         case "Envoi trop volumineux.": coreText("Envoi trop volumineux.")
+        case "Enregistrement illisible. Réessaie.": coreText("Enregistrement illisible. Réessaie.")
+        case "Enregistrement vide. Réessaie.": coreText("Enregistrement vide. Réessaie.")
         case "Un objectif commence aujourd'hui.": coreText("Un objectif commence aujourd'hui.")
         case "Profil à compléter.": coreText("Profil à compléter.")
         case "Vérifie ta date de naissance.": coreText("Vérifie ta date de naissance.")
