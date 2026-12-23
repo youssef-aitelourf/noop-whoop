@@ -66,14 +66,14 @@ struct CoachProposalCard: View {
         switch proposal.action {
         case .goals(let targets):
             CoachProposalTable(rows: goalRows(targets))
-        case .weight(let kilograms):
+        case .weight(let kilograms, _):
             VStack(alignment: .leading, spacing: NoopTheme.Space.xs) {
                 Text("Pour le \(NoopTheme.formatShortDate(day))")
                     .font(.subheadline)
                     .foregroundStyle(NoopTheme.textSecondary)
                 CoachProposalTable(rows: [weightRow(kilograms)])
             }
-        case .food(let text):
+        case .food(let text, _, _):
             VStack(alignment: .leading, spacing: NoopTheme.Space.xxs) {
                 Text(verbatim: text)
                     .foregroundStyle(NoopTheme.textPrimary)
@@ -189,7 +189,7 @@ struct CoachProposalCard: View {
 
     private func accept() {
         failure = nil
-        if case .food(let text) = proposal.action {
+        if case .food(let text, _, _) = proposal.action {
             foods = SentenceProposalModel(sentence: text, date: day)
             return
         }

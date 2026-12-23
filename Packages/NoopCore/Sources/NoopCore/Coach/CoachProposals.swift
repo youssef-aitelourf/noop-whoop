@@ -1,13 +1,5 @@
 import Foundation
 
-/// A change the coach suggests. Nothing happens until the user accepts it.
-public enum CoachAction: Codable, Equatable, Sendable {
-    case goals(MacroTargets)
-    case weight(Double)
-    /// What was eaten, in words. The food base gives the values, never the coach.
-    case food(String)
-}
-
 public struct CoachProposal: Codable, Equatable, Identifiable, Sendable {
     public enum Status: String, Codable, Sendable {
         case pending, accepted, refused
@@ -33,8 +25,9 @@ public struct CoachProposal: Codable, Equatable, Identifiable, Sendable {
         let content = switch action {
         case .goals(let targets):
             coreText("objectif \(String(Int(targets.protein))) g de protéines, \(String(Int(targets.netCarbs))) g de glucides nets, \(String(Int(targets.fat))) g de lipides")
-        case .weight(let kilograms): coreText("poids \(String(kilograms)) kg")
-        case .food(let text): coreText("aliments « \(text) »")
+        case .weight(let kilograms, _): coreText("poids \(String(kilograms)) kg")
+        case .food(let text, _, _): coreText("aliments « \(text) »")
+        default: ""
         }
         return coreText("[Proposition \(decision) : \(content)]")
     }
@@ -79,10 +72,10 @@ public enum CoachActionParser {
             return targets.kcal > 0 ? .goals(targets) : nil
         case "weight":
             guard let kilograms = raw.kilograms, WeightLog.validRange.contains(kilograms) else { return nil }
-            return .weight((kilograms * 10).rounded() / 10)
+            return .weight((kilograms * 10).rounded() / 10, date: nil)
         case "food":
             let text = raw.foods?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-            return text.isEmpty ? nil : .food(String(text.prefix(500)))
+            return text.isEmpty ? nil : .food(String(text.prefix(500)), date: nil, time: nil)
         default:
             return nil
         }

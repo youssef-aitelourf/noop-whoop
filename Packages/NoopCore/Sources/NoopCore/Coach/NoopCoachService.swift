@@ -346,7 +346,8 @@ public struct NoopCoachService: Sendable {
         nutrition: CoachNutritionContext? = nil,
         server: CoachServerRoute? = nil,
         phone: CoachPhoneData = CoachPhoneData(),
-        visualData: CoachVisualData = CoachVisualData()
+        visualData: CoachVisualData = CoachVisualData(),
+        actions: CoachActionContext = CoachActionContext()
     ) async -> CoachMessage {
         let trimmedMessage = userMessage.trimmingCharacters(in: .whitespacesAndNewlines)
         let effectiveQuestion = trimmedMessage.isEmpty ? coreText("Fais-moi un bilan physiologique du jour.") : trimmedMessage

@@ -21,7 +21,7 @@ struct CoachProposalEditor: View {
         var weightText = ""
         switch proposal.action {
         case .goals(let proposed): targets = proposed
-        case .weight(let kilograms): weightText = kilograms.appFormatted(decimals: 1)
+        case .weight(let kilograms, _): weightText = kilograms.appFormatted(decimals: 1)
         case .food: break
         }
         _targets = State(initialValue: targets)
