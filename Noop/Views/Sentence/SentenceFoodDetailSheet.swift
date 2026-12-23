@@ -26,12 +26,13 @@ struct SentenceFoodDetailSheet: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
+                VStack(alignment: .leading, spacing: NoopTheme.Space.m) {
                     header
                     FoodFigures(nutrients: food.nutrients(grams: grams), shares: MacroShares(food.per100))
                     per100Card
                 }
-                .padding(16)
+                .padding(.horizontal, NoopTheme.Space.screen)
+                .padding(.vertical, NoopTheme.Space.m)
             }
             .background(NoopTheme.background.ignoresSafeArea())
             .navigationTitle("Détail de l'aliment")
@@ -50,8 +51,7 @@ struct SentenceFoodDetailSheet: View {
                         Text("Choisir cet aliment")
                     }
                     .buttonStyle(.noopPrimary)
-                    .padding(16)
-                    .background(NoopTheme.background)
+                    .noopActionBar()
                 }
             }
         }
@@ -59,7 +59,7 @@ struct SentenceFoodDetailSheet: View {
     }
 
     private var header: some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: NoopTheme.Space.xxs) {
             Text(verbatim: food.name)
                 .font(.title3.weight(.semibold))
                 .foregroundStyle(NoopTheme.textPrimary)
@@ -69,7 +69,7 @@ struct SentenceFoodDetailSheet: View {
                     .font(.subheadline)
                     .foregroundStyle(NoopTheme.textSecondary)
             }
-            HStack(spacing: 8) {
+            HStack(spacing: NoopTheme.Space.xs) {
                 Text("Source : \(food.source.title)")
                 Text("·")
                     .accessibilityHidden(true)
@@ -82,15 +82,13 @@ struct SentenceFoodDetailSheet: View {
     }
 
     private var per100Card: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: NoopTheme.Space.xs) {
             Text(verbatim: per100Label)
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(NoopTheme.textPrimary)
-            HStack(spacing: 14) {
-                stat(label: String(localized: "Calories"), value: food.per100.kcal.kcalText, color: NoopTheme.textPrimary)
-                ForEach(Macro.allCases) { macro in
-                    stat(label: macro.title, value: macro.grams(in: food.per100).gramsText, color: macro.color)
-                }
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: NoopTheme.Space.m) { stats }
+                VStack(alignment: .leading, spacing: NoopTheme.Space.xs) { stats }
             }
         }
         .monospacedDigit()
@@ -98,8 +96,16 @@ struct SentenceFoodDetailSheet: View {
         .noopCard()
     }
 
+    @ViewBuilder
+    private var stats: some View {
+        stat(label: String(localized: "Calories"), value: food.per100.kcal.kcalText, color: NoopTheme.textPrimary)
+        ForEach(Macro.allCases) { macro in
+            stat(label: macro.title, value: macro.grams(in: food.per100).gramsText, color: macro.color)
+        }
+    }
+
     private func stat(label: String, value: String, color: Color) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: NoopTheme.Space.xxs) {
             Text(verbatim: label)
                 .font(.caption)
                 .foregroundStyle(NoopTheme.textSecondary)

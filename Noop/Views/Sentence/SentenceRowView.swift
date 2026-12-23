@@ -16,13 +16,13 @@ struct SentenceRowView: View {
 
     var body: some View {
         let layout = typeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .trailing, spacing: 4))
-            : AnyLayout(HStackLayout(alignment: .center, spacing: 4))
+            ? AnyLayout(VStackLayout(alignment: .trailing, spacing: NoopTheme.Space.xxs))
+            : AnyLayout(HStackLayout(alignment: .center, spacing: NoopTheme.Space.xxs))
 
         layout {
             if canChange {
                 NavigationLink(value: row.id) { content }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.pressable)
                     .disabled(model.isBusy)
                     .accessibilityHint("Toucher pour changer")
             } else {
@@ -30,9 +30,9 @@ struct SentenceRowView: View {
             }
 
             // Under the food at the largest text sizes, which leaves it the whole width.
-            HStack(spacing: 4) { buttons }
+            HStack(spacing: NoopTheme.Space.xxs) { buttons }
         }
-        .noopCard(padding: 12)
+        .noopCard(padding: NoopTheme.Space.s)
         .sheet(isPresented: $showsDetail) {
             if let food = item.food {
                 SentenceFoodDetailSheet(food: food, grams: item.grams, isChosen: true)
@@ -45,7 +45,7 @@ struct SentenceRowView: View {
         if let food = item.food {
             Button { showsDetail = true } label: {
                 Image(systemName: "info.circle")
-                    .foregroundStyle(NoopTheme.strainCyan)
+                    .foregroundStyle(NoopTheme.accent)
                     .frame(minWidth: 44, minHeight: 44)
                     .contentShape(Rectangle())
             }
@@ -69,8 +69,8 @@ struct SentenceRowView: View {
     private var content: some View {
         if let food = item.food {
             let layout = typeSize.isAccessibilitySize
-                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
-                : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 10))
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: NoopTheme.Space.xxs))
+                : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: NoopTheme.Space.s))
             layout {
                 description(of: food)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -80,12 +80,12 @@ struct SentenceRowView: View {
             .contentShape(Rectangle())
             .accessibilityElement(children: .combine)
         } else {
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: NoopTheme.Space.xxs) {
                 Text("Introuvable dans la base : « \(item.query) »")
                     .foregroundStyle(NoopTheme.textSecondary)
                 Text("Toucher pour chercher un aliment")
                     .font(.footnote)
-                    .foregroundStyle(NoopTheme.strainCyan)
+                    .foregroundStyle(NoopTheme.accent)
             }
             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
             .contentShape(Rectangle())
@@ -94,7 +94,7 @@ struct SentenceRowView: View {
 
     private func description(of food: Food) -> some View {
         let nutrients = food.nutrients(grams: item.grams)
-        return VStack(alignment: .leading, spacing: 3) {
+        return VStack(alignment: .leading, spacing: NoopTheme.Space.xxs) {
             Text(verbatim: food.name)
                 .font(.body.weight(.semibold))
                 .foregroundStyle(NoopTheme.textPrimary)
@@ -130,8 +130,8 @@ struct SentenceRowView: View {
 
     private func macroLine(_ nutrients: Nutrients) -> some View {
         let layout = typeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
-            : AnyLayout(HStackLayout(spacing: 8))
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: NoopTheme.Space.xxs))
+            : AnyLayout(HStackLayout(spacing: NoopTheme.Space.xs))
         return layout {
             Text("P \(nutrients.protein.gramsText)")
                 .foregroundStyle(Macro.protein.color)

@@ -15,6 +15,9 @@ struct SentenceFoodView: View {
     @State private var isSearching = false
     @State private var searchError: String?
     @State private var detailFood: Food?
+    @FocusState private var focus: Field?
+
+    private enum Field { case amount, search }
 
     private var item: ProposedFood? { model.rows.first { $0.id == rowID }?.item }
 
@@ -26,14 +29,13 @@ struct SentenceFoodView: View {
     var body: some View {
         ScrollView {
             if let item {
-                VStack(alignment: .leading, spacing: 12) {
+                VStack(alignment: .leading, spacing: NoopTheme.Space.s) {
                     if item.food != nil { quantityCard(for: item) }
 
                     searchCard
 
                     if isSearching {
-                        ProgressView("Recherche…")
-                            .frame(maxWidth: .infinity, minHeight: 44)
+                        FoodRowsSkeleton()
                     } else if let searchError {
                         Text(verbatim: searchError)
                             .font(.footnote)
@@ -42,17 +44,16 @@ struct SentenceFoodView: View {
 
                     let displayed = displayedCandidates(for: item)
                     if displayed.isEmpty && !isSearching {
-                        Text("Aucun aliment trouvé.")
-                            .font(.subheadline)
-                            .foregroundStyle(NoopTheme.textSecondary)
-                            .padding(.top, 8)
+                        EmptyStateView(symbol: "magnifyingglass", message: "Aucun aliment trouvé.")
+                            .padding(.vertical, NoopTheme.Space.l)
                     } else {
                         ForEach(displayed) { food in
                             choice(food, of: item)
                         }
                     }
                 }
-                .padding(16)
+                .padding(.horizontal, NoopTheme.Space.screen)
+                .padding(.vertical, NoopTheme.Space.m)
             }
         }
         .scrollDismissesKeyboard(.interactively)
@@ -101,27 +102,29 @@ struct SentenceFoodView: View {
 
     private func quantityCard(for item: ProposedFood) -> some View {
         let label: LocalizedStringKey = usesMilliliters ? "Quantité en ml" : "Quantité en grammes"
-        return VStack(alignment: .leading, spacing: 4) {
+        return VStack(alignment: .leading, spacing: NoopTheme.Space.xxs) {
             Text(label)
                 .font(.footnote)
                 .foregroundStyle(NoopTheme.textSecondary)
                 .accessibilityHidden(true)
             TextField("Quantité", text: $amountText)
                 .keyboardType(.decimalPad)
+                .focused($focus, equals: .amount)
                 .font(.title2.weight(.semibold))
                 .monospacedDigit()
                 .foregroundStyle(NoopTheme.textPrimary)
-                .frame(minHeight: 44)
+                .noopField(isFocused: focus == .amount)
                 .accessibilityLabel(label)
         }
-        .noopCard(padding: 12)
+        .noopCard()
     }
 
     private var searchCard: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: NoopTheme.Space.xs) {
             Image(systemName: "magnifyingglass")
                 .foregroundStyle(NoopTheme.textSecondary)
             TextField("Chercher un autre aliment…", text: $searchQuery)
+                .focused($focus, equals: .search)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
                 .foregroundStyle(NoopTheme.textPrimary)
@@ -131,12 +134,14 @@ struct SentenceFoodView: View {
                 Button { searchQuery = "" } label: {
                     Image(systemName: "xmark.circle.fill")
                         .foregroundStyle(NoopTheme.textSecondary)
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(Rectangle())
+                        .padding(.vertical, -NoopTheme.Space.xs)
                 }
                 .accessibilityLabel("Effacer la recherche")
             }
         }
-        .frame(minHeight: 44)
-        .noopCard(padding: 12)
+        .noopField(isFocused: focus == .search, fill: NoopTheme.card)
     }
 
     private func displayedCandidates(for item: ProposedFood) -> [Food] {
@@ -153,16 +158,16 @@ struct SentenceFoodView: View {
         let nutrients = food.nutrients(grams: weight)
         let weightText = formattedWeight(weight, food: food)
 
-        return HStack(alignment: .center, spacing: 8) {
+        return HStack(alignment: .center, spacing: NoopTheme.Space.xs) {
             Button {
                 if !isChosen { model.choose(food, for: rowID) }
                 dismiss()
             } label: {
-                VStack(alignment: .leading, spacing: 4) {
+                VStack(alignment: .leading, spacing: NoopTheme.Space.xxs) {
                     Text(verbatim: food.name)
                         .font(.body.weight(.semibold))
                         .foregroundStyle(NoopTheme.textPrimary)
-                    HStack(spacing: 6) {
+                    HStack(spacing: NoopTheme.Space.xs) {
                         if let brand = food.brand, !brand.isEmpty {
                             Text(verbatim: brand)
                             Text("·")
@@ -178,7 +183,7 @@ struct SentenceFoodView: View {
                         .foregroundStyle(NoopTheme.textPrimary)
                         .monospacedDigit()
 
-                    HStack(spacing: 8) {
+                    HStack(spacing: NoopTheme.Space.xs) {
                         Text("P \(nutrients.protein.gramsText)")
                             .foregroundStyle(Macro.protein.color)
                         Text("G \(nutrients.netCarbs.gramsText)")
@@ -193,24 +198,24 @@ struct SentenceFoodView: View {
                 .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.pressable)
             .accessibilityAddTraits(isChosen ? .isSelected : [])
 
             Button { detailFood = food } label: {
                 Image(systemName: "info.circle")
                     .font(.title3)
-                    .foregroundStyle(NoopTheme.strainCyan)
+                    .foregroundStyle(NoopTheme.accent)
                     .frame(minWidth: 44, minHeight: 44)
                     .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.pressable)
             .accessibilityLabel("Détail de \(food.name)")
         }
-        .noopCard(padding: 12)
+        .noopCard(padding: NoopTheme.Space.s)
         .overlay {
             if isChosen {
                 RoundedRectangle(cornerRadius: NoopTheme.Radius.card, style: .continuous)
-                    .strokeBorder(NoopTheme.strainCyan, lineWidth: 2)
+                    .strokeBorder(NoopTheme.accent, lineWidth: 2)
             }
         }
     }
