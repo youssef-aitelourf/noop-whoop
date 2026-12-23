@@ -1,28 +1,22 @@
 import NoopCore
 import SwiftUI
 
-/// Order shared by every detail page: value of the day, sentence, period, chart, then the detail.
+/// Order shared by every detail page: value of the day, state, sentence, the period, then the detail.
 struct DetailPage<Detail: View>: View {
     let title: String
     let date: String
-    let value: String
+    var figure: Figure?
+    var missing: String?
+    var state: VitalsState?
     var sentence: String?
-    let color: Color
-    let format: (Double) -> String
-    var chartStartsAtZero = false
-    let points: (Int) -> [TrendPoint]
+    let series: TrendSeriesStyle
     @ViewBuilder var detail: Detail
-
-    @State private var days = 7
-    @ScaledMetric(relativeTo: .largeTitle) private var valueSize = 48.0
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: NoopTheme.Space.m) {
                 header
-                PeriodPicker(days: $days)
-                TrendChart(points: points(days), color: color, label: title, format: format, startsAtZero: chartStartsAtZero)
-                    .noopCard()
+                TrendSection(series: series, date: date, missing: missing)
                 detail
             }
             .padding(.horizontal, NoopTheme.Space.screen)
@@ -34,16 +28,21 @@ struct DetailPage<Detail: View>: View {
     }
 
     private var header: some View {
-        VStack(alignment: .leading, spacing: NoopTheme.Space.xxs) {
+        VStack(alignment: .leading, spacing: NoopTheme.Space.xs) {
             Text(verbatim: DayKey.long(date))
                 .font(.subheadline)
                 .foregroundStyle(NoopTheme.textSecondary)
-            Text(verbatim: value)
-                .font(.system(size: valueSize, weight: .semibold))
-                .tracking(-1)
-                .monospacedDigit()
-                .contentTransition(.numericText())
-                .foregroundStyle(NoopTheme.textPrimary)
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .lastTextBaseline) {
+                    value
+                    Spacer(minLength: NoopTheme.Space.s)
+                    mark
+                }
+                VStack(alignment: .leading, spacing: NoopTheme.Space.xs) {
+                    value
+                    mark
+                }
+            }
             if let sentence {
                 Text(verbatim: sentence)
                     .font(.body)
@@ -51,5 +50,24 @@ struct DetailPage<Detail: View>: View {
             }
         }
         .accessibilityElement(children: .combine)
+    }
+
+    @ViewBuilder
+    private var value: some View {
+        if let figure {
+            HeroFigure(text: figure.number, unit: figure.unit)
+        } else if let missing {
+            Text(verbatim: missing)
+                .font(.title2.weight(.semibold))
+                .foregroundStyle(NoopTheme.textPrimary)
+        }
+    }
+
+    @ViewBuilder
+    private var mark: some View {
+        if let state {
+            StateMark(state)
+                .font(.title3.weight(.semibold))
+        }
     }
 }

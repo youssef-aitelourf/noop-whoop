@@ -6,151 +6,128 @@ struct WeightView: View {
     var date: String?
 
     @Environment(AppState.self) private var appState
-    @State private var days = 7
+    @State private var days = 30
+    @State private var showEntry = false
 
     private var loggedDate: String { date ?? appState.selectedDay.date }
 
     var body: some View {
+        let points = appState.trend(for: .weight, days: days, ending: loggedDate)
         ScrollView {
-            VStack(spacing: NoopTheme.Space.m) {
-                WeightEntryCard(date: loggedDate)
-                WeightTrendCard(date: loggedDate, days: $days)
-                WeightHistoryCard()
+            LazyVStack(alignment: .leading, spacing: NoopTheme.Space.m) {
+                WeightHeader(date: loggedDate, points: points)
+                PeriodPicker(days: $days)
+                WeightChart(points: points)
+                WeightHistory()
             }
             .padding(.horizontal, NoopTheme.Space.screen)
             .padding(.vertical, NoopTheme.Space.m)
         }
-        .scrollDismissesKeyboard(.interactively)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            Button {
+                showEntry = true
+            } label: {
+                Label("Noter mon poids", systemImage: "plus")
+            }
+            .buttonStyle(.noopPrimary)
+            .noopActionBar()
+        }
         .background(NoopTheme.background.ignoresSafeArea())
         .navigationTitle(VitalsTile.weight.title)
         .navigationBarTitleDisplayMode(.inline)
+        .sheet(isPresented: $showEntry) {
+            WeightEntrySheet(date: loggedDate)
+        }
     }
 }
 
-private struct WeightEntryCard: View {
+/// Last weight, then the change between the first and last weigh-in of the period.
+private struct WeightHeader: View {
     let date: String
+    let points: [TrendPoint]
 
     @Environment(AppState.self) private var appState
-    @State private var text = ""
-    @FocusState private var isEditing: Bool
-
-    private var kilograms: Double? { WeightLog.parse(text) }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: NoopTheme.Space.s) {
-            Text("Poids du \(DayKey.inSentence(date))")
-                .font(.headline)
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .lastTextBaseline) {
+                value
+                Spacer(minLength: NoopTheme.Space.s)
+                change(alignment: .trailing)
+            }
+            VStack(alignment: .leading, spacing: NoopTheme.Space.xs) {
+                value
+                change(alignment: .leading)
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    @ViewBuilder
+    private var value: some View {
+        if let kilograms = appState.tileValue(.weight, on: date) {
+            VStack(alignment: .leading, spacing: NoopTheme.Space.xxs) {
+                HeroFigure(text: kilograms.appFormatted(decimals: 1), unit: "kg")
+                if appState.tileSource(.weight, on: date) == .example {
+                    note(String(localized: "Donnée d'exemple"))
+                }
+            }
+        } else {
+            Text(verbatim: appState.missingReason(.weight, on: date)?.label ?? String(localized: "Pas de données"))
+                .font(.title2.weight(.semibold))
                 .foregroundStyle(NoopTheme.textPrimary)
+        }
+    }
 
-            HStack(alignment: .firstTextBaseline, spacing: NoopTheme.Space.xs) {
-                TextField("Poids", text: $text)
-                    .keyboardType(.decimalPad)
-                    .focused($isEditing)
-                    .font(.largeTitle.weight(.semibold))
+    @ViewBuilder
+    private func change(alignment: HorizontalAlignment) -> some View {
+        if let stats = PeriodStats(points) {
+            if stats.count > 1 {
+                let change = WeightChange(from: stats.first, to: stats.last, days: points.count)
+                VStack(alignment: alignment, spacing: NoopTheme.Space.xxs) {
+                    HStack(spacing: NoopTheme.Space.xs) {
+                        if let symbol = change.symbol {
+                            Image(systemName: symbol)
+                                .imageScale(.small)
+                                .accessibilityHidden(true)
+                        }
+                        Text(verbatim: change.amount)
+                    }
+                    .font(.headline)
                     .foregroundStyle(NoopTheme.textPrimary)
-                    .fixedSize()
-                    .noopField(isFocused: isEditing)
-                    .accessibilityLabel("Poids en kilogrammes")
-                Text(verbatim: "kg")
-                    .font(.title3)
-                    .foregroundStyle(NoopTheme.textSecondary)
-                    .accessibilityHidden(true)
+                    note(change.period)
+                }
+            } else {
+                note(String(localized: "Une seule pesée sur \(points.count) jours"))
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .contentShape(Rectangle())
-            .onTapGesture { isEditing = true }
-
-            origin
-                .font(.footnote)
-                .foregroundStyle(NoopTheme.textSecondary)
-
-            if kilograms == nil {
-                Text("Entre un poids entre 30 et 300 kg.")
-                    .font(.footnote)
-                    .foregroundStyle(NoopTheme.recoveryYellow)
-            }
-
-            Button(action: save) {
-                Text("Enregistrer")
-            }
-            .buttonStyle(.noopPrimary)
-            .disabled(kilograms == nil)
         }
-        .noopCard()
-        .onChange(of: date, initial: true) { prefill() }
-        .onChange(of: appState.weights) { prefill() }
     }
 
-    /// Says where the prefilled value comes from, so an estimate never looks like an entry.
-    private var origin: Text {
-        if appState.weights.contains(where: { $0.date == date }) {
-            return Text("Tu as saisi ce poids pour ce jour.")
-        }
-        if let earlier = appState.weights.last(where: { $0.date < date }) {
-            return Text("Rien de saisi ce jour-là. Valeur proposée : ta saisie du \(DayKey.withYear(earlier.date)).")
-        }
-        if let latest = appState.weights.last {
-            return Text("Rien de saisi jusqu'à ce jour. Valeur proposée : ta saisie du \(DayKey.withYear(latest.date)).")
-        }
-        return appState.showsExamples
-            ? Text("Tu n'as encore rien saisi. Cette valeur vient des données d'exemple.")
-            : Text("Tu n'as encore rien saisi.")
-    }
-
-    private func prefill() {
-        text = appState.tileValue(.weight, on: date)?.appFormatted(decimals: 1) ?? ""
-    }
-
-    private func save() {
-        guard let kilograms else { return }
-        isEditing = false
-        appState.saveWeight(kilograms, on: date)
+    private func note(_ text: String) -> some View {
+        Text(verbatim: text)
+            .font(.subheadline)
+            .foregroundStyle(NoopTheme.textSecondary)
     }
 }
 
-private struct WeightTrendCard: View {
-    let date: String
-
-    @Environment(AppState.self) private var appState
-    @Binding var days: Int
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: NoopTheme.Space.s) {
-            PeriodPicker(days: $days)
-            TrendChart(
-                points: appState.trend(for: .weight, days: days, ending: date),
-                color: NoopTheme.textPrimary,
-                label: VitalsTile.weight.title,
-                format: VitalsTile.weight.format
-            )
-        }
-        .noopCard()
-    }
-}
-
-private struct WeightHistoryCard: View {
+private struct WeightHistory: View {
     @Environment(AppState.self) private var appState
     @State private var entryToDelete: WeightEntry?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: NoopTheme.Space.xs) {
-            Text("Historique")
-                .font(.headline)
-                .foregroundStyle(NoopTheme.textPrimary)
-
+        LazyVStack(alignment: .leading, spacing: 0) {
+            Hairline()
             if appState.weights.isEmpty {
                 Text("Aucune saisie pour l'instant. Tes poids enregistrés apparaîtront ici.")
                     .font(.subheadline)
                     .foregroundStyle(NoopTheme.textSecondary)
+                    .padding(.vertical, NoopTheme.Space.m)
             }
-
             ForEach(appState.weights.reversed()) { entry in
-                if entry.date != appState.weights.last?.date { Hairline() }
                 WeightRow(entry: entry) { entryToDelete = entry }
+                Hairline()
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .noopCard()
         .confirmationDialog(
             "Supprimer cette saisie ?",
             isPresented: Binding(get: { entryToDelete != nil }, set: { if !$0 { entryToDelete = nil } }),
@@ -171,24 +148,112 @@ private struct WeightRow: View {
 
     var body: some View {
         HStack(spacing: NoopTheme.Space.s) {
-            VStack(alignment: .leading, spacing: NoopTheme.Space.xxs) {
-                Text(VitalsTile.weight.format(entry.kilograms))
-                    .font(.body.weight(.semibold))
+            DetailRow(name: DayKey.withYear(entry.date), value: VitalsTile.weight.format(entry.kilograms))
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Menu {
+                Button(role: .destructive, action: onDelete) {
+                    Label("Supprimer", systemImage: "trash")
+                }
+            } label: {
+                Image(systemName: "ellipsis")
                     .foregroundStyle(NoopTheme.textPrimary)
-                Text(DayKey.withYear(entry.date))
-                    .font(.footnote)
-                    .foregroundStyle(NoopTheme.textSecondary)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .accessibilityElement(children: .combine)
-
-            Button(role: .destructive, action: onDelete) {
-                Image(systemName: "trash")
                     .frame(minWidth: 44, minHeight: 44)
                     .contentShape(Rectangle())
             }
-            .tint(NoopTheme.recoveryRed)
-            .accessibilityLabel("Supprimer la saisie du \(DayKey.withYear(entry.date))")
+            .accessibilityLabel("Actions pour le \(DayKey.withYear(entry.date))")
         }
+        .padding(.vertical, NoopTheme.Space.xxs)
+    }
+}
+
+private struct WeightEntrySheet: View {
+    let date: String
+
+    @Environment(AppState.self) private var appState
+    @Environment(\.dismiss) private var dismiss
+    @State private var text = ""
+    @FocusState private var isEditing: Bool
+
+    private var kilograms: Double? { WeightLog.parse(text) }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: NoopTheme.Space.s) {
+                    Text("Poids du \(DayKey.inSentence(date))")
+                        .font(.headline)
+                        .foregroundStyle(NoopTheme.textPrimary)
+                    field
+                    origin
+                        .font(.footnote)
+                        .foregroundStyle(NoopTheme.textSecondary)
+                    if kilograms == nil {
+                        Text("Entre un poids entre 30 et 300 kg.")
+                            .font(.footnote)
+                            .foregroundStyle(NoopTheme.recoveryYellow)
+                    }
+                    Button(action: save) {
+                        Text("Enregistrer")
+                    }
+                    .buttonStyle(.noopPrimary)
+                    .disabled(kilograms == nil)
+                }
+                .padding(.horizontal, NoopTheme.Space.screen)
+                .padding(.vertical, NoopTheme.Space.m)
+            }
+            .background(NoopTheme.background)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Annuler") { dismiss() }
+                }
+            }
+        }
+        .presentationDetents([.medium, .large])
+        .onAppear {
+            text = appState.tileValue(.weight, on: date)?.appFormatted(decimals: 1) ?? ""
+            isEditing = true
+        }
+    }
+
+    private var field: some View {
+        HStack(alignment: .firstTextBaseline, spacing: NoopTheme.Space.xs) {
+            TextField("Poids", text: $text)
+                .keyboardType(.decimalPad)
+                .focused($isEditing)
+                .font(.largeTitle.weight(.semibold))
+                .foregroundStyle(NoopTheme.textPrimary)
+                .fixedSize()
+                .noopField(isFocused: isEditing)
+                .accessibilityLabel("Poids en kilogrammes")
+            Text(verbatim: "kg")
+                .font(.title3)
+                .foregroundStyle(NoopTheme.textSecondary)
+                .accessibilityHidden(true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .contentShape(Rectangle())
+        .onTapGesture { isEditing = true }
+    }
+
+    /// Says where the prefilled value comes from, so an estimate never looks like an entry.
+    private var origin: Text {
+        if appState.weights.contains(where: { $0.date == date }) {
+            return Text("Tu as saisi ce poids pour ce jour.")
+        }
+        if let earlier = appState.weights.last(where: { $0.date < date }) {
+            return Text("Rien de saisi ce jour-là. Valeur proposée : ta saisie du \(DayKey.withYear(earlier.date)).")
+        }
+        if let latest = appState.weights.last {
+            return Text("Rien de saisi jusqu'à ce jour. Valeur proposée : ta saisie du \(DayKey.withYear(latest.date)).")
+        }
+        return appState.showsExamples
+            ? Text("Tu n'as encore rien saisi. Cette valeur vient des données d'exemple.")
+            : Text("Tu n'as encore rien saisi.")
+    }
+
+    private func save() {
+        guard let kilograms else { return }
+        appState.saveWeight(kilograms, on: date)
+        dismiss()
     }
 }

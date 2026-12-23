@@ -4,15 +4,37 @@ import SwiftUI
 struct SleepDetail: View {
     let day: DaySummary
 
+    @Environment(AppState.self) private var appState
+
     var body: some View {
         if let score = day.sleep?.score {
             duration
             stages(score.stageSummary)
             efficiency(score.sleepEfficiencyPercentage)
             need(score.sleepNeeded)
+        } else if let phone = appState.phoneDay(on: day.date), phone.asleepMinutes != nil {
+            phoneNight(phone)
         } else {
             DetailSection(title: "La nuit") {
                 DetailNote("Aucune nuit analysée pour ce jour.")
+            }
+        }
+    }
+
+    /// Apple Health gives durations, without a score or a need.
+    private func phoneNight(_ phone: PhoneHealthDay) -> some View {
+        let rows: [(name: String, minutes: Double?)] = [
+            (String(localized: "Temps dormi"), phone.asleepMinutes),
+            (String(localized: "Profond"), phone.deepMinutes),
+            (String(localized: "Paradoxal (rêves)"), phone.remMinutes),
+            (String(localized: "Léger"), phone.coreMinutes),
+            (String(localized: "Éveillé"), phone.awakeMinutes),
+        ]
+        return DetailSection(title: "La nuit") {
+            ForEach(rows, id: \.name) { row in
+                if let minutes = row.minutes {
+                    DetailRow(name: row.name, value: time(Int(minutes * 60_000)))
+                }
             }
         }
     }

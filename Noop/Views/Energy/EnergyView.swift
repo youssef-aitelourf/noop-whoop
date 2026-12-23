@@ -13,12 +13,18 @@ struct EnergyView: View {
             title: String(localized: "Calories dépensées"),
             date: date,
             // The unit is in the sentence: at the largest sizes, number and unit would not fit on one line.
-            value: value.map(VitalsTile.calories.format) ?? "–",
-            sentence: sentence(energy, hasValue: value != nil),
-            color: NoopTheme.strainCyan,
-            format: VitalsTile.calories.format,
-            chartStartsAtZero: true,
-            points: { appState.trend(for: .calories, days: $0, ending: date) }
+            figure: value.map(VitalsTile.calories.figure),
+            missing: value == nil
+                ? appState.missingReason(.calories, on: date)?.label ?? String(localized: "Pas de données")
+                : nil,
+            sentence: value == nil ? nil : sentence(energy),
+            series: TrendSeriesStyle(
+                title: String(localized: "Calories dépensées"),
+                color: NoopTheme.strainCyan,
+                format: VitalsTile.calories.format,
+                startsAtZero: true,
+                points: { appState.trend(for: .calories, days: $0, ending: date) }
+            )
         ) {
             if let energy {
                 EnergyBreakdownSection(date: date, energy: energy)
@@ -29,11 +35,8 @@ struct EnergyView: View {
         }
     }
 
-    private func sentence(_ energy: EnergyBurned?, hasValue: Bool) -> String {
+    private func sentence(_ energy: EnergyBurned?) -> String {
         guard let energy else {
-            if !hasValue {
-                return appState.missingReason(.calories, on: date)?.label ?? String(localized: "Pas de données")
-            }
             return appState.showsExamples
                 ? String(localized: "kcal. Donnée d'exemple")
                 : String(localized: "kcal. Mesure incomplète")
