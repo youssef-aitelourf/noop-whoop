@@ -7,34 +7,38 @@ struct CoachProposalEditor: View {
     let message: CoachMessage
 
     @Environment(AppState.self) private var appState
+
+    var body: some View {
+        switch proposal.action {
+        case .addSession(let session, _):
+            SessionEditorView(date: session.date, session: session) { edited in
+                try await appState.accept(proposal, in: message, replacing: .addSession(edited, isEstimated: false))
+            }
+        case .editSession(let before, let after):
+            SessionEditorView(date: after.date, session: after) { edited in
+                try await appState.accept(proposal, in: message, replacing: .editSession(before: before, after: edited))
+            }
+        default:
+            CoachValuesEditor(proposal: proposal, message: message)
+        }
+    }
+}
+
+private struct CoachValuesEditor: View {
+    let proposal: CoachProposal
+    let message: CoachMessage
+
+    @Environment(AppState.self) private var appState
     @Environment(\.dismiss) private var dismiss
-    @State private var targets: MacroTargets
-    @State private var weightText: String
+    /// Nil while the values cannot be saved.
+    @State private var edited: CoachAction?
     @State private var isSaving = false
     @State private var failure: String?
-    @FocusState private var isWeightFocused: Bool
 
     init(proposal: CoachProposal, message: CoachMessage) {
         self.proposal = proposal
         self.message = message
-        var targets = MacroTargets.initial
-        var weightText = ""
-        switch proposal.action {
-        case .goals(let proposed): targets = proposed
-        case .weight(let kilograms, _): weightText = kilograms.appFormatted(decimals: 1)
-        case .food: break
-        }
-        _targets = State(initialValue: targets)
-        _weightText = State(initialValue: weightText)
-    }
-
-    /// Nil while the values cannot be saved.
-    private var edited: CoachAction? {
-        switch proposal.action {
-        case .goals: targets.kcal > 0 ? .goals(targets) : nil
-        case .weight: WeightLog.parse(weightText).map(CoachAction.weight)
-        case .food: nil
-        }
+        _edited = State(initialValue: proposal.action)
     }
 
     var body: some View {
@@ -72,30 +76,19 @@ struct CoachProposalEditor: View {
     @ViewBuilder
     private var fields: some View {
         switch proposal.action {
-        case .goals:
-            MacroGoalEditor(targets: $targets)
-            if targets.kcal <= 0 {
-                FormMessage(text: String(localized: "Choisis au moins quelques grammes."))
-            }
-        case .weight:
-            HStack(alignment: .firstTextBaseline, spacing: NoopTheme.Space.xs) {
-                TextField("Poids", text: $weightText)
-                    .keyboardType(.decimalPad)
-                    .focused($isWeightFocused)
-                    .font(.largeTitle.weight(.semibold))
-                    .monospacedDigit()
-                    .foregroundStyle(NoopTheme.textPrimary)
-                    .noopField(isFocused: isWeightFocused)
-                    .accessibilityLabel("Poids en kilogrammes")
-                Text(verbatim: "kg")
-                    .font(.title3)
-                    .foregroundStyle(NoopTheme.textSecondary)
-                    .accessibilityHidden(true)
-            }
-            if edited == nil {
-                FormMessage(text: String(localized: "Entre un poids entre 30 et 300 kg."))
-            }
-        case .food:
+        case .goals(let targets):
+            CoachGoalFields(initial: targets, edited: $edited)
+        case .weight(let kilograms, let date):
+            CoachWeightFields(
+                kilograms: kilograms, date: date ?? LocalDay.key(for: message.timestamp), edited: $edited
+            )
+        case .editFoods(let entries, let change):
+            CoachFoodFields(entries: entries, change: change, edited: $edited)
+        case .journal(let date, let habits, let notes):
+            CoachJournalFields(date: date, habits: habits, notes: notes, edited: $edited)
+        case .remember(let category, let content):
+            CoachMemoryFields(category: category, content: content, edited: $edited)
+        default:
             EmptyView()
         }
     }

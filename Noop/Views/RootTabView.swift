@@ -35,9 +35,13 @@ struct RootTabView: View {
                 .statusToast()
         }
         .onAppear { showSetup = appState.nutrition.shouldOfferSetup }
+        // Signing in, on a new iPhone too, brings the coach's history.
+        .onChange(of: appState.nutrition.account) { appState.syncCoachHistory() }
+        .onChange(of: appState.nutrition.needsPassword) { appState.syncCoachHistory() }
         .onChange(of: scenePhase) { _, phase in
             guard phase == .active else { return }
             appState.refreshIfStale()
+            appState.syncCoachHistory()
             appState.nutrition.refreshToday()
             appState.backup.scheduleSync(after: .seconds(1))
             refreshSteps()

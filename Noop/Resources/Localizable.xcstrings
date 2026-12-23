@@ -91,6 +91,16 @@
         }
       }
     },
+    "%@ répétitions" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ reps"
+          }
+        }
+      }
+    },
     "%@ sous ta moyenne" : {
       "localizations" : {
         "en" : {
@@ -361,6 +371,46 @@
         }
       }
     },
+    "%lld séries" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld set"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld sets"
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld série"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld séries"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "1 aliment ajouté" : {
       "localizations" : {
         "en" : {
@@ -427,6 +477,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "5 minutes more"
+          }
+        }
+      }
+    },
+    "À retenir" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To remember"
+          }
+        }
+      }
+    },
+    "Actions" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Actions"
           }
         }
       }
@@ -771,12 +841,42 @@
         }
       }
     },
+    "Aliments : %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Foods: %@"
+          }
+        }
+      }
+    },
     "Aliments à noter" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Foods to log"
+          }
+        }
+      }
+    },
+    "Aliments modifiés" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Foods changed"
+          }
+        }
+      }
+    },
+    "Aliments supprimés" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Foods deleted"
           }
         }
       }
@@ -961,6 +1061,16 @@
         }
       }
     },
+    "Aucune action pour l'instant." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No actions yet."
+          }
+        }
+      }
+    },
     "Aucune carte sélectionnée." : {
       "localizations" : {
         "en" : {
@@ -977,6 +1087,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No key"
+          }
+        }
+      }
+    },
+    "Aucune conversation pour l'instant." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No conversations yet."
           }
         }
       }
@@ -1067,6 +1187,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "More actions"
+          }
+        }
+      }
+    },
+    "avant %@, après %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "before %@, after %@"
+          }
+        }
+      }
+    },
+    "Avant : %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Before: %@"
           }
         }
       }
@@ -1221,6 +1361,16 @@
         }
       }
     },
+    "Catégorie" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Category"
+          }
+        }
+      }
+    },
     "Ce code n'est pas valide. Vérifie les chiffres." : {
       "localizations" : {
         "en" : {
@@ -1241,12 +1391,32 @@
         }
       }
     },
+    "Ce que tu ne changes pas reste comme avant." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What you don’t change stays as it was."
+          }
+        }
+      }
+    },
     "Ce sont des repères d'entraînement, pas un avis médical." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "These are training guides, not medical advice."
+          }
+        }
+      }
+    },
+    "Ces aliments ont déjà été supprimés ou déplacés." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "These foods have already been deleted or moved."
           }
         }
       }
@@ -1297,6 +1467,56 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "This iPhone and your account both have data."
+          }
+        }
+      }
+    },
+    "Cette note n'existe plus dans la mémoire." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This note is no longer in the memory."
+          }
+        }
+      }
+    },
+    "Cette pesée n'existe plus." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This weigh-in no longer exists."
+          }
+        }
+      }
+    },
+    "Cette séance n'existe plus." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This session no longer exists."
+          }
+        }
+      }
+    },
+    "Changer l'heure" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Change the time"
+          }
+        }
+      }
+    },
+    "Changer le jour" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Change the day"
           }
         }
       }
@@ -1681,6 +1901,16 @@
         }
       }
     },
+    "Connecte-toi à ton compte Noop pour effacer aussi l'historique du serveur." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign in to your Noop account to erase the server history too."
+          }
+        }
+      }
+    },
     "Connecte-toi à ton compte Noop." : {
       "localizations" : {
         "en" : {
@@ -1797,6 +2027,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Continue"
+          }
+        }
+      }
+    },
+    "Conversations" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conversations"
           }
         }
       }
@@ -1957,6 +2197,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Date of birth"
+          }
+        }
+      }
+    },
+    "Déjà à jour" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Already up to date"
           }
         }
       }
@@ -2287,6 +2537,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Email"
+          }
+        }
+      }
+    },
+    "Échec" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Failed"
+          }
+        }
+      }
+    },
+    "Effacer" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erase"
+          }
+        }
+      }
+    },
+    "Effacer l'historique" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erase the history"
+          }
+        }
+      }
+    },
+    "Effacer l'historique ?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erase the history?"
           }
         }
       }
@@ -2731,6 +3021,26 @@
         }
       }
     },
+    "Heure et durée à vérifier." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check the time and duration."
+          }
+        }
+      }
+    },
+    "Historique" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "History"
+          }
+        }
+      }
+    },
     "HRV CV 7j" : {
       "localizations" : {
         "en" : {
@@ -2931,6 +3241,16 @@
         }
       }
     },
+    "Inchangé" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unchanged"
+          }
+        }
+      }
+    },
     "Indicateurs" : {
       "localizations" : {
         "en" : {
@@ -3091,6 +3411,16 @@
         }
       }
     },
+    "Journal du %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Journal of %@"
+          }
+        }
+      }
+    },
     "Journal enregistré" : {
       "localizations" : {
         "en" : {
@@ -3147,6 +3477,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The time gap between two beats. Higher than usual is a good sign."
+          }
+        }
+      }
+    },
+    "L'écran est vidé. L'historique garde les messages, et la mémoire du coach reste." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The screen is cleared. The history keeps the messages, and the coach’s memory stays."
           }
         }
       }
@@ -3257,6 +3597,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The share of workouts in the total from the strap or WHOOP."
+          }
+        }
+      }
+    },
+    "La quantité de « %@ » est trop grande." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The quantity of “%@” is too large."
           }
         }
       }
@@ -3461,22 +3811,22 @@
         }
       }
     },
+    "Les conversations et les actions sont effacées sur cet iPhone et sur le serveur. C'est définitif." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conversations and actions are erased on this iPhone and on the server. This cannot be undone."
+          }
+        }
+      }
+    },
     "Les macros dépassent 100 g pour 100 g. Vérifie les valeurs." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "The macros add up to more than 100 g per 100 g. Check the values."
-          }
-        }
-      }
-    },
-    "Les messages sont effacés. La mémoire du coach reste." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The messages are deleted. The coach's memory stays."
           }
         }
       }
@@ -3651,6 +4001,16 @@
         }
       }
     },
+    "Mémoire : %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Memory: %@"
+          }
+        }
+      }
+    },
     "Mes objectifs de macros sont-ils adaptés ?" : {
       "localizations" : {
         "en" : {
@@ -3767,6 +4127,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Default model"
+          }
+        }
+      }
+    },
+    "Modifier les aliments" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Change the foods"
           }
         }
       }
@@ -3891,6 +4261,16 @@
         }
       }
     },
+    "non" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "no"
+          }
+        }
+      }
+    },
     "Non connecté" : {
       "localizations" : {
         "en" : {
@@ -3971,6 +4351,26 @@
         }
       }
     },
+    "Note oubliée : %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Note forgotten: %@"
+          }
+        }
+      }
+    },
+    "Notes" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notes"
+          }
+        }
+      }
+    },
     "Notes dans la mémoire du coach : %lld" : {
       "localizations" : {
         "en" : {
@@ -4037,6 +4437,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nutrition"
+          }
+        }
+      }
+    },
+    "Objectif : %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Goal: %@"
           }
         }
       }
@@ -4121,12 +4531,32 @@
         }
       }
     },
+    "Oublier" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Forget"
+          }
+        }
+      }
+    },
     "Oublier le bracelet" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Forget the strap"
+          }
+        }
+      }
+    },
+    "oui" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "yes"
           }
         }
       }
@@ -4321,6 +4751,16 @@
         }
       }
     },
+    "Pesée supprimée" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weigh-in deleted"
+          }
+        }
+      }
+    },
     "Petit-déjeuner" : {
       "localizations" : {
         "en" : {
@@ -4421,6 +4861,16 @@
         }
       }
     },
+    "Poids : %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weight: %@"
+          }
+        }
+      }
+    },
     "Poids d'une portion, en grammes" : {
       "localizations" : {
         "en" : {
@@ -4507,6 +4957,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Per 100 ml"
+          }
+        }
+      }
+    },
+    "Pour : %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "For: %@"
           }
         }
       }
@@ -4611,6 +5071,16 @@
         }
       }
     },
+    "Protéines %@ g, glucides nets %@ g, lipides %@ g" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Protein %@ g, net carbs %@ g, fat %@ g"
+          }
+        }
+      }
+    },
     "Protéines (g)" : {
       "localizations" : {
         "en" : {
@@ -4647,6 +5117,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Quantity"
+          }
+        }
+      }
+    },
+    "Quantité (g)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quantity (g)"
           }
         }
       }
@@ -4981,6 +5461,16 @@
         }
       }
     },
+    "Rien n'a été effacé. %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing was erased. %@"
+          }
+        }
+      }
+    },
     "Rien n'a pu être lu. Réessaie avec une photo nette, ou saisis les valeurs." : {
       "localizations" : {
         "en" : {
@@ -5247,6 +5737,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sign out?"
+          }
+        }
+      }
+    },
+    "Séance ajoutée" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Session added"
+          }
+        }
+      }
+    },
+    "Séance modifiée" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Session changed"
+          }
+        }
+      }
+    },
+    "Séance supprimée" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Session deleted"
           }
         }
       }
@@ -5531,12 +6051,32 @@
         }
       }
     },
+    "Supprimer des aliments" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete foods"
+          }
+        }
+      }
+    },
     "Supprimer la clé" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Delete the key"
+          }
+        }
+      }
+    },
+    "Supprimer la séance" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete the session"
           }
         }
       }
@@ -5557,6 +6097,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Deleted: %@"
+          }
+        }
+      }
+    },
+    "Supprimer une pesée" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete a weigh-in"
           }
         }
       }
@@ -5871,6 +6421,16 @@
         }
       }
     },
+    "Toi" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You"
+          }
+        }
+      }
+    },
     "Ton compte se crée sur le serveur, pas ici." : {
       "localizations" : {
         "en" : {
@@ -6037,6 +6597,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "All"
+          }
+        }
+      }
+    },
+    "Tout accepter" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accept all"
           }
         }
       }
@@ -6487,6 +7057,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "© Open Food Facts contributors"
+          }
+        }
+      }
+    },
+    "« %@ » n'existe plus. Il a peut-être été supprimé." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” no longer exists. It may have been deleted."
           }
         }
       }

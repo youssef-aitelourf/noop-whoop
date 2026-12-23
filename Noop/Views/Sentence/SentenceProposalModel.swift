@@ -15,6 +15,10 @@ final class SentenceProposalModel: Identifiable {
 
     let sentence: String
     let date: String
+    /// "HH:mm". Nil notes the foods at the time it is when adding.
+    let time: String?
+    /// Told why adding failed.
+    @ObservationIgnored var onFailure: (String) -> Void = { _ in }
 
     private(set) var rows: [Row] = []
     /// Meal of the foods that do not keep their own.
@@ -29,9 +33,11 @@ final class SentenceProposalModel: Identifiable {
     private(set) var offersSearch = false
     var correction = ""
 
-    init(sentence: String, date: String) {
+    init(sentence: String, date: String, time: String? = nil) {
         self.sentence = sentence
         self.date = date
+        self.time = time
+        if let time, let chosen = CoachClock.date(date, time) { meal = Meal.suggested(at: chosen) }
     }
 
     var found: [Row] { rows.filter { $0.item.food != nil } }
@@ -150,7 +156,7 @@ final class SentenceProposalModel: Identifiable {
         errorMessage = nil
         offersSearch = false
         defer { isAdding = false }
-        let eatenAt = Self.instant(on: date, at: Date())
+        let eatenAt = time.flatMap { CoachClock.date(date, $0) } ?? Self.instant(on: date, at: Date())
         for row in found where !row.isAdded {
             guard let food = row.item.food else { continue }
             let draft = EntryDraft(
@@ -178,6 +184,7 @@ final class SentenceProposalModel: Identifiable {
                     ? String(localized: "Il reste 1 aliment à ajouter.")
                     : String(localized: "Il reste \(pendingCount) aliments à ajouter.")
                 errorMessage = "\(left) \(error.localizedDescription)"
+                onFailure(error.localizedDescription)
                 return false
             }
         }

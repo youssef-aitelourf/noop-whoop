@@ -66,7 +66,7 @@ private struct SessionRow: View {
 
     var body: some View {
         let sport = WhoopSports.meta(for: session.sportId).localizedName
-        HStack(spacing: NoopTheme.Space.s) {
+        HStack(alignment: .top, spacing: NoopTheme.Space.s) {
             Button(action: onEdit) {
                 VStack(alignment: .leading, spacing: NoopTheme.Space.xxs) {
                     ViewThatFits(in: .horizontal) {
@@ -84,6 +84,7 @@ private struct SessionRow: View {
                         .font(.footnote)
                         .monospacedDigit()
                         .foregroundStyle(NoopTheme.textSecondary)
+                    ExerciseList(session: session)
                 }
                 .multilineTextAlignment(.leading)
                 .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
