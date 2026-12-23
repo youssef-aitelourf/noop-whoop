@@ -83,7 +83,7 @@ final class CoachActionTests: XCTestCase {
         let snapshot = NoopAnalyticsEngine.buildSnapshot(
             dataset: SyntheticWhoopGenerator.generate(scenario: .balanced, seed: 1).dataset, journal: [:], scenario: .balanced
         )
-        let context = context()
+        let actionContext = context()
         let message = await NoopCoachService().reply(
             userMessage: "Le lactel, bjorg, noix de cajou était à 10h", history: [], snapshot: snapshot,
             selectedDate: snapshot.latestDay.date, apiKey: nil,
@@ -92,7 +92,7 @@ final class CoachActionTests: XCTestCase {
                 XCTAssertTrue(instructions.contains("F1 12:00 déjeuner : Lait (Lactel), 100 g"), instructions)
                 return CoachServerReply(text: #"<action>{"type":"edit_food","items":["F1"],"time":"10:00"}</action>"#, model: "a/b")
             },
-            actions: context
+            actions: actionContext
         )
         XCTAssertEqual(message.content, "Voici ma proposition.")
         XCTAssertEqual(message.proposals?.map(\.action), [.editFoods([foods[0]], change: CoachFoodChange(time: "10:00"))])

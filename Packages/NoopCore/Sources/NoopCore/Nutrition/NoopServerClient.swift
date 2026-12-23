@@ -247,8 +247,8 @@ public struct NoopServerClient: Sendable {
             query["before"] = event.at.formatted(.iso8601)
             query["before_id"] = event.id.uuidString.lowercased()
         }
-        let data = try await data("GET", ["coach", "log"], query: query, body: nil, timeout: 60)
-        guard let page = try? Self.plainDecoder.decode(Page.self, from: data) else {
+        let payload = try await data("GET", ["coach", "log"], query: query, body: nil, timeout: 60)
+        guard let page = try? Self.plainDecoder.decode(Page.self, from: payload) else {
             throw NoopServerError.unexpectedAnswer
         }
         return (page.events.compactMap(\.payload), page.more)

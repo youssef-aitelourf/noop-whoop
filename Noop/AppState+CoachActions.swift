@@ -42,7 +42,7 @@ extension AppState {
         guard !applyingProposals.contains(proposal.id), isPending(proposal, in: message) else { return }
         // Read now: the conversation can be cleared while saving.
         let isFiled = coachMessages.contains { $0.id == message.id }
-        let isExample = isExample(message)
+        let aboutExamples = isExample(message)
         let before = previousValue(of: action, in: message)
         applyingProposals.insert(proposal.id)
         defer { applyingProposals.remove(proposal.id) }
@@ -52,7 +52,7 @@ extension AppState {
             guard isFiled else { return }
             history.append(
                 .decision(outcome, proposalId: proposal.id, action: action, before: before, detail: detail),
-                on: message, isExample: isExample
+                on: message, isExample: aboutExamples
             )
         }
         do {

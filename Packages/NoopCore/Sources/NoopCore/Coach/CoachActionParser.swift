@@ -142,10 +142,10 @@ private struct ActionDraft {
             try required(text("foods"))
         }
         guard !words.isEmpty else { throw Unusable() }
-        let date = try date()
-        let time = try time()
-        if let time { try past(date: date ?? context.today, time: time) }
-        return .food(String(words.prefix(500)), date: date, time: time)
+        let day = try date()
+        let clock = try time()
+        if let clock { try past(date: day ?? context.today, time: clock) }
+        return .food(String(words.prefix(500)), date: day, time: clock)
     }
 
     private func editFoods() throws -> CoachAction {
@@ -172,22 +172,22 @@ private struct ActionDraft {
     private func addSession() throws -> CoachAction {
         let sportId = try required(sport())
         let day = try date()
-        let time = try time()
+        let clock = try time()
         let given = try minutes()
-        var minutes = given ?? 60
+        var duration = given ?? 60
         var date = day ?? context.today
         let start: Date
-        if let time {
-            start = try past(date: date, time: time)
+        if let clock {
+            start = try past(date: date, time: clock)
             let elapsed = Int(context.now.timeIntervalSince(start) / 60)
             // Without a duration, a session that has just ended is shorter than an hour.
-            if given == nil, elapsed >= 5 { minutes = min(minutes, elapsed) }
-            guard minutes <= elapsed else { throw Unusable() }
+            if given == nil, elapsed >= 5 { duration = min(duration, elapsed) }
+            guard duration <= elapsed else { throw Unusable() }
         } else {
-            let latest = context.now.addingTimeInterval(Double(-minutes * 60))
+            let latest = context.now.addingTimeInterval(Double(-duration * 60))
             let usual = ["morning": "09:00", "midday": "12:30", "afternoon": "15:00", "evening": "19:00"]
-            if let clock = usual[try text("moment")?.lowercased() ?? ""] {
-                start = min(try required(context.instant(date: date, time: clock)), latest)
+            if let momentClock = usual[try text("moment")?.lowercased() ?? ""] {
+                start = min(try required(context.instant(date: date, time: momentClock)), latest)
                 date = LocalDay.key(for: start, timeZone: context.timeZone)
             } else if date == context.today {
                 start = latest
@@ -197,26 +197,26 @@ private struct ActionDraft {
             }
         }
         let session = ManualSession(
-            date: date, sportId: sportId, start: start, minutes: minutes, exercises: try exercises(), note: try note()
+            date: date, sportId: sportId, start: start, minutes: duration, exercises: try exercises(), note: try note()
         )
-        return .addSession(session, isEstimated: time == nil || given == nil)
+        return .addSession(session, isEstimated: clock == nil || given == nil)
     }
 
     private func editSession() throws -> CoachAction {
         let before = try item("S", in: context.listedSessions)
         let day = try date()
-        let time = try time()
-        let minutes = try minutes()
+        let newTime = try time()
+        let newMinutes = try minutes()
         var date = before.date
         var start = before.start
         let clock = context.time(of: before.start)
-        if day.map({ $0 != before.date }) == true || time.map({ $0 != clock }) == true {
+        if day.map({ $0 != before.date }) == true || newTime.map({ $0 != clock }) == true {
             date = day ?? before.date
-            start = try required(context.instant(date: date, time: time ?? clock))
+            start = try required(context.instant(date: date, time: newTime ?? clock))
         }
         let after = ManualSession(
             id: before.id, date: date, sportId: try sport() ?? before.sportId, start: start,
-            minutes: minutes ?? before.minutes, steps: before.steps,
+            minutes: newMinutes ?? before.minutes, steps: before.steps,
             exercises: try exercises() ?? before.exercises, note: try note() ?? before.note
         )
         guard after != before else { throw Unusable() }
@@ -311,8 +311,8 @@ private struct ActionDraft {
 
     /// Accepts "09:05", "9:05", "10h" and "10h30".
     private func time() throws -> String? {
-        guard let text = try text("time") else { return nil }
-        let compact = text.lowercased().filter { !$0.isWhitespace }
+        guard let raw = try text("time") else { return nil }
+        let compact = raw.lowercased().filter { !$0.isWhitespace }
         let match = try required(compact.wholeMatch(of: /(\d{1,2})(?:h(\d{2})?|:(\d{2}))/))
         let hour = try required(Int(match.output.1))
         let minute = Int(match.output.2 ?? match.output.3 ?? "0") ?? 0
