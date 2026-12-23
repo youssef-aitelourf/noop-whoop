@@ -220,6 +220,44 @@ public struct NoopServerClient: Sendable {
         )
     }
 
+    /// 100 lines at most. Lines the server already has are ignored.
+    public func appendCoachLog(_ events: [CoachLogEvent]) async throws {
+        struct Line: Encodable {
+            let id: UUID, at: Date, kind: CoachLogEvent.Kind, payload: CoachLogEvent
+        }
+        let lines = events.map { Line(id: $0.id, at: $0.at, kind: $0.kind, payload: $0) }
+        let body = try Self.plainEncoder.encode(["events": lines])
+        _ = try await data("POST", ["coach", "log"], query: [:], body: body, timeout: 60)
+    }
+
+    /// Newest first. A line this version cannot read is skipped.
+    public func coachLog(before event: CoachLogEvent? = nil, limit: Int = 100) async throws -> (events: [CoachLogEvent], more: Bool) {
+        struct Line: Decodable {
+            let payload: CoachLogEvent?
+            enum CodingKeys: CodingKey { case payload }
+            init(from decoder: Decoder) throws {
+                payload = try? decoder.container(keyedBy: CodingKeys.self).decode(CoachLogEvent.self, forKey: .payload)
+            }
+        }
+        struct Page: Decodable {
+            let events: [Line], more: Bool
+        }
+        var query = ["limit": String(limit)]
+        if let event {
+            query["before"] = event.at.formatted(.iso8601)
+            query["before_id"] = event.id.uuidString.lowercased()
+        }
+        let payload = try await data("GET", ["coach", "log"], query: query, body: nil, timeout: 60)
+        guard let page = try? Self.plainDecoder.decode(Page.self, from: payload) else {
+            throw NoopServerError.unexpectedAnswer
+        }
+        return (page.events.compactMap(\.payload), page.more)
+    }
+
+    public func deleteCoachLog() async throws {
+        _ = try await data("DELETE", ["coach", "log"], query: [:], body: nil, timeout: 60)
+    }
+
     // MARK: Copy of the iPhone's data
 
     public func backupList() async throws -> [BackupBlockInfo] {

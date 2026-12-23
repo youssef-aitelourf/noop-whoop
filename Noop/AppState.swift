@@ -79,9 +79,16 @@ final class AppState {
     // MARK: Server account
     let nutrition: NutritionStore
     let backup: BackupSync
+    let history: CoachHistory
 
     // MARK: Transient UI state
     var isSendingCoach: Bool = false
+    /// Proposals being saved, and why the last try of one failed.
+    var applyingProposals: Set<String> = []
+    var proposalFailures: [String: String] = [:]
+    @ObservationIgnored var attemptedDeletions: Set<String> = []
+    /// Debug samples: never saved, never filed.
+    var sampleCoachMessages: [CoachMessage] = []
     var isSyncingWhoop: Bool = false
     var isSyncingHealthKit: Bool = false
     var healthKitError: String?
@@ -91,7 +98,7 @@ final class AppState {
     // MARK: Settings
     /// The source chosen: `.phone` (my data) or `.synthetic` (examples). `snapshot.mode` says what WHOOP gives.
     var mode: DataMode
-    private var realDataSince: Date?
+    private(set) var realDataSince: Date?
     /// The day that was today at the last look, to follow it when it changes.
     private var knownToday = LocalDay.today
     var scenario: SyntheticScenario
@@ -113,7 +120,7 @@ final class AppState {
     // MARK: Private datasets & services
     private var syntheticDataset: WhoopDataset
     private var liveDataset: WhoopDataset?
-    private var journalEntries: [String: JournalEntry]
+    private(set) var journalEntries: [String: JournalEntry]
     private var syntheticSeedCounter: UInt64 = 42
 
     private let bleManager = Whoop4BLEManager()
@@ -200,6 +207,7 @@ final class AppState {
         let nutrition = NutritionStore()
         self.nutrition = nutrition
         self.backup = BackupSync(nutrition: nutrition)
+        self.history = CoachHistory(nutrition: nutrition)
 
         let activeDataset = resolvedMode == .synthetic
             ? syntheticDataset
@@ -221,6 +229,7 @@ final class AppState {
         configureHealthKitCallbacks()
         backup.source = self
         refreshExampleData()
+        syncCoachHistory()
 
         if let tabOverride = env["NOOP_INITIAL_TAB"]?.lowercased() {
             switch tabOverride {
@@ -823,13 +832,19 @@ final class AppState {
 
         // What was said about the examples is not sent along with my data.
         let priorHistory = coachMessages.filter { showsExamples || $0.timestamp >= realDataSince ?? .distantPast }
-        coachMessages.append(CoachMessage(role: .user, content: trimmed))
+        let question = CoachMessage(role: .user, content: trimmed)
+        let isAboutExamples = showsExamples
+        let owner = history.accountKey
+        coachMessages.append(question)
+        history.append(.message(question), isExample: isAboutExamples, owner: owner)
         isSendingCoach = true
         defer { isSendingCoach = false }
 
         // Decided before reading the meals: an ended session is then explained by the server's answer.
         let server = coachUsesServer ? coachServerRoute : nil
+        async let loadedActions = coachActionContext()
         let nutritionContext = await coachNutritionContext()
+        let actions = await loadedActions
         let phone = showsExamples
             ? CoachPhoneData()
             : CoachPhoneData(days: phoneDays, steps: stepsByDay, weights: weights, sessions: sessions)
@@ -845,9 +860,11 @@ final class AppState {
             nutrition: nutritionContext,
             server: server,
             phone: phone,
-            visualData: coachVisualData(nutrition: nutritionContext)
+            visualData: coachVisualData(nutrition: nutritionContext),
+            actions: actions
         )
         coachMessages.append(reply)
+        history.append(.message(reply), isExample: isAboutExamples, owner: owner)
         persist()
     }
 
@@ -899,42 +916,9 @@ final class AppState {
         persist()
     }
 
-    // MARK: Coach proposals
+    // MARK: Coach conversation
 
-    /// Applies a goal or a weight the user accepted. Foods go through the food proposal screen first.
-    func accept(_ proposal: CoachProposal, in message: CoachMessage) async throws {
-        try await accept(proposal, in: message, replacing: proposal.action)
-    }
-
-    /// The same, with the values the user corrected.
-    func accept(_ proposal: CoachProposal, in message: CoachMessage, replacing action: CoachAction) async throws {
-        switch action {
-        case .goals(let targets):
-            try await nutrition.saveGoal(targets)
-            showStatus(String(localized: "Objectif changé"))
-        case .weight(let kilograms):
-            saveWeight(kilograms, on: LocalDay.key(for: message.timestamp))
-        case .food:
-            break
-        }
-        setStatus(.accepted, of: proposal, in: message, action: action)
-    }
-
-    func refuse(_ proposal: CoachProposal, in message: CoachMessage) {
-        setStatus(.refused, of: proposal, in: message)
-    }
-
-    private func setStatus(
-        _ status: CoachProposal.Status, of proposal: CoachProposal, in message: CoachMessage, action: CoachAction? = nil
-    ) {
-        guard let place = coachMessages.firstIndex(where: { $0.id == message.id }),
-              let index = coachMessages[place].proposals?.firstIndex(where: { $0.id == proposal.id })
-        else { return }
-        coachMessages[place].proposals?[index].status = status
-        if let action { coachMessages[place].proposals?[index].action = action }
-        persist()
-    }
-
+    /// Empties the screen. The history keeps the messages.
     func clearCoachHistory() {
         coachMessages = []
         persist()
@@ -943,25 +927,33 @@ final class AppState {
     // MARK: Coach memory
 
     func addCoachMemory(category: CoachMemoryCategory, content: String) {
-        guard let text = Self.nonEmpty(content) else { return }
         do {
-            try NoopSQLiteStore.shared.saveMemoryItem(CoachMemoryItem(category: category, content: text))
-            reloadCoachMemory()
-            backup.scheduleSync()
-            showStatus(String(localized: "Mémoire du coach mise à jour"))
+            try saveMemory(category: category, content: content)
         } catch {
             showError(String(localized: "Impossible d'enregistrer la mémoire : \(error.localizedDescription)"))
         }
     }
 
+    func saveMemory(category: CoachMemoryCategory, content: String) throws {
+        guard let text = Self.nonEmpty(content) else { return }
+        try NoopSQLiteStore.shared.saveMemoryItem(CoachMemoryItem(category: category, content: text))
+        reloadCoachMemory()
+        backup.scheduleSync()
+        showStatus(String(localized: "Mémoire du coach mise à jour"))
+    }
+
     func deleteCoachMemory(id: String) {
         do {
-            try NoopSQLiteStore.shared.deleteMemoryItem(id: id)
-            reloadCoachMemory()
-            backup.scheduleSync()
+            try removeMemory(id: id)
         } catch {
             showError(String(localized: "Impossible de supprimer la mémoire : \(error.localizedDescription)"))
         }
+    }
+
+    func removeMemory(id: String) throws {
+        try NoopSQLiteStore.shared.deleteMemoryItem(id: id)
+        reloadCoachMemory()
+        backup.scheduleSync()
     }
 
     // MARK: WHOOP 4.0 Bluetooth
@@ -1234,7 +1226,7 @@ final class AppState {
         knownToday = LocalDay.today
     }
 
-    private func persist() {
+    func persist() {
         let state = PersistedNoopState(
             mode: mode,
             scenario: scenario,

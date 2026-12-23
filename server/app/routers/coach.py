@@ -1,6 +1,11 @@
-from fastapi import APIRouter, HTTPException, Request
+from typing import Annotated
+from uuid import UUID
 
-from app import coach
+from fastapi import APIRouter, HTTPException, Query, Request
+from fastapi.responses import JSONResponse
+
+from app import coach, coach_log
+from app.backup import PlausibleDate
 from app.deps import SettingsDep, StoreDep, UserDep, allow
 from app.language_model import ModelUnavailable
 
@@ -48,3 +53,27 @@ def reply(
     except ModelUnavailable:
         raise HTTPException(502, "Le modèle ne répond pas. Réessaie, ou choisis un autre modèle.") from None
     return coach.Reply(text=text, model=model)
+
+
+@router.post("/coach/log", status_code=204)
+def append_log(body: coach_log.EventsIn, user: UserDep, store: StoreDep) -> None:
+    coach_log.append(store, user.id, body.events)
+
+
+# `JSONResponse` sends the stored lines as is, like the copies of the iPhone's data.
+@router.get("/coach/log")
+def get_log(
+    user: UserDep,
+    store: StoreDep,
+    before: PlausibleDate | None = None,
+    before_id: UUID | None = None,
+    limit: Annotated[int, Query(ge=1, le=200)] = 100,
+) -> JSONResponse:
+    if (before is None) != (before_id is None):
+        raise HTTPException(422, "Il faut donner `before` et `before_id` ensemble.")
+    return JSONResponse(coach_log.page(store, user.id, before, before_id, limit))
+
+
+@router.delete("/coach/log", status_code=204)
+def delete_log(user: UserDep, store: StoreDep) -> None:
+    coach_log.delete(store, user.id)

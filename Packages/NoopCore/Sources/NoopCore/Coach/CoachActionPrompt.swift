@@ -1,0 +1,149 @@
+import Foundation
+
+/// Tells the coach what it can change and gives each item a reference. Never cut: every list is bounded.
+enum CoachActionPrompt {
+    static func block(_ context: CoachActionContext) -> String {
+        var blocks = [rules(context), now(context)]
+        blocks.append(contentsOf: [foods(context), sessions(context), weights(context), memory(context), decisions(context)].compactMap { $0 })
+        blocks.append(actions(context))
+        return blocks.joined(separator: "\n\n")
+    }
+
+    private static func rules(_ context: CoachActionContext) -> String {
+        var rules = coreText("""
+        === PROPOSITIONS ===
+        Tu PEUX faire tous les changements de la liste « Actions » : propose-les, l'athlète les valide avec un bouton. Ne dis jamais que tu ne peux pas changer ce qu'elle couvre, ne l'envoie pas le faire à la main, n'écris jamais « noté », « corrigé », « supprimé » ni « enregistré » : rien ne change avant son accord. Écris plutôt « Voici ta séance, à valider. »
+        - Propose s'il le demande, ou s'il dit ce qu'il a mangé, fait ou pesé.
+        - Avec des propositions : une seule phrase courte, puis les balises à la fin, une par ligne, 6 au plus. N'en parle pas.
+        - Utilise seulement les références des listes ci-dessous (F, S, W, M).
+        - Une séance déjà faite va dans une action « session », jamais dans un visuel « plan ».
+        - N'invente ni charge, ni répétitions, ni valeur nutritionnelle (l'app cherche les aliments dans sa base). Un champ qu'il n'a pas dit s'omet : heure, durée, repas. Séance « ce matin » sans heure : moment (morning, midday, afternoon, evening), pas time.
+        - Dates AAAA-MM-JJ, heures HH:MM, jamais dans le futur.
+        """)
+        if context.hasAccount, !context.foods.isEmpty {
+            rules += "\n" + coreText("- Des aliments à des heures différentes : un « edit_food » par heure, avec tous ses aliments dans « items ». « Le reste » = les aliments de ce jour que l'athlète n'a pas nommés.")
+        }
+        return rules
+    }
+
+    private static func now(_ context: CoachActionContext) -> String {
+        coreText("Maintenant : \(day(context.now, context)) \(context.today), \(context.time(of: context.now)). Hier : \(LocalDay.key(for: context.day(-1), timeZone: context.timeZone)).")
+    }
+
+    private static func day(_ date: Date, _ context: CoachActionContext) -> String {
+        var style = Date.FormatStyle(locale: AppLanguage.current.locale, timeZone: context.timeZone).weekday(.wide)
+        style.calendar = context.calendar
+        return date.formatted(style)
+    }
+
+    // MARK: Lists
+
+    private static func list(_ title: String, _ lines: [String]) -> String? {
+        lines.isEmpty ? nil : ([title] + lines).joined(separator: "\n")
+    }
+
+    private static func short(_ text: String, _ length: Int) -> String {
+        String(text.replacing("\n", with: " ").unicodeScalars.prefix(length))
+    }
+
+    private static func foods(_ context: CoachActionContext) -> String? {
+        guard context.hasAccount else { return nil }
+        var lines: [String] = []
+        var date = ""
+        for (index, entry) in context.listedFoods.enumerated() {
+            if entry.date != date {
+                date = entry.date
+                let name = context.instant(date: date, time: "12:00").map { day($0, context) + " " } ?? ""
+                lines.append("\(name)\(date) :")
+            }
+            let brand = entry.brand.map { " (\(short($0, 30)))" } ?? ""
+            lines.append("F\(index + 1) \(context.time(of: entry.eatenAt)) \(entry.meal.promptName) : \(short(entry.foodName, 60))\(brand), \(Int(entry.grams.rounded())) g")
+        }
+        return list(coreText("Aliments notés (référence, heure, repas) :"), lines)
+    }
+
+    private static func sessions(_ context: CoachActionContext) -> String? {
+        let lines = context.listedSessions.enumerated().map { index, session in
+            let sport = WhoopSports.meta(for: session.sportId).localizedName
+            var line = "S\(index + 1) \(session.date) \(context.time(of: session.start)), \(session.minutes) min, \(sport)"
+            // The exercises of older sessions are not repeated.
+            if index < 8, let exercises = session.exercises, !exercises.isEmpty {
+                line += " : " + short(exercises.map(exercise).joined(separator: " ; "), 500)
+            }
+            if let note = session.note { line += " (\(short(note, 80)))" }
+            return line
+        }
+        return list(coreText("Séances :"), lines)
+    }
+
+    private static func exercise(_ exercise: SessionExercise) -> String {
+        var parts = [exercise.name]
+        if let sets = exercise.sets { parts.append(exercise.reps.map { "\(sets)x\($0)" } ?? "\(sets)x") }
+        else if let reps = exercise.reps { parts.append(reps) }
+        if let kilograms = exercise.kilograms { parts.append("\(NutritionFigure.text(kilograms, grouping: false)) kg") }
+        if let note = exercise.note { parts.append("(\(note))") }
+        return parts.joined(separator: " ")
+    }
+
+    private static func weights(_ context: CoachActionContext) -> String? {
+        let lines = context.listedWeights.enumerated().map { index, entry in
+            "W\(index + 1) \(entry.date) \(NutritionFigure.text(entry.kilograms, grouping: false)) kg"
+        }
+        return list(coreText("Pesées :"), lines)
+    }
+
+    private static func memory(_ context: CoachActionContext) -> String? {
+        let lines = context.listedMemory.enumerated().map { index, item in
+            "M\(index + 1) [\(item.category.label)] \(short(item.content, 150))"
+        }
+        return list(coreText("Mémoire :"), lines)
+    }
+
+    private static func decisions(_ context: CoachActionContext) -> String? {
+        let lines = context.recentDecisions.compactMap { event -> String? in
+            guard let action = event.action, let outcome = event.outcome else { return nil }
+            let word = switch outcome {
+            case .accepted: coreText("acceptée")
+            case .refused: coreText("refusée")
+            case .failed: coreText("échec, rien d'enregistré")
+            }
+            return "- \(word) : \(short(action.summary, 160))"
+        }
+        return list(coreText("Dernières décisions :"), Array(lines.prefix(10)))
+    }
+
+    // MARK: Actions
+
+    /// Only what can be done now.
+    private static func actions(_ context: CoachActionContext) -> String {
+        var lines = [coreText("Actions (le « ? » marque un champ facultatif, à omettre) :")]
+        if context.hasAccount {
+            lines.append(coreText("<action>{\"type\":\"food\",\"foods\":\"2 œufs et une tranche de pain\",\"date\":\"?\",\"time\":\"?\"}</action> noter des aliments mangés, avec ses mots ;"))
+            if !context.foods.isEmpty {
+                lines.append(coreText("<action>{\"type\":\"edit_food\",\"items\":[\"F1\",\"F3\"],\"time\":\"10:00\"}</action> changer date, time, meal (breakfast, lunch, dinner, snack) ou grams (un seul aliment) ;"))
+                lines.append(coreText("<action>{\"type\":\"delete_food\",\"items\":[\"F2\"]}</action> supprimer des aliments ;"))
+            }
+            lines.append(coreText("<action>{\"type\":\"goals\",\"protein\":160,\"net_carbs\":200,\"fat\":70}</action> nouvel objectif, les trois macros en grammes (kcal = 4 x protéines + 4 x glucides nets + 9 x lipides) ;"))
+        }
+        lines.append(coreText("<action>{\"type\":\"weight\",\"kilograms\":74.8,\"date\":\"?\"}</action> noter son poids ;"))
+        if !context.weights.isEmpty {
+            lines.append(coreText("<action>{\"type\":\"delete_weight\",\"item\":\"W1\"}</action> supprimer une pesée ;"))
+        }
+        lines.append(coreText("<action>{\"type\":\"session\",\"sport\":45,\"date\":\"?\",\"time\":\"?\",\"moment\":\"?\",\"minutes\":\"?\",\"exercises\":[{\"name\":\"Développé couché\",\"sets\":4,\"reps\":\"8\",\"kilograms\":\"?\",\"note\":\"lourd\"}],\"note\":\"?\"}</action> noter une séance faite, avec tous ses exercices (un superset se dit dans note) ;"))
+        if !context.sessions.isEmpty {
+            lines.append(coreText("<action>{\"type\":\"edit_session\",\"item\":\"S1\",\"minutes\":75}</action> changer une séance, avec les champs de session qui changent (exercises remplace toute la liste) ;"))
+            lines.append(coreText("<action>{\"type\":\"delete_session\",\"item\":\"S1\"}</action> supprimer une séance ;"))
+        }
+        if context.isJournalEnabled {
+            let habits = HabitKey.allCases.map { "\($0.rawValue) (\($0.label))" }.joined(separator: ", ")
+            lines.append(coreText("<action>{\"type\":\"journal\",\"date\":\"?\",\"habits\":{\"alcohol\":true},\"notes\":\"?\"}</action> remplir le journal ; habitudes : \(habits) ;"))
+        }
+        lines.append(coreText("<action>{\"type\":\"remember\",\"category\":\"goal\",\"content\":\"...\"}</action> retenir une chose durable (goal, injury, preference, physiology, note) ;"))
+        if !context.memory.isEmpty {
+            lines.append(coreText("<action>{\"type\":\"forget\",\"item\":\"M1\"}</action> oublier une note."))
+        }
+        let sports = EnergyExpenditure.sports.map { "\($0.id) \($0.localizedName)" }.joined(separator: ", ")
+        lines.append(coreText("Sports (id) : \(sports)."))
+        return lines.joined(separator: "\n")
+    }
+}

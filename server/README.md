@@ -1,6 +1,6 @@
 # Serveur Noop
 
-FastAPI et SQLite : comptes, aliments, repas, objectifs, copie des données de l'iPhone. `noop.db` contient les données personnelles, `foods.db` les aliments. Sur le VPS, un conteneur `noop-api` sans port publié, derrière le Caddy partagé.
+FastAPI et SQLite : comptes, aliments, repas, objectifs, historique du coach, copie des données de l'iPhone. `noop.db` contient les données personnelles, `foods.db` les aliments. Sur le VPS, un conteneur `noop-api` sans port publié, derrière le Caddy partagé.
 
 Dépôt public : ni secret, ni vraie adresse, ni vrai e-mail ici. `foods.db` et les fichiers sources ne sont jamais commités ni publiés (ODbL).
 
@@ -49,6 +49,15 @@ docker compose exec noop-api python -m app.admin create-user --email someone@exa
 ```
 
 Aussi : `reset-password`, `disable-user`, `enable-user`.
+
+## Historique du coach
+
+L'iPhone envoie une ligne par message et par décision à `/v1/coach/log` (ajout, lecture page par page, effacement). L'export du compte la contient, et les journaux du serveur n'en gardent pas le contenu. Pour la lire sur le VPS, du plus ancien au plus récent, sans déconnecter le compte :
+
+```bash
+cd /opt/noop/app
+docker compose exec noop-api python -m app.admin coach-log --email someone@example.com --limit 50
+```
 
 ## Caddy
 

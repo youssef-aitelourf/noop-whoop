@@ -18,6 +18,8 @@ MAX_BODY_BYTES = 64 * 1024
 MAX_BACKUP_BYTES = 5 * 1024 * 1024
 # Instructions and twenty messages to the coach.
 MAX_COACH_BYTES = 512 * 1024
+# A hundred lines of history, with their visuals and proposals.
+MAX_COACH_LOG_BYTES = 5 * 1024 * 1024
 
 
 class BodyLimit:
@@ -33,8 +35,12 @@ class BodyLimit:
         path = scope["path"]
         if path.startswith("/v1/backup/"):
             limit = MAX_BACKUP_BYTES
+        elif path == "/v1/coach/reply":
+            limit = MAX_COACH_BYTES
+        elif path == "/v1/coach/log":
+            limit = MAX_COACH_LOG_BYTES
         else:
-            limit = MAX_COACH_BYTES if path == "/v1/coach/reply" else MAX_BODY_BYTES
+            limit = MAX_BODY_BYTES
         body = b""
         more = True
         while more:

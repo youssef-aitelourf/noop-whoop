@@ -1,6 +1,24 @@
 import Foundation
 
 /// A workout entered by hand, for days without a strap.
+/// One exercise of a session, as the user said it.
+public struct SessionExercise: Codable, Equatable, Sendable {
+    public var name: String
+    public var sets: Int?
+    /// In words, since "8-10" or "max" are usual.
+    public var reps: String?
+    public var kilograms: Double?
+    public var note: String?
+
+    public init(name: String, sets: Int? = nil, reps: String? = nil, kilograms: Double? = nil, note: String? = nil) {
+        self.name = name
+        self.sets = sets
+        self.reps = reps
+        self.kilograms = kilograms
+        self.note = note
+    }
+}
+
 public struct ManualSession: Codable, Equatable, Identifiable, Sendable {
     public let id: UUID
     public let date: String // YYYY-MM-DD
@@ -9,14 +27,23 @@ public struct ManualSession: Codable, Equatable, Identifiable, Sendable {
     public let minutes: Int
     /// Steps the iPhone counted during the session: they are not counted a second time.
     public let steps: Int
+    /// Optional: sessions saved by older versions do not have it.
+    public var exercises: [SessionExercise]?
+    /// Optional for the same reason.
+    public var note: String?
 
-    public init(id: UUID = UUID(), date: String, sportId: Int, start: Date, minutes: Int, steps: Int = 0) {
+    public init(
+        id: UUID = UUID(), date: String, sportId: Int, start: Date, minutes: Int, steps: Int = 0,
+        exercises: [SessionExercise]? = nil, note: String? = nil
+    ) {
         self.id = id
         self.date = date
         self.sportId = sportId
         self.start = start
         self.minutes = minutes
         self.steps = steps
+        self.exercises = exercises
+        self.note = note
     }
 }
 
