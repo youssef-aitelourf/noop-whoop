@@ -35,6 +35,10 @@ struct CoachView: View {
                 .toolbar {
                     ToolbarItem(placement: .topBarTrailing) { moreMenu }
                     SettingsToolbarItem()
+                    ToolbarItemGroup(placement: .keyboard) {
+                        Spacer()
+                        Button("OK") { composerFocused = false }
+                    }
                 }
                 // Gives the answers the name of their model.
                 .task {
@@ -129,6 +133,11 @@ struct CoachView: View {
                 }
                 .padding(.horizontal, NoopTheme.Space.screen)
                 .padding(.vertical, NoopTheme.Space.s)
+            }
+            .scrollDismissesKeyboard(.interactively)
+            .refreshable { await appState.refreshAll() }
+            .onTapGesture {
+                if composerFocused { composerFocused = false }
             }
             .onChange(of: appState.coachMessages.count) { old, new in
                 if new > old, isInConversation { scrollToLatest(proxy: proxy) }

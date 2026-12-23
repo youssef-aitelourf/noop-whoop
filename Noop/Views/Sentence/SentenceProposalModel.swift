@@ -118,9 +118,11 @@ final class SentenceProposalModel: Identifiable {
         var item = rows[index].item
         let candidates = Self.candidates(of: item)
         if item.grams <= 0 { item.grams = food.defaultServing.portion.grams * food.defaultServing.quantity }
-        let serving = food.servings.first { $0.label == item.portionLabel } ?? Self.plainServing(of: food)
-        item.portionLabel = serving.label
-        item.quantity = item.grams / serving.grams
+        item.grams = min(max(item.grams, 0.1), 5000)
+        let serving = food.servings.first { $0.label == item.portionLabel && $0.grams > 0 } ?? Self.plainServing(of: food)
+        let unitGrams = max(serving.grams, 0.1)
+        item.portionLabel = String(serving.label.prefix(60))
+        item.quantity = min(max(item.grams / unitGrams, 0.01), 10_000)
         item.food = food
         item.alternatives = candidates.filter { $0.id != food.id }
         rows[index].item = item
@@ -129,10 +131,12 @@ final class SentenceProposalModel: Identifiable {
     /// A weight typed by hand is counted in grams or milliliters and is no longer a guess.
     func setGrams(_ grams: Double, for id: Row.ID) {
         guard grams > 0, let index = rows.firstIndex(where: { $0.id == id }), let food = rows[index].item.food else { return }
+        let clampedGrams = min(max(grams, 0.1), 5000)
         let serving = Self.plainServing(of: food)
-        rows[index].item.grams = grams
-        rows[index].item.portionLabel = serving.label
-        rows[index].item.quantity = grams / serving.grams
+        let unitGrams = max(serving.grams, 0.1)
+        rows[index].item.grams = clampedGrams
+        rows[index].item.portionLabel = String(serving.label.prefix(60))
+        rows[index].item.quantity = min(max(clampedGrams / unitGrams, 0.01), 10_000)
         rows[index].item.estimated = false
     }
 
@@ -159,9 +163,11 @@ final class SentenceProposalModel: Identifiable {
         let eatenAt = time.flatMap { CoachClock.date(date, $0) } ?? Self.instant(on: date, at: Date())
         for row in found where !row.isAdded {
             guard let food = row.item.food else { continue }
+            let clampedGrams = min(max(row.item.grams, 0.1), 5000)
+            let clampedQty = min(max(row.item.quantity, 0.01), 10_000)
             let draft = EntryDraft(
                 id: row.id, date: date, meal: meal(of: row.item), eatenAt: eatenAt, foodId: food.id,
-                quantity: row.item.quantity, portionLabel: row.item.portionLabel, grams: row.item.grams
+                quantity: clampedQty, portionLabel: String(row.item.portionLabel.prefix(60)), grams: clampedGrams
             )
             do {
                 let saved = try await store.add(draft)

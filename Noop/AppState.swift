@@ -496,11 +496,33 @@ final class AppState {
     /// Example data never counts as a measurement. Nil when nothing real is known.
     func energyBurned(on date: String, now: Date = Date()) -> EnergyBurned? {
         let estimate = estimatedEnergy(on: date, now: now)
-        if let whoop = EnergyExpenditure.best(measured: measuredEnergy(on: date), estimated: estimate),
-           !whoop.isEstimated {
-            return whoop
+        let daySessions = sessions(on: date)
+        let kilograms = WeightLog.value(on: date, in: weights) ?? weights.first?.kilograms
+        return EnergyExpenditure.resolve(
+            whoop: measuredEnergy(on: date),
+            health: healthEnergy(on: date, now: now),
+            estimated: estimate,
+            sessions: daySessions,
+            kilograms: kilograms,
+            heightCm: nutrition.profile?.heightCm
+        )
+    }
+
+    /// Pull-to-refresh across Vitals, Nutrition, Energy, Steps, and Coach.
+    func refreshAll() async {
+        refreshIfStale()
+        if StepCounter.isAuthorized, let week = try? await StepCounter.lastWeek() {
+            mergeSteps(week.steps, meters: week.meters)
         }
-        return EnergyExpenditure.best(measured: healthEnergy(on: date, now: now), estimated: estimate)
+        if healthKit.isEnabled {
+            await syncHealthKit(silent: true)
+        }
+        if nutrition.isConnected, !nutrition.needsPassword {
+            await nutrition.refreshAccountState()
+            try? await nutrition.loadDay(nutrition.selectedDate)
+        }
+        syncCoachHistory()
+        backup.scheduleSync(after: .seconds(1))
     }
 
     private func measuredEnergy(on date: String) -> EnergyBurned? {
@@ -624,8 +646,8 @@ final class AppState {
     }
 
     func mergeSteps(_ steps: [String: Int], meters: [String: Double] = [:]) {
-        let mergedSteps = stepsByDay.merging(steps) { _, new in new }
-        let mergedMeters = metersByDay.merging(meters) { _, new in new }
+        let mergedSteps = HealthKitSyncLogic.mergeSteps(local: stepsByDay, imported: steps)
+        let mergedMeters = HealthKitSyncLogic.mergeMeters(local: metersByDay, imported: meters)
         guard mergedSteps != stepsByDay || mergedMeters != metersByDay else { return }
         stepsByDay = mergedSteps
         metersByDay = mergedMeters
@@ -837,6 +859,7 @@ final class AppState {
         let owner = history.accountKey
         coachMessages.append(question)
         history.append(.message(question), isExample: isAboutExamples, owner: owner)
+        persist()
         isSendingCoach = true
         defer { isSendingCoach = false }
 
@@ -863,8 +886,19 @@ final class AppState {
             visualData: coachVisualData(nutrition: nutritionContext),
             actions: actions
         )
+        // Do not append an orphan reply if the user switched accounts or cleared the conversation mid-request.
+        guard history.accountKey == owner, coachMessages.contains(where: { $0.id == question.id }) else { return }
         coachMessages.append(reply)
         history.append(.message(reply), isExample: isAboutExamples, owner: owner)
+        persist()
+    }
+
+    /// Clears the active coach screen and transient proposal state when switching or signing out of an account.
+    func handleAccountChange() {
+        coachMessages = []
+        proposalFailures = [:]
+        attemptedDeletions = []
+        loadedCoachServer = nil
         persist()
     }
 

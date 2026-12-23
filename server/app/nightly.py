@@ -17,7 +17,8 @@ KEPT_BACKUPS = 14
 def clear_copy(database_path: str) -> bytes:
     """The database without sessions nor login attempts, built in memory: nothing clear is written."""
     # Read-only: the server may be writing, and a missing database must not be created.
-    source = sqlite3.connect(f"{Path(database_path).resolve().as_uri()}?mode=ro", uri=True)
+    source = sqlite3.connect(f"{Path(database_path).resolve().as_uri()}?mode=ro", uri=True, timeout=10)
+    source.execute("PRAGMA busy_timeout = 10000")
     copy = sqlite3.connect(":memory:", isolation_level=None)
     try:
         source.backup(copy)

@@ -101,6 +101,6 @@ def remove(store: Store, user_id: str, food_id: str) -> None:
         deleted = db.execute(
             "DELETE FROM custom_foods WHERE user_id = ? AND id = ?", (user_id, food_id)
         ).rowcount
+        if not deleted:
+            raise HTTPException(404, "Aliment introuvable.")
         db.execute("DELETE FROM favorites WHERE user_id = ? AND food_id = ?", (user_id, food_id))
-    if not deleted:
-        raise HTTPException(404, "Aliment introuvable.")

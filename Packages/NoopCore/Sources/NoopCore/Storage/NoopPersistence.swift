@@ -102,6 +102,11 @@ public final class NoopPersistence: Sendable {
             decoder.dateDecodingStrategy = .iso8601
             return try decoder.decode(PersistedNoopState.self, from: data)
         } catch {
+            // Preserve the unreadable file for recovery instead of silently destroying it on the next persist().
+            let backupURL = fileURL
+                .deletingLastPathComponent()
+                .appendingPathComponent("state.corrupt-\(Int(Date().timeIntervalSince1970)).json")
+            try? FileManager.default.copyItem(at: fileURL, to: backupURL)
             return PersistedNoopState()
         }
     }
@@ -119,6 +124,6 @@ public final class NoopPersistence: Sendable {
         encoder.dateEncodingStrategy = .iso8601
         encoder.outputFormatting = [.sortedKeys]
         let data = try encoder.encode(state)
-        try data.write(to: fileURL, options: [.atomic])
+        try data.write(to: fileURL, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
     }
 }

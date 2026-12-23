@@ -12,6 +12,8 @@ struct DetailPage<Detail: View>: View {
     let series: TrendSeriesStyle
     @ViewBuilder var detail: Detail
 
+    @Environment(AppState.self) private var appState
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: NoopTheme.Space.m) {
@@ -22,6 +24,7 @@ struct DetailPage<Detail: View>: View {
             .padding(.horizontal, NoopTheme.Space.screen)
             .padding(.vertical, NoopTheme.Space.m)
         }
+        .refreshable { await appState.refreshAll() }
         .background(NoopTheme.background)
         .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)

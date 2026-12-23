@@ -187,7 +187,7 @@ private struct WeightEntrySheet: View {
                     origin
                         .font(.footnote)
                         .foregroundStyle(NoopTheme.textSecondary)
-                    if kilograms == nil {
+                    if !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, kilograms == nil {
                         Text("Entre un poids entre 30 et 300 kg.")
                             .font(.footnote)
                             .foregroundStyle(NoopTheme.recoveryYellow)
@@ -201,10 +201,15 @@ private struct WeightEntrySheet: View {
                 .padding(.horizontal, NoopTheme.Space.screen)
                 .padding(.vertical, NoopTheme.Space.m)
             }
+            .scrollDismissesKeyboard(.interactively)
             .background(NoopTheme.background)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Annuler") { dismiss() }
+                }
+                ToolbarItemGroup(placement: .keyboard) {
+                    Spacer()
+                    Button("OK") { isEditing = false }
                 }
             }
         }
@@ -243,12 +248,12 @@ private struct WeightEntrySheet: View {
         if let earlier = appState.weights.last(where: { $0.date < date }) {
             return Text("Rien de saisi ce jour-là. Valeur proposée : ta saisie du \(DayKey.withYear(earlier.date)).")
         }
-        if let latest = appState.weights.last {
+        if !text.isEmpty, let latest = appState.weights.last {
             return Text("Rien de saisi jusqu'à ce jour. Valeur proposée : ta saisie du \(DayKey.withYear(latest.date)).")
         }
         return appState.showsExamples
             ? Text("Tu n'as encore rien saisi. Cette valeur vient des données d'exemple.")
-            : Text("Tu n'as encore rien saisi.")
+            : Text("Aucune pesée enregistrée jusqu'à ce jour.")
     }
 
     private func save() {

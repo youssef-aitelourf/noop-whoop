@@ -157,9 +157,20 @@ class Store:
         self._migrate()
 
     def _migrate(self) -> None:
-        version = self._connection.execute("PRAGMA user_version").fetchone()[0]
-        for number, script in enumerate(MIGRATIONS[version:], start=version + 1):
-            self._connection.executescript(f"BEGIN; {script} PRAGMA user_version = {number}; COMMIT;")
+        with self._lock:
+            self._connection.execute("BEGIN IMMEDIATE")
+            try:
+                version = self._connection.execute("PRAGMA user_version").fetchone()[0]
+                for number, script in enumerate(MIGRATIONS[version:], start=version + 1):
+                    for statement in script.split(";"):
+                        stmt = statement.strip()
+                        if stmt:
+                            self._connection.execute(stmt)
+                    self._connection.execute(f"PRAGMA user_version = {number}")
+            except BaseException:
+                self._connection.execute("ROLLBACK")
+                raise
+            self._connection.execute("COMMIT")
 
     @contextmanager
     def read(self) -> Iterator[sqlite3.Connection]:

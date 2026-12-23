@@ -52,7 +52,10 @@ struct NutritionView: View {
                 .padding(.horizontal, NoopTheme.Space.screen)
                 .padding(.bottom, NoopTheme.Space.m)
             }
-            .refreshable { await load() }
+            .refreshable {
+                await appState.refreshAll()
+                await load()
+            }
             .safeAreaInset(edge: .bottom) { bottomBar }
             .background(NoopTheme.background.ignoresSafeArea())
             .navigationTitle("Nutrition")
@@ -102,7 +105,7 @@ struct NutritionView: View {
         if let day = nutrition.days[date] {
             NutritionSummary(
                 totals: day.totals,
-                goal: nutrition.goal(on: date) ?? day.goal,
+                goal: day.goal ?? nutrition.goal(on: date),
                 burned: appState.energyBurned(on: date),
                 date: date
             )

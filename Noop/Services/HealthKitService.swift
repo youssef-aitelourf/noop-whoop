@@ -348,7 +348,8 @@ actor HealthKitService {
                 sportId: Self.whoopSportId(for: workout.workoutActivityType),
                 start: workout.startDate,
                 minutes: minutes,
-                steps: await steps(during: workout, store: store)
+                steps: await steps(during: workout, store: store),
+                fromAppleHealth: true
             ))
         }
         return sessions

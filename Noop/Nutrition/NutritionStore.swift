@@ -150,6 +150,25 @@ final class NutritionStore {
         today = current
     }
 
+    /// Refreshes profile, goals, and favorites from the server. Failures stay silent.
+    func refreshAccountState() async {
+        guard isConnected, !needsPassword else { return }
+        do {
+            let loaded = try await call { client in
+                async let loadedProfile = client.profile()
+                async let loadedGoals = client.goals()
+                async let loadedFavorites = client.favorites()
+                return try await (profile: loadedProfile, goals: loadedGoals, favorites: loadedFavorites)
+            }
+            profile = loaded.profile
+            goals = loaded.goals
+            favorites = loaded.favorites
+            save()
+        } catch {
+            // Keep cached values offline.
+        }
+    }
+
     func loadDay(_ date: String) async throws {
         let day = try await call { try await $0.day(date) }
         days[date] = day
@@ -187,6 +206,7 @@ final class NutritionStore {
         let changed = try await call { try await $0.update(entry: entry.id, with: patch) }
         if changed.date != entry.date, let previous = days[entry.date] {
             days[entry.date] = previous.removing(entry.id)
+            save()
         }
         await place(changed)
         onEntrySaved(changed)

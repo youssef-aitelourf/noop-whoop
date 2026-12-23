@@ -41,18 +41,29 @@ class BodyLimit:
             limit = MAX_COACH_LOG_BYTES
         else:
             limit = MAX_BODY_BYTES
-        body = b""
+        for header_name, header_value in scope.get("headers", ()):
+            if header_name.lower() == b"content-length":
+                try:
+                    if int(header_value) > limit:
+                        response = JSONResponse({"detail": "Envoi trop volumineux."}, status_code=413)
+                        await response(scope, receive, send)
+                        return
+                except ValueError:
+                    pass
+                break
+        chunks = bytearray()
         more = True
         while more:
             message = await receive()
             if message["type"] == "http.disconnect":
                 return
-            body += message.get("body", b"")
+            chunks.extend(message.get("body", b""))
             more = message.get("more_body", False)
-            if len(body) > limit:
+            if len(chunks) > limit:
                 response = JSONResponse({"detail": "Envoi trop volumineux."}, status_code=413)
                 await response(scope, receive, send)
                 return
+        body = bytes(chunks)
 
         sent = False
 
@@ -76,6 +87,9 @@ def create_app(
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         yield
+        client = getattr(app.state.language_model, "_client", None)
+        if client is not None and hasattr(client, "close"):
+            client.close()
         app.state.store.close()
 
     app = FastAPI(title="Noop", docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)

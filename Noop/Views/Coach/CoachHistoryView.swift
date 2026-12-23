@@ -31,6 +31,7 @@ struct CoachHistoryView: View {
                 .padding(.horizontal, NoopTheme.Space.screen)
                 .padding(.vertical, NoopTheme.Space.m)
             }
+            .refreshable { appState.syncCoachHistory() }
             .background(NoopTheme.background.ignoresSafeArea())
             .navigationTitle("Historique")
             .navigationBarTitleDisplayMode(.inline)
@@ -45,6 +46,7 @@ struct CoachHistoryView: View {
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Fermer") { dismiss() }
+                        .disabled(isErasing)
                 }
             }
             .alert("Effacer l'historique ?", isPresented: $confirmsErase) {
@@ -56,6 +58,7 @@ struct CoachHistoryView: View {
             .task { appState.syncCoachHistory() }
         }
         .presentationDragIndicator(.visible)
+        .interactiveDismissDisabled(isErasing)
     }
 
     @ViewBuilder

@@ -88,12 +88,20 @@ extension CoachHistory {
         saveState()
     }
 
+    enum EraseError: LocalizedError {
+        case notLoaded
+        var errorDescription: String? {
+            String(localized: "L'historique local n'est pas encore accessible. Déverrouille l'iPhone et réessaie.")
+        }
+    }
+
     /// The connected account only. The server first: when it cannot be reached, nothing is erased anywhere.
     func erase() async throws {
         isErasing = true
         defer { isErasing = false }
         await syncing?.value
         await load()
+        guard isLoaded else { throw EraseError.notLoaded }
         let account = accountKey
         if account != nil {
             do {
