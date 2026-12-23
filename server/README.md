@@ -32,7 +32,7 @@ sudo install -d -m 700 -o 10001 -g 10001 /opt/noop/data
 install -m 600 /dev/null /opt/noop/.env
 ```
 
-Remplir `/opt/noop/.env` à partir de `.env.example` : `DOMAIN`, `BACKUP_AGE_RECIPIENT`, `OPENROUTER_API_KEY` (sans elle, la saisie en phrase est désactivée).
+Remplir `/opt/noop/.env` à partir de `.env.example` : `DOMAIN`, `BACKUP_AGE_RECIPIENT`, `OPENROUTER_API_KEY` (sans elle, la saisie en phrase et le coach sont désactivés). `COACH_MODEL` choisit le modèle du coach par défaut ; chaque compte peut en choisir un autre dans l'app.
 
 Depuis le Mac, avec `noop-vps` défini dans `~/.ssh/config` :
 

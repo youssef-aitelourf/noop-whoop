@@ -14,7 +14,9 @@ from pathlib import Path
 
 from pyrage import DecryptError, IdentityError, decrypt, x25519
 
-TABLES = ("users", "profiles", "goals", "entries", "favorites", "custom_foods", "backups")
+TABLES = ("users", "profiles", "goals", "entries", "favorites", "custom_foods", "backups", "coach_settings")
+# Added later: a backup made before does not have them.
+RECENT_TABLES = ("coach_settings",)
 
 
 def read_identities(path: Path) -> list[x25519.Identity]:
@@ -31,7 +33,9 @@ def count_rows(database: Path) -> dict[str, int]:
     try:
         if db.execute("PRAGMA integrity_check").fetchone()[0] != "ok":
             raise sqlite3.DatabaseError("integrity_check a échoué")
-        return {table: db.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0] for table in TABLES}
+        present = {row[0] for row in db.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
+        tables = [table for table in TABLES if table in present or table not in RECENT_TABLES]
+        return {table: db.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0] for table in tables}
     finally:
         db.close()
 

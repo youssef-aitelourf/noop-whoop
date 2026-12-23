@@ -17,6 +17,8 @@ class ModelUnavailable(Exception):
 class LanguageModel(Protocol):
     def answer(self, instructions: str, content: str, schema: dict[str, Any]) -> dict[str, Any]: ...
 
+    def reply(self, model: str, instructions: str, messages: list[dict[str, str]]) -> str: ...
+
 
 class OpenRouterModel:
     def __init__(self, settings: Settings, client: httpx.Client | None = None) -> None:
@@ -42,15 +44,39 @@ class OpenRouterModel:
             "max_tokens": 2000,
         }
         try:
-            response = self._client.post(URL, json=body, headers={"Authorization": f"Bearer {self._key}"})
-            response.raise_for_status()
-            answer = json.loads(response.json()["choices"][0]["message"]["content"])
-        except (httpx.HTTPError, ValueError, KeyError, IndexError, TypeError) as error:
-            # `from None`: the original error can hold the sentence.
+            answer = json.loads(self._complete(body))
+        except (ValueError, TypeError) as error:
             raise ModelUnavailable(type(error).__name__) from None
         if not isinstance(answer, dict):
             raise ModelUnavailable("not an object")
         return answer
+
+    def reply(self, model: str, instructions: str, messages: list[dict[str, str]]) -> str:
+        body = {
+            "model": model,
+            "messages": [{"role": "system", "content": instructions}, *messages],
+            # Health data: only providers that keep nothing.
+            "provider": {"zdr": True},
+            # No temperature: some models refuse it.
+            "reasoning": {"effort": "low"},
+            "max_tokens": 2000,
+        }
+        # A written answer takes longer than a sentence to read.
+        text = self._complete(body, timeout=httpx.Timeout(25, connect=5, read=60))
+        if not isinstance(text, str) or not text.strip():
+            raise ModelUnavailable("empty answer")
+        return text.strip()
+
+    def _complete(self, body: dict[str, Any], **options: Any) -> Any:
+        """The content of the first choice."""
+        headers = {"Authorization": f"Bearer {self._key}"}
+        try:
+            response = self._client.post(URL, json=body, headers=headers, **options)
+            response.raise_for_status()
+            return response.json()["choices"][0]["message"]["content"]
+        except (httpx.HTTPError, ValueError, KeyError, IndexError, TypeError) as error:
+            # `from None`: the original error can hold what was sent.
+            raise ModelUnavailable(type(error).__name__) from None
 
 
 def open_language_model(settings: Settings) -> LanguageModel | None:
