@@ -35,7 +35,10 @@ struct MealSection: View {
     private var header: some View {
         HStack(spacing: NoopTheme.Space.s) {
             if options.leftHanded { addButton }
-            title
+            VStack(alignment: .leading, spacing: NoopTheme.Space.xxs) {
+                title
+                if !entries.isEmpty { macros }
+            }
             if !options.leftHanded { addButton }
         }
         .frame(minHeight: 44)
@@ -63,6 +66,23 @@ struct MealSection: View {
         }
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isHeader)
+    }
+
+    /// "P 16 g  G 45 g  L 8 g", for this meal alone.
+    private var macros: some View {
+        let sum = entries.reduce(Nutrients.zero) { $0 + $1.nutrients }
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: NoopTheme.Space.xxs))
+            : AnyLayout(HStackLayout(spacing: NoopTheme.Space.s))
+        return layout {
+            ForEach(Macro.allCases) { macro in
+                Text(verbatim: "\(macro.letter)\u{00A0}\(macro.grams(in: sum).gramsText)")
+                    .accessibilityLabel(Text(verbatim: "\(macro.title), \(macro.grams(in: sum).gramsText)"))
+            }
+        }
+        .font(.footnote.monospacedDigit())
+        .foregroundStyle(NoopTheme.textSecondary)
+        .accessibilityElement(children: .combine)
     }
 
     @ViewBuilder
