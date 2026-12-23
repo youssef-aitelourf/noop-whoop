@@ -57,7 +57,9 @@ struct CoachMessageView: View {
             .replacing(/(?m)^#{1,6}\s+(.+)$/) { "**\($0.output.1)**" }
             .replacing(/(?m)^(\s*)[-*]\s+/) { "\($0.output.1)• " }
         let options = AttributedString.MarkdownParsingOptions(interpretedSyntax: .inlineOnlyPreservingWhitespace)
-        if let attributed = try? AttributedString(markdown: readable, options: options) {
+        if var attributed = try? AttributedString(markdown: readable, options: options) {
+            // The answer can repeat text from outside (food names): a link in it must never be tappable.
+            attributed.link = nil
             return Text(attributed)
         }
         return Text(message.content)
