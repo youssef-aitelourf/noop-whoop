@@ -10,22 +10,6 @@ struct CoachView: View {
     @State private var confirmsClear = false
     @FocusState private var composerFocused: Bool
 
-    private var emptySuggestions: [String] {
-        var suggestions = [
-            String(localized: "Fais-moi un bilan de ma récupération aujourd'hui"),
-            String(localized: "Quelle séance me conseilles-tu aujourd'hui ?"),
-            String(localized: "À quelle heure me coucher ce soir ?"),
-            String(localized: "Est-ce que je montre des signes de surentraînement ?"),
-        ]
-        if appState.nutrition.isConnected {
-            suggestions.append(String(localized: "Mes objectifs de macros sont-ils adaptés ?"))
-        }
-        if appState.journalEnabled {
-            suggestions.append(String(localized: "Quelles habitudes de mon journal jouent le plus sur ma récupération ?"))
-        }
-        return suggestions
-    }
-
     /// An answer of the local engine stands for one no AI service gave.
     private var hasNewAnswer: Bool {
         guard let last = appState.coachMessages.last, last.role == .assistant else { return false }
@@ -65,6 +49,9 @@ struct CoachView: View {
                 }
                 .noopFeedback(.success, trigger: appState.isSendingCoach) { wasSending, isSending in
                     wasSending && !isSending && hasNewAnswer
+                }
+                .onChange(of: appState.isSendingCoach) { wasSending, isSending in
+                    if wasSending, !isSending { announceAnswer() }
                 }
         }
     }
@@ -107,18 +94,14 @@ struct CoachView: View {
         ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(spacing: NoopTheme.Space.m) {
-                    CoachSummaryCard()
-                    if appState.coachMessages.isEmpty && !appState.isSendingCoach {
-                        emptyState
-                    } else {
-                        ForEach(appState.coachMessages) { message in
-                            CoachMessageView(message: message)
-                                .id(message.id)
-                        }
-                        if appState.isSendingCoach {
-                            CoachTypingIndicator()
-                                .id("typing")
-                        }
+                    CoachBriefing(submit: submit)
+                    ForEach(appState.coachMessages) { message in
+                        CoachMessageView(message: message)
+                            .id(message.id)
+                    }
+                    if appState.isSendingCoach {
+                        CoachTypingIndicator()
+                            .id("typing")
                     }
                     Color.clear
                         .frame(height: 1)
@@ -127,16 +110,23 @@ struct CoachView: View {
                 .padding(.horizontal, NoopTheme.Space.screen)
                 .padding(.vertical, NoopTheme.Space.s)
             }
-            .onChange(of: appState.coachMessages.count) {
-                scrollToBottom(proxy: proxy)
+            .onChange(of: appState.coachMessages.count) { old, new in
+                if new > old, isInConversation { scrollToBottom(proxy: proxy) }
             }
             .onChange(of: appState.isSendingCoach) {
                 scrollToBottom(proxy: proxy)
             }
+            // The page opens on the advice, unless a conversation is under way.
             .onAppear {
-                scrollToBottom(proxy: proxy, animated: false)
+                if isInConversation { scrollToBottom(proxy: proxy, animated: false) }
             }
         }
+    }
+
+    private var isInConversation: Bool {
+        if appState.isSendingCoach { return true }
+        guard let last = appState.coachMessages.last else { return false }
+        return Date().timeIntervalSince(last.timestamp) < 3600
     }
 
     private func scrollToBottom(proxy: ScrollViewProxy, animated: Bool = true) {
@@ -146,20 +136,14 @@ struct CoachView: View {
         }
     }
 
-    private var emptyState: some View {
-        VStack(spacing: NoopTheme.Space.l) {
-            EmptyStateView(
-                symbol: "sparkles",
-                message: "Je connais ta récupération, ton sommeil et ton sport des 30 derniers jours."
-            )
-            VStack(spacing: NoopTheme.Space.xs) {
-                ForEach(emptySuggestions, id: \.self) { prompt in
-                    CoachSuggestionPill(text: prompt, fillsWidth: true) { submit(prompt) }
-                }
-            }
-            .disabled(appState.isSendingCoach)
+    /// VoiceOver reads an answer once it is whole.
+    private func announceAnswer() {
+        guard let last = appState.coachMessages.last, last.role == .assistant else { return }
+        var text = String(CoachMessageView.readable(last.content).characters)
+        if last.proposals?.isEmpty == false {
+            text += " " + String(localized: "Une proposition attend ta réponse.")
         }
-        .padding(.top, NoopTheme.Space.m)
+        AccessibilityNotification.Announcement(text).post()
     }
 
     private func submit(_ text: String) {
