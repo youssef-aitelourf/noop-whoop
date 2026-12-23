@@ -2,6 +2,8 @@ import NoopCore
 import SwiftUI
 
 struct MealTimeCard: View {
+    /// Day key of the food: today, no time later than now can be chosen.
+    let day: String
     @Binding var meal: Meal
     @Binding var time: Date
 
@@ -32,6 +34,9 @@ struct MealTimeCard: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .noopCard()
+        .onChange(of: day, initial: true) {
+            if day == LocalDay.today, time > Date() { time = Date() }
+        }
     }
 
     private var mealTitle: some View {
@@ -49,7 +54,10 @@ struct MealTimeCard: View {
     }
 
     private var timePicker: some View {
-        DatePicker("Heure", selection: $time, displayedComponents: .hourAndMinute)
+        DatePicker(
+            "Heure", selection: $time, in: ...(day == LocalDay.today ? Date() : .distantFuture),
+            displayedComponents: .hourAndMinute
+        )
             .labelsHidden()
             .environment(\.locale, AppLocale.current)
             .frame(minHeight: 44)

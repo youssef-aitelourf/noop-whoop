@@ -85,6 +85,10 @@ struct CoachProposalCard: View {
         switch proposal.status {
         case .pending:
             VStack(spacing: NoopTheme.Space.xs) {
+                // The answer above may sound as if it were done.
+                if !isSaving, !isSessionOver {
+                    status("clock", Text("En attente de ton accord"), color: NoopTheme.textSecondary)
+                }
                 if isSessionOver {
                     status("lock.fill", Text("Session terminée. Reconnecte-toi pour accepter."))
                     Button("Se reconnecter") { appState.showSettings = true }

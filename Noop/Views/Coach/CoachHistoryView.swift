@@ -31,7 +31,11 @@ struct CoachHistoryView: View {
                 .padding(.horizontal, NoopTheme.Space.screen)
                 .padding(.vertical, NoopTheme.Space.m)
             }
-            .refreshable { appState.syncCoachHistory() }
+            .refreshable {
+                await appState.history.load()
+                appState.history.backfill(appState.coachMessages) { appState.isExample($0) }
+                await appState.history.synchronizeAndWait()
+            }
             .background(NoopTheme.background.ignoresSafeArea())
             .navigationTitle("Historique")
             .navigationBarTitleDisplayMode(.inline)

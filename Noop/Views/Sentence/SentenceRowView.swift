@@ -114,6 +114,12 @@ struct SentenceRowView: View {
             .foregroundStyle(NoopTheme.textSecondary)
             .monospacedDigit()
             macroLine(nutrients)
+            if let said = model.saidTime(of: item) {
+                Text("À \(said.formatted(.dateTime.hour().minute().locale(AppLocale.current)))")
+                    .font(.footnote)
+                    .foregroundStyle(NoopTheme.textSecondary)
+                    .monospacedDigit()
+            }
             if model.keepsOwnMeals {
                 Text(model.meal(of: item).title)
                     .font(.footnote)

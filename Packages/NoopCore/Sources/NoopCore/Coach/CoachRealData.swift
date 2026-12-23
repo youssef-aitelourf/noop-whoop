@@ -166,7 +166,6 @@ extension NoopCoachService {
             if let temperature = health.wristTemperature {
                 lines.append(coreText("- Temp. au poignet la nuit : \(String(format: "%.2f", temperature)) °C"))
             }
-            if let kcal = health.activeKcal { lines.append(coreText("- Énergie active : \(String(Int(kcal.rounded()))) kcal")) }
         }
         if let steps = phone.steps[day.date] { lines.append(coreText("- Pas : \(String(steps))")) }
         for session in phone.sessions where session.date == day.date {

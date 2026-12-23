@@ -9,7 +9,9 @@ struct NoopAccountSettingsView: View {
             if appState.backup.needsChoice {
                 BackupChoiceCard(confirms: true)
             }
-            if let account = appState.nutrition.account {
+            if appState.nutrition.isUnreadable {
+                SettingsNote("Déverrouille ton iPhone pour lire tes données.")
+            } else if let account = appState.nutrition.account {
                 NoopConnectedAccount(account: account)
             } else {
                 SettingsNote("Le compte Noop garde tes repas sur ton serveur, avec une copie des données de cet iPhone. Vitals et Coach marchent sans compte.")

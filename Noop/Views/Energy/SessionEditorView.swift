@@ -210,11 +210,12 @@ struct SessionEditorView: View {
     }
 
     private func draft(minutes: Int, steps: Int) -> ManualSession {
-        ManualSession(
+        let draft = ManualSession(
             id: session?.id ?? UUID(), date: date, sportId: sportId,
             start: start, minutes: minutes, steps: steps,
             exercises: session?.exercises, note: session?.note
         )
+        return session.map { draft.keepingAppleHealth(of: $0) } ?? draft
     }
 
     private func save() async {

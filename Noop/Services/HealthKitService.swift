@@ -349,10 +349,18 @@ actor HealthKitService {
                 start: workout.startDate,
                 minutes: minutes,
                 steps: await steps(during: workout, store: store),
-                fromAppleHealth: true
+                fromAppleHealth: true,
+                appleHealthKcal: Self.activeKcal(of: workout)
             ))
         }
         return sessions
+    }
+
+    /// Nil when nothing was recorded: the session is then estimated.
+    private static func activeKcal(of workout: HKWorkout) -> Double? {
+        let sum = workout.statistics(for: HKQuantityType(.activeEnergyBurned))?.sumQuantity()
+        let kcal = sum?.doubleValue(for: .kilocalorie()) ?? 0
+        return kcal > 0 ? kcal : nil
     }
 
     /// The steps of a run are in the day's steps too: without them, the run would count twice.
@@ -386,8 +394,6 @@ actor HealthKitService {
             (.heartRateVariabilitySDNN, .secondUnit(with: .milli), .discreteAverage, \.hrvSdnn),
             (.oxygenSaturation, .percent(), .discreteAverage, \.spo2),
             (.respiratoryRate, perMinute, .discreteAverage, \.respiratoryRate),
-            (.activeEnergyBurned, .kilocalorie(), .cumulativeSum, \.activeKcal),
-            (.basalEnergyBurned, .kilocalorie(), .cumulativeSum, \.restingKcal),
         ]
         for (identifier, unit, options, keyPath) in measures {
             do {
@@ -401,16 +407,6 @@ actor HealthKitService {
             } catch {
                 try Self.throwIfLocked(error)
             }
-        }
-
-        do {
-            let samples = try await fetchSamples(store: store, identifier: .basalEnergyBurned, start: start, end: end)
-            let byDay = Dictionary(grouping: samples) { LocalDay.key(for: $0.startDate) }
-            set(byDay.mapValues { day in
-                PhoneSleep.hours(covered: day.map { DateInterval(start: $0.startDate, end: $0.endDate) })
-            }, \.restingHours)
-        } catch {
-            try Self.throwIfLocked(error)
         }
 
         do {
@@ -503,7 +499,7 @@ actor HealthKitService {
         if preferences.readsVitals {
             let identifiers: [HKQuantityTypeIdentifier] = [
                 .restingHeartRate, .heartRateVariabilitySDNN, .oxygenSaturation, .respiratoryRate,
-                .appleSleepingWristTemperature, .activeEnergyBurned, .basalEnergyBurned,
+                .appleSleepingWristTemperature,
             ]
             for id in identifiers {
                 if let type = HKObjectType.quantityType(forIdentifier: id) { types.insert(type) }

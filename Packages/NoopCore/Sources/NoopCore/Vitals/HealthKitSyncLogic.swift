@@ -9,7 +9,7 @@ public struct HealthKitSyncPreferences: Codable, Equatable, Sendable {
     public var syncNutrition: Bool
     public var syncWorkouts: Bool
     public var lastSyncedAt: Date?
-    /// Sleep, heart, breathing and energy. Added later: nil means yes.
+    /// Sleep, heart and breathing. Added later: nil means yes.
     public var syncVitals: Bool?
     public var readsVitals: Bool { syncVitals ?? true }
     /// Deleted in Noop but maybe still in Apple Health: they must not come back at the next sync.
@@ -130,18 +130,48 @@ public enum HealthKitSyncLogic {
     }
 
     /// Adds the workouts of Apple Health that Noop does not have yet. A session already in Noop keeps its values,
-    /// since it may have been edited. The same effort is often recorded twice (watch, strap, by hand):
-    /// a workout that mostly overlaps a session is left out, so that its calories count once.
+    /// since it may have been edited, and takes the recorded calories. The same effort is often recorded twice
+    /// (watch, strap, by hand): it stays one session, so that its calories count once.
     public static func mergeWorkouts(
         local: [ManualSession], imported: [ManualSession], removed: [UUID] = []
     ) -> [ManualSession] {
         var result = local
-        for session in imported where session.minutes > 0 && !removed.contains(session.id) {
-            if !result.contains(where: { $0.id == session.id || isSameEffort($0, session) }) {
-                result.append(session)
+        // Longest first: a warm-up recorded apart must not speak for the whole session.
+        let workouts = imported
+            .filter { $0.minutes > 0 && !removed.contains($0.id) }
+            .sorted { ($0.minutes, $1.start) > ($1.minutes, $0.start) }
+        for workout in workouts {
+            // Typed after the import: the typed session replaces an imported copy nobody completed.
+            if let copy = result.firstIndex(where: { $0.id == workout.id }),
+               result[copy].exercises == nil, result[copy].note == nil,
+               result.contains(where: { $0.id != workout.id && $0.fromAppleHealth != true && isSameEffort($0, workout) }) {
+                result.remove(at: copy)
+            }
+            if let index = result.firstIndex(where: { $0.id == workout.id }) {
+                // A changed duration is estimated again.
+                record(workout, in: &result[index], takesEnergy: result[index].minutes == workout.minutes)
+            } else if let index = result.firstIndex(where: { isSameEffort($0, workout) }) {
+                // Only the first time: later, no calories means the session was edited since.
+                let wasMarked = local.contains { $0.id == result[index].id && $0.fromAppleHealth == true }
+                // A short part of the session does not speak for all of it either.
+                let coversMost = workout.minutes * 2 >= result[index].minutes
+                record(
+                    workout, in: &result[index],
+                    takesEnergy: !wasMarked && coversMost && result[index].appleHealthKcal == nil
+                )
+            } else {
+                result.append(workout)
             }
         }
-        return result.count == local.count ? local : result.sorted { $0.start < $1.start }
+        return result == local ? local : result.sorted { $0.start < $1.start }
+    }
+
+    private static func record(_ workout: ManualSession, in session: inout ManualSession, takesEnergy: Bool) {
+        session.fromAppleHealth = true
+        guard takesEnergy, let kcal = workout.appleHealthKcal else { return }
+        session.appleHealthKcal = kcal
+        // Its steps are in the recorded calories: they must not count as walking too.
+        if session.steps == 0 { session.steps = workout.steps }
     }
 
     /// At least half of the shorter one is inside the other.

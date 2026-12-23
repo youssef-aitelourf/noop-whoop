@@ -218,7 +218,7 @@ private struct ActionDraft {
             id: before.id, date: date, sportId: try sport() ?? before.sportId, start: start,
             minutes: newMinutes ?? before.minutes, steps: before.steps,
             exercises: try exercises() ?? before.exercises, note: try note() ?? before.note
-        )
+        ).keepingAppleHealth(of: before)
         guard after != before else { throw Unusable() }
         if after.start != before.start || after.minutes != before.minutes {
             guard after.start.addingTimeInterval(Double(after.minutes * 60)) <= context.now else { throw Unusable() }

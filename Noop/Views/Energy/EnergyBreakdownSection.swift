@@ -49,30 +49,22 @@ struct EnergyBreakdownSection: View {
                 ),
                 Part(
                     name: String(localized: "Sport"), kilocalories: sport, color: NoopTheme.strainCyan,
-                    explanation: String(localized: "Intensité habituelle de chaque sport, sans le repos déjà compté.")
+                    explanation: String(localized: "Les séances d'Apple Santé gardent leurs calories, les autres sont estimées selon l'intensité habituelle du sport.")
                 ),
             ]
         case .measured(let sport, let rest):
             [
                 Part(
-                    name: fromHealth ? String(localized: "Activité") : String(localized: "Sport"),
-                    kilocalories: sport, color: NoopTheme.strainCyan,
-                    explanation: fromHealth
-                        ? String(localized: "L'énergie active d'Apple Santé.")
-                        : String(localized: "La part des entraînements dans le total du bracelet ou de WHOOP.")
+                    name: String(localized: "Sport"), kilocalories: sport, color: NoopTheme.strainCyan,
+                    explanation: String(localized: "La part des entraînements dans le total du bracelet ou de WHOOP.")
                 ),
                 Part(
-                    name: fromHealth ? String(localized: "Repos") : String(localized: "Reste de la journée"),
-                    kilocalories: rest, color: NoopTheme.sleepLavender,
-                    explanation: fromHealth
-                        ? String(localized: "L'énergie au repos d'Apple Santé.")
-                        : String(localized: "Le total du bracelet ou de WHOOP comprend déjà tout : c'est ce total, moins le sport.")
+                    name: String(localized: "Reste de la journée"), kilocalories: rest, color: NoopTheme.sleepLavender,
+                    explanation: String(localized: "Le total du bracelet ou de WHOOP comprend déjà tout : c'est ce total, moins le sport.")
                 ),
             ]
         }
     }
-
-    private var fromHealth: Bool { appState.tileSource(.calories, on: date) == .appleHealth }
 
     private var knowsSteps: Bool { appState.stepsByDay[date] != nil || appState.metersByDay[date] != nil }
 

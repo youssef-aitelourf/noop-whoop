@@ -43,7 +43,10 @@ struct NutritionView: View {
             ScrollView {
                 // No spacing of its own: meal rows touch, the rest pads itself.
                 LazyVStack(spacing: 0) {
-                    if nutrition.isConnected {
+                    if nutrition.isUnreadable {
+                        NutritionSkeleton()
+                            .padding(.top, NoopTheme.Space.m)
+                    } else if nutrition.isConnected {
                         connectedContent
                     } else {
                         signedOutContent
@@ -53,7 +56,7 @@ struct NutritionView: View {
                 .padding(.bottom, NoopTheme.Space.m)
             }
             .refreshable {
-                await appState.refreshAll()
+                await appState.refreshAll(loadsDay: false)
                 await load()
             }
             .safeAreaInset(edge: .bottom) { bottomBar }
@@ -105,7 +108,7 @@ struct NutritionView: View {
         if let day = nutrition.days[date] {
             NutritionSummary(
                 totals: day.totals,
-                goal: day.goal ?? nutrition.goal(on: date),
+                goal: nutrition.goal(on: date) ?? day.goal,
                 burned: appState.energyBurned(on: date),
                 date: date
             )

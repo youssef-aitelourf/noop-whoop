@@ -25,8 +25,12 @@ final class NutritionStore {
     /// The session has ended: the password is needed again, nothing is erased.
     private(set) var needsPassword = false
     private(set) var isOffline = false
-    private(set) var setupPostponed: Bool
-    private var stepsAsked: Bool
+    private(set) var setupPostponed = false
+    private var stepsAsked = false
+    /// Its file cannot be read yet (locked iPhone): this is not a signed-out account, and nothing is written.
+    private(set) var isUnreadable = false
+    /// Its file was damaged: the account has to be connected again.
+    private(set) var wasCorrupt = false
 
     var selectedDate = LocalDay.today
     private var today = LocalDay.today
@@ -37,18 +41,31 @@ final class NutritionStore {
     @ObservationIgnored var onEntryDeleted: (UUID) -> Void = { _ in }
     @ObservationIgnored private var token: String?
     @ObservationIgnored private let file: URL
+    /// One request per day at a time.
+    @ObservationIgnored private var loadingDays: [String: Task<Void, Error>] = [:]
 
     private static let keptDays = 14
 
     init(file: URL = NoopPersistence.shared.fileURL.deletingLastPathComponent().appending(path: "nutrition.json")) {
         self.file = file
-        let saved = (try? Data(contentsOf: file)).flatMap { try? JSONDecoder().decode(Saved.self, from: $0) }
-        account = saved?.account
-        profile = saved?.profile
-        goals = saved?.goals ?? []
-        days = saved?.days ?? [:]
-        setupPostponed = saved?.setupPostponed ?? false
-        stepsAsked = saved?.stepsAsked ?? false
+        reload()
+    }
+
+    /// Also called once an unreadable file can be read.
+    func reload() {
+        let read = StoredFile.read(at: file) { try JSONDecoder().decode(Saved.self, from: $0) }
+        isUnreadable = read.isUnreadable
+        wasCorrupt = read.isCorrupt
+        // The copy is kept: a clean file, so that the damage is reported once.
+        if read.isCorrupt { save() }
+        guard let saved = read.value else { return }
+        account = saved.account
+        profile = saved.profile
+        goals = saved.goals ?? []
+        days = saved.days ?? [:]
+        setupPostponed = saved.setupPostponed ?? false
+        stepsAsked = saved.stepsAsked ?? false
+        // The token can be read whenever this file can: both open at the first unlock.
         if account != nil {
             token = KeychainStore.shared.read(forKey: KeychainStore.Keys.serverToken)
             needsPassword = token == nil
@@ -69,7 +86,7 @@ final class NutritionStore {
     }
 
     /// Whether the setup screen opens by itself.
-    var shouldOfferSetup: Bool { nextSetupStep != nil && !setupPostponed }
+    var shouldOfferSetup: Bool { !isUnreadable && nextSetupStep != nil && !setupPostponed }
 
     func postponeSetup() {
         setupPostponed = true
@@ -95,6 +112,7 @@ final class NutritionStore {
         let newAccount = Account(serverURL: url, email: session.email)
         if newAccount != account {
             days = [:]
+            loadingDays = [:]
             onAccountClosed()
         }
         token = session.token
@@ -120,6 +138,7 @@ final class NutritionStore {
         profile = nil
         goals = []
         days = [:]
+        loadingDays = [:]
         favorites = []
         needsPassword = false
         isOffline = false
@@ -170,9 +189,15 @@ final class NutritionStore {
     }
 
     func loadDay(_ date: String) async throws {
-        let day = try await call { try await $0.day(date) }
-        days[date] = day
-        save()
+        if let running = loadingDays[date] { return try await running.value }
+        let request = Task {
+            let loaded = try await call { try await $0.day(date) }
+            days[date] = loaded
+            save()
+        }
+        loadingDays[date] = request
+        defer { if loadingDays[date] == request { loadingDays[date] = nil } }
+        try await request.value
     }
 
     /// Totals of the last days for the coach, oldest first.
@@ -197,6 +222,7 @@ final class NutritionStore {
     @discardableResult
     func add(_ draft: EntryDraft) async throws -> NutritionEntry {
         let entry = try await call { try await $0.add(draft) }
+        loadingDays = [:]
         await place(entry)
         onEntrySaved(entry)
         return entry
@@ -204,6 +230,7 @@ final class NutritionStore {
 
     func update(_ entry: NutritionEntry, with patch: EntryPatch) async throws {
         let changed = try await call { try await $0.update(entry: entry.id, with: patch) }
+        loadingDays = [:]
         if changed.date != entry.date, let previous = days[entry.date] {
             days[entry.date] = previous.removing(entry.id)
             save()
@@ -218,6 +245,7 @@ final class NutritionStore {
         } catch NoopServerError.refused(status: 404, _) {
             // Already deleted, by a first try whose answer was lost.
         }
+        loadingDays = [:]
         days[entry.date] = days[entry.date]?.removing(entry.id)
         save()
         onEntryDeleted(entry.id)
@@ -296,6 +324,11 @@ final class NutritionStore {
     func saveGoal(_ targets: MacroTargets) async throws {
         let goal = try await call { try await $0.save(targets, from: LocalDay.today) }
         goals = (goals.filter { $0.startDate != goal.startDate } + [goal]).sorted { $0.startDate < $1.startDate }
+        loadingDays = [:]
+        // The days kept here carry their goal: the screens and the coach must see the new one.
+        for (date, day) in days where date >= goal.startDate {
+            days[date] = NutritionDay(date: date, entries: day.entries, goal: self.goal(on: date))
+        }
         save()
     }
 
@@ -341,6 +374,7 @@ final class NutritionStore {
     }
 
     private func save() {
+        guard !isUnreadable else { return }
         for date in days.keys.sorted().dropLast(Self.keptDays) where date != selectedDate { days[date] = nil }
         let saved = Saved(
             account: account, profile: profile, goals: goals, days: days,

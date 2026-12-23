@@ -54,6 +54,13 @@ struct FoodForm: View {
         if case let .edit(entry) = mode { entry } else { nil }
     }
 
+    private var day: String {
+        switch mode {
+        case let .add(_, _, _, date): date
+        case let .edit(entry): entry.date
+        }
+    }
+
     private var nutrition: NutritionStore { appState.nutrition }
 
     private var isBusy: Bool { isSaving || isDeleting }
@@ -83,7 +90,7 @@ struct FoodForm: View {
                 header
                 FoodFigures(nutrients: nutrients, shares: MacroShares(per100))
                 QuantityCard(choice: $choice, isEditing: $isEditingQuantity)
-                MealTimeCard(meal: $meal, time: $time)
+                MealTimeCard(day: day, meal: $meal, time: $time)
                 if entry != nil {
                     SettingsButton(title: "Supprimer", isBusy: isDeleting, role: .destructive) {
                         confirmsDeletion = true
@@ -250,7 +257,7 @@ struct FoodForm: View {
                 switch mode {
                 case let .add(added, _, _, date):
                     try await add(EntryDraft(
-                        id: draftId, date: date, meal: meal, eatenAt: Self.moment(on: date, at: time),
+                        id: draftId, date: date, meal: meal, eatenAt: min(Self.moment(on: date, at: time), Date()),
                         foodId: added.id, quantity: quantity,
                         portionLabel: Self.label(choice.portion), grams: grams
                     ))

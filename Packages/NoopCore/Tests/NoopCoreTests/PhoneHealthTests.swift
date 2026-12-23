@@ -98,18 +98,17 @@ final class PhoneHealthTests: XCTestCase {
     func testWhoopWinsOverAppleHealth() throws {
         let snapshot = whoopSnapshot
         let day = snapshot.latestDay
-        let phone = PhoneHealthDay(date: day.date, asleepMinutes: 1, restingHeartRate: 199, hrvSdnn: 222, activeKcal: 321)
+        let phone = PhoneHealthDay(date: day.date, asleepMinutes: 1, restingHeartRate: 199, hrvSdnn: 222)
 
         let reading = try XCTUnwrap(VitalsSources.reading(.rhr, day: day, phone: phone))
         XCTAssertFalse(reading.fromHealth)
         XCTAssertNotEqual(reading.value, 199)
         XCTAssertEqual(VitalsSources.reading(.rhr, day: nil, phone: phone)?.value, 199)
 
-        let rest = try XCTUnwrap(phone.filling(day))
-        XCTAssertNil(rest.asleepMinutes)
-        XCTAssertNil(rest.restingHeartRate)
-        XCTAssertNil(rest.hrvSdnn)
-        XCTAssertEqual(rest.activeKcal, 321)
+        let rest = phone.filling(day)
+        XCTAssertNil(rest?.asleepMinutes)
+        XCTAssertNil(rest?.restingHeartRate)
+        XCTAssertNil(rest?.hrvSdnn)
 
         let prompt = NoopCoachService().buildSystemPrompt(
             snapshot: snapshot, selectedDate: day.date, phone: CoachPhoneData(days: [day.date: phone])
@@ -233,25 +232,12 @@ final class PhoneHealthTests: XCTestCase {
         XCTAssertNil(nights["2026-12-01"])
     }
 
-    func testCoveredHoursIgnoreOverlaps() {
-        let start = date("2026-12-01T00:00:00Z")
-        let intervals = [
-            DateInterval(start: start, duration: 7200),
-            DateInterval(start: start.addingTimeInterval(3600), duration: 7200),
-        ]
-        XCTAssertEqual(PhoneSleep.hours(covered: intervals), 3)
-    }
+    // MARK: Old saved data
 
-    // MARK: Energy
-
-    func testHealthEnergyNeedsBothPartsAndMostOfTheDay() {
-        var day = PhoneHealthDay(date: "2026-12-01", activeKcal: 500, restingKcal: 1600, restingHours: 23)
-        XCTAssertEqual(EnergyExpenditure.measured(health: day, elapsedHours: 24), .measured(sport: 500, rest: 1600))
-        day.restingHours = 10
-        XCTAssertNil(EnergyExpenditure.measured(health: day, elapsedHours: 24))
-        XCTAssertNotNil(EnergyExpenditure.measured(health: day, elapsedHours: 12))
-        day.activeKcal = nil
-        XCTAssertNil(EnergyExpenditure.measured(health: day, elapsedHours: 12))
+    func testDaysSavedWithAppleEnergyStillDecode() throws {
+        let json = #"{"date":"2026-12-01","restingHeartRate":55,"activeKcal":500,"restingKcal":1600,"restingHours":23}"#
+        let day = try JSONDecoder().decode(PhoneHealthDay.self, from: Data(json.utf8))
+        XCTAssertEqual(day, PhoneHealthDay(date: "2026-12-01", restingHeartRate: 55))
     }
 
     // MARK: Cache

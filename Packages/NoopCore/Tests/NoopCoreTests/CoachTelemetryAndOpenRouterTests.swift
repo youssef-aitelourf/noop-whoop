@@ -330,7 +330,7 @@ final class CoachTelemetryAndOpenRouterTests: XCTestCase {
         XCTAssertEqual(captured.url, "https://openrouter.ai/api/v1/chat/completions")
         XCTAssertEqual(captured.method, "POST")
         XCTAssertEqual(captured.headers["Authorization"], "Bearer sk-or-v1-mocked-openrouter-key-4242")
-        XCTAssertEqual(captured.headers["HTTP-Referer"], "https://github.com/youssef-aitelourf/noop-whoop")
+        XCTAssertNil(captured.headers["HTTP-Referer"])
         XCTAssertEqual(captured.headers["X-Title"], "Performance Coach")
 
         let bodyObj = try XCTUnwrap(

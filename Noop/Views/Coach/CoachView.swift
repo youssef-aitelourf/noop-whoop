@@ -98,7 +98,7 @@ struct CoachView: View {
             Button(role: .destructive) {
                 confirmsClear = true
             } label: {
-                Label("Tout effacer", systemImage: "trash")
+                Label("Effacer la conversation", systemImage: "trash")
             }
             .disabled(appState.coachMessages.isEmpty)
         } label: {
@@ -135,7 +135,6 @@ struct CoachView: View {
                 .padding(.vertical, NoopTheme.Space.s)
             }
             .scrollDismissesKeyboard(.interactively)
-            .refreshable { await appState.refreshAll() }
             .onTapGesture {
                 if composerFocused { composerFocused = false }
             }

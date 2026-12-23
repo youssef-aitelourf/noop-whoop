@@ -49,6 +49,13 @@ final class HealthKitSyncTests: XCTestCase {
         )
     }
 
+    /// Marked as also recorded by Apple Health.
+    private func recorded(_ session: ManualSession) -> ManualSession {
+        var session = session
+        session.fromAppleHealth = true
+        return session
+    }
+
     func testMergeWorkoutsAddsNewOnesAndKeepsEditedOnes() {
         let manual = session(45, at: 0, minutes: 50)
         let edited = session(0, at: 200, minutes: 30)
@@ -58,7 +65,7 @@ final class HealthKitSyncTests: XCTestCase {
 
         XCTAssertEqual(
             HealthKitSyncLogic.mergeWorkouts(local: [manual, edited], imported: [sameFromHealth, new, empty]),
-            [manual, new, edited]
+            [manual, new, recorded(edited)]
         )
     }
 
@@ -70,7 +77,7 @@ final class HealthKitSyncTests: XCTestCase {
 
         XCTAssertEqual(
             HealthKitSyncLogic.mergeWorkouts(local: [manual], imported: [sameRun, rightAfter, rightAfterFromStrap]),
-            [manual, rightAfter]
+            [recorded(manual), recorded(rightAfter)]
         )
     }
 

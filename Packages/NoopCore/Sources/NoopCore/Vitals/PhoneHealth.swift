@@ -15,16 +15,11 @@ public struct PhoneHealthDay: Codable, Equatable, Sendable {
     public var spo2: Double?
     public var respiratoryRate: Double?
     public var wristTemperature: Double?
-    public var activeKcal: Double?
-    public var restingKcal: Double?
-    /// Hours of the day the resting energy covers: a watch worn part of the day gives a partial total.
-    public var restingHours: Double?
 
     public init(
         date: String, asleepMinutes: Double? = nil, deepMinutes: Double? = nil, remMinutes: Double? = nil,
         coreMinutes: Double? = nil, awakeMinutes: Double? = nil, restingHeartRate: Double? = nil,
-        hrvSdnn: Double? = nil, spo2: Double? = nil, respiratoryRate: Double? = nil, wristTemperature: Double? = nil,
-        activeKcal: Double? = nil, restingKcal: Double? = nil, restingHours: Double? = nil
+        hrvSdnn: Double? = nil, spo2: Double? = nil, respiratoryRate: Double? = nil, wristTemperature: Double? = nil
     ) {
         self.date = date
         self.asleepMinutes = asleepMinutes
@@ -37,9 +32,6 @@ public struct PhoneHealthDay: Codable, Equatable, Sendable {
         self.spo2 = spo2
         self.respiratoryRate = respiratoryRate
         self.wristTemperature = wristTemperature
-        self.activeKcal = activeKcal
-        self.restingKcal = restingKcal
-        self.restingHours = restingHours
     }
 
     public var isEmpty: Bool { self == PhoneHealthDay(date: date) }
@@ -211,17 +203,6 @@ public enum PhoneSleep {
             nights[day] = night
         }
         return nights
-    }
-
-    /// Hours covered by at least one of the intervals.
-    public static func hours(covered intervals: [DateInterval]) -> Double {
-        var total: TimeInterval = 0
-        var end = Date.distantPast
-        for interval in intervals.sorted(by: { $0.start < $1.start }) where interval.end > end {
-            total += interval.end.timeIntervalSince(max(interval.start, end))
-            end = interval.end
-        }
-        return total / 3600
     }
 }
 

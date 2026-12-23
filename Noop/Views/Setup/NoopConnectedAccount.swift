@@ -53,7 +53,7 @@ struct NoopConnectedAccount: View {
             }
             Button("Annuler", role: .cancel) {}
         } message: {
-            Text("Les repas gardés sur cet iPhone pour la lecture sont effacés. Tout reste sur le serveur, et tes poids et tes séances restent sur cet iPhone.")
+            Text("Les repas gardés sur cet iPhone pour la lecture et la conversation du coach à l'écran sont effacés. Tout reste sur le serveur, et tes poids et tes séances restent sur cet iPhone.")
         }
     }
 

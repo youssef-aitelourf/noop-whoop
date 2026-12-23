@@ -361,10 +361,12 @@ public struct ProposedFood: Codable, Equatable, Sendable {
     public var estimated: Bool
     public var meal: Meal?
     public var alternatives: [Food]
+    /// "HH:MM" when the sentence said it.
+    public var time: String?
 
     public init(
         query: String, food: Food?, quantity: Double, portionLabel: String, grams: Double,
-        estimated: Bool, meal: Meal?, alternatives: [Food]
+        estimated: Bool, meal: Meal?, alternatives: [Food], time: String? = nil
     ) {
         self.query = query
         self.food = food
@@ -374,6 +376,7 @@ public struct ProposedFood: Codable, Equatable, Sendable {
         self.estimated = estimated
         self.meal = meal
         self.alternatives = alternatives
+        self.time = time
     }
 }
 
@@ -394,6 +397,7 @@ public struct ProposalContext: Codable, Equatable, Sendable {
     public let grams: Double
     public let estimated: Bool
     public let meal: Meal?
+    public let time: String?
 
     public init(_ item: ProposedFood) {
         query = item.query
@@ -403,5 +407,6 @@ public struct ProposalContext: Codable, Equatable, Sendable {
         grams = item.grams
         estimated = item.estimated
         meal = item.meal
+        time = item.time
     }
 }

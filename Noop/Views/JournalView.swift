@@ -18,10 +18,15 @@ private enum JournalSection: String, CaseIterable, Identifiable {
 struct JournalView: View {
     @Environment(AppState.self) private var appState
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.scenePhase) private var scenePhase
 
     @State private var section: JournalSection = .checkIn
     @State private var draftHabits: [HabitKey: Bool] = [:]
     @State private var draftNotes: String = ""
+    /// The day the draft was written for, and what it showed when opened.
+    @State private var draftDay = ""
+    @State private var loadedHabits: [HabitKey: Bool] = [:]
+    @State private var loadedNotes = ""
     @State private var showSavedConfirmation = false
     /// Haptics only for a tap, not when the day changes.
     @State private var toggles = 0
@@ -88,7 +93,13 @@ struct JournalView: View {
             .noopFeedback(.success, trigger: saves)
             .onAppear { syncDraftFromSelectedDay() }
             .onChange(of: appState.selectedDate) { _, _ in
+                saveDraftIfChanged()
                 syncDraftFromSelectedDay()
+            }
+            // Closing, also by swipe.
+            .onDisappear { saveDraftIfChanged() }
+            .onChange(of: scenePhase) { _, phase in
+                if phase == .background { saveDraftIfChanged() }
             }
         }
     }
@@ -234,11 +245,7 @@ struct JournalView: View {
 
     private var saveButton: some View {
         Button {
-            appState.saveJournal(
-                date: appState.selectedDate,
-                habits: draftHabits,
-                notes: draftNotes
-            )
+            saveDraft()
             isEditingNotes = false
             saves += 1
             showSavedConfirmation = true
@@ -263,7 +270,7 @@ struct JournalView: View {
     @ViewBuilder
     private var impactsContent: some View {
         VStack(alignment: .leading, spacing: NoopTheme.Space.xxs) {
-            Text("Analyse d'Impact")
+            Text("Analyse d'impact")
                 .font(.title3.weight(.semibold))
                 .foregroundStyle(NoopTheme.textPrimary)
                 .accessibilityAddTraits(.isHeader)
@@ -342,7 +349,7 @@ struct JournalView: View {
     }
 
     private func impactDays(_ impact: HabitImpact) -> some View {
-        Text("\(impact.occurrences) \(impact.occurrences == 1 ? "jour" : "jours")")
+        (impact.occurrences == 1 ? Text("1 jour") : Text("\(impact.occurrences) jours"))
             .font(.footnote)
             .monospacedDigit()
             .foregroundStyle(NoopTheme.textSecondary)
@@ -351,13 +358,30 @@ struct JournalView: View {
     // MARK: - Date & draft helpers
 
     private func syncDraftFromSelectedDay() {
-        if let journal = appState.selectedDay.journal {
-            draftHabits = journal.habits
-            draftNotes = journal.notes
-        } else {
-            draftHabits = [:]
-            draftNotes = ""
+        draftDay = appState.selectedDate
+        let journal = appState.journalEntries[draftDay]
+        draftHabits = journal?.habits ?? [:]
+        draftNotes = journal?.notes ?? ""
+        loadedHabits = draftHabits
+        loadedNotes = draftNotes
+    }
+
+    private func saveDraft() {
+        appState.saveJournal(date: draftDay, habits: draftHabits, notes: draftNotes)
+        loadedHabits = draftHabits
+        loadedNotes = draftNotes
+    }
+
+    /// Only what was written here and is not saved yet: an untouched day gets no entry.
+    private func saveDraftIfChanged() {
+        func checked(_ habits: [HabitKey: Bool]) -> Set<HabitKey> { Set(habits.filter(\.value).keys) }
+        func differs(_ habits: [HabitKey: Bool], _ notes: String) -> Bool {
+            checked(draftHabits) != checked(habits) || draftNotes != notes
         }
+        let saved = appState.journalEntries[draftDay]
+        guard !draftDay.isEmpty, differs(loadedHabits, loadedNotes),
+              differs(saved?.habits ?? [:], saved?.notes ?? "") else { return }
+        saveDraft()
     }
 
     private func shiftDate(by offset: Int) {
@@ -365,13 +389,13 @@ struct JournalView: View {
     }
 
     private func formattedRecoveryDelta(_ delta: Double?) -> String {
-        guard let delta else { return "N/A" }
+        guard let delta else { return String(localized: "Pas assez de données") }
         let sign = delta > 0 ? "+" : ""
         return "\(sign)\(Int(delta.rounded()))%"
     }
 
     private func formattedHrvDelta(_ delta: Double?) -> String {
-        guard let delta else { return "N/A" }
+        guard let delta else { return String(localized: "Pas assez de données") }
         let sign = delta > 0 ? "+" : ""
         return "\(sign)\(Int(delta.rounded())) ms"
     }

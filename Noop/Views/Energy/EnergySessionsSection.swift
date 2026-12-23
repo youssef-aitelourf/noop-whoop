@@ -1,10 +1,10 @@
 import NoopCore
 import SwiftUI
 
-/// Sessions entered by hand on one day.
+/// Sessions of one day.
 struct EnergySessionsSection: View {
     let date: String
-    /// The total comes from the strap or WHOOP: sessions entered by hand are not added to it.
+    /// The total comes from the strap or WHOOP: sessions are not added to it.
     let isMeasured: Bool
 
     private struct Editing: Identifiable {
@@ -20,7 +20,7 @@ struct EnergySessionsSection: View {
         let sessions = appState.sessions(on: date)
         DetailSection(title: "Séances") {
             if isMeasured {
-                DetailNote("Le total est mesuré : les séances saisies à la main n'y sont pas ajoutées.")
+                DetailNote("Le total vient du bracelet ou de WHOOP et comprend déjà le sport : les séances n'y sont pas ajoutées.")
             } else if sessions.isEmpty {
                 DetailNote("Aucune séance ce jour-là.")
             }
@@ -32,12 +32,10 @@ struct EnergySessionsSection: View {
                     sessionToDelete = session
                 }
             }
-            if !isMeasured || !sessions.isEmpty {
-                Button("Ajouter une séance") {
-                    editing = Editing(session: nil)
-                }
-                .buttonStyle(.noopSecondary)
+            Button("Ajouter une séance") {
+                editing = Editing(session: nil)
             }
+            .buttonStyle(.noopSecondary)
         }
         .sheet(item: $editing) { editing in
             SessionEditorView(date: date, session: editing.session)

@@ -1,14 +1,17 @@
 import Foundation
 
 public struct NoopCoachService: Sendable {
-    public static let defaultAnthropicModel = "claude-sonnet-4-20250514"
-    public static let defaultOpenAIModel = "gpt-4.1-mini"
-    public static let defaultGeminiModel = "gemini-2.5-flash"
-    public static let defaultOpenRouterModel = "google/gemini-2.5-flash"
+    public static let defaultAnthropicModel = "claude-sonnet-5-6"
+    public static let defaultOpenAIModel = "gpt-6.1-terra"
+    public static let defaultGeminiModel = "gemini-4-hydrogen"
+    public static let defaultOpenRouterModel = "google/gemini-4-hydrogen"
 
     public static let localProviderId = "noop-local"
     public static let localModelDisplayName = "Moteur physiologique local"
     public static let serverProviderId = "noop-server"
+    /// Thinking counts in it: room for a long answer with several actions.
+    static let outputTokenLimit = 16000
+    private static let requestTimeout: TimeInterval = 90
 
     private let session: URLSession
 
@@ -389,7 +392,9 @@ public struct NoopCoachService: Sendable {
             )
         }
 
-        func aiReply(_ responseText: String, provider: String, model: String) -> CoachMessage {
+        func aiReply(_ responseText: String, provider: String, model: String, isCut: Bool = false) -> CoachMessage {
+            // A cut can leave the start of a tag; whole ones are kept, unfinished ones dropped by the parsers.
+            let responseText = isCut ? responseText.replacing(/<\/?[a-z]{0,6}$/, with: "") : responseText
             let proposed = CoachActionParser.split(responseText, context: actions)
             let shown = CoachShowParser.split(proposed.text)
             let proposals = proposed.actions.map { CoachProposal(action: $0) }
@@ -400,9 +405,13 @@ public struct NoopCoachService: Sendable {
                     content = coreText("Voici ma proposition.")
                 } else if !visuals.isEmpty {
                     content = coreText("Regarde ci-dessous.")
-                } else {
+                } else if !isCut {
                     content = coreText("Je n'ai rien à te montrer pour ça.")
                 }
+            }
+            if isCut {
+                let note = coreText("_La réponse a été coupée avant la fin._")
+                content = content.isEmpty ? note : content + "\n\n" + note
             }
             return CoachMessage(
                 role: .assistant,
@@ -458,10 +467,10 @@ public struct NoopCoachService: Sendable {
         let normalizedTurns = Self.normalizeHistory(history, currentQuestion: effectiveQuestion)
 
         do {
-            let responseText: String
+            let answer: Answer
             switch resolvedProvider {
             case .anthropic:
-                responseText = try await callAnthropic(
+                answer = try await callAnthropic(
                     apiKey: trimmedKey,
                     model: activeModel,
                     systemPrompt: systemPrompt,
@@ -469,7 +478,7 @@ public struct NoopCoachService: Sendable {
                     userMessage: effectiveQuestion
                 )
             case .openai, .auto:
-                responseText = try await callOpenAI(
+                answer = try await callOpenAI(
                     apiKey: trimmedKey,
                     model: activeModel,
                     systemPrompt: systemPrompt,
@@ -477,7 +486,7 @@ public struct NoopCoachService: Sendable {
                     userMessage: effectiveQuestion
                 )
             case .gemini:
-                responseText = try await callGemini(
+                answer = try await callGemini(
                     apiKey: trimmedKey,
                     model: activeModel,
                     systemPrompt: systemPrompt,
@@ -485,7 +494,7 @@ public struct NoopCoachService: Sendable {
                     userMessage: effectiveQuestion
                 )
             case .openrouter:
-                responseText = try await callOpenRouter(
+                answer = try await callOpenRouter(
                     apiKey: trimmedKey,
                     model: activeModel,
                     systemPrompt: systemPrompt,
@@ -494,9 +503,12 @@ public struct NoopCoachService: Sendable {
                 )
             }
 
-            return aiReply(responseText, provider: resolvedProvider.rawValue, model: activeModel)
+            return aiReply(
+                answer.text, provider: resolvedProvider.rawValue, model: activeModel, isCut: answer.isCut
+            )
         } catch {
-            return localReply(banner: coreText("_Note : API \(resolvedProvider.displayName) momentanément indisponible — réponse générée par le moteur physiologique local._"))
+            let reason = Self.reason(for: error, provider: resolvedProvider.displayName, model: activeModel)
+            return localReply(banner: coreText("_Note : \(reason) Réponse générée par le moteur physiologique local._"))
         }
     }
 
@@ -504,8 +516,68 @@ public struct NoopCoachService: Sendable {
 
     private enum CoachHTTPError: Error {
         case badURL
-        case httpStatus(Int)
+        case refused(status: Int, body: String)
         case emptyReply
+        case cut
+        case declined
+    }
+
+    private struct Answer {
+        let text: String
+        let isCut: Bool
+    }
+
+    /// Sends the request; the body of a refusal is only read to name its cause, never shown.
+    private func data(for request: URLRequest) async throws -> Data {
+        let (data, response) = try await session.data(for: request)
+        let status = (response as? HTTPURLResponse)?.statusCode ?? -1
+        guard (200...299).contains(status) else {
+            throw CoachHTTPError.refused(status: status, body: String(decoding: data, as: UTF8.self))
+        }
+        return data
+    }
+
+    private static func answer(_ raw: String?, isCut: Bool, isDeclined: Bool) throws -> Answer {
+        let text = (raw ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else {
+            throw isDeclined ? CoachHTTPError.declined : isCut ? .cut : .emptyReply
+        }
+        return Answer(text: text, isCut: isCut)
+    }
+
+    private static func reason(for error: any Error, provider: String, model: String) -> String {
+        let badKey = coreText("Clé d'accès refusée par \(provider). Vérifie-la dans les réglages.")
+        let noCredit = coreText("Crédit épuisé ou limite atteinte chez \(provider).")
+        let unknownModel = coreText("Modèle « \(model) » inconnu chez \(provider).")
+        switch error {
+        case CoachHTTPError.refused(let status, let body):
+            switch status {
+            case 401, 403: return badKey
+            case 402, 429: return noCredit
+            case 404: return unknownModel
+            case 500...599: return coreText("\(provider) est surchargé. Réessaie dans un moment.")
+            // Some services answer 400 for these.
+            case 400 where body.contains("API_KEY_INVALID") || body.contains("API key not valid"): return badKey
+            case 400 where body.contains("credit balance"): return noCredit
+            case 400 where body.contains("not a valid model"): return unknownModel
+            default: return coreText("\(provider) a refusé la demande (erreur \(String(status))).")
+            }
+        case let error as URLError:
+            switch error.code {
+            case .notConnectedToInternet, .networkConnectionLost, .dataNotAllowed, .internationalRoamingOff:
+                return coreText("Pas de connexion internet.")
+            case .timedOut:
+                return coreText("\(provider) a mis trop de temps à répondre.")
+            default:
+                return coreText("Impossible de joindre \(provider).")
+            }
+        case CoachHTTPError.declined:
+            return coreText("\(provider) n'a pas voulu répondre à cette question.")
+        case CoachHTTPError.cut:
+            return coreText("La réponse de \(provider) a été coupée avant de commencer.")
+        default:
+            return coreText("\(provider) a renvoyé une réponse illisible.")
+        }
     }
 
     private struct NormalizedTurn: Sendable {
@@ -527,7 +599,11 @@ public struct NoopCoachService: Sendable {
         var turns: [NormalizedTurn] = []
         for msg in slice {
             let notes = (msg.visuals ?? []).map(\.historyNote) + (msg.proposals ?? []).map(\.historyNote)
-            let text = ([msg.content] + notes)
+            // Why a local answer replaced the AI is for the user only.
+            let content = msg.providerUsed == localProviderId
+                ? msg.content.replacing(/\n\n_Note[^\n]*_$/, with: "")
+                : msg.content
+            let text = ([content] + notes)
                 .joined(separator: "\n")
                 .trimmingCharacters(in: .whitespacesAndNewlines)
             guard !text.isEmpty else { continue }
@@ -566,6 +642,7 @@ public struct NoopCoachService: Sendable {
             let text: String?
         }
         let content: [ContentBlock]?
+        let stop_reason: String?
     }
 
     private func callAnthropic(
@@ -574,7 +651,7 @@ public struct NoopCoachService: Sendable {
         systemPrompt: String,
         priorTurns: [NormalizedTurn],
         userMessage: String
-    ) async throws -> String {
+    ) async throws -> Answer {
         guard let url = URL(string: "https://api.anthropic.com/v1/messages") else {
             throw CoachHTTPError.badURL
         }
@@ -586,32 +663,30 @@ public struct NoopCoachService: Sendable {
 
         let payload = AnthropicRequest(
             model: model,
-            max_tokens: 1024,
+            max_tokens: Self.outputTokenLimit,
             system: systemPrompt,
             messages: messages
         )
 
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
-        request.timeoutInterval = 35
+        request.timeoutInterval = Self.requestTimeout
         request.setValue(apiKey, forHTTPHeaderField: "x-api-key")
         request.setValue("2023-06-01", forHTTPHeaderField: "anthropic-version")
         request.setValue("application/json", forHTTPHeaderField: "content-type")
         request.httpBody = try JSONEncoder().encode(payload)
 
-        let (data, response) = try await session.data(for: request)
-        guard let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode) else {
-            throw CoachHTTPError.httpStatus((response as? HTTPURLResponse)?.statusCode ?? -1)
-        }
-
-        let decoded = try JSONDecoder().decode(AnthropicResponse.self, from: data)
+        let decoded = try JSONDecoder().decode(AnthropicResponse.self, from: try await data(for: request))
+        // Thinking blocks come first and are not the answer.
         let text = (decoded.content ?? [])
+            .filter { $0.type == nil || $0.type == "text" }
             .compactMap(\.text)
             .joined(separator: "\n")
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-
-        guard !text.isEmpty else { throw CoachHTTPError.emptyReply }
-        return text
+        return try Self.answer(
+            text,
+            isCut: ["max_tokens", "model_context_window_exceeded"].contains(decoded.stop_reason),
+            isDeclined: decoded.stop_reason == "refusal"
+        )
     }
 
     // 2. OpenAI Chat Completions API
@@ -630,6 +705,7 @@ public struct NoopCoachService: Sendable {
                 let content: String?
             }
             let message: Message
+            let finish_reason: String?
         }
         let choices: [Choice]?
     }
@@ -640,7 +716,7 @@ public struct NoopCoachService: Sendable {
         systemPrompt: String,
         priorTurns: [NormalizedTurn],
         userMessage: String
-    ) async throws -> String {
+    ) async throws -> Answer {
         try await callOpenAICompatible(
             endpoint: "https://api.openai.com/v1/chat/completions",
             apiKey: apiKey,
@@ -658,7 +734,7 @@ public struct NoopCoachService: Sendable {
         systemPrompt: String,
         priorTurns: [NormalizedTurn],
         userMessage: String
-    ) async throws -> String {
+    ) async throws -> Answer {
         try await callOpenAICompatible(
             endpoint: "https://openrouter.ai/api/v1/chat/completions",
             apiKey: apiKey,
@@ -667,7 +743,6 @@ public struct NoopCoachService: Sendable {
             priorTurns: priorTurns,
             userMessage: userMessage,
             extraHeaders: [
-                "HTTP-Referer": "https://github.com/youssef-aitelourf/noop-whoop",
                 "X-Title": "Performance Coach",
             ]
         )
@@ -681,7 +756,7 @@ public struct NoopCoachService: Sendable {
         priorTurns: [NormalizedTurn],
         userMessage: String,
         extraHeaders: [String: String] = [:]
-    ) async throws -> String {
+    ) async throws -> Answer {
         guard let url = URL(string: endpoint) else {
             throw CoachHTTPError.badURL
         }
@@ -703,7 +778,7 @@ public struct NoopCoachService: Sendable {
 
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
-        request.timeoutInterval = 35
+        request.timeoutInterval = Self.requestTimeout
         request.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         for (header, value) in extraHeaders {
@@ -711,15 +786,13 @@ public struct NoopCoachService: Sendable {
         }
         request.httpBody = try JSONEncoder().encode(payload)
 
-        let (data, response) = try await session.data(for: request)
-        guard let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode) else {
-            throw CoachHTTPError.httpStatus((response as? HTTPURLResponse)?.statusCode ?? -1)
-        }
-
-        let decoded = try JSONDecoder().decode(OpenAIResponse.self, from: data)
-        let text = decoded.choices?.first?.message.content?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        guard !text.isEmpty else { throw CoachHTTPError.emptyReply }
-        return text
+        let decoded = try JSONDecoder().decode(OpenAIResponse.self, from: try await data(for: request))
+        let choice = decoded.choices?.first
+        return try Self.answer(
+            choice?.message.content,
+            isCut: choice?.finish_reason == "length",
+            isDeclined: choice?.finish_reason == "content_filter"
+        )
     }
 
     // 3. Google Gemini generateContent API
@@ -735,7 +808,6 @@ public struct NoopCoachService: Sendable {
             let parts: [Part]
         }
         struct GenerationConfig: Encodable {
-            let temperature: Double
             let maxOutputTokens: Int
         }
         let systemInstruction: SystemInstruction
@@ -752,6 +824,7 @@ public struct NoopCoachService: Sendable {
                 let parts: [Part]?
             }
             let content: Content?
+            let finishReason: String?
         }
         let candidates: [Candidate]?
     }
@@ -762,11 +835,9 @@ public struct NoopCoachService: Sendable {
         systemPrompt: String,
         priorTurns: [NormalizedTurn],
         userMessage: String
-    ) async throws -> String {
+    ) async throws -> Answer {
         let allowedModel = model.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? model
-        var comps = URLComponents(string: "https://generativelanguage.googleapis.com/v1beta/models/\(allowedModel):generateContent")
-        comps?.queryItems = [URLQueryItem(name: "key", value: apiKey)]
-        guard let url = comps?.url else {
+        guard let url = URL(string: "https://generativelanguage.googleapis.com/v1beta/models/\(allowedModel):generateContent") else {
             throw CoachHTTPError.badURL
         }
 
@@ -786,27 +857,27 @@ public struct NoopCoachService: Sendable {
         let payload = GeminiRequest(
             systemInstruction: GeminiRequest.SystemInstruction(parts: [GeminiRequest.Part(text: systemPrompt)]),
             contents: contents,
-            generationConfig: GeminiRequest.GenerationConfig(temperature: 0.4, maxOutputTokens: 1024)
+            generationConfig: GeminiRequest.GenerationConfig(maxOutputTokens: Self.outputTokenLimit)
         )
 
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
-        request.timeoutInterval = 35
+        request.timeoutInterval = Self.requestTimeout
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        // In a header: a URL ends up in logs.
+        request.setValue(apiKey, forHTTPHeaderField: "x-goog-api-key")
         request.httpBody = try JSONEncoder().encode(payload)
 
-        let (data, response) = try await session.data(for: request)
-        guard let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode) else {
-            throw CoachHTTPError.httpStatus((response as? HTTPURLResponse)?.statusCode ?? -1)
-        }
-
-        let decoded = try JSONDecoder().decode(GeminiResponse.self, from: data)
-        let text = (decoded.candidates?.first?.content?.parts ?? [])
+        let decoded = try JSONDecoder().decode(GeminiResponse.self, from: try await data(for: request))
+        let candidate = decoded.candidates?.first
+        let text = (candidate?.content?.parts ?? [])
             .compactMap(\.text)
             .joined(separator: "\n")
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !text.isEmpty else { throw CoachHTTPError.emptyReply }
-        return text
+        return try Self.answer(
+            text,
+            isCut: candidate?.finishReason == "MAX_TOKENS",
+            isDeclined: ["SAFETY", "PROHIBITED_CONTENT", "BLOCKLIST", "RECITATION"].contains(candidate?.finishReason)
+        )
     }
 
     // MARK: - Formatting Helpers
