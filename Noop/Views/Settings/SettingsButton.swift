@@ -24,3 +24,19 @@ struct SettingsButton: View {
         return isProminent ? .primary : .secondary
     }
 }
+
+/// The way to the settings, at the top right of a tab.
+struct SettingsToolbarItem: ToolbarContent {
+    @Environment(AppState.self) private var appState
+
+    var body: some ToolbarContent {
+        ToolbarItem(placement: .topBarTrailing) {
+            Button {
+                appState.showSettings = true
+            } label: {
+                Image(systemName: "slider.horizontal.3")
+            }
+            .accessibilityLabel("Réglages")
+        }
+    }
+}

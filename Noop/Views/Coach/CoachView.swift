@@ -31,7 +31,11 @@ struct CoachView: View {
                 }
                 .background(NoopTheme.background.ignoresSafeArea())
                 .navigationTitle("Coach")
-                .mainTopBar { moreMenu }
+                .toolbarTitleDisplayMode(.inlineLarge)
+                .toolbar {
+                    ToolbarItem(placement: .topBarTrailing) { moreMenu }
+                    SettingsToolbarItem()
+                }
                 // Gives the answers the name of their model.
                 .task {
                     if appState.coachUsesServer, appState.coachServer == nil { try? await appState.loadCoachServer() }
@@ -96,7 +100,6 @@ struct CoachView: View {
         } label: {
             Image(systemName: "ellipsis")
         }
-        .buttonStyle(.noopIcon)
         .accessibilityLabel("Plus d'actions")
     }
 

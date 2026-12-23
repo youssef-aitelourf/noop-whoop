@@ -35,7 +35,8 @@ struct VitalsView: View {
             .refreshable { await appState.refreshAll() }
             .background(NoopTheme.background.ignoresSafeArea())
             .navigationTitle("Vitals")
-            .mainTopBar()
+            .toolbarTitleDisplayMode(.inlineLarge)
+            .toolbar { SettingsToolbarItem() }
         }
     }
 }
