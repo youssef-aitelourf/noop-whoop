@@ -79,7 +79,7 @@ struct FoodForm: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
+            VStack(alignment: .leading, spacing: NoopTheme.Space.m) {
                 header
                 FoodFigures(nutrients: nutrients, shares: MacroShares(per100))
                 QuantityCard(choice: $choice, isEditing: $isEditingQuantity)
@@ -91,7 +91,8 @@ struct FoodForm: View {
                     .disabled(isBusy || accountMessage != nil)
                 }
             }
-            .padding(16)
+            .padding(.horizontal, NoopTheme.Space.screen)
+            .padding(.vertical, NoopTheme.Space.m)
         }
         .scrollDismissesKeyboard(.interactively)
         .background(NoopTheme.background.ignoresSafeArea())
@@ -117,7 +118,7 @@ struct FoodForm: View {
     }
 
     private var header: some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: NoopTheme.Space.xxs) {
             Text(verbatim: entry?.foodName ?? food?.name ?? "")
                 .font(.title3.weight(.semibold))
                 .foregroundStyle(NoopTheme.textPrimary)
@@ -136,14 +137,14 @@ struct FoodForm: View {
     }
 
     private var bottomBar: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: NoopTheme.Space.xs) {
             if let message = errorMessage ?? accountMessage {
                 Text(verbatim: message)
                     .font(.footnote)
                     .foregroundStyle(NoopTheme.recoveryYellow)
             }
             Button(action: save) {
-                HStack(spacing: 8) {
+                HStack(spacing: NoopTheme.Space.xs) {
                     if isSaving {
                         ProgressView()
                     }
@@ -157,8 +158,7 @@ struct FoodForm: View {
             .buttonStyle(.noopPrimary)
             .disabled(!canSave)
         }
-        .padding(16)
-        .background(NoopTheme.background)
+        .noopActionBar()
     }
 
     @ToolbarContentBuilder
