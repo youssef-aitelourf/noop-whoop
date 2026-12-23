@@ -126,7 +126,7 @@ Protéines      Glucides nets     Lipides
 | Sinon | Rien dans Nutrition. Vitals garde sa valeur d'exemple, signalée comme telle |
 
 - **Repos :** formule de Mifflin-St Jeor, comptée jusqu'à l'heure actuelle pour aujourd'hui.
-- **Pas :** 0,5 kcal par kilo et par kilomètre, avec la distance de l'iPhone. Les pas faits pendant une séance sont retirés.
+- **Pas :** formule de Ludlow et Weyand (2016) selon la taille, environ 0,59 kcal par kilo et par kilomètre, avec la distance de l'iPhone, ou celle estimée avec la taille si elle ne couvre pas les pas. Les pas faits pendant une séance sont retirés.
 - **Sport :** sans bracelet, rien ne mesure les séances. **Mon choix :** un bouton « Ajouter une séance » dans ce détail, avec le sport, l'heure et la durée. Le calcul utilise l'intensité habituelle du sport, moins le repos déjà compté.
 - La carte « kcal dépensées » de Vitals montre le même chiffre. Le mot « estimées » reste visible.
 

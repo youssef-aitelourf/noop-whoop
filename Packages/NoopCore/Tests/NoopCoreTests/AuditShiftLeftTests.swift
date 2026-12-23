@@ -23,7 +23,7 @@ final class AuditShiftLeftTests: XCTestCase {
         ))
         guard case .estimated(_, let stepsKcal, _) = est else { return XCTFail() }
         // 0.5 * 80 kg * 5 km = 200 kcal
-        XCTAssertEqual(stepsKcal, 200, accuracy: 0.1)
+        XCTAssertEqual(stepsKcal, 235.65, accuracy: 0.1)
     }
 
     // MARK: NumericInput (no thousands separators, French & English decimals)
