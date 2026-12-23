@@ -74,6 +74,10 @@ final class AppState {
     private(set) var metersByDay: [String: Double] = [:]
     /// Entered by the user. Nil: estimated with the age.
     private(set) var maxHeartRate: Int?
+    /// Nil: not answered, counted as seated.
+    private(set) var dayActivity: DayActivity?
+    /// Applied calibration, added to estimated days only.
+    private(set) var energyCorrection: EnergyCorrection?
     private(set) var sessions: [ManualSession] = []
     /// What Apple Health knows, day by day.
     private(set) var phoneDays: [String: PhoneHealthDay] = [:]
@@ -262,6 +266,8 @@ final class AppState {
         self.journalEnabled = persisted.journalEnabled ?? false
         self.metersByDay = persisted.metersByDay ?? [:]
         self.maxHeartRate = persisted.maxHeartRate
+        self.dayActivity = persisted.dayActivity.flatMap(DayActivity.init)
+        self.energyCorrection = persisted.energyCorrection
         self.sessions = persisted.sessions ?? []
         self.healthKit = persisted.healthKit ?? .default
         self.phoneDays = persisted.phoneDays ?? [:]
@@ -575,7 +581,10 @@ final class AppState {
 
     /// Example data never counts as a measurement. Nil when nothing real is known.
     func energyBurned(on date: String, now: Date = Date()) -> EnergyBurned? {
-        EnergyExpenditure.resolve(whoop: measuredEnergy(on: date), estimated: estimatedEnergy(on: date, now: now))
+        EnergyExpenditure.resolve(
+            whoop: measuredEnergy(on: date),
+            estimated: estimatedEnergy(on: date, now: now, correction: energyCorrection?.kilocaloriesPerDay ?? 0)
+        )
     }
 
     /// Pull-to-refresh across Vitals, Nutrition, Energy, Steps, and Coach.
@@ -609,13 +618,25 @@ final class AppState {
         )
     }
 
-    private func estimatedEnergy(on date: String, now: Date) -> EnergyBurned? {
+    /// The calibration compares with estimates that have no correction, or it would correct itself.
+    /// Also for the days the strap measured. A day whose steps are missing is left out: its walking
+    /// would end up in the correction. Someone who never shares their steps keeps every day.
+    func uncorrectedEstimate(on date: String) -> EnergyCalibration.DayEstimate? {
+        guard stepsByDay.isEmpty || stepsByDay[date] != nil,
+              let energy = estimatedEnergy(on: date, now: Date(), correction: 0),
+              case .estimated(let resting, _, _, _) = energy
+        else { return nil }
+        return EnergyCalibration.DayEstimate(total: energy.total, resting: resting)
+    }
+
+    private func estimatedEnergy(on date: String, now: Date, correction: Double) -> EnergyBurned? {
         guard let profile = nutrition.profile, date <= LocalDay.today,
               let kilograms = weightForEnergy(on: date)
         else { return nil }
         return EnergyExpenditure.estimated(
             profile: profile, kilograms: kilograms, date: date, now: now,
-            steps: stepsByDay[date] ?? 0, meters: metersByDay[date], sessions: sessions.filter { $0.date == date }
+            steps: stepsByDay[date] ?? 0, meters: metersByDay[date], sessions: sessions.filter { $0.date == date },
+            activity: dayActivity ?? .seated, correction: correction
         )
     }
 
@@ -716,6 +737,35 @@ final class AppState {
         maxHeartRate = beats
         rebuildWithNewBody()
         persist()
+    }
+
+    /// True when an applied calibration was removed: it was computed with the other answer.
+    @discardableResult
+    func setDayActivity(_ activity: DayActivity) -> Bool {
+        let removes = activity != (dayActivity ?? .seated) && energyCorrection != nil
+        if removes { energyCorrection = nil }
+        dayActivity = activity
+        persist()
+        return removes
+    }
+
+    func applyCalibration(_ kilocaloriesPerDay: Double) {
+        energyCorrection = EnergyCorrection(kilocaloriesPerDay: kilocaloriesPerDay, appliedOn: LocalDay.today)
+        persist()
+        showStatus(String(localized: "Correction appliquée"))
+    }
+
+    /// The correction was computed with the age, height and sex of before. True when there was one.
+    func dropCalibration() -> Bool {
+        guard energyCorrection != nil else { return false }
+        energyCorrection = nil
+        persist()
+        return true
+    }
+
+    func removeCalibration() {
+        _ = dropCalibration()
+        showStatus(String(localized: "Correction retirée"))
     }
 
     /// The strap's zones and calories depend on the age, height, sex, weight and maximum heart rate.
@@ -1390,7 +1440,9 @@ final class AppState {
             usesOwnAiKey: usesOwnAiKey,
             phoneDays: phoneDays,
             realDataSince: realDataSince,
-            maxHeartRate: maxHeartRate
+            maxHeartRate: maxHeartRate,
+            dayActivity: dayActivity?.rawValue,
+            energyCorrection: energyCorrection
         )
         try? NoopPersistence.shared.enqueueState(state)
         backup.scheduleSync()
@@ -1410,7 +1462,12 @@ final class AppState {
             workouts: sessions,
             journal: journalEntries,
             coachMemory: coachMemory,
-            tiles: TileSettings(tiles: vitalsTiles.map(\.rawValue), journalEnabled: journalEnabled),
+            tiles: TileSettings(
+                tiles: vitalsTiles.map(\.rawValue), journalEnabled: journalEnabled,
+                // With a calibration, the answer it was computed with goes along, even the default one.
+                dayActivity: (dayActivity ?? (energyCorrection == nil ? nil : .seated))?.rawValue,
+                maxHeartRate: maxHeartRate, calibration: energyCorrection
+            ),
             whoopDays: hasWhoopData ? snapshot.days : nil
         )
     }
@@ -1429,6 +1486,18 @@ final class AppState {
         if let tiles = data.tiles {
             vitalsTiles = VitalsTile.visible(from: tiles.tiles)
             journalEnabled = tiles.journalEnabled
+            // Older copies do not have these: the iPhone's own values stay.
+            if let activity = tiles.dayActivity.flatMap(DayActivity.init) {
+                // A calibration made with another answer no longer applies.
+                if activity != (dayActivity ?? .seated) { energyCorrection = nil }
+                dayActivity = activity
+            }
+            if let beats = tiles.maxHeartRate, MaxHeartRate.validRange.contains(beats), beats != maxHeartRate {
+                maxHeartRate = beats
+                profileChanged()
+            }
+            // Taking the whole copy also takes its lack of calibration: the other one was made with other weights.
+            if replacingSteps || tiles.calibration != nil { energyCorrection = tiles.calibration }
         }
         if let memory = data.coachMemory {
             for item in coachMemory { try? NoopSQLiteStore.shared.deleteMemoryItem(id: item.id) }

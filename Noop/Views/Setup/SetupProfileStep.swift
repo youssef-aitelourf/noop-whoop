@@ -24,6 +24,7 @@ struct SetupProfileStep: View {
                 .disabled(!canSave)
         }
         .onAppear {
+            draft.activity = appState.dayActivity ?? .seated
             guard weight.isEmpty, let entry = appState.weights.last else { return }
             weight = entry.kilograms.appFormatted(decimals: 1)
             prefilledWeight = WeightLog.parse(weight)
@@ -34,6 +35,9 @@ struct SetupProfileStep: View {
         guard canSave, let profile = draft.profile, let kilograms = WeightLog.parse(weight) else { return }
         isSending = true
         errorText = nil
+        if appState.setDayActivity(draft.activity) {
+            appState.showStatus(String(localized: "La correction du calibrage a été retirée."))
+        }
         Task {
             defer { isSending = false }
             do {

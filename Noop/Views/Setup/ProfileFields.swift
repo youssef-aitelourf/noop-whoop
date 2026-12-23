@@ -1,7 +1,7 @@
 import NoopCore
 import SwiftUI
 
-/// Birth date, height, sex and, during the setup, weight.
+/// Birth date, height, sex, how the day is spent and, during the setup, weight.
 struct ProfileFields: View {
     @Binding var draft: ProfileDraft
     var weight: Binding<String>?
@@ -26,9 +26,11 @@ struct ProfileFields: View {
                 }
             }
             sex
+            activity
         }
         .noopCard()
         .noopFeedback(.selection, trigger: draft.sex)
+        .noopFeedback(.selection, trigger: draft.activity)
     }
 
     private var birthDate: some View {
@@ -79,25 +81,52 @@ struct ProfileFields: View {
         VStack(alignment: .leading, spacing: 0) {
             label("Sexe")
             ForEach(BodyProfile.Sex.allCases) { option in
-                Button {
-                    draft.sex = option
-                } label: {
-                    HStack(spacing: NoopTheme.Space.s) {
-                        Text(verbatim: title(of: option))
-                            .foregroundStyle(NoopTheme.textPrimary)
-                            .multilineTextAlignment(.leading)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                        Image(systemName: draft.sex == option ? "checkmark.circle.fill" : "circle")
-                            .foregroundStyle(draft.sex == option ? NoopTheme.accent : NoopTheme.textMuted)
-                            .accessibilityHidden(true)
-                    }
-                    .frame(minHeight: 44)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.pressable)
-                .accessibilityAddTraits(draft.sex == option ? .isSelected : [])
+                choice(title(of: option), isSelected: draft.sex == option) { draft.sex = option }
             }
         }
+    }
+
+    private var activity: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            label("Hors sport, tu passes tes journées comment ?")
+            ForEach(DayActivity.allCases) { option in
+                choice(title(of: option), detail: detail(of: option), isSelected: draft.activity == option) {
+                    draft.activity = option
+                }
+            }
+            Text("La marche et le sport sont comptés à part : ne les inclus pas.")
+                .font(.footnote)
+                .foregroundStyle(NoopTheme.textSecondary)
+                .padding(.top, NoopTheme.Space.xxs)
+        }
+    }
+
+    private func choice(
+        _ title: String, detail: String? = nil, isSelected: Bool, action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            HStack(spacing: NoopTheme.Space.s) {
+                VStack(alignment: .leading, spacing: NoopTheme.Space.xxs) {
+                    Text(verbatim: title)
+                        .foregroundStyle(NoopTheme.textPrimary)
+                    if let detail {
+                        Text(verbatim: detail)
+                            .font(.footnote)
+                            .foregroundStyle(NoopTheme.textSecondary)
+                    }
+                }
+                .multilineTextAlignment(.leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                    .foregroundStyle(isSelected ? NoopTheme.accent : NoopTheme.textMuted)
+                    .accessibilityHidden(true)
+            }
+            .padding(.vertical, detail == nil ? 0 : NoopTheme.Space.xxs)
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.pressable)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
     private func label(_ title: LocalizedStringKey) -> some View {
@@ -111,6 +140,22 @@ struct ProfileFields: View {
         case .male: String(localized: "Homme")
         case .female: String(localized: "Femme")
         case .unspecified: String(localized: "Ne pas préciser")
+        }
+    }
+
+    private func title(of activity: DayActivity) -> String {
+        switch activity {
+        case .seated: String(localized: "Surtout assis")
+        case .standing: String(localized: "Souvent debout")
+        case .physical: String(localized: "Travail physique")
+        }
+    }
+
+    private func detail(of activity: DayActivity) -> String {
+        switch activity {
+        case .seated: String(localized: "Bureau, études")
+        case .standing: String(localized: "Vente, enseignement")
+        case .physical: String(localized: "Chantier, manutention")
         }
     }
 }
