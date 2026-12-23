@@ -38,6 +38,8 @@ struct FoodSourcesView: View {
                 Link(destination: url) {
                     Text(verbatim: url.host() ?? address)
                         .font(.subheadline)
+                        // Actions are ink: only the line says it is a link.
+                        .underline()
                         .frame(minHeight: 44)
                         .contentShape(Rectangle())
                 }

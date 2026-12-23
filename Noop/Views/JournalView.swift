@@ -84,8 +84,8 @@ struct JournalView: View {
                     Button("Fermer") { dismiss() }
                 }
             }
-            .sensoryFeedback(.selection, trigger: toggles)
-            .sensoryFeedback(.success, trigger: saves)
+            .noopFeedback(.selection, trigger: toggles)
+            .noopFeedback(.success, trigger: saves)
             .onAppear { syncDraftFromSelectedDay() }
             .onChange(of: appState.selectedDate) { _, _ in
                 syncDraftFromSelectedDay()

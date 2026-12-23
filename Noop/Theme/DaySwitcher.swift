@@ -22,11 +22,14 @@ struct DaySwitcher: View {
                 .lineLimit(2)
                 .minimumScaleFactor(0.6)
                 .dynamicTypeSize(...DynamicTypeSize.accessibility2)
+                .accessibilityShowsLargeContentViewer {
+                    Text(DayKey.long(date))
+                }
                 .frame(maxWidth: .infinity)
                 .accessibilityLabel(DayKey.long(date))
             arrow("chevron.right", label: "Jour suivant", enabled: canGoForward, offset: 1)
         }
-        .sensoryFeedback(.selection, trigger: taps)
+        .noopFeedback(.selection, trigger: taps)
     }
 
     /// Abbreviated at the accessibility sizes, where the long form takes three lines.
@@ -44,6 +47,9 @@ struct DaySwitcher: View {
             Image(systemName: symbol)
         }
         .buttonStyle(.noopIcon)
+        .accessibilityShowsLargeContentViewer {
+            Label(label, systemImage: symbol)
+        }
         .disabled(!enabled)
         .accessibilityLabel(label)
     }

@@ -9,6 +9,7 @@ extension View {
             .padding(.vertical, NoopTheme.Space.xs)
             .frame(minHeight: 44)
             .background(fill, in: shape)
+            .noopContrastOutline(shape)
             .overlay {
                 if isFocused { shape.strokeBorder(NoopTheme.accent, lineWidth: 2) }
             }

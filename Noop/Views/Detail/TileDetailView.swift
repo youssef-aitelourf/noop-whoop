@@ -8,23 +8,27 @@ struct TileDetailView: View {
 
     var body: some View {
         let date = appState.selectedDay.date
+        let title = TileSummary.title(tile, appState: appState, date: date)
+        let value = appState.tileValue(tile, on: date)
         DetailPage(
-            title: tile.title,
+            title: title,
             date: date,
-            value: appState.tileValue(tile, on: date).map(tile.format) ?? "–",
-            color: color,
-            format: tile.format,
-            points: { appState.trend(for: tile, days: $0) }
+            figure: value.map(tile.figure),
+            missing: value == nil
+                ? appState.missingReason(tile, on: date)?.label ?? String(localized: "Pas de données")
+                : nil,
+            sentence: value.flatMap { value in
+                appState.usualRange(tile, ending: date).map { UsualPosition(value, in: $0).label }
+            },
+            series: TrendSeriesStyle(
+                title: title,
+                color: tile.color,
+                format: tile.format,
+                barText: { tile.figure($0).number },
+                points: { appState.trend(for: tile, days: $0) }
+            )
         ) {
             EmptyView()
-        }
-    }
-
-    private var color: Color {
-        switch tile {
-        case .calories, .steps: NoopTheme.strainCyan
-        case .respiratory: NoopTheme.sleepLavender
-        case .skinTemp, .weight, .hrv, .rhr, .spo2: NoopTheme.recoveryGreen
         }
     }
 }

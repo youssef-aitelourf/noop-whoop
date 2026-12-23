@@ -1,5 +1,7 @@
 # Noop: premium iOS look
 
+> Colors, outlines and screen layouts are replaced by `2026-12-23-encoche-donnees-reelles-design.md`.
+
 Approved by Youssef on 2026-12-23. Replaces the colors and the outlined cards of `2026-12-22-refonte-design.md`.
 Navigation, features, wording and data do not change.
 

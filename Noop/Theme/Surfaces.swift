@@ -1,19 +1,36 @@
 import SwiftUI
 
 extension View {
-    /// Card: surface contrast only. Use `NoopTheme.Space.screen` as padding for a hero card.
+    /// Card: a fill, outlined with increased contrast only. Use `NoopTheme.Space.screen` as padding for a hero card.
     func noopCard(padding: CGFloat = NoopTheme.Space.m) -> some View {
-        self
+        let shape = RoundedRectangle(cornerRadius: NoopTheme.Radius.card, style: .continuous)
+        return self
             .padding(padding)
-            .background(
-                NoopTheme.card,
-                in: RoundedRectangle(cornerRadius: NoopTheme.Radius.card, style: .continuous)
-            )
+            .background(NoopTheme.card, in: shape)
+            .noopContrastOutline(shape)
+    }
+
+    /// Outlined tile without fill. `outline` carries a state, such as the recovery color.
+    func noopTile(outline: Color? = nil, padding: CGFloat = NoopTheme.Space.m) -> some View {
+        let shape = RoundedRectangle(cornerRadius: NoopTheme.Radius.card, style: .continuous)
+        return self
+            .padding(padding)
+            .modifier(Outline(shape: shape, color: outline ?? NoopTheme.outline, onlyHighContrast: false))
+            .contentShape(shape)
+    }
+
+    /// For a filled surface, which would blend into the background with increased contrast.
+    func noopContrastOutline(_ shape: some Shape) -> some View {
+        modifier(Outline(shape: shape, color: NoopTheme.outline, onlyHighContrast: true))
     }
 
     /// Floating bar or banner: glass on iOS 26, thin material before.
-    @ViewBuilder
     func noopGlass(in shape: some Shape) -> some View {
+        glass(in: shape).noopContrastOutline(shape)
+    }
+
+    @ViewBuilder
+    private func glass(in shape: some Shape) -> some View {
         if #available(iOS 26, *) {
             glassEffect(.regular, in: shape)
         } else {
@@ -28,6 +45,7 @@ extension View {
         self
             // Larger labels would take several lines and hide the screen.
             .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+            .accessibilityShowsLargeContentViewer()
             .frame(maxWidth: .infinity)
             .padding(.horizontal, NoopTheme.Space.screen)
             .padding(.bottom, NoopTheme.Space.xs)
@@ -51,6 +69,26 @@ extension View {
                 }
                 .ignoresSafeArea(edges: .bottom)
             }
+    }
+}
+
+private struct Outline<S: Shape>: ViewModifier {
+    let shape: S
+    let color: Color
+    let onlyHighContrast: Bool
+
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    func body(content: Content) -> some View {
+        let width = NoopTheme.outlineWidth(contrast)
+        content.overlay {
+            if !onlyHighContrast || contrast == .increased {
+                // Twice the width, clipped: the line stays inside any shape.
+                shape.stroke(color, lineWidth: width * 2)
+                    .clipShape(shape)
+                    .allowsHitTesting(false)
+            }
+        }
     }
 }
 

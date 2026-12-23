@@ -138,26 +138,32 @@ public struct NoopCoachService: Sendable {
     public func buildSystemPrompt(
         snapshot: DashboardSnapshot,
         selectedDate: String,
-        athleteMemory: [CoachMemoryItem] = []
+        athleteMemory: [CoachMemoryItem] = [],
+        phone: CoachPhoneData = CoachPhoneData()
     ) -> String {
         let telemetry = CoachTelemetryBuilder.build(
             snapshot: snapshot,
             selectedDate: selectedDate,
-            athleteMemory: athleteMemory
+            athleteMemory: athleteMemory,
+            phone: phone.days[selectedDate]
         )
-        return buildSystemPrompt(snapshot: snapshot, selectedDate: selectedDate, telemetry: telemetry)
+        return buildSystemPrompt(snapshot: snapshot, selectedDate: selectedDate, telemetry: telemetry, phone: phone)
     }
 
     private func buildSystemPrompt(
         snapshot: DashboardSnapshot,
         selectedDate: String,
-        telemetry: CoachTelemetryContext
+        telemetry: CoachTelemetryContext,
+        phone: CoachPhoneData
     ) -> String {
+        guard snapshot.mode == .synthetic else {
+            return realDataPrompt(snapshot: snapshot, selectedDate: selectedDate, telemetry: telemetry, phone: phone)
+        }
         let day = snapshot.days.first(where: { $0.date == selectedDate }) ?? snapshot.latestDay
         let b = snapshot.baselines
         let sourceLabel: String
         switch snapshot.mode {
-        case .bluetooth:
+        case .bluetooth, .phone:
             sourceLabel = "WHOOP 4.0 Direct BLE"
         case .synthetic:
             sourceLabel = coreText("Simulateur physiologique (\(snapshot.scenario.title))")
@@ -261,7 +267,10 @@ public struct NoopCoachService: Sendable {
         let hrvCVStr = telemetry.hrvCV7dPct.map { String(format: "%.1f%%", $0) } ?? "N/A"
         let rhrZStr = telemetry.rhrZScore.map { String(format: "%+.2f", $0) } ?? "N/A"
 
-        let zd = telemetry.zoneDistribution7d
+        // Examples have every value.
+        let zd = telemetry.zoneDistribution7d ?? ZoneDistribution(
+            z1Minutes: 0, z2Minutes: 0, z3Minutes: 0, z4Minutes: 0, z5Minutes: 0, polarizedLowIntensityPct: 0
+        )
         let swsPctStr = telemetry.swsDeepPct.map { String(format: "%.1f%%", $0) } ?? "N/A"
         let remPctStr = telemetry.remPct.map { String(format: "%.1f%%", $0) } ?? "N/A"
         let driftStr = telemetry.circadianMidpointDriftMin.map { String(format: "%.0f min", $0) } ?? "N/A"
@@ -300,10 +309,10 @@ public struct NoopCoachService: Sendable {
 
         === TÉLÉMÉTRIE PHYSIOLOGIQUE AVANCÉE (SPORTS SCIENCE) ===
         - Système Nerveux Autonome (Plews & Buchheit) : ln(rMSSD) jour \(lnTodayStr) | moy 7j \(ln7Str) | baseline 28j \(ln28Str) | HRV z-score \(hrvZStr) | HRV CV 7j \(hrvCVStr) (stable < 8%) | RHR z-score \(rhrZStr)
-        - Charge & Adaptation (Gabbett / Foster) : Charge aiguë 7j \(String(format: "%.1f", telemetry.acuteLoad7d)) | Charge chronique 28j \(String(format: "%.1f", telemetry.chronicLoad28d)) | ACWR \(String(format: "%.2f", telemetry.acwr)) (zone optimale 0.8–1.3 ; >1.5 surcharge) | Indice de monotonie 7j \(String(format: "%.2f", telemetry.monotonyIndex7d)) (alerte >2.0) | Séances 7j : \(String(telemetry.workoutsLast7dCount))
+        - Charge & Adaptation (Gabbett / Foster) : Charge aiguë 7j \(Self.figure(telemetry.acuteLoad7d, "%.1f")) | Charge chronique 28j \(Self.figure(telemetry.chronicLoad28d, "%.1f")) | ACWR \(Self.figure(telemetry.acwr)) (zone optimale 0.8–1.3 ; >1.5 surcharge) | Indice de monotonie 7j \(Self.figure(telemetry.monotonyIndex7d)) (alerte >2.0) | Séances 7j : \(String(telemetry.workoutsLast7dCount ?? 0))
         - Polarisation 7j (Seiler 80/20) : Z1 \(String(zd.z1Minutes)) min, Z2 \(String(zd.z2Minutes)) min, Z3 \(String(zd.z3Minutes)) min, Z4 \(String(zd.z4Minutes)) min, Z5 \(String(zd.z5Minutes)) min | Basse intensité (Z1+Z2) : \(String(format: "%.1f%%", zd.polarizedLowIntensityPct))
         - Architecture Sommeil & Circadienne : SWS profond \(swsPctStr) (cible 15–22%) | REM \(remPctStr) (cible 20–25%) | Dérive circadienne 7j (midpoint drift) : \(driftStr) | Perturbations : \(disturbStr)
-        - Détection Précoce Maladie & Stress : Risque \(telemetry.illnessRiskLevel.label) | Écart Temp. \(tempDeltaStr) | Écart Resp. \(respDeltaStr) | SpO2 \(spo2Text) | Déclencheurs : \(triggersText)
+        - Détection Précoce Maladie & Stress : Risque \((telemetry.illnessRiskLevel ?? .low).label) | Écart Temp. \(tempDeltaStr) | Écart Resp. \(respDeltaStr) | SpO2 \(spo2Text) | Déclencheurs : \(triggersText)
 
         === MÉMOIRE ATHLÈTE (OBJECTIFS, BLESSURES, PRÉFÉRENCES) ===
         \(memoryBlock)
@@ -335,19 +344,22 @@ public struct NoopCoachService: Sendable {
         customModel: String? = nil,
         athleteMemory: [CoachMemoryItem] = [],
         nutrition: CoachNutritionContext? = nil,
-        server: CoachServerRoute? = nil
+        server: CoachServerRoute? = nil,
+        phone: CoachPhoneData = CoachPhoneData()
     ) async -> CoachMessage {
         let trimmedMessage = userMessage.trimmingCharacters(in: .whitespacesAndNewlines)
         let effectiveQuestion = trimmedMessage.isEmpty ? coreText("Fais-moi un bilan physiologique du jour.") : trimmedMessage
         let telemetry = CoachTelemetryBuilder.build(
             snapshot: snapshot,
             selectedDate: selectedDate,
-            athleteMemory: athleteMemory
+            athleteMemory: athleteMemory,
+            phone: phone.days[selectedDate]
         )
         let physiologyPrompt = buildSystemPrompt(
             snapshot: snapshot,
             selectedDate: selectedDate,
-            telemetry: telemetry
+            telemetry: telemetry,
+            phone: phone
         )
         let nutritionPrompt = nutrition.map { "\n\n" + $0.promptBlock } ?? ""
         let systemPrompt = physiologyPrompt + nutritionPrompt
@@ -358,7 +370,8 @@ public struct NoopCoachService: Sendable {
                 question: effectiveQuestion,
                 snapshot: snapshot,
                 selectedDate: selectedDate,
-                telemetry: telemetry
+                telemetry: telemetry,
+                phone: phone
             )
             return CoachMessage(
                 role: .assistant,
@@ -781,12 +794,23 @@ public struct NoopCoachService: Sendable {
         question: String,
         snapshot: DashboardSnapshot,
         selectedDate: String,
-        telemetry: CoachTelemetryContext
+        telemetry: CoachTelemetryContext,
+        phone: CoachPhoneData
     ) -> String {
         let q = question
             .folding(options: [.diacriticInsensitive, .caseInsensitive], locale: Locale(identifier: "fr_FR"))
-        let day = snapshot.days.first(where: { $0.date == selectedDate }) ?? snapshot.latestDay
+        let day = CoachTelemetryBuilder.selectedDay(snapshot: snapshot, selectedDate: selectedDate)
         let b = snapshot.baselines
+
+        // The answers below are written for a day with all its WHOOP values.
+        let isExample = snapshot.mode == .synthetic
+        let hasRecovery = isExample || day.recovery?.score != nil
+        let hasStrain = isExample || (hasRecovery && day.cycle?.score != nil)
+        let hasSleep = isExample || (hasRecovery && day.sleep?.score != nil)
+        let hasMonitor = isExample || snapshot.healthMonitor.count == 5
+        func knownOnly() -> String {
+            realDataReply(snapshot: snapshot, selectedDate: selectedDate, telemetry: telemetry, phone: phone)
+        }
 
         let recScore = Int((day.recovery?.score?.recoveryScore ?? b.avgRecovery).rounded())
         let hrv = day.recovery?.score?.hrvRmssdMilli ?? b.avgHrv
@@ -824,12 +848,14 @@ public struct NoopCoachService: Sendable {
         )
 
         if asksSleep {
+            guard hasSleep else { return knownOnly() }
             return buildLocalSleepAdvice(day: day, baselines: b, recScore: recScore, telemetry: telemetry)
         }
-        if asksHabits, Self.hasJournalData(snapshot) {
+        if asksHabits, Self.hasJournalData(snapshot), hasRecovery {
             return buildLocalHabitAdvice(day: day, snapshot: snapshot, recScore: recScore, telemetry: telemetry)
         }
         if asksHrvOrOverreach {
+            guard hasStrain, hasMonitor else { return knownOnly() }
             return buildLocalAutonomicAdvice(
                 day: day,
                 snapshot: snapshot,
@@ -842,6 +868,8 @@ public struct NoopCoachService: Sendable {
             )
         }
         if asksTraining {
+            // Its heart rate zones need a maximum heart rate.
+            guard hasStrain, snapshot.bodyMeasurement.maxHeartRate > 0 else { return knownOnly() }
             return buildLocalTrainingAdvice(
                 day: day,
                 baselines: b,
@@ -856,13 +884,14 @@ public struct NoopCoachService: Sendable {
         }
 
         // Comprehensive daily physiological briefing
+        guard hasStrain, hasSleep, hasMonitor else { return knownOnly() }
         let flaggedMetrics = snapshot.healthMonitor.filter { $0.status != .optimal }
         let healthSummary: String
-        if telemetry.illnessRiskLevel != .low {
+        if (telemetry.illnessRiskLevel ?? .low) != .low {
             let triggerList = telemetry.illnessTriggers.joined(separator: ", ")
-            healthSummary = coreText("Alerte **Risque Biologique \(telemetry.illnessRiskLevel.label)** : \(triggerList) — privilégie l'assimilation, l'hydratation et réduis l'intensité.")
+            healthSummary = coreText("Alerte **Risque Biologique \((telemetry.illnessRiskLevel ?? .low).label)** : \(triggerList) — privilégie l'assimilation, l'hydratation et réduis l'intensité.")
         } else if flaggedMetrics.isEmpty {
-            healthSummary = coreText("Tes **5 biomarqueurs Health Monitor** (FC repos, VFC, fréquence respiratoire, SpO2, température cutanée) sont dans ta norme à 30 jours (risque maladie : *\(telemetry.illnessRiskLevel.label)*).")
+            healthSummary = coreText("Tes **5 biomarqueurs Health Monitor** (FC repos, VFC, fréquence respiratoire, SpO2, température cutanée) sont dans ta norme à 30 jours (risque maladie : *\((telemetry.illnessRiskLevel ?? .low).label)*).")
         } else {
             let names = flaggedMetrics.map { "\($0.shortName) (\($0.value) \($0.unit))" }.joined(separator: ", ")
             healthSummary = coreText("Attention sur le **Health Monitor** : \(names) s'écarte de ta baseline — privilégie l'assimilation et l'hydratation.")
@@ -887,7 +916,7 @@ public struct NoopCoachService: Sendable {
         ### Bilan physiologique du \(day.date) — \(snapshot.profile.firstName)
 
         - **Recovery : \(String(recScore))% (\(day.recoveryZone.label))** — VFC à **\(String(format: "%.1f", hrv)) ms** (\(hrvSign)\(String(format: "%.1f", hrvDelta)) ms vs baseline 30j de \(String(format: "%.1f", b.avgHrv)) ms) | **HRV CV 7j : \(cvStr)** | FC repos à **\(String(rhr)) bpm** (\(rhrSign)\(String(format: "%.1f", rhrDelta)) bpm vs \(String(format: "%.1f", b.avgRhr)) bpm).
-        - **Strain & Charge (Gabbett/Foster)** : Strain actuel à **\(String(format: "%.1f", strain))** (cible **\(String(format: "%.1f", day.strainTarget.min))–\(String(format: "%.1f", day.strainTarget.max))** — *\(day.strainTarget.label)*) | **ACWR : \(String(format: "%.2f", telemetry.acwr))** | **Monotonie 7j : \(String(format: "%.2f", telemetry.monotonyIndex7d))**.
+        - **Strain & Charge (Gabbett/Foster)** : Strain actuel à **\(String(format: "%.1f", strain))** (cible **\(String(format: "%.1f", day.strainTarget.min))–\(String(format: "%.1f", day.strainTarget.max))** — *\(day.strainTarget.label)*) | **ACWR : \(Self.figure(telemetry.acwr))** | **Monotonie 7j : \(Self.figure(telemetry.monotonyIndex7d))**.
         - **Sommeil** : **\(Self.formatHoursMinutes(milli: day.sleepDurationMilli))** dormi pour **\(Self.formatHoursMinutes(milli: day.sleepNeededMilli))** requis (dette actuelle : **\(Self.formatHoursMinutes(milli: day.sleepDebtMilli))**).
 
         \(healthSummary)\(memorySummary)
@@ -932,19 +961,19 @@ public struct NoopCoachService: Sendable {
 
         let remainingStrain = max(0.0, day.strainTarget.max - strain)
         let acwrStatus: String
-        if telemetry.acwr > 1.5 {
+        if (telemetry.acwr ?? 1) > 1.5 {
             acwrStatus = coreText("zone de surcharge (> 1.50 — réduis le volume)")
-        } else if telemetry.acwr < 0.8 {
+        } else if (telemetry.acwr ?? 1) < 0.8 {
             acwrStatus = coreText("sous-charge (< 0.80 — marge de progression)")
         } else {
             acwrStatus = coreText("sweet spot (0.80–1.30)")
         }
-        let monotonyNote = telemetry.monotonyIndex7d > 2.0
+        let monotonyNote = (telemetry.monotonyIndex7d ?? 0) > 2.0
             ? coreText(" (alerte monotonie > 2.0 : varie l'intensité)")
             : ""
-        let illnessWarning = telemetry.illnessRiskLevel == .low
+        let illnessWarning = (telemetry.illnessRiskLevel ?? .low) == .low
             ? ""
-            : "\n" + coreText("- **Vigilance Biométrique (\(telemetry.illnessRiskLevel.label))** : \(telemetry.illnessTriggers.joined(separator: ", "))")
+            : "\n" + coreText("- **Vigilance Biométrique (\((telemetry.illnessRiskLevel ?? .low).label))** : \(telemetry.illnessTriggers.joined(separator: ", "))")
         let memorySummary = formatLocalMemorySection(telemetry.athleteMemory)
 
         return coreText("""
@@ -954,7 +983,7 @@ public struct NoopCoachService: Sendable {
 
         - **Cible Strain du jour** : **\(String(format: "%.1f", day.strainTarget.min))–\(String(format: "%.1f", day.strainTarget.max))** (*\(day.strainTarget.label)*)
         - **Strain déjà accumulé** : **\(String(format: "%.1f", strain))** (marge restante avant plafond : **\(String(format: "%.1f", remainingStrain))**)
-        - **Charge & Polarisation 7j** : **ACWR \(String(format: "%.2f", telemetry.acwr))** (*\(acwrStatus)*) | **Monotonie \(String(format: "%.2f", telemetry.monotonyIndex7d))**\(monotonyNote) | **Z1+Z2 : \(String(format: "%.0f%%", telemetry.zoneDistribution7d.polarizedLowIntensityPct))**\(illnessWarning)
+        - **Charge & Polarisation 7j** : **ACWR \(Self.figure(telemetry.acwr))** (*\(acwrStatus)*) | **Monotonie \(Self.figure(telemetry.monotonyIndex7d))**\(monotonyNote) | **Z1+Z2 : \(String(format: "%.0f%%", telemetry.zoneDistribution7d?.polarizedLowIntensityPct ?? 0))**\(illnessWarning)
 
         \(prescription)\(memorySummary)
         """)
@@ -1015,19 +1044,19 @@ public struct NoopCoachService: Sendable {
         let highCV = (telemetry.hrvCV7dPct ?? 0) > 8.0
         let overreachingSignal = (hrv7Diff < -5.0 && rhr7Diff > 2.0)
             || highCV
-            || telemetry.illnessRiskLevel != .low
+            || (telemetry.illnessRiskLevel ?? .low) != .low
             || snapshot.healthMonitor.contains(where: { $0.status != .optimal })
 
         let cvStr = telemetry.hrvCV7dPct.map { String(format: "%.1f%%", $0) } ?? "N/A"
         let hrvZStr = telemetry.hrvZScore.map { String(format: "%+.2f", $0) } ?? "N/A"
 
         let verdict: String
-        if telemetry.illnessRiskLevel != .low {
-            verdict = coreText("Alerte **Risque Biologique \(telemetry.illnessRiskLevel.label)** (\(telemetry.illnessTriggers.joined(separator: ", "))) : privilégie le repos complet, l'hydratation et surveille tes symptômes pendant 48h.")
+        if (telemetry.illnessRiskLevel ?? .low) != .low {
+            verdict = coreText("Alerte **Risque Biologique \((telemetry.illnessRiskLevel ?? .low).label)** (\(telemetry.illnessTriggers.joined(separator: ", "))) : privilégie le repos complet, l'hydratation et surveille tes symptômes pendant 48h.")
         } else if overreachingSignal {
-            verdict = coreText("Tendance de **fatigue autonome / surmenage** détectée (HRV CV 7j : \(cvStr), ACWR : \(String(format: "%.2f", telemetry.acwr))) : programme 48 à 72h d'allègement (Strain < 10) avec sommeil prioritaire.")
+            verdict = coreText("Tendance de **fatigue autonome / surmenage** détectée (HRV CV 7j : \(cvStr), ACWR : \(Self.figure(telemetry.acwr))) : programme 48 à 72h d'allègement (Strain < 10) avec sommeil prioritaire.")
         } else {
-            verdict = coreText("Bonne **homéostasie autonome** : ta balance parasympathique 7j (HRV CV \(cvStr), z-score \(hrvZStr)) et ton ACWR (\(String(format: "%.2f", telemetry.acwr))) sont alignés avec ta baseline.")
+            verdict = coreText("Bonne **homéostasie autonome** : ta balance parasympathique 7j (HRV CV \(cvStr), z-score \(hrvZStr)) et ton ACWR (\(Self.figure(telemetry.acwr))) sont alignés avec ta baseline.")
         }
 
         let monitorLines = snapshot.healthMonitor.map { m in
@@ -1040,7 +1069,7 @@ public struct NoopCoachService: Sendable {
         ### Analyse VFC, FC Repos & Health Monitor
 
         - **Aujourd'hui (\(day.date))** : Recovery **\(String(recScore))%**, VFC **\(String(format: "%.1f", hrv)) ms** (z-score **\(hrvZStr)**), FC repos **\(String(rhr)) bpm**
-        - **Tendance 7j vs 30j** : VFC **\(String(format: "%.1f", avgHrv7)) ms** (30j : \(String(format: "%.1f", b.avgHrv)) ms) | **HRV CV 7j : \(cvStr)** | FC repos **\(String(format: "%.1f", avgRhr7)) bpm** (30j : \(String(format: "%.1f", b.avgRhr)) bpm) | **ACWR : \(String(format: "%.2f", telemetry.acwr))**
+        - **Tendance 7j vs 30j** : VFC **\(String(format: "%.1f", avgHrv7)) ms** (30j : \(String(format: "%.1f", b.avgHrv)) ms) | **HRV CV 7j : \(cvStr)** | FC repos **\(String(format: "%.1f", avgRhr7)) bpm** (30j : \(String(format: "%.1f", b.avgRhr)) bpm) | **ACWR : \(Self.figure(telemetry.acwr))**
 
         \(monitorLines)
 
@@ -1093,17 +1122,20 @@ public struct NoopCoachService: Sendable {
         """)
     }
 
-    private func formatLocalMemorySection(_ memory: [CoachMemoryItem]) -> String {
+    func formatLocalMemorySection(_ memory: [CoachMemoryItem]) -> String {
         guard !memory.isEmpty else { return "" }
         let lines = memory.prefix(4).map { coreText("- **\($0.category.label)** : \($0.content)") }.joined(separator: "\n")
         return "\n\n" + coreText("**Mémoire athlète prise en compte :**") + "\n\(lines)"
     }
 
-    private func trainingActionLine(
+    func trainingActionLine(
         zone: RecoveryZone,
         target: StrainTarget,
-        currentStrain: Double
+        currentStrain: Double?
     ) -> String {
+        guard let currentStrain else {
+            return coreText("Cible de Strain du jour : **\(String(format: "%.1f", target.min))–\(String(format: "%.1f", target.max))**.")
+        }
         switch zone {
         case .green:
             return coreText("Feu vert pour une séance exigeante afin de viser **\(String(format: "%.1f", target.min))–\(String(format: "%.1f", target.max))** de Strain (actuel : \(String(format: "%.1f", currentStrain))).")
@@ -1120,11 +1152,15 @@ public struct NoopCoachService: Sendable {
         snapshot.days.contains { $0.journal != nil } || snapshot.habitImpacts.contains { $0.deltaRecovery != nil }
     }
 
-    private static func formatHoursMinutes(milli: Int) -> String {
+    static func formatHoursMinutes(milli: Int) -> String {
         let totalMinutes = max(0, Int((Double(milli) / 60_000.0).rounded()))
         let h = totalMinutes / 60
         let m = totalMinutes % 60
         return String(format: "%dh%02d", h, m)
+    }
+
+    private static func figure(_ value: Double?, _ format: String = "%.2f") -> String {
+        value.map { String(format: format, $0) } ?? "N/A"
     }
 
     private static func mean(_ values: [Double], fallback: Double) -> Double {

@@ -21,6 +21,9 @@ public struct PersistedNoopState: Codable, Sendable, Equatable {
     public var healthKit: HealthKitSyncPreferences?
     /// The coach uses the key kept on the iPhone even with an account. Nil means no.
     public var usesOwnAiKey: Bool?
+    public var phoneDays: [String: PhoneHealthDay]?
+    /// When My data was chosen: the coach is not sent what was said about examples before.
+    public var realDataSince: Date?
 
     public init(
         mode: DataMode = .synthetic,
@@ -40,7 +43,9 @@ public struct PersistedNoopState: Codable, Sendable, Equatable {
         metersByDay: [String: Double]? = nil,
         sessions: [ManualSession]? = nil,
         healthKit: HealthKitSyncPreferences? = nil,
-        usesOwnAiKey: Bool? = nil
+        usesOwnAiKey: Bool? = nil,
+        phoneDays: [String: PhoneHealthDay]? = nil,
+        realDataSince: Date? = nil
     ) {
         self.mode = mode
         self.scenario = scenario
@@ -60,6 +65,8 @@ public struct PersistedNoopState: Codable, Sendable, Equatable {
         self.sessions = sessions
         self.healthKit = healthKit
         self.usesOwnAiKey = usesOwnAiKey
+        self.phoneDays = phoneDays
+        self.realDataSince = realDataSince
     }
 }
 

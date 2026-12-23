@@ -63,6 +63,7 @@ struct CoachMemorySheet: View {
                             .padding(.horizontal, NoopTheme.Space.m)
                             .frame(minHeight: 44)
                             .background(selected ? NoopTheme.accent : NoopTheme.card, in: Capsule())
+                            .noopContrastOutline(Capsule())
                     }
                     .buttonStyle(.pressable)
                     .accessibilityAddTraits(selected ? .isSelected : [])
@@ -71,7 +72,7 @@ struct CoachMemorySheet: View {
         }
         // Margins, not padding: the pills scroll out under the screen edges.
         .contentMargins(.horizontal, NoopTheme.Space.screen, for: .scrollContent)
-        .sensoryFeedback(.selection, trigger: selectedCategory)
+        .noopFeedback(.selection, trigger: selectedCategory)
     }
 
     private var newEntry: some View {

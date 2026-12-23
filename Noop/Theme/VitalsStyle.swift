@@ -89,25 +89,3 @@ extension VitalsTile {
         }
     }
 }
-
-struct ThinBar: View {
-    let fraction: Double
-    let color: Color
-
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    var body: some View {
-        GeometryReader { geometry in
-            Capsule()
-                .fill(NoopTheme.track)
-                .overlay(alignment: .leading) {
-                    Capsule()
-                        .fill(color)
-                        .frame(width: geometry.size.width * min(1, max(0, fraction)))
-                        .animation(reduceMotion ? nil : .snappy, value: fraction)
-                }
-        }
-        .frame(height: 8)
-        .accessibilityHidden(true)
-    }
-}

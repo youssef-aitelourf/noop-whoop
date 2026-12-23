@@ -7,7 +7,6 @@ struct StepsView: View {
     @State private var access = StepAccess.current
     @State private var isLoading = false
     @State private var loadFailed = false
-    @State private var days = 7
 
     private var showsSteps: Bool { access == .authorized || !appState.stepsByDay.isEmpty }
 
@@ -15,7 +14,7 @@ struct StepsView: View {
         ScrollView {
             VStack(spacing: NoopTheme.Space.m) {
                 if showsSteps {
-                    StepsSummaryCard(days: $days)
+                    StepsSummary()
                 }
                 accessCard
                 Text("Les pas ne comptent que quand ton iPhone est sur toi.")
@@ -79,38 +78,42 @@ private enum StepAccess {
     }
 }
 
-private struct StepsSummaryCard: View {
+private struct StepsSummary: View {
     @Environment(AppState.self) private var appState
-    @Binding var days: Int
-
-    private var value: String {
-        appState.tileValue(.steps, on: appState.selectedDay.date).map(VitalsTile.steps.format) ?? "–"
-    }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: NoopTheme.Space.s) {
-            VStack(alignment: .leading, spacing: NoopTheme.Space.xxs) {
-                Text(value)
-                    .font(.largeTitle.weight(.semibold))
-                    .monospacedDigit()
-                    .contentTransition(.numericText())
-                    .foregroundStyle(NoopTheme.textPrimary)
-                Text("Pas du \(DayKey.inSentence(appState.selectedDay.date))")
+        let date = appState.selectedDay.date
+        let value = appState.tileValue(.steps, on: date)
+        let missing = value == nil ? appState.missingReason(.steps, on: date)?.label : nil
+        VStack(alignment: .leading, spacing: NoopTheme.Space.m) {
+            VStack(alignment: .leading, spacing: NoopTheme.Space.xs) {
+                if let value {
+                    HeroFigure(text: VitalsTile.steps.format(value))
+                } else if let missing {
+                    Text(verbatim: missing)
+                        .font(.title2.weight(.semibold))
+                        .foregroundStyle(NoopTheme.textPrimary)
+                }
+                Text("Pas du \(DayKey.inSentence(date))")
                     .font(.subheadline)
                     .foregroundStyle(NoopTheme.textSecondary)
             }
             .accessibilityElement(children: .combine)
 
-            PeriodPicker(days: $days)
-            TrendChart(
-                points: appState.trend(for: .steps, days: days),
-                color: NoopTheme.strainCyan,
-                label: VitalsTile.steps.title,
-                format: VitalsTile.steps.format
+            TrendSection(
+                series: TrendSeriesStyle(
+                    title: VitalsTile.steps.title,
+                    color: NoopTheme.strainCyan,
+                    format: VitalsTile.steps.format,
+                    barText: { VitalsTile.steps.figure($0).number },
+                    startsAtZero: true,
+                    points: { appState.trend(for: .steps, days: $0) }
+                ),
+                date: date,
+                missing: missing
             )
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .noopCard()
     }
 }
 

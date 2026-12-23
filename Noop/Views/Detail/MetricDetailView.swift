@@ -7,24 +7,32 @@ struct MetricDetailView: View {
     @Environment(AppState.self) private var appState
 
     private var day: DaySummary { appState.selectedDay }
-    private var reading: MetricReading { VitalsReader.reading(metric, in: day) }
 
     var body: some View {
+        let summary = ScoreSummary(metric, appState: appState, date: day.date)
         DetailPage(
             title: metric.title,
             date: day.date,
-            value: valueText,
+            figure: figure(summary),
+            missing: summary.missing,
+            state: summary.state,
             sentence: sentence,
-            color: color,
-            format: metric.format,
-            points: { appState.trend(for: metric, days: $0) }
+            series: series
         ) {
             switch metric {
-            case .recovery: RecoveryDetail(day: day, baselines: appState.snapshot.baselines)
+            case .recovery: RecoveryDetail(date: day.date)
             case .strain: StrainDetail(day: day, context: appState.telemetryContext, historyDays: historyDays)
             case .sleep: SleepDetail(day: day)
             }
         }
+    }
+
+    /// The chart of the sleep is in share of the need: so is the figure above it, when there is a score.
+    private func figure(_ summary: ScoreSummary) -> Figure? {
+        guard metric == .sleep, case .value(let percent) = VitalsReader.reading(metric, in: day) else {
+            return summary.figure
+        }
+        return Figure(number: percent.appFormatted(decimals: 0), unit: "%")
     }
 
     /// Days of history up to the displayed one.
@@ -32,23 +40,51 @@ struct MetricDetailView: View {
         appState.snapshot.days.count { $0.date <= day.date }
     }
 
-    private var valueText: String {
-        switch reading {
-        case .value(let value): metric.format(value)
-        case .pending: String(localized: "En attente")
-        case .missing: String(localized: "Pas de données")
+    private var series: TrendSeriesStyle {
+        // Without any sleep score, the chart shows the time slept.
+        if metric == .sleep && appState.trend(for: .sleep, days: 30).allSatisfy({ $0.value == nil }) {
+            return asleepSeries
         }
+        let daysByDate = Dictionary(appState.snapshot.days.map { ($0.date, $0) }, uniquingKeysWith: { _, last in last })
+        return TrendSeriesStyle(
+            title: metric.title,
+            color: metric.tint,
+            format: metric.format,
+            barText: { $0.appFormatted(decimals: metric == .strain ? 1 : 0) },
+            startsAtZero: true,
+            state: { point in
+                guard let value = point.value else { return nil }
+                switch metric {
+                case .recovery: return .recovery(NoopAnalyticsEngine.recoveryZone(for: value))
+                case .sleep: return .sleep(percent: value)
+                case .strain:
+                    guard let past = daysByDate[point.date], past.recovery?.score != nil else { return nil }
+                    return .strain(value, target: past.strainTarget)
+                }
+            },
+            barColor: metric == .recovery
+                ? { point in point.value.map { NoopTheme.recoveryColor(for: $0) } ?? metric.tint }
+                : nil,
+            points: { appState.trend(for: metric, days: $0) }
+        )
     }
 
-    // Without a recovery score, the day's zone is the last known one: do not colour with it.
-    private var color: Color {
-        metric == .recovery && day.recovery?.score == nil ? NoopTheme.textSecondary : metric.color(for: day)
+    private var asleepSeries: TrendSeriesStyle {
+        TrendSeriesStyle(
+            title: String(localized: "Temps dormi"),
+            color: metric.tint,
+            format: { NoopTheme.formatDuration(milli: Int($0 * 60_000)) },
+            startsAtZero: true,
+            points: { days in
+                TrendSeries.points(ending: day.date, count: days) { appState.asleepMinutes(on: $0) }
+            }
+        )
     }
 
-    private var sentence: String {
-        switch reading {
+    private var sentence: String? {
+        switch VitalsReader.reading(metric, in: day) {
         case .pending: String(localized: "Le score de ce jour n'est pas encore calculé.")
-        case .missing: String(localized: "Aucun score pour ce jour.")
+        case .missing: metric == .sleep ? nil : String(localized: "Aucun score pour ce jour.")
         case .value(let value):
             switch metric {
             case .recovery: recoverySentence

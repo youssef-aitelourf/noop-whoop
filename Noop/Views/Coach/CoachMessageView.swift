@@ -19,7 +19,7 @@ struct CoachMessageView: View {
                         .padding(.horizontal, NoopTheme.Space.m)
                         .padding(.vertical, NoopTheme.Space.s)
                         .background(
-                            NoopTheme.accent.opacity(0.14),
+                            NoopTheme.cardElevated,
                             in: RoundedRectangle(cornerRadius: NoopTheme.Radius.inner, style: .continuous)
                         )
                     footnote(timestamp)
@@ -54,17 +54,22 @@ struct CoachMessageView: View {
     }
 
     private var markdownText: Text {
+        Text(Self.readable(message.content))
+    }
+
+    /// The answer as shown, also what VoiceOver is given.
+    static func readable(_ content: String) -> AttributedString {
         // Full Markdown parsing drops line breaks in a `Text`: keep them, and turn headings and bullets into text.
-        let readable = message.content
+        let source = content
             .replacing(/(?m)^#{1,6}\s+(.+)$/) { "**\($0.output.1)**" }
             .replacing(/(?m)^(\s*)[-*]\s+/) { "\($0.output.1)• " }
         let options = AttributedString.MarkdownParsingOptions(interpretedSyntax: .inlineOnlyPreservingWhitespace)
-        if var attributed = try? AttributedString(markdown: readable, options: options) {
-            // The answer can repeat text from outside (food names): a link in it must never be tappable.
-            attributed.link = nil
-            return Text(attributed)
+        guard var attributed = try? AttributedString(markdown: source, options: options) else {
+            return AttributedString(content)
         }
-        return Text(message.content)
+        // The answer can repeat text from outside (food names): a link in it must never be tappable.
+        attributed.link = nil
+        return attributed
     }
 
     /// The local engine is stored under its French name, whatever the language.

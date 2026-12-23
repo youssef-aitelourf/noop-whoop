@@ -3,6 +3,7 @@ import SwiftUI
 
 struct SettingsHomeView: View {
     @Environment(AppState.self) private var appState
+    @Environment(AccessibilityOptions.self) private var accessibility
 
     @State private var showMemory = false
     @State private var language = LanguagePreference.stored
@@ -41,6 +42,8 @@ struct SettingsHomeView: View {
                     }
                 }
                 SettingsGroup("Application") {
+                    link("Affichage et accessibilité", value: displayValue) { DisplaySettingsView() }
+                    Hairline()
                     link("Langue", value: language.title) {
                         LanguageSettingsView().onDisappear { language = .stored }
                     }
@@ -79,6 +82,10 @@ struct SettingsHomeView: View {
         }
     }
 
+    private var displayValue: String {
+        accessibility.highContrast ? String(localized: "Contraste élevé") : String(localized: "Standard")
+    }
+
     private var accountValue: String {
         let nutrition = appState.nutrition
         if !nutrition.isConnected { return String(localized: "Non connecté") }
@@ -95,14 +102,7 @@ struct SettingsHomeView: View {
     }
 
     private var dataSourceValue: String {
-        switch appState.mode {
-        case .bluetooth:
-            appState.bluetoothDataset == nil
-                ? String(localized: "Bracelet, en attente")
-                : String(localized: "Bracelet")
-        case .synthetic: String(localized: "Exemples")
-        case .live: String(localized: "Compte WHOOP")
-        }
+        appState.showsExamples ? String(localized: "Exemples") : String(localized: "Mes données")
     }
 
     private var whoopValue: String {

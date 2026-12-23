@@ -21,9 +21,19 @@ public enum VitalsTile: String, CaseIterable, Identifiable, Hashable, Sendable {
 
     public static let defaults: [VitalsTile] = [.calories, .steps, .skinTemp, .weight]
 
-    /// Tiles to show for a saved selection, in the fixed display order. Unknown names are skipped.
+    /// Tiles to show for a saved selection, in the saved order. Unknown names are skipped.
     public static func visible(from saved: [String]?) -> [VitalsTile] {
         guard let saved else { return defaults }
-        return allCases.filter { saved.contains($0.rawValue) }
+        var seen = Set<VitalsTile>()
+        return saved.compactMap(VitalsTile.init(rawValue:)).filter { seen.insert($0).inserted }
+    }
+
+    /// `tile` moved by `offset` places, as far as the ends.
+    public static func moved(_ tile: VitalsTile, by offset: Int, in tiles: [VitalsTile]) -> [VitalsTile] {
+        guard let index = tiles.firstIndex(of: tile) else { return tiles }
+        var result = tiles
+        result.remove(at: index)
+        result.insert(tile, at: min(result.count, max(0, index + offset)))
+        return result
     }
 }

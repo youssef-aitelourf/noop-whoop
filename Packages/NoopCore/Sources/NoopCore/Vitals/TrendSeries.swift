@@ -22,6 +22,12 @@ public enum TrendSeries {
         }
     }
 
+    /// Calendar days between two keys, 0 when one is not a date.
+    static func days(from start: String, to end: String) -> Int {
+        guard let start = date(from: start), let end = date(from: end) else { return 0 }
+        return calendar.dateComponents([.day], from: start, to: end).day ?? 0
+    }
+
     // Day keys are plain calendar dates, so UTC arithmetic avoids daylight-saving shifts.
     private static let calendar: Calendar = {
         var calendar = Calendar(identifier: .gregorian)

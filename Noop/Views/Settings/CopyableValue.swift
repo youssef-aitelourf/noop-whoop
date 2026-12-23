@@ -27,7 +27,7 @@ struct CopyableValue: View {
                     .font(.subheadline.weight(.semibold))
                     .frame(minWidth: 44, minHeight: 44)
             }
-            .sensoryFeedback(.success, trigger: copied) { _, isCopied in isCopied }
+            .noopFeedback(.success, trigger: copied) { _, isCopied in isCopied }
         }
         .padding([.horizontal, .top], NoopTheme.Space.s)
         .frame(maxWidth: .infinity, alignment: .leading)

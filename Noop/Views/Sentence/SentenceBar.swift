@@ -20,7 +20,12 @@ struct SentenceBar: View {
     var body: some View {
         VStack(alignment: .leading, spacing: NoopTheme.Space.xs) {
             HStack(alignment: .bottom, spacing: NoopTheme.Space.xxs) {
-                TextField("Dis ce que tu as mangé", text: $text, axis: .vertical)
+                TextField(
+                    "Dis ce que tu as mangé",
+                    text: $text,
+                    prompt: Text("Dis ce que tu as mangé").foregroundStyle(NoopTheme.textMuted),
+                    axis: .vertical
+                )
                     // One row when empty: a long placeholder would wrap at large sizes.
                     .lineLimit(text.isEmpty ? 1...1 : 1...4)
                     .accessibilityLabel("Dis ce que tu as mangé")
@@ -110,6 +115,9 @@ struct SentenceBar: View {
                 .contentShape(Rectangle())
         }
         .accessibilityLabel(label)
+        .accessibilityShowsLargeContentViewer {
+            Label { label } icon: { Image(systemName: symbol) }
+        }
     }
 
     private func dictate() {

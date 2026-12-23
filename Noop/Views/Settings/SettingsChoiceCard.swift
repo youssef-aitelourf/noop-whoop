@@ -27,7 +27,7 @@ struct SettingsChoiceCard: View {
             .noopCard()
         }
         .buttonStyle(.pressable)
-        .sensoryFeedback(.selection, trigger: isSelected) { _, selected in selected }
+        .noopFeedback(.selection, trigger: isSelected) { _, selected in selected }
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }

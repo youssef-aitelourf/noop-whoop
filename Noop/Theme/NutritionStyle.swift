@@ -28,14 +28,23 @@ enum Macro: CaseIterable, Identifiable {
 
     var color: Color {
         switch self {
-        case .protein: NoopTheme.strainCyan
-        case .netCarbs: NoopTheme.recoveryYellow
-        case .fat: NoopTheme.sleepLavender
+        case .protein: NoopTheme.protein
+        case .netCarbs: NoopTheme.carbs
+        case .fat: NoopTheme.fat
         }
     }
 
-    /// For bars, segments and dots; `color` is for text.
-    var fillColor: Color { self == .netCarbs ? NoopTheme.amberFill : color }
+    /// For bars, segments and dots.
+    var fillColor: Color { color }
+
+    /// One letter, for `MacroBadge`.
+    var letter: String {
+        switch self {
+        case .protein: String(localized: "P")
+        case .netCarbs: String(localized: "G")
+        case .fat: String(localized: "L")
+        }
+    }
 
     var kcalPerGram: Double { self == .fat ? 9 : 4 }
 

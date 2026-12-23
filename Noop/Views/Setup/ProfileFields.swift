@@ -28,7 +28,7 @@ struct ProfileFields: View {
             sex
         }
         .noopCard()
-        .sensoryFeedback(.selection, trigger: draft.sex)
+        .noopFeedback(.selection, trigger: draft.sex)
         .toolbar {
             ToolbarItemGroup(placement: .keyboard) {
                 Spacer()

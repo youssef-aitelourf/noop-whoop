@@ -42,13 +42,13 @@ final class CoachTelemetryAndOpenRouterTests: XCTestCase {
         XCTAssertNotNil(ctx.rhrZScore)
 
         // Training Load (Gabbett ACWR + Foster Monotony + Seiler 80/20)
-        XCTAssertGreaterThan(ctx.acuteLoad7d, 0.0)
-        XCTAssertGreaterThan(ctx.chronicLoad28d, 0.0)
-        XCTAssertEqual(ctx.acwr, ctx.acuteLoad7d / ctx.chronicLoad28d, accuracy: 1e-6)
-        XCTAssertGreaterThan(ctx.monotonyIndex7d, 0.0)
-        XCTAssertGreaterThan(ctx.workoutsLast7dCount, 0)
+        XCTAssertGreaterThan(try XCTUnwrap(ctx.acuteLoad7d), 0.0)
+        XCTAssertGreaterThan(try XCTUnwrap(ctx.chronicLoad28d), 0.0)
+        XCTAssertEqual(try XCTUnwrap(ctx.acwr), try XCTUnwrap(ctx.acuteLoad7d) / XCTUnwrap(ctx.chronicLoad28d), accuracy: 1e-6)
+        XCTAssertGreaterThan(try XCTUnwrap(ctx.monotonyIndex7d), 0.0)
+        XCTAssertGreaterThan(try XCTUnwrap(ctx.workoutsLast7dCount), 0)
 
-        let zd = ctx.zoneDistribution7d
+        let zd = try XCTUnwrap(ctx.zoneDistribution7d)
         let totalZones = zd.z1Minutes + zd.z2Minutes + zd.z3Minutes + zd.z4Minutes + zd.z5Minutes
         XCTAssertGreaterThan(totalZones, 0)
         XCTAssertTrue((0.0...100.0).contains(zd.polarizedLowIntensityPct))
@@ -224,7 +224,7 @@ final class CoachTelemetryAndOpenRouterTests: XCTestCase {
         let healthyCtx = CoachTelemetryBuilder.build(snapshot: snapshot, selectedDate: "2026-12-07", athleteMemory: [])
         XCTAssertEqual(healthyCtx.illnessRiskLevel, .low)
         XCTAssertTrue(healthyCtx.illnessTriggers.isEmpty)
-        XCTAssertEqual(healthyCtx.zoneDistribution7d.polarizedLowIntensityPct, 80.0, accuracy: 0.01)
+        XCTAssertEqual(try XCTUnwrap(healthyCtx.zoneDistribution7d).polarizedLowIntensityPct, 80.0, accuracy: 0.01)
         XCTAssertEqual(try XCTUnwrap(healthyCtx.swsDeepPct), 25.0, accuracy: 0.01)
         XCTAssertEqual(try XCTUnwrap(healthyCtx.remPct), 25.0, accuracy: 0.01)
 
@@ -234,10 +234,10 @@ final class CoachTelemetryAndOpenRouterTests: XCTestCase {
         XCTAssertGreaterThan(drift, 10.0)
 
         // Constant strain 12.0 across 7 days -> mean 12.0, SD 0 -> monotony = 12.0 / 0.5 = 24.0
-        XCTAssertEqual(healthyCtx.acuteLoad7d, 12.0, accuracy: 0.01)
-        XCTAssertEqual(healthyCtx.chronicLoad28d, 12.0, accuracy: 0.01)
-        XCTAssertEqual(healthyCtx.acwr, 1.0, accuracy: 0.01)
-        XCTAssertEqual(healthyCtx.monotonyIndex7d, 24.0, accuracy: 0.01)
+        XCTAssertEqual(try XCTUnwrap(healthyCtx.acuteLoad7d), 12.0, accuracy: 0.01)
+        XCTAssertEqual(try XCTUnwrap(healthyCtx.chronicLoad28d), 12.0, accuracy: 0.01)
+        XCTAssertEqual(try XCTUnwrap(healthyCtx.acwr), 1.0, accuracy: 0.01)
+        XCTAssertEqual(try XCTUnwrap(healthyCtx.monotonyIndex7d), 24.0, accuracy: 0.01)
 
         // Day 8 (2026-12-08) has skinTemp +0.6°C, respRate +1.8 rpm, spo2 94.2%, RHR elevated, HRV dropped -> .elevated
         let sickCtx = CoachTelemetryBuilder.build(snapshot: snapshot, selectedDate: "2026-12-08", athleteMemory: [])

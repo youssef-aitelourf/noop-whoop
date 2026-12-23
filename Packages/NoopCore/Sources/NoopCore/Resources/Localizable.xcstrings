@@ -2040,6 +2040,606 @@
           }
         }
       }
+    },
+    "Avec le bracelet" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "With the strap"
+          }
+        }
+      }
+    },
+    "Apple Santé n'est pas activé" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Health is off"
+          }
+        }
+      }
+    },
+    "Rien dans Apple Santé" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing in Apple Health"
+          }
+        }
+      }
+    },
+    "Pas encore calculé" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not calculated yet"
+          }
+        }
+      }
+    },
+    "VFC (SDNN)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HRV (SDNN)"
+          }
+        }
+      }
+    },
+    "Cible de Strain du jour : **%@–%@**." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Today's Strain target: **%@–%@**."
+          }
+        }
+      }
+    },
+    "Tu es un coach de performance physiologique et de récupération.\nRéponds exclusivement en français naturel, précis, athlétique et directement exploitable.\nSeules les données ci-dessous existent. Tout le reste est inconnu : ne le devine pas, ne le remplace pas par une moyenne et dis qu'il manque. La recovery et le strain ne viennent que du bracelet WHOOP. La VFC d'Apple Santé (SDNN) ne se compare jamais à celle de WHOOP (RMSSD)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You are a physiological performance and recovery coach.\nAnswer only in English: natural, precise, athletic and directly actionable.\nOnly the data below exists. Everything else is unknown: do not guess it, do not replace it with an average, and say it is missing. Recovery and strain only come from the WHOOP strap. Apple Health HRV (SDNN) is never compared with WHOOP HRV (RMSSD)."
+          }
+        }
+      }
+    },
+    "Athlète : %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Athlete: %@"
+          }
+        }
+      }
+    },
+    "Taille : %@ m" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Height: %@ m"
+          }
+        }
+      }
+    },
+    "FC max : %@ bpm" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Max HR: %@ bpm"
+          }
+        }
+      }
+    },
+    "Poids : %@ kg (saisi le %@)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weight: %@ kg (entered on %@)"
+          }
+        }
+      }
+    },
+    "=== PROFIL ===" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "=== PROFILE ==="
+          }
+        }
+      }
+    },
+    "Aucune mesure pour ce jour." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No measurement for this day."
+          }
+        }
+      }
+    },
+    "=== JOURNÉE SÉLECTIONNÉE (%@) ===" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "=== SELECTED DAY (%@) ==="
+          }
+        }
+      }
+    },
+    "=== TÉLÉMÉTRIE ===" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "=== TELEMETRY ==="
+          }
+        }
+      }
+    },
+    "=== TENDANCES SUR 7 JOURS ===" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "=== 7-DAY TRENDS ==="
+          }
+        }
+      }
+    },
+    "- %@ (%@x) : %@%% Recovery, %@ ms VFC" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "- %@ (%@x): %@%% Recovery, %@ ms HRV"
+          }
+        }
+      }
+    },
+    "=== MÉMOIRE ATHLÈTE (OBJECTIFS, BLESSURES, PRÉFÉRENCES) ===" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "=== ATHLETE MEMORY (GOALS, INJURIES, PREFERENCES) ==="
+          }
+        }
+      }
+    },
+    "### Ce que je sais pour le %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "### What I know for %@"
+          }
+        }
+      }
+    },
+    "Je n'ai encore aucune mesure pour ce jour, donc pas de conseil chiffré." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I have no measurement for this day yet, so no advice with numbers."
+          }
+        }
+      }
+    },
+    "Le reste m'est inconnu : je ne l'invente pas." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I do not know the rest, and I do not make it up."
+          }
+        }
+      }
+    },
+    "La recovery et le strain viennent du bracelet WHOOP." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recovery and strain come from the WHOOP strap."
+          }
+        }
+      }
+    },
+    "- Recovery : %@%% (%@)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "- Recovery: %@%% (%@)"
+          }
+        }
+      }
+    },
+    "- VFC (RMSSD) : %@ ms" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "- HRV (RMSSD): %@ ms"
+          }
+        }
+      }
+    },
+    "- FC repos : %@ bpm" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "- Resting HR: %@ bpm"
+          }
+        }
+      }
+    },
+    "- SpO2 : %@ %%" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "- SpO2: %@ %%"
+          }
+        }
+      }
+    },
+    "- Temp. cutanée : %@ °C" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "- Skin temp.: %@ °C"
+          }
+        }
+      }
+    },
+    "- Sommeil : %@ dormi sur %@ requis (performance %@%%, efficacité %@%%)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "- Sleep: %@ asleep out of %@ needed (performance %@%%, efficiency %@%%)"
+          }
+        }
+      }
+    },
+    "- Stades : profond %@ min, REM %@ min, léger %@ min, éveil %@ min" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "- Stages: deep %@ min, REM %@ min, light %@ min, awake %@ min"
+          }
+        }
+      }
+    },
+    "- Fréquence respiratoire : %@ par minute" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "- Breathing rate: %@ per minute"
+          }
+        }
+      }
+    },
+    "- Strain : %@ / 21" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "- Strain: %@ / 21"
+          }
+        }
+      }
+    },
+    "- Cible Strain : %@–%@ (%@)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "- Strain target: %@–%@ (%@)"
+          }
+        }
+      }
+    },
+    "- Dépense : %@ kcal" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "- Burned: %@ kcal"
+          }
+        }
+      }
+    },
+    "- %@ (%@ min) : Strain %@, FC moy %@ bpm" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "- %@ (%@ min): Strain %@, avg HR %@ bpm"
+          }
+        }
+      }
+    },
+    "Bracelet WHOOP 4.0 :" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WHOOP 4.0 strap:"
+          }
+        }
+      }
+    },
+    "Compte WHOOP :" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WHOOP account:"
+          }
+        }
+      }
+    },
+    "- Sommeil : %@ dormi, sans score" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "- Sleep: %@ asleep, no score"
+          }
+        }
+      }
+    },
+    "- Sommeil profond : %@ min" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "- Deep sleep: %@ min"
+          }
+        }
+      }
+    },
+    "- Sommeil REM : %@ min" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "- REM sleep: %@ min"
+          }
+        }
+      }
+    },
+    "- VFC (SDNN) : %@ ms" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "- HRV (SDNN): %@ ms"
+          }
+        }
+      }
+    },
+    "- Temp. au poignet la nuit : %@ °C" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "- Wrist temp. at night: %@ °C"
+          }
+        }
+      }
+    },
+    "- Énergie active : %@ kcal" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "- Active energy: %@ kcal"
+          }
+        }
+      }
+    },
+    "- Pas : %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "- Steps: %@"
+          }
+        }
+      }
+    },
+    "- %@ (%@ min)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "- %@ (%@ min)"
+          }
+        }
+      }
+    },
+    "iPhone et Apple Santé :" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iPhone and Apple Health:"
+          }
+        }
+      }
+    },
+    "HRV z-score" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HRV z-score"
+          }
+        }
+      }
+    },
+    "HRV CV 7j" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HRV CV 7d"
+          }
+        }
+      }
+    },
+    "RHR z-score" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "RHR z-score"
+          }
+        }
+      }
+    },
+    "Charge aiguë 7j" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "7-day acute load"
+          }
+        }
+      }
+    },
+    "Charge chronique 28j" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "28-day chronic load"
+          }
+        }
+      }
+    },
+    "Monotonie 7j" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "7-day monotony"
+          }
+        }
+      }
+    },
+    "Dérive circadienne" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Circadian drift"
+          }
+        }
+      }
+    },
+    "Risque maladie" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Illness risk"
+          }
+        }
+      }
+    },
+    "- %@ : %@ %@ (%@ jours)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "- %@: %@ %@ (%@ days)"
+          }
+        }
+      }
+    },
+    "VFC RMSSD (WHOOP)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "RMSSD HRV (WHOOP)"
+          }
+        }
+      }
+    },
+    "FC repos (WHOOP)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resting HR (WHOOP)"
+          }
+        }
+      }
+    },
+    "Sommeil (Apple Santé)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sleep (Apple Health)"
+          }
+        }
+      }
+    },
+    "FC repos (Apple Santé)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resting HR (Apple Health)"
+          }
+        }
+      }
+    },
+    "VFC SDNN (Apple Santé)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SDNN HRV (Apple Health)"
+          }
+        }
+      }
+    },
+    "Mes données" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "My data"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

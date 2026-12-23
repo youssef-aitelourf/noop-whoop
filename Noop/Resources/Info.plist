@@ -50,7 +50,7 @@
 	<key>NSCameraUsageDescription</key>
 	<string>Noop utilise l'appareil photo pour lire un code-barres ou une étiquette nutritionnelle.</string>
 	<key>NSHealthShareUsageDescription</key>
-	<string>Noop lit ton poids, tes pas et tes séances depuis Apple Santé pour compléter Vitals et tes dépenses.</string>
+	<string>Noop lit depuis Apple Santé ton poids, tes pas, tes séances, ton sommeil, ton cœur, ta respiration, ta température au poignet et ton énergie, pour compléter Vitals, tes dépenses et les conseils du coach.</string>
 	<key>NSHealthUpdateUsageDescription</key>
 	<string>Noop enregistre ton poids et tes repas (calories et macros) dans Apple Santé.</string>
 	<key>NSMicrophoneUsageDescription</key>

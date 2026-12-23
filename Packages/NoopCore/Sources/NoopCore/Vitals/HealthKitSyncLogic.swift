@@ -9,6 +9,9 @@ public struct HealthKitSyncPreferences: Codable, Equatable, Sendable {
     public var syncNutrition: Bool
     public var syncWorkouts: Bool
     public var lastSyncedAt: Date?
+    /// Sleep, heart, breathing and energy. Added later: nil means yes.
+    public var syncVitals: Bool?
+    public var readsVitals: Bool { syncVitals ?? true }
     /// Deleted in Noop but maybe still in Apple Health: they must not come back at the next sync.
     public private(set) var removedWeightDays: [String]?
     public private(set) var removedWorkouts: [UUID]?

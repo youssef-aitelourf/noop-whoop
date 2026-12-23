@@ -1,3 +1,4 @@
+import NoopCore
 import SwiftUI
 
 /// Question field floating above the conversation, with quick questions once it has started.
@@ -9,12 +10,10 @@ struct CoachComposer: View {
 
     @Environment(AppState.self) private var appState
 
-    private static var quickSuggestions: [String] {
-        [
-            String(localized: "Résume ma journée en 3 points"),
-            String(localized: "Strain cible pour aujourd'hui ?"),
-            String(localized: "Comment améliorer ma recovery demain ?"),
-        ]
+    /// The same questions as at the top of the page: only what the data can answer.
+    private var quickSuggestions: [String] {
+        let date = appState.coachDay.date
+        return CoachAdvice(appState.coachAdviceInput).questions.map { $0.text(on: date) }
     }
 
     private var canSend: Bool {
@@ -26,7 +25,7 @@ struct CoachComposer: View {
             if showsSuggestions {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: NoopTheme.Space.xs) {
-                        ForEach(Self.quickSuggestions, id: \.self) { prompt in
+                        ForEach(quickSuggestions, id: \.self) { prompt in
                             CoachSuggestionPill(text: prompt) { submit(prompt) }
                         }
                     }
@@ -36,7 +35,12 @@ struct CoachComposer: View {
             }
 
             HStack(alignment: .bottom, spacing: NoopTheme.Space.xxs) {
-                TextField("Pose une question au coach...", text: $text, axis: .vertical)
+                TextField(
+                    "Pose une question au coach...",
+                    text: $text,
+                    prompt: Text("Pose une question au coach...").foregroundStyle(NoopTheme.textMuted),
+                    axis: .vertical
+                )
                     // One row when empty: a long placeholder would wrap at large sizes.
                     .lineLimit(text.isEmpty ? 1 ... 1 : 1 ... 4)
                     .focused(isFocused)
@@ -57,6 +61,9 @@ struct CoachComposer: View {
                 .buttonStyle(.pressable)
                 .disabled(!canSend)
                 .accessibilityLabel("Envoyer")
+                .accessibilityShowsLargeContentViewer {
+                    Label("Envoyer", systemImage: "arrow.up.circle.fill")
+                }
             }
             .noopGlass(in: shape)
             .overlay {
@@ -95,6 +102,7 @@ struct CoachSuggestionPill: View {
                     NoopTheme.card,
                     in: RoundedRectangle(cornerRadius: NoopTheme.Radius.card, style: .continuous)
                 )
+                .noopContrastOutline(RoundedRectangle(cornerRadius: NoopTheme.Radius.card, style: .continuous))
         }
         .buttonStyle(.pressable)
     }

@@ -10,6 +10,8 @@
 
 Le moteur **Noop Performance Coach** transforme un `DashboardSnapshot` (issus de la montre WHOOP 4.0 via BLE direct, API WHOOP v2 ou simulateur physiologique) et la mémoire long terme de l'athlète (`[CoachMemoryItem]`) en un vecteur de télémétrie scientifique **`CoachTelemetryContext`**.
 
+**Données réelles seulement (« Mes données ») :** une valeur inconnue est absente du JSON, jamais 0 ni une moyenne par défaut. Le prompt est alors écrit ligne par ligne avec la source de chaque mesure (`CoachRealData.swift`) et dit que le reste est inconnu ; le moteur local fait de même. La recovery et le strain viennent seulement de WHOOP. Les valeurs d'exemple ne sont envoyées qu'avec la source « Exemples ».
+
 Ce contexte répond à deux usages :
 1. **Injection déterministe dans le System Prompt** de `NoopCoachService` (OpenRouter, Gemini, Anthropic, OpenAI et moteur local).
 2. **Export JSON normalisé** via `CoachTelemetryBuilder.prettyJSON(context)` pour alimenter un pipeline LLM externe, un agent RAG, du fine-tuning ou une évaluation automatisée (*evals*).
@@ -24,7 +26,10 @@ Ce contexte répond à deux usages :
 | :--- | :--- | :--- |
 | `generatedAt` | `String` (ISO-8601) | Horodatage UTC de génération du vecteur |
 | `selectedDate` | `String` (`YYYY-MM-DD`) | Date cible de l'analyse (fin des fenêtres glissantes 7j / 28j) |
-| `dataMode` | `DataMode` (`bluetooth` \| `synthetic` \| `live`) | Origine des données physiologiques |
+| `dataMode` | `DataMode` (`bluetooth` \| `synthetic` \| `live` \| `phone`) | Origine des données WHOOP ; `phone` = aucune |
+| `appleHealth` | `PhoneHealthDay?` | Ce qu'Apple Santé ajoute au jour choisi : sommeil (minutes, stades), FC au repos, `hrvSdnn`, SpO2, respiration, température au poignet, énergie. Un champ donné par WHOOP ce jour-là n'est pas répété. La VFC SDNN ne se compare jamais au rMSSD |
+
+`recoveryZone`, `strainTargetMin`/`Max`, `acuteLoad7d`, `chronicLoad28d`, `acwr`, `monotonyIndex7d`, `workoutsLast7dCount`, `zoneDistribution7d` et `illnessRiskLevel` sont optionnels : absents sans les mesures qui les fondent. Les charges ne comptent que les jours avec un strain mesuré.
 
 ---
 

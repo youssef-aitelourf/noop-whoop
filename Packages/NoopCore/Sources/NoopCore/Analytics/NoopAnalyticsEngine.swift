@@ -34,7 +34,7 @@ public enum NoopAnalyticsEngine {
         scenario: SyntheticScenario
     ) -> DashboardSnapshot {
         let days = buildDaySummaries(dataset: dataset, journal: journal)
-        let latestDay = days.last ?? fallbackEmptyDay(journal: journal)
+        let latestDay = days.last ?? emptyDay(date: LocalDay.today, journal: journal)
         let baselines = computeBaselines(days: days)
         let healthMonitor = computeHealthMonitor(days: days, latestDay: latestDay, baselines: baselines)
         let habitImpacts = computeHabitImpacts(days: days, journal: journal)
@@ -181,25 +181,21 @@ public enum NoopAnalyticsEngine {
             buckets[dateStr] = bucket
         }
 
+        // Without WHOOP data there is no day to list, only today's empty one.
         if buckets.isEmpty {
-            return [fallbackEmptyDay(journal: journal)]
+            return dataset.source == .phone ? [] : [emptyDay(date: LocalDay.today, journal: journal)]
         }
 
         let sortedDates = buckets.keys.sorted()
         var summaries: [DaySummary] = []
         summaries.reserveCapacity(sortedDates.count)
 
-        var lastKnownRecoveryScore: Double = 60.0
-
         for (idx, dateStr) in sortedDates.enumerated() {
             guard let bucket = buckets[dateStr] else { continue }
-            let recScore = bucket.recovery?.score?.recoveryScore ?? lastKnownRecoveryScore
-            if let actualScore = bucket.recovery?.score?.recoveryScore {
-                lastKnownRecoveryScore = actualScore
-            }
-
-            let zone = recoveryZone(for: recScore)
-            let target = strainTarget(for: recScore)
+            // Without a score there is no target; the zone is only a placeholder.
+            let recScore = bucket.recovery?.score?.recoveryScore
+            let zone = recScore.map(recoveryZone(for:)) ?? .yellow
+            let target = recScore.map(strainTarget(for:)) ?? noTarget
 
             let sleepDurationMilli = bucket.primarySleep.map { sleepAsleepMilli($0) } ?? 0
             let sleepNeededMilli = bucket.primarySleep?.score?.sleepNeeded.totalNeededMilli ?? 0
@@ -269,11 +265,7 @@ public enum NoopAnalyticsEngine {
         return String(cycle.start.prefix(10))
     }
 
-    private static func fallbackEmptyDay(journal: [String: JournalEntry]) -> DaySummary {
-        var cal = Calendar(identifier: .gregorian)
-        cal.timeZone = TimeZone(secondsFromGMT: 3600)!
-        return emptyDay(date: formatDate(Date(), calendar: cal), journal: journal)
-    }
+    private static let noTarget = StrainTarget(min: 0, max: 0, labelFr: "")
 
     /// A day the sensors know nothing about.
     public static func emptyDay(date: String, journal: [String: JournalEntry] = [:]) -> DaySummary {
@@ -287,7 +279,7 @@ public enum NoopAnalyticsEngine {
             workouts: [],
             journal: journal[date],
             recoveryZone: .yellow,
-            strainTarget: strainTarget(for: 55.0),
+            strainTarget: noTarget,
             sleepDurationMilli: 0,
             sleepNeededMilli: 0,
             sleepDebtMilli: 0,
@@ -320,9 +312,9 @@ public enum NoopAnalyticsEngine {
             avgRhr: roundTo(mean(rhrs, fallback: 0.0), places: 1),
             avgSleepPerformance: roundTo(mean(sleepPerfs, fallback: 0.0), places: 1),
             avgSleepHours: roundTo(mean(sleepHours, fallback: 0.0), places: 2),
-            avgRespiratoryRate: roundTo(mean(respRates, fallback: 14.5), places: 1),
-            avgSpo2: roundTo(mean(spo2s, fallback: 97.0), places: 1),
-            avgSkinTemp: roundTo(mean(skinTemps, fallback: 33.4), places: 2),
+            avgRespiratoryRate: roundTo(mean(respRates, fallback: 0.0), places: 1),
+            avgSpo2: roundTo(mean(spo2s, fallback: 0.0), places: 1),
+            avgSkinTemp: roundTo(mean(skinTemps, fallback: 0.0), places: 2),
             hrvStdDev: roundTo(standardDeviation(hrvs), places: 2),
             rhrStdDev: roundTo(standardDeviation(rhrs), places: 2)
         )
@@ -340,85 +332,24 @@ public enum NoopAnalyticsEngine {
         let latestSleep = latestDay.sleep?.score
             ?? days.reversed().compactMap({ $0.sleep?.score }).first
 
+        var metrics: [HealthMonitorMetric] = []
+
         // 1. Resting Heart Rate (RHR)
-        let rhrBase = baselines.avgRhr > 0 ? baselines.avgRhr : (latestRec?.restingHeartRate ?? 54.0)
-        let rhrValue = latestRec?.restingHeartRate ?? rhrBase
-        let rhrSpread = max(2.5, baselines.rhrStdDev * 1.5)
-        let rhrMin = roundTo(max(35.0, rhrBase - rhrSpread), places: 1)
-        let rhrMax = roundTo(rhrBase + rhrSpread, places: 1)
-        let rhrDelta = roundTo(rhrValue - rhrBase, places: 1)
-        let rhrStatus: HealthMetricStatus
-        if rhrValue > rhrMax + max(2.0, baselines.rhrStdDev) || rhrValue < rhrMin - 4.0 {
-            rhrStatus = .alert
-        } else if rhrValue > rhrMax || rhrValue < rhrMin {
-            rhrStatus = .warning
-        } else {
-            rhrStatus = .optimal
-        }
-
-        // 2. Heart Rate Variability (HRV RMSSD)
-        let hrvBase = baselines.avgHrv > 0 ? baselines.avgHrv : (latestRec?.hrvRmssdMilli ?? 70.0)
-        let hrvValue = latestRec?.hrvRmssdMilli ?? hrvBase
-        let hrvSpread = max(6.0, baselines.hrvStdDev * 1.5)
-        let hrvMin = roundTo(max(15.0, hrvBase - hrvSpread), places: 1)
-        let hrvMax = roundTo(hrvBase + hrvSpread * 1.3, places: 1)
-        let hrvDelta = roundTo(hrvValue - hrvBase, places: 1)
-        let hrvStatus: HealthMetricStatus
-        if hrvValue < hrvMin - max(5.0, baselines.hrvStdDev) {
-            hrvStatus = .alert
-        } else if hrvValue < hrvMin {
-            hrvStatus = .warning
-        } else {
-            hrvStatus = .optimal
-        }
-
-        // 3. Respiratory Rate
-        let respBase = baselines.avgRespiratoryRate > 0 ? baselines.avgRespiratoryRate : (latestSleep?.respiratoryRate ?? 14.5)
-        let respValue = latestSleep?.respiratoryRate ?? respBase
-        let respMin = roundTo(max(10.0, respBase - 1.1), places: 1)
-        let respMax = roundTo(respBase + 1.1, places: 1)
-        let respDelta = roundTo(respValue - respBase, places: 1)
-        let respStatus: HealthMetricStatus
-        if abs(respDelta) > 1.8 {
-            respStatus = .alert
-        } else if respValue < respMin || respValue > respMax {
-            respStatus = .warning
-        } else {
-            respStatus = .optimal
-        }
-
-        // 4. Blood Oxygen (SpO2)
-        let spo2Base = baselines.avgSpo2 > 0 ? baselines.avgSpo2 : (latestRec?.spo2Percentage ?? 97.0)
-        let spo2Value = latestRec?.spo2Percentage ?? spo2Base
-        let spo2Min = roundTo(max(95.0, spo2Base - 1.8), places: 1)
-        let spo2Max = 100.0
-        let spo2Delta = roundTo(spo2Value - spo2Base, places: 1)
-        let spo2Status: HealthMetricStatus
-        if spo2Value < 93.5 {
-            spo2Status = .alert
-        } else if spo2Value < spo2Min {
-            spo2Status = .warning
-        } else {
-            spo2Status = .optimal
-        }
-
-        // 5. Skin Temperature
-        let tempBase = baselines.avgSkinTemp > 0 ? baselines.avgSkinTemp : (latestRec?.skinTempCelsius ?? 33.4)
-        let tempValue = latestRec?.skinTempCelsius ?? tempBase
-        let tempMin = roundTo(tempBase - 0.55, places: 2)
-        let tempMax = roundTo(tempBase + 0.55, places: 2)
-        let tempDelta = roundTo(tempValue - tempBase, places: 2)
-        let tempStatus: HealthMetricStatus
-        if abs(tempDelta) > 0.95 {
-            tempStatus = .alert
-        } else if tempValue < tempMin || tempValue > tempMax {
-            tempStatus = .warning
-        } else {
-            tempStatus = .optimal
-        }
-
-        return [
-            HealthMonitorMetric(
+        if let rhrValue = latestRec?.restingHeartRate {
+            let rhrBase = baselines.avgRhr > 0 ? baselines.avgRhr : rhrValue
+            let rhrSpread = max(2.5, baselines.rhrStdDev * 1.5)
+            let rhrMin = roundTo(max(35.0, rhrBase - rhrSpread), places: 1)
+            let rhrMax = roundTo(rhrBase + rhrSpread, places: 1)
+            let rhrDelta = roundTo(rhrValue - rhrBase, places: 1)
+            let rhrStatus: HealthMetricStatus
+            if rhrValue > rhrMax + max(2.0, baselines.rhrStdDev) || rhrValue < rhrMin - 4.0 {
+                rhrStatus = .alert
+            } else if rhrValue > rhrMax || rhrValue < rhrMin {
+                rhrStatus = .warning
+            } else {
+                rhrStatus = .optimal
+            }
+            metrics.append(HealthMonitorMetric(
                 kind: .rhr,
                 labelFr: "Fréquence cardiaque au repos",
                 shortLabel: "FC Repos",
@@ -430,8 +361,25 @@ public enum NoopAnalyticsEngine {
                 delta: rhrDelta,
                 status: rhrStatus,
                 higherIsBetter: false
-            ),
-            HealthMonitorMetric(
+            ))
+        }
+
+        // 2. Heart Rate Variability (HRV RMSSD)
+        if let hrvValue = latestRec?.hrvRmssdMilli {
+            let hrvBase = baselines.avgHrv > 0 ? baselines.avgHrv : hrvValue
+            let hrvSpread = max(6.0, baselines.hrvStdDev * 1.5)
+            let hrvMin = roundTo(max(15.0, hrvBase - hrvSpread), places: 1)
+            let hrvMax = roundTo(hrvBase + hrvSpread * 1.3, places: 1)
+            let hrvDelta = roundTo(hrvValue - hrvBase, places: 1)
+            let hrvStatus: HealthMetricStatus
+            if hrvValue < hrvMin - max(5.0, baselines.hrvStdDev) {
+                hrvStatus = .alert
+            } else if hrvValue < hrvMin {
+                hrvStatus = .warning
+            } else {
+                hrvStatus = .optimal
+            }
+            metrics.append(HealthMonitorMetric(
                 kind: .hrv,
                 labelFr: "Variabilité FC (RMSSD)",
                 shortLabel: "VFC",
@@ -443,8 +391,24 @@ public enum NoopAnalyticsEngine {
                 delta: hrvDelta,
                 status: hrvStatus,
                 higherIsBetter: true
-            ),
-            HealthMonitorMetric(
+            ))
+        }
+
+        // 3. Respiratory Rate
+        if let respValue = latestSleep?.respiratoryRate {
+            let respBase = baselines.avgRespiratoryRate > 0 ? baselines.avgRespiratoryRate : respValue
+            let respMin = roundTo(max(10.0, respBase - 1.1), places: 1)
+            let respMax = roundTo(respBase + 1.1, places: 1)
+            let respDelta = roundTo(respValue - respBase, places: 1)
+            let respStatus: HealthMetricStatus
+            if abs(respDelta) > 1.8 {
+                respStatus = .alert
+            } else if respValue < respMin || respValue > respMax {
+                respStatus = .warning
+            } else {
+                respStatus = .optimal
+            }
+            metrics.append(HealthMonitorMetric(
                 kind: .respiratoryRate,
                 labelFr: "Fréquence respiratoire",
                 shortLabel: "Resp.",
@@ -456,8 +420,24 @@ public enum NoopAnalyticsEngine {
                 delta: respDelta,
                 status: respStatus,
                 higherIsBetter: false
-            ),
-            HealthMonitorMetric(
+            ))
+        }
+
+        // 4. Blood Oxygen (SpO2)
+        if let spo2Value = latestRec?.spo2Percentage {
+            let spo2Base = baselines.avgSpo2 > 0 ? baselines.avgSpo2 : spo2Value
+            let spo2Min = roundTo(max(95.0, spo2Base - 1.8), places: 1)
+            let spo2Max = 100.0
+            let spo2Delta = roundTo(spo2Value - spo2Base, places: 1)
+            let spo2Status: HealthMetricStatus
+            if spo2Value < 93.5 {
+                spo2Status = .alert
+            } else if spo2Value < spo2Min {
+                spo2Status = .warning
+            } else {
+                spo2Status = .optimal
+            }
+            metrics.append(HealthMonitorMetric(
                 kind: .spo2,
                 labelFr: "Oxygène sanguin (SpO2)",
                 shortLabel: "SpO2",
@@ -469,8 +449,24 @@ public enum NoopAnalyticsEngine {
                 delta: spo2Delta,
                 status: spo2Status,
                 higherIsBetter: true
-            ),
-            HealthMonitorMetric(
+            ))
+        }
+
+        // 5. Skin Temperature
+        if let tempValue = latestRec?.skinTempCelsius {
+            let tempBase = baselines.avgSkinTemp > 0 ? baselines.avgSkinTemp : tempValue
+            let tempMin = roundTo(tempBase - 0.55, places: 2)
+            let tempMax = roundTo(tempBase + 0.55, places: 2)
+            let tempDelta = roundTo(tempValue - tempBase, places: 2)
+            let tempStatus: HealthMetricStatus
+            if abs(tempDelta) > 0.95 {
+                tempStatus = .alert
+            } else if tempValue < tempMin || tempValue > tempMax {
+                tempStatus = .warning
+            } else {
+                tempStatus = .optimal
+            }
+            metrics.append(HealthMonitorMetric(
                 kind: .skinTemp,
                 labelFr: "Température cutanée",
                 shortLabel: "Temp.",
@@ -482,8 +478,10 @@ public enum NoopAnalyticsEngine {
                 delta: tempDelta,
                 status: tempStatus,
                 higherIsBetter: false
-            ),
-        ]
+            ))
+        }
+
+        return metrics
     }
 
     // MARK: - Journal Habit Next-Day Impact Correlations
