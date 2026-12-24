@@ -3211,32 +3211,12 @@
         }
       }
     },
-    "- Des aliments à des heures différentes : un « edit_food » par heure, avec tous ses aliments dans « items ». « Le reste » = les aliments de ce jour que l'athlète n'a pas nommés." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "- Foods at different times: one “edit_food” per time, with all its foods in “items”. “The rest” = the foods of that day the athlete did not name."
-          }
-        }
-      }
-    },
     "Maintenant : %@ %@, %@. Hier : %@." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Now: %@ %@, %@. Yesterday: %@."
-          }
-        }
-      }
-    },
-    "Aliments notés (référence, heure, repas) :" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Logged foods (reference, time, meal):"
           }
         }
       }
@@ -3297,26 +3277,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Actions (“?” marks an optional field, leave it out):"
-          }
-        }
-      }
-    },
-    "<action>{\"type\":\"food\",\"foods\":\"2 œufs et une tranche de pain\",\"date\":\"?\",\"time\":\"?\"}</action> noter des aliments mangés, avec ses mots ;" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "<action>{\"type\":\"food\",\"foods\":\"2 eggs and a slice of bread\",\"date\":\"?\",\"time\":\"?\"}</action> log foods eaten, in their words;"
-          }
-        }
-      }
-    },
-    "<action>{\"type\":\"edit_food\",\"items\":[\"F1\",\"F3\"],\"time\":\"10:00\"}</action> changer date, time, meal (breakfast, lunch, dinner, snack) ou grams (un seul aliment) ;" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "<action>{\"type\":\"edit_food\",\"items\":[\"F1\",\"F3\"],\"time\":\"10:00\"}</action> change date, time, meal (breakfast, lunch, dinner, snack) or grams (a single food);"
           }
         }
       }
@@ -3457,16 +3417,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Foods “%@”"
-          }
-        }
-      }
-    },
-    "%@ à %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ at %@"
           }
         }
       }
@@ -3727,6 +3677,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ sent back an unreadable answer."
+          }
+        }
+      }
+    },
+    "- L'heure des repas n'est pas suivie, seulement le jour et le repas : ne la demande pas et n'en parle pas. Des aliments de repas différents : un « edit_food » par repas, avec tous ses aliments dans « items ». « Le reste » = les aliments de ce jour que l'athlète n'a pas nommés." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "- The time of meals is not tracked, only the day and the meal: do not ask for it and do not mention it. Foods of different meals: one “edit_food” per meal, with all its foods in “items”. “The rest” = the foods of that day the athlete did not name."
+          }
+        }
+      }
+    },
+    "Aliments notés (référence, repas) :" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Logged foods (reference, meal):"
+          }
+        }
+      }
+    },
+    "<action>{\"type\":\"food\",\"foods\":\"2 œufs et une tranche de pain\",\"date\":\"?\",\"meal\":\"?\"}</action> noter des aliments mangés, avec ses mots ;" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "<action>{\"type\":\"food\",\"foods\":\"2 eggs and a slice of bread\",\"date\":\"?\",\"meal\":\"?\"}</action> log foods eaten, in their words;"
+          }
+        }
+      }
+    },
+    "<action>{\"type\":\"edit_food\",\"items\":[\"F1\",\"F3\"],\"meal\":\"breakfast\"}</action> changer date, meal (breakfast, lunch, dinner, snack) ou grams (un seul aliment) ;" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "<action>{\"type\":\"edit_food\",\"items\":[\"F1\",\"F3\"],\"meal\":\"breakfast\"}</action> change date, meal (breakfast, lunch, dinner, snack) or grams (a single food);"
           }
         }
       }

@@ -42,20 +42,20 @@ final class CoachActionTests: XCTestCase {
 
     // MARK: The user's two requests
 
-    func testFoodTimesInThreeGroups() {
+    func testFoodsMovedToThreeMeals() {
         let answer = CoachActionParser.split("""
-        Je change les heures de tes aliments d'hier.
-        <action>{"type":"edit_food","items":["F1","F2","F3"],"time":"10h"}</action>
-        <action>{"type":"edit_food","items":["F4","F5","F6","F7"],"time":"14:00","date":null}</action>
-        <action>{"type":"edit_food","items":"F8, F9","time":"21h00"}</action>
+        Je change les repas de tes aliments d'hier.
+        <action>{"type":"edit_food","items":["F1","F2","F3"],"meal":"breakfast"}</action>
+        <action>{"type":"edit_food","items":["F4","F5","F6","F7"],"meal":"dîner","date":null}</action>
+        <action>{"type":"edit_food","items":"F8, F9","meal":"snack"}</action>
         """, context: context())
-        XCTAssertEqual(answer.text, "Je change les heures de tes aliments d'hier.")
+        XCTAssertEqual(answer.text, "Je change les repas de tes aliments d'hier.")
         XCTAssertEqual(answer.actions, [
-            .editFoods(Array(foods[0..<3]), change: CoachFoodChange(time: "10:00")),
-            .editFoods(Array(foods[3..<7]), change: CoachFoodChange(time: "14:00")),
-            .editFoods(Array(foods[7...]), change: CoachFoodChange(time: "21:00")),
+            .editFoods(Array(foods[0..<3]), change: CoachFoodChange(meal: .breakfast)),
+            .editFoods(Array(foods[3..<7]), change: CoachFoodChange(meal: .dinner)),
+            .editFoods(Array(foods[7...]), change: CoachFoodChange(meal: .snack)),
         ])
-        XCTAssertEqual(answer.actions.first?.summary, "3 aliments à 10:00 : Lait, Muesli, Noix de cajou")
+        XCTAssertEqual(answer.actions.first?.summary, "3 aliments, petit-déjeuner : Lait, Muesli, Noix de cajou")
     }
 
     func testStrengthSessionOfThisMorning() throws {
@@ -85,17 +85,17 @@ final class CoachActionTests: XCTestCase {
         )
         let actionContext = context()
         let message = await NoopCoachService().reply(
-            userMessage: "Le lactel, bjorg, noix de cajou était à 10h", history: [], snapshot: snapshot,
+            userMessage: "Le lactel était au petit-déjeuner", history: [], snapshot: snapshot,
             selectedDate: snapshot.latestDay.date, apiKey: nil,
             server: { instructions, _ in
                 XCTAssertTrue(instructions.contains("=== PROPOSITIONS ==="))
-                XCTAssertTrue(instructions.contains("F1 12:00 déjeuner : Lait (Lactel), 100 g"), instructions)
-                return CoachServerReply(text: #"<action>{"type":"edit_food","items":["F1"],"time":"10:00"}</action>"#, model: "a/b")
+                XCTAssertTrue(instructions.contains("F1 déjeuner : Lait (Lactel), 100 g"), instructions)
+                return CoachServerReply(text: #"<action>{"type":"edit_food","items":["F1"],"meal":"breakfast"}</action>"#, model: "a/b")
             },
             actions: actionContext
         )
         XCTAssertEqual(message.content, "Voici ma proposition.")
-        XCTAssertEqual(message.proposals?.map(\.action), [.editFoods([foods[0]], change: CoachFoodChange(time: "10:00"))])
+        XCTAssertEqual(message.proposals?.map(\.action), [.editFoods([foods[0]], change: CoachFoodChange(meal: .breakfast))])
     }
 
     // MARK: Session times
@@ -131,8 +131,10 @@ final class CoachActionTests: XCTestCase {
         XCTAssertEqual(actions(#"{"type":"delete_weight","item":"W1"}"#), [.deleteWeight(weight)])
         XCTAssertEqual(
             actions(#"{"type":"food","foods":["2 œufs","pain"],"date":"2026-12-22","time":"20h30"}"#),
-            [.food("2 œufs, pain", date: Self.yesterday, time: "20:30")]
+            [.food("2 œufs, pain", date: Self.yesterday, meal: .dinner)]
         )
+        XCTAssertEqual(actions(#"{"type":"food","foods":"pain","time":"20h","meal":"snack"}"#), [.food("pain", meal: .snack)])
+        XCTAssertEqual(actions(#"{"type":"food","foods":"pain","time":"?"}"#), [.food("pain")])
         XCTAssertEqual(actions(#"{"type":"delete_food","item":"f2"}"#), [.deleteFoods([foods[1]])])
         XCTAssertEqual(
             actions(#"{"type":"edit_food","items":["F1"],"meal":"Petit-déjeuner","grams":"250"}"#),
@@ -159,15 +161,13 @@ final class CoachActionTests: XCTestCase {
 
     func testUnusableSuggestionsAreDropped() {
         let unusable = [
-            #"{"type":"edit_food","items":["F1","F99"],"time":"10:00"}"#,
-            #"{"type":"edit_food","items":["S1"],"time":"10:00"}"#,
+            #"{"type":"edit_food","items":["F1","F99"],"meal":"snack"}"#,
+            #"{"type":"edit_food","items":["S1"],"meal":"snack"}"#,
             #"{"type":"edit_food","items":["F1"]}"#,
-            #"{"type":"edit_food","items":["F1"],"time":"12:00","meal":"lunch"}"#,
+            #"{"type":"edit_food","items":["F1"],"meal":"lunch"}"#,
             #"{"type":"edit_food","items":["F1","F2"],"grams":50}"#,
             #"{"type":"edit_food","items":["F1"],"grams":0}"#,
-            #"{"type":"edit_food","items":["F1"],"time":"25:00"}"#,
-            #"{"type":"edit_food","items":["F1"],"date":"2026-12-23","time":"15:00"}"#,
-            #"{"type":"food","foods":"pain","time":"20:00"}"#,
+            #"{"type":"edit_food","items":["F1"],"time":"10:00"}"#,
             #"{"type":"weight","kilograms":75,"date":"2026-12-24"}"#,
             #"{"type":"weight","kilograms":75,"date":"2025-12-21"}"#,
             #"{"type":"weight","kilograms":75,"date":"2026-11-31"}"#,
@@ -248,6 +248,9 @@ final class CoachActionTests: XCTestCase {
         func action(_ json: String) throws -> CoachAction { try decoder.decode(CoachAction.self, from: Data(json.utf8)) }
         XCTAssertEqual(try action(#"{"weight":{"_0":74.8}}"#), .weight(74.8))
         XCTAssertEqual(try action(#"{"food":{"_0":"2 œufs"}}"#), .food("2 œufs"))
+        // Meals had a time until 0.1.47.
+        XCTAssertEqual(try action(#"{"food":{"_0":"2 œufs","time":"10:00"}}"#), .food("2 œufs"))
+        XCTAssertEqual(try action(#"{"editFoods":{"_0":[],"change":{"time":"10:00"}}}"#), .editFoods([], change: CoachFoodChange()))
         let old = try decoder.decode(ManualSession.self, from: Data("""
         {"id":"6F1C2A52-0C1B-4B57-9E0B-2F6C2B7A9D11","date":"2026-12-20","sportId":45,"start":800000000,"minutes":50,"steps":0}
         """.utf8))
@@ -257,8 +260,8 @@ final class CoachActionTests: XCTestCase {
 
     func testEveryActionAndHistoryLineSurvivesSaving() throws {
         let actions: [CoachAction] = [
-            .goals(.initial), .weight(75, date: Self.today), .food("pain", date: Self.today, time: "10:00"),
-            .editFoods(foods, change: CoachFoodChange(date: Self.today, time: "10:00", meal: .snack, grams: 10)),
+            .goals(.initial), .weight(75, date: Self.today), .food("pain", date: Self.today, meal: .snack),
+            .editFoods(foods, change: CoachFoodChange(date: Self.today, meal: .snack, grams: 10)),
             .deleteFoods(foods), .deleteWeight(weight), .addSession(session, isEstimated: true),
             .editSession(before: session, after: session), .deleteSession(session),
             .journal(date: Self.today, habits: [.alcohol: true], notes: "ok"), .remember(.goal, "80 kg"), .forget(memory),

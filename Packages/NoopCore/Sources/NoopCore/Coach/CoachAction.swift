@@ -7,8 +7,8 @@ public enum CoachAction: Codable, Equatable, Sendable {
     case goals(MacroTargets)
     /// Without a date, the day of the message.
     case weight(Double, date: String? = nil)
-    /// What was eaten, in words. The food base gives the values, never the coach. `time` is "HH:mm".
-    case food(String, date: String? = nil, time: String? = nil)
+    /// What was eaten, in words. The food base gives the values, never the coach.
+    case food(String, date: String? = nil, meal: Meal? = nil)
     /// Foods already noted, as they were when the coach suggested the change.
     case editFoods([NutritionEntry], change: CoachFoodChange)
     case deleteFoods([NutritionEntry])
@@ -35,15 +35,12 @@ public enum CoachAction: Codable, Equatable, Sendable {
 /// What changes for every food of a proposal. Nil keeps the current value.
 public struct CoachFoodChange: Codable, Equatable, Sendable {
     public var date: String?
-    /// "HH:mm", in the time zone of the iPhone.
-    public var time: String?
     public var meal: Meal?
     /// Only when the proposal is about a single food.
     public var grams: Double?
 
-    public init(date: String? = nil, time: String? = nil, meal: Meal? = nil, grams: Double? = nil) {
+    public init(date: String? = nil, meal: Meal? = nil, grams: Double? = nil) {
         self.date = date
-        self.time = time
         self.meal = meal
         self.grams = grams
     }

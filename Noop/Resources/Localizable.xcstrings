@@ -1491,16 +1491,6 @@
         }
       }
     },
-    "Changer l'heure" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Change the time"
-          }
-        }
-      }
-    },
     "Changer le jour" : {
       "localizations" : {
         "en" : {
@@ -3047,16 +3037,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sharp rise in effort"
-          }
-        }
-      }
-    },
-    "Heure" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Time"
           }
         }
       }
@@ -8801,16 +8781,6 @@
         }
       }
     },
-    "À %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "At %@"
-          }
-        }
-      }
-    },
     "Aucune séance cette semaine." : {
       "localizations" : {
         "en" : {
@@ -9497,6 +9467,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Only the last 28 days count, without today. A day with no steps received or too few logged calories is not counted."
+          }
+        }
+      }
+    },
+    "Changer le repas" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Change the meal"
+          }
+        }
+      }
+    },
+    "Enregistré le %@ à %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Logged on %1$@ at %2$@"
           }
         }
       }

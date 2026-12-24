@@ -85,22 +85,10 @@ struct CoachFoodFields: View {
         _day = State(initialValue: CoachClock.date(draft.day, "12:00") ?? Date())
     }
 
-    private var clock: Binding<Date> {
-        Binding(get: { draft.clock(now: Date()) }, set: { draft.pick($0, now: Date()) })
-    }
-
-    private var clockRange: ClosedRange<Date> {
-        let start = CoachClock.date(draft.day, "00:00") ?? .distantPast
-        let end = draft.day == LocalDay.today ? Date() : (CoachClock.date(draft.day, "23:59") ?? Date())
-        return start ... max(start, end, draft.clock(now: Date()))
-    }
-
     var body: some View {
         VStack(alignment: .leading, spacing: NoopTheme.Space.m) {
             VStack(alignment: .leading, spacing: NoopTheme.Space.s) {
                 DatePicker("Jour", selection: $day, in: CoachClock.editableDays, displayedComponents: .date)
-                    .frame(minHeight: 44)
-                DatePicker("Heure", selection: clock, in: clockRange, displayedComponents: .hourAndMinute)
                     .frame(minHeight: 44)
                 Picker("Repas", selection: $draft.meal) {
                     Text("Inchangé").tag(Meal?.none)
@@ -126,12 +114,12 @@ struct CoachFoodFields: View {
                     .font(.footnote)
                     .foregroundStyle(NoopTheme.textSecondary)
             }
-            CoachFoodChangeList(entries: entries, change: draft.change(now: Date()) ?? draft.original)
+            CoachFoodChangeList(entries: entries, change: draft.change ?? draft.original)
                 .noopCard()
         }
         .onChange(of: day) { draft.day = LocalDay.key(for: day) }
         .onChange(of: draft) {
-            edited = draft.change(now: Date()).map { .editFoods(entries, change: $0) }
+            edited = draft.change.map { .editFoods(entries, change: $0) }
         }
     }
 }

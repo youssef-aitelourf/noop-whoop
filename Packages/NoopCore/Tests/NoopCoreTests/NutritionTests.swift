@@ -65,6 +65,10 @@ final class NutritionTests: XCTestCase {
         let day = try NoopServerClient.decoder.decode(NutritionDay.self, from: Data(json.utf8))
         XCTAssertEqual(day.entries(of: .lunch).first?.per100.kcal, 225)
         XCTAssertEqual(day.goal?.targets, .initial)
+        // An older server, or a day kept by an older version, does not say when the food was logged.
+        XCTAssertNil(day.entries.first?.createdAt)
+        let dated = json.replacingOccurrences(of: "\"food_id\"", with: "\"created_at\":\"2026-12-22T13:53:22.004925Z\",\"food_id\"")
+        XCTAssertNotNil(try NoopServerClient.decoder.decode(NutritionDay.self, from: Data(dated.utf8)).entries.first?.createdAt)
 
         let patch = try NoopServerClient.encoder.encode(EntryPatch(portionLabel: "g", grams: 45))
         XCTAssertEqual(

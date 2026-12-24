@@ -7,7 +7,6 @@ struct FoodForm: View {
     private let onDone: () -> Void
     private let initialChoice: ServingChoice
     private let initialMeal: Meal
-    private let initialTime: Date
 
     @Environment(AppState.self) private var appState
     @Environment(\.dismiss) private var dismiss
@@ -17,7 +16,6 @@ struct FoodForm: View {
     @State private var food: Food?
     @State private var choice: ServingChoice
     @State private var meal: Meal
-    @State private var time: Date
     /// One per opening: sending again after a cut cannot add the food twice.
     @State private var draftId = UUID()
     @State private var isSaving = false
@@ -33,32 +31,22 @@ struct FoodForm: View {
         self.onDone = onDone
         let loaded: Food?
         switch mode {
-        case let .add(added, serving, suggested, date):
+        case let .add(added, serving, suggested, _):
             loaded = added
             initialChoice = ServingChoice(food: added, last: serving)
             initialMeal = suggested
-            initialTime = Self.moment(on: date, at: Date())
         case let .edit(entry):
             loaded = nil
             initialChoice = ServingChoice(entry: entry)
             initialMeal = entry.meal
-            initialTime = entry.eatenAt
         }
         _food = State(initialValue: loaded)
         _choice = State(initialValue: initialChoice)
         _meal = State(initialValue: initialMeal)
-        _time = State(initialValue: initialTime)
     }
 
     private var entry: NutritionEntry? {
         if case let .edit(entry) = mode { entry } else { nil }
-    }
-
-    private var day: String {
-        switch mode {
-        case let .add(_, _, _, date): date
-        case let .edit(entry): entry.date
-        }
     }
 
     private var nutrition: NutritionStore { appState.nutrition }
@@ -90,7 +78,7 @@ struct FoodForm: View {
                 header
                 FoodFigures(nutrients: nutrients, shares: MacroShares(per100))
                 QuantityCard(choice: $choice, isEditing: $isEditingQuantity)
-                MealTimeCard(day: day, meal: $meal, time: $time)
+                MealCard(meal: $meal)
                 if entry != nil {
                     SettingsButton(title: "Supprimer", isBusy: isDeleting, role: .destructive) {
                         confirmsDeletion = true
@@ -139,6 +127,12 @@ struct FoodForm: View {
                 Text("Source : \(origin.title)")
                     .font(.footnote)
                     .foregroundStyle(NoopTheme.textSecondary)
+            }
+            if let logged = entry?.createdAt {
+                Text("Enregistré le \(CoachWording.day(LocalDay.key(for: logged))) à \(SessionTime.text(logged))")
+                    .font(.footnote)
+                    .foregroundStyle(NoopTheme.textSecondary)
+                    .monospacedDigit()
             }
         }
     }
@@ -216,8 +210,6 @@ struct FoodForm: View {
             patch.grams = choice.grams
         }
         if meal != initialMeal { patch.meal = meal }
-        let chosen = Self.moment(on: entry.date, at: time)
-        if chosen != Self.moment(on: entry.date, at: initialTime) { patch.eatenAt = chosen }
         return patch
     }
 
@@ -253,7 +245,7 @@ struct FoodForm: View {
                 switch mode {
                 case let .add(added, _, _, date):
                     try await add(EntryDraft(
-                        id: draftId, date: date, meal: meal, eatenAt: min(Self.moment(on: date, at: time), Date()),
+                        id: draftId, date: date, meal: meal, eatenAt: min(Self.moment(on: date, at: Date()), Date()),
                         foodId: added.id, quantity: quantity,
                         portionLabel: Self.label(choice.portion), grams: grams
                     ))
@@ -270,7 +262,6 @@ struct FoodForm: View {
         // An earlier try whose answer was lost wins on the server: send what changed since.
         var fix = EntryPatch()
         if saved.meal != draft.meal { fix.meal = draft.meal }
-        if abs(saved.eatenAt.timeIntervalSince(draft.eatenAt)) >= 1 { fix.eatenAt = draft.eatenAt }
         if saved.portionLabel != draft.portionLabel || abs(saved.quantity - draft.quantity) > 0.001
             || abs(saved.grams - draft.grams) > 0.001 {
             fix.quantity = draft.quantity

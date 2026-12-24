@@ -137,7 +137,10 @@ public struct NutritionEntry: Codable, Equatable, Identifiable, Sendable {
     public let id: UUID
     public let date: String
     public let meal: Meal
+    /// Only places the food in its day (Apple Health): the time of a meal is neither shown nor asked.
     public let eatenAt: Date
+    /// When it was logged. Nil in what an older version kept.
+    public var createdAt: Date? = nil
     public let foodId: String
     public let foodName: String
     public let brand: String?
@@ -264,7 +267,7 @@ public struct NutritionDay: Codable, Equatable, Sendable {
 
     public init(date: String, entries: [NutritionEntry] = [], goal: NutritionGoal? = nil) {
         self.date = date
-        self.entries = entries.sorted { $0.eatenAt < $1.eatenAt }
+        self.entries = entries.sorted { ($0.createdAt ?? $0.eatenAt) < ($1.createdAt ?? $1.eatenAt) }
         self.goal = goal
         totals = entries.reduce(.zero) { $0 + $1.nutrients }
     }
@@ -276,7 +279,7 @@ public struct NutritionDay: Codable, Equatable, Sendable {
     /// The day once this entry has been added, changed, or moved to another day.
     public func replacing(_ entry: NutritionEntry) -> NutritionDay {
         guard entry.date == date else { return removing(entry.id) }
-        // A changed entry keeps its place among those eaten at the same time.
+        // A changed entry keeps its place among those logged at the same time.
         var changed = entries
         if let index = changed.firstIndex(where: { $0.id == entry.id }) {
             changed[index] = entry

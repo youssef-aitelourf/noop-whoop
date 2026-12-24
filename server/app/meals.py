@@ -163,7 +163,7 @@ def _rows_by_day(store: Store, user_id: str, first: date, last: date) -> dict[st
     with store.read() as db:
         rows = db.execute(
             """SELECT * FROM entries WHERE user_id = ? AND date BETWEEN ? AND ?
-               ORDER BY date, eaten_at, created_at""",
+               ORDER BY date, created_at, rowid""",
             (user_id, first.isoformat(), last.isoformat()),
         ).fetchall()
     days: dict[str, list[sqlite3.Row]] = {}

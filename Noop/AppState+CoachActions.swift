@@ -18,7 +18,7 @@ extension AppState {
             hasAccount = nutrition.isConnected && !nutrition.needsPassword
         }
         let foods = hasAccount
-            ? dates.flatMap { (nutrition.days[$0]?.entries ?? []).sorted { $0.eatenAt < $1.eatenAt } }
+            ? dates.flatMap { nutrition.days[$0]?.entries ?? [] }
             : []
         return CoachActionContext(
             hasAccount: hasAccount,

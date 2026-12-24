@@ -5,7 +5,6 @@ import NoopCore
 struct CoachFoodEdit: Identifiable {
     let entry: NutritionEntry
     let date: String
-    let eatenAt: Date
     let meal: Meal
     let grams: Double
     let quantity: Double
@@ -17,11 +16,6 @@ struct CoachFoodEdit: Identifiable {
         self.entry = entry
         let date = change.date ?? entry.date
         self.date = date
-        if change.date != nil || change.time != nil {
-            eatenAt = CoachClock.date(date, change.time ?? CoachClock.time(entry.eatenAt)) ?? entry.eatenAt
-        } else {
-            eatenAt = entry.eatenAt
-        }
         meal = change.meal ?? entry.meal
         if let grams = change.grams, grams != entry.grams {
             self.grams = grams
@@ -41,15 +35,16 @@ struct CoachFoodEdit: Identifiable {
     }
 
     var changesDate: Bool { date != entry.date }
-    var changesTime: Bool { CoachClock.time(eatenAt) != CoachClock.time(entry.eatenAt) }
     var changesMeal: Bool { meal != entry.meal }
     var changesGrams: Bool { grams != entry.grams }
 
     /// Nil when nothing differs.
     var patch: EntryPatch? {
         var patch = EntryPatch()
-        if changesDate { patch.date = date }
-        if changesTime || changesDate { patch.eatenAt = eatenAt }
+        if changesDate {
+            patch.date = date
+            patch.eatenAt = min(CoachClock.moving(entry.eatenAt, to: date), Date())
+        }
         if changesMeal { patch.meal = meal }
         if changesGrams {
             patch.quantity = quantity

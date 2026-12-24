@@ -19,11 +19,11 @@ struct CoachProposalDetail: View {
                 note(Text("Pour le \(CoachWording.day(date ?? day))"))
                 CoachProposalTable(rows: [weightRow(kilograms, on: date ?? day)])
             }
-        case .food(let text, let date, let time):
+        case .food(let text, let date, let meal):
             VStack(alignment: .leading, spacing: NoopTheme.Space.xxs) {
                 line(text)
-                if date != nil || time != nil {
-                    let when = [date.map(CoachWording.day), time].compactMap { $0 }.joined(separator: " · ")
+                if date != nil || meal != nil {
+                    let when = [date.map(CoachWording.day), meal?.title].compactMap { $0 }.joined(separator: " · ")
                     note(Text("Pour : \(when)"))
                 }
                 note(Text("Vérifie les quantités et les calories avant de les ajouter."))
