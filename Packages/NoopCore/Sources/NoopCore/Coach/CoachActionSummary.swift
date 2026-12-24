@@ -8,13 +8,11 @@ extension CoachAction {
             return coreText("Objectif : \(String(Int(targets.protein))) g de protéines, \(String(Int(targets.netCarbs))) g de glucides nets, \(String(Int(targets.fat))) g de lipides")
         case .weight(let kilograms, let date):
             return Self.dated(coreText("Poids \(String(kilograms)) kg"), date)
-        case .food(let text, let date, let time):
-            let content = coreText("Aliments « \(text) »")
-            return Self.dated(time.map { coreText("\(content) à \($0)") } ?? content, date)
+        case .food(let text, let date, let meal):
+            let content = Self.dated(coreText("Aliments « \(text) »"), date)
+            return meal.map { content + ", " + $0.promptName } ?? content
         case .editFoods(let entries, let change):
-            var head = Self.count(entries)
-            if let time = change.time { head = coreText("\(head) à \(time)") }
-            head = Self.dated(head, change.date)
+            var head = Self.dated(Self.count(entries), change.date)
             if let meal = change.meal { head += ", " + meal.promptName }
             if let grams = change.grams { head += ", " + Self.figure(grams) + " g" }
             return head + " : " + Self.names(entries)

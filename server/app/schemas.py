@@ -97,6 +97,7 @@ class Entry(BaseModel):
     date: dt.date
     meal: Meal
     eaten_at: dt.datetime
+    created_at: dt.datetime
     food_id: str
     food_name: str
     brand: str | None

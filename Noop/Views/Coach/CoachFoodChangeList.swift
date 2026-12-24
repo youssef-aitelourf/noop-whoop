@@ -22,7 +22,7 @@ struct CoachFoodChangeList: View {
                 .font(.body.weight(.semibold))
                 .foregroundStyle(NoopTheme.textPrimary)
             // Where the food is now, so that the change has a subject.
-            Text(verbatim: "\(CoachWording.day(edit.entry.date)) · \(SessionTime.text(edit.entry.eatenAt)) · \(edit.entry.meal.title)")
+            Text(verbatim: "\(CoachWording.day(edit.entry.date)) · \(edit.entry.meal.title)")
                 .font(.footnote)
                 .foregroundStyle(NoopTheme.textSecondary)
             if changes.isEmpty {

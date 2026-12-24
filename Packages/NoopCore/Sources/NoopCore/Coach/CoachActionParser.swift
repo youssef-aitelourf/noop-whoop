@@ -142,30 +142,27 @@ private struct ActionDraft {
             try required(text("foods"))
         }
         guard !words.isEmpty else { throw Unusable() }
-        let day = try date()
-        let clock = try time()
-        if let clock { try past(date: day ?? context.today, time: clock) }
-        return .food(String(words.prefix(500)), date: day, time: clock)
+        return .food(String(words.prefix(500)), date: try date(), meal: try meal() ?? mealOfTime())
+    }
+
+    /// Meals have no time. One that the coach still writes only tells which meal it was.
+    private func mealOfTime() -> Meal? {
+        guard let clock = try? time(), let instant = context.instant(date: context.today, time: clock) else { return nil }
+        return Meal.suggested(at: instant, timeZone: context.timeZone)
     }
 
     private func editFoods() throws -> CoachAction {
         let entries = try items("F", in: context.listedFoods)
-        let change = CoachFoodChange(date: try date(), time: try time(), meal: try meal(), grams: try number("grams"))
+        let change = CoachFoodChange(date: try date(), meal: try meal(), grams: try number("grams"))
         if let grams = change.grams {
             guard grams > 0, grams <= 5000, entries.count == 1 else { throw Unusable() }
         }
         let changes = entries.contains { entry in
             change.date.map { $0 != entry.date } == true
-                || change.time.map { $0 != context.time(of: entry.eatenAt) } == true
                 || change.meal.map { $0 != entry.meal } == true
                 || change.grams.map { $0 != entry.grams } == true
         }
         guard changes else { throw Unusable() }
-        if change.date != nil || change.time != nil {
-            for entry in entries {
-                try past(date: change.date ?? entry.date, time: change.time ?? context.time(of: entry.eatenAt))
-            }
-        }
         return .editFoods(entries, change: change)
     }
 

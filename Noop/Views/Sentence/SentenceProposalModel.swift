@@ -15,8 +15,6 @@ final class SentenceProposalModel: Identifiable {
 
     let sentence: String
     let date: String
-    /// "HH:mm". Nil notes the foods at the time it is when adding.
-    let time: String?
     /// Told why adding failed.
     @ObservationIgnored var onFailure: (String) -> Void = { _ in }
 
@@ -33,11 +31,10 @@ final class SentenceProposalModel: Identifiable {
     private(set) var offersSearch = false
     var correction = ""
 
-    init(sentence: String, date: String, time: String? = nil) {
+    init(sentence: String, date: String, meal: Meal? = nil) {
         self.sentence = sentence
         self.date = date
-        self.time = time
-        if let time, let chosen = CoachClock.date(date, time) { meal = Meal.suggested(at: chosen) }
+        if let meal { self.meal = meal }
     }
 
     var found: [Row] { rows.filter { $0.item.food != nil } }
@@ -56,11 +53,6 @@ final class SentenceProposalModel: Identifiable {
 
     func meal(of item: ProposedFood) -> Meal {
         keepsOwnMeals ? item.meal ?? meal : meal
-    }
-
-    /// The time said for this food, on the day looked at. Nil when none was said, or it is still to come.
-    func saidTime(of item: ProposedFood) -> Date? {
-        item.time.flatMap { CoachClock.date(date, $0) }.flatMap { $0 <= Date() ? $0 : nil }
     }
 
     // MARK: Understanding
@@ -102,9 +94,15 @@ final class SentenceProposalModel: Identifiable {
     }
 
     private func apply(_ proposal: FoodProposal) {
-        rows = proposal.items.map { Row(item: $0) }
+        let items = proposal.items.map { item in
+            // "À 8h, deux œufs": the time is not kept, it only tells the meal.
+            var item = item
+            if item.meal == nil { item.meal = item.time.flatMap { CoachClock.date(date, $0) }.map { Meal.suggested(at: $0) } }
+            return item
+        }
+        rows = items.map { Row(item: $0) }
         // After a correction, a new food without a meal joins the meal already chosen.
-        let meals = Set(proposal.items.map { hasProposal ? $0.meal ?? meal : $0.meal })
+        let meals = Set(items.map { hasProposal ? $0.meal ?? meal : $0.meal })
         keepsOwnMeals = meals.count > 1
         if meals.count == 1, let given = meals.first ?? nil { meal = given }
         hasProposal = true
@@ -166,14 +164,13 @@ final class SentenceProposalModel: Identifiable {
         offersSearch = false
         defer { isAdding = false }
         let now = Date()
-        // For the foods whose time was not said. Never in the future.
-        let usualTime = min(time.flatMap { CoachClock.date(date, $0) } ?? Self.instant(on: date, at: now), now)
+        let moment = min(Self.instant(on: date, at: now), now)
         for row in found where !row.isAdded {
             guard let food = row.item.food else { continue }
             let clampedGrams = min(max(row.item.grams, 0.1), 5000)
             let clampedQty = min(max(row.item.quantity, 0.01), 10_000)
             let draft = EntryDraft(
-                id: row.id, date: date, meal: meal(of: row.item), eatenAt: saidTime(of: row.item) ?? usualTime,
+                id: row.id, date: date, meal: meal(of: row.item), eatenAt: moment,
                 foodId: food.id,
                 quantity: clampedQty, portionLabel: String(row.item.portionLabel.prefix(60)), grams: clampedGrams
             )
@@ -182,7 +179,6 @@ final class SentenceProposalModel: Identifiable {
                 // An earlier try whose answer was lost wins on the server: send what changed since.
                 var fix = EntryPatch()
                 if saved.meal != draft.meal { fix.meal = draft.meal }
-                if abs(saved.eatenAt.timeIntervalSince(draft.eatenAt)) >= 1 { fix.eatenAt = draft.eatenAt }
                 if saved.portionLabel != draft.portionLabel || abs(saved.quantity - draft.quantity) > 0.001
                     || abs(saved.grams - draft.grams) > 0.001 {
                     fix.quantity = draft.quantity

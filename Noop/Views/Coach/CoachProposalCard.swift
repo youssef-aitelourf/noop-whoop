@@ -57,10 +57,10 @@ struct CoachProposalCard: View {
         case .weight: "Nouveau poids"
         case .food: "Aliments à noter"
         case .editFoods(_, let change):
-            if change.meal != nil || change.grams != nil || (change.date != nil && change.time != nil) {
-                "Modifier les aliments"
-            } else {
-                change.time != nil ? "Changer l'heure" : "Changer le jour"
+            switch (change.date != nil, change.meal != nil, change.grams != nil) {
+            case (true, false, false): "Changer le jour"
+            case (false, true, false): "Changer le repas"
+            default: "Modifier les aliments"
             }
         case .deleteFoods: "Supprimer des aliments"
         case .deleteWeight: "Supprimer une pesée"
@@ -158,8 +158,8 @@ struct CoachProposalCard: View {
     }
 
     private func accept() {
-        if case .food(let text, let date, let time) = proposal.action {
-            let model = SentenceProposalModel(sentence: text, date: date ?? day, time: time)
+        if case .food(let text, let date, let meal) = proposal.action {
+            let model = SentenceProposalModel(sentence: text, date: date ?? day, meal: meal)
             model.onFailure = { appState.coachFoodsFailed(proposal, in: message, detail: $0) }
             foods = model
             return

@@ -21,7 +21,7 @@ enum CoachActionPrompt {
         - Dates AAAA-MM-JJ, heures HH:MM, jamais dans le futur.
         """)
         if context.hasAccount, !context.foods.isEmpty {
-            rules += "\n" + coreText("- Des aliments à des heures différentes : un « edit_food » par heure, avec tous ses aliments dans « items ». « Le reste » = les aliments de ce jour que l'athlète n'a pas nommés.")
+            rules += "\n" + coreText("- L'heure des repas n'est pas suivie, seulement le jour et le repas : ne la demande pas et n'en parle pas. Des aliments de repas différents : un « edit_food » par repas, avec tous ses aliments dans « items ». « Le reste » = les aliments de ce jour que l'athlète n'a pas nommés.")
         }
         return rules
     }
@@ -57,9 +57,9 @@ enum CoachActionPrompt {
                 lines.append("\(name)\(date) :")
             }
             let brand = entry.brand.map { " (\(short($0, 30)))" } ?? ""
-            lines.append("F\(index + 1) \(context.time(of: entry.eatenAt)) \(entry.meal.promptName) : \(short(entry.foodName, 60))\(brand), \(Int(entry.grams.rounded())) g")
+            lines.append("F\(index + 1) \(entry.meal.promptName) : \(short(entry.foodName, 60))\(brand), \(Int(entry.grams.rounded())) g")
         }
-        return list(coreText("Aliments notés (référence, heure, repas) :"), lines)
+        return list(coreText("Aliments notés (référence, repas) :"), lines)
     }
 
     private static func sessions(_ context: CoachActionContext) -> String? {
@@ -118,9 +118,9 @@ enum CoachActionPrompt {
     private static func actions(_ context: CoachActionContext) -> String {
         var lines = [coreText("Actions (le « ? » marque un champ facultatif, à omettre) :")]
         if context.hasAccount {
-            lines.append(coreText("<action>{\"type\":\"food\",\"foods\":\"2 œufs et une tranche de pain\",\"date\":\"?\",\"time\":\"?\"}</action> noter des aliments mangés, avec ses mots ;"))
+            lines.append(coreText("<action>{\"type\":\"food\",\"foods\":\"2 œufs et une tranche de pain\",\"date\":\"?\",\"meal\":\"?\"}</action> noter des aliments mangés, avec ses mots ;"))
             if !context.foods.isEmpty {
-                lines.append(coreText("<action>{\"type\":\"edit_food\",\"items\":[\"F1\",\"F3\"],\"time\":\"10:00\"}</action> changer date, time, meal (breakfast, lunch, dinner, snack) ou grams (un seul aliment) ;"))
+                lines.append(coreText("<action>{\"type\":\"edit_food\",\"items\":[\"F1\",\"F3\"],\"meal\":\"breakfast\"}</action> changer date, meal (breakfast, lunch, dinner, snack) ou grams (un seul aliment) ;"))
                 lines.append(coreText("<action>{\"type\":\"delete_food\",\"items\":[\"F2\"]}</action> supprimer des aliments ;"))
             }
             lines.append(coreText("<action>{\"type\":\"goals\",\"protein\":160,\"net_carbs\":200,\"fat\":70}</action> nouvel objectif, les trois macros en grammes (kcal = 4 x protéines + 4 x glucides nets + 9 x lipides) ;"))

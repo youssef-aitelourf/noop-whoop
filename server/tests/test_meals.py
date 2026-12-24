@@ -146,11 +146,12 @@ def test_dates_outside_the_window(client):
     assert day_of(client, "2000-01-01")["entries"] == [saved]
 
 
-def test_entries_are_ordered_by_time_then_by_arrival(client):
-    late = add(client, eaten_at=f"{today()}T20:00:00Z")
-    early = add(client, eaten_at=f"{today()}T09:00:00+02:00")
-    early_too = add(client, eaten_at=f"{today()}T07:00:00Z")
-    assert [item["id"] for item in day_of(client)["entries"]] == [early["id"], early_too["id"], late["id"]]
+def test_entries_are_ordered_as_they_were_logged_and_say_when(client):
+    first = add(client, eaten_at=f"{today()}T20:00:00Z")
+    second = add(client, eaten_at=f"{today()}T07:00:00Z")
+    assert [item["id"] for item in day_of(client)["entries"]] == [first["id"], second["id"]]
+    changed = client.patch(f"/v1/entries/{first['id']}", json={"meal": "dinner"}).json()
+    assert changed["created_at"] == first["created_at"] <= second["created_at"]
 
 
 @pytest.mark.parametrize("change", ["removed", "changed"])

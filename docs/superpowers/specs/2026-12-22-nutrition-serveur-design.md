@@ -83,7 +83,7 @@ Protéines      Glucides nets     Lipides
 - **Mon choix :** les aliments de base d'abord, puis les produits de marque, du plus au moins scanné. Les accents et les fautes de pluriel ne gênent pas.
 - **Décidé :** la fiche montre d'où viennent les calories, avec une barre et un pourcentage pour les protéines, les glucides et les lipides.
 - **Mon choix :** hors du « + » d'un repas, l'app propose le repas selon l'heure : petit-déjeuner avant 11 h, déjeuner jusqu'à 15 h, snacks jusqu'à 18 h 30, puis dîner.
-- La fiche règle la quantité, la portion, le repas et l'heure. Tout se recalcule en direct. La source est indiquée.
+- La fiche règle la quantité, la portion et le repas. L'heure du repas n'est ni demandée ni montrée (décidé le 24 décembre) : la fiche d'un aliment dit seulement quand il a été enregistré. Tout se recalcule en direct. La source est indiquée.
 - Un repas enregistré garde ses propres valeurs : une mise à jour de la base ne change pas le passé.
 
 **Calculs :**

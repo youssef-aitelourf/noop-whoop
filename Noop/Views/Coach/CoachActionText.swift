@@ -10,8 +10,8 @@ extension CoachAction {
         case .weight(let kilograms, let date):
             [String(localized: "Poids : \(CoachWording.weight(kilograms))"), date.map(CoachWording.day)]
                 .compactMap { $0 }.joined(separator: ", ")
-        case .food(let text, let date, let time):
-            [String(localized: "Aliments : \(text)"), date.map(CoachWording.day), time]
+        case .food(let text, let date, let meal):
+            [String(localized: "Aliments : \(text)"), date.map(CoachWording.day), meal?.title]
                 .compactMap { $0 }.joined(separator: ", ")
         case .editFoods(let entries, let change):
             String(localized: "Aliments modifiés") + "\n" + entries.map { entry in

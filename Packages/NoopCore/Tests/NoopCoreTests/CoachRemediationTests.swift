@@ -17,7 +17,7 @@ final class CoachRemediationTests: XCTestCase {
     }
 
     private func draft(_ entries: [NutritionEntry], _ change: CoachFoodChange, grams: String = "100") -> CoachFoodDraft {
-        CoachFoodDraft(entries: entries, change: change, gramsText: grams, timeZone: utc)
+        CoachFoodDraft(entries: entries, change: change, gramsText: grams)
     }
 
     // MARK: Food draft
@@ -25,52 +25,27 @@ final class CoachRemediationTests: XCTestCase {
     func testQuantityTypedBackGivesTheProposalBack() {
         let original = CoachFoodChange(grams: 35)
         var draft = draft([entry("2026-12-20", "12:00")], original, grams: "35")
-        let now = at("2026-12-23", "20:00")
         draft.gramsText = "3"
-        XCTAssertEqual(draft.change(now: now)?.grams, 3)
+        XCTAssertEqual(draft.change?.grams, 3)
         draft.gramsText = ""
-        XCTAssertNil(draft.change(now: now))
+        XCTAssertNil(draft.change)
         draft.gramsText = "35"
-        XCTAssertEqual(draft.change(now: now), original)
+        XCTAssertEqual(draft.change, original)
     }
 
-    func testAnotherDayKeepsEachFoodsTime() {
-        var draft = draft(
-            [entry("2026-12-22", "12:00"), entry("2026-12-22", "19:00")], CoachFoodChange(meal: .lunch)
-        )
-        let now = at("2026-12-23", "20:00")
+    func testAnotherDayPutBackGivesTheProposalBack() {
+        var draft = draft([entry("2026-12-22", "12:00"), entry("2026-12-22", "19:00")], CoachFoodChange(meal: .lunch))
         draft.day = "2026-12-21"
-        XCTAssertEqual(draft.change(now: now), CoachFoodChange(date: "2026-12-21", meal: .lunch))
-        XCTAssertEqual(draft.clock(now: now), at("2026-12-21", "12:00"))
+        XCTAssertEqual(draft.change, CoachFoodChange(date: "2026-12-21", meal: .lunch))
         draft.day = "2026-12-22"
-        XCTAssertEqual(draft.change(now: now), CoachFoodChange(meal: .lunch))
-    }
-
-    func testAMealMovedToTodayIsNeverInTheFuture() {
-        var draft = draft([entry("2026-12-22", "21:00")], CoachFoodChange())
-        let now = at("2026-12-23", "08:30")
-        draft.day = "2026-12-23"
-        XCTAssertEqual(draft.clock(now: now), now)
-        XCTAssertEqual(draft.change(now: now), CoachFoodChange(date: "2026-12-23", time: "08:30"))
-        draft.day = "2026-12-22"
-        XCTAssertEqual(draft.change(now: now), CoachFoodChange())
-    }
-
-    func testAPickedTimePutBackGivesTheProposalBack() {
-        let original = CoachFoodChange(time: "13:00")
-        var draft = draft([entry("2026-12-22", "21:00")], original)
-        let now = at("2026-12-23", "20:00")
-        draft.pick(at("2026-12-22", "14:15"), now: now)
-        XCTAssertEqual(draft.change(now: now)?.time, "14:15")
-        draft.pick(at("2026-12-22", "13:00"), now: now)
-        XCTAssertEqual(draft.change(now: now), original)
+        XCTAssertEqual(draft.change, CoachFoodChange(meal: .lunch))
     }
 
     func testFoodsOfSeveralDaysStayOnTheirDay() {
         let draft = draft(
             [entry("2026-12-21", "21:00"), entry("2026-12-22", "12:00")], CoachFoodChange(meal: .lunch)
         )
-        XCTAssertEqual(draft.change(now: at("2026-12-23", "08:00")), CoachFoodChange(meal: .lunch))
+        XCTAssertEqual(draft.change, CoachFoodChange(meal: .lunch))
     }
 
     // MARK: Grams

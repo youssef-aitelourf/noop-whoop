@@ -8,14 +8,14 @@ enum CoachProposalSamples {
     static func messages() -> [CoachMessage] {
         let today = LocalDay.today
         let yesterday = NutritionStore.date(today, movedBy: -1) ?? today
-        let foods: [(names: [String], time: String)] = [
-            (["Lactel", "Bjorg", "Noix de cajou"], "10:00"),
-            (["Pain complet", "Philadelphia", "Skyr", "Miel"], "14:00"),
-            (["Riz", "Poulet"], "21:00"),
+        let foods: [(names: [String], meal: Meal)] = [
+            (["Lactel", "Bjorg", "Noix de cajou"], .breakfast),
+            (["Pain complet", "Philadelphia", "Skyr", "Miel"], .lunch),
+            (["Riz", "Poulet"], .dinner),
         ]
         let edits = foods.map { group in
             CoachProposal(action: .editFoods(
-                group.names.compactMap { entry($0, on: yesterday) }, change: CoachFoodChange(time: group.time)
+                group.names.compactMap { entry($0, on: yesterday) }, change: CoachFoodChange(meal: group.meal)
             ))
         }
         let session = ManualSession(
@@ -29,7 +29,7 @@ enum CoachProposalSamples {
             ]
         )
         return [
-            CoachMessage(role: .assistant, content: "Exemple : trois changements d'heure.", proposals: edits),
+            CoachMessage(role: .assistant, content: "Exemple : trois changements de repas.", proposals: edits),
             CoachMessage(
                 role: .assistant, content: "Exemple : une séance de musculation.",
                 proposals: [CoachProposal(action: .addSession(session, isEstimated: true))]
@@ -41,7 +41,7 @@ enum CoachProposalSamples {
         let nutrients = #"{"kcal":100,"protein":5,"net_carbs":10,"netCarbs":10,"fat":3,"alcohol":0}"#
         let eatenAt = (CoachClock.date(day, "14:50") ?? Date()).timeIntervalSinceReferenceDate
         let json = """
-        {"id":"\(UUID().uuidString)","date":"\(day)","meal":"lunch","eatenAt":\(eatenAt),"foodId":"sample",\
+        {"id":"\(UUID().uuidString)","date":"\(day)","meal":"snack","eatenAt":\(eatenAt),"foodId":"sample",\
         "foodName":"\(name)","source":"custom","quantity":100,"portionLabel":"g","grams":100,\
         "nutrients":\(nutrients),"per100":\(nutrients)}
         """

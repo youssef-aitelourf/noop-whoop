@@ -31,7 +31,7 @@ enum CoachWording {
     }
 
     static func food(_ entry: NutritionEntry) -> String {
-        "\(entry.foodName), \(entry.quantityText), \(day(entry.date)) \(SessionTime.text(entry.eatenAt)), \(entry.meal.title)"
+        "\(entry.foodName), \(entry.quantityText), \(day(entry.date)), \(entry.meal.title)"
     }
 
     static func session(_ session: ManualSession) -> String {
@@ -55,11 +55,10 @@ enum CoachWording {
         HabitKey.allCases.compactMap { key in habits[key].map { habit(key, $0) } }
     }
 
-    /// "14:50 → 10:00", one line per thing that changes.
+    /// "Dîner → Déjeuner", one line per thing that changes.
     static func changes(_ edit: CoachFoodEdit) -> [(before: String, after: String)] {
         var changes: [(String, String)] = []
         if edit.changesDate { changes.append((day(edit.entry.date), day(edit.date))) }
-        if edit.changesTime { changes.append((SessionTime.text(edit.entry.eatenAt), SessionTime.text(edit.eatenAt))) }
         if edit.changesMeal { changes.append((edit.entry.meal.title, edit.meal.title)) }
         if edit.changesGrams {
             let decimals = CoachGrams.decimals(before: edit.entry.grams, after: edit.grams)
