@@ -18,7 +18,7 @@ Le dossier donne une référence courte à chaque élément : `F1` aliment, `S1`
 | `weight` | `kilograms`, `date`? |
 | `delete_weight` | `item` |
 | `food` | `foods`, `date`? |
-| `edit_food` | `items` [réf.], et au moins un de `date`, `time`, `meal`, `grams` (un seul aliment) |
+| `edit_food` | `items` [réf.], et au moins un de `date`, `meal`, `grams` (un seul aliment) |
 | `delete_food` | `items` [réf.] |
 | `session` | `sport` (id), `date`?, `time`?, `minutes`?, `exercises`? [{`name`, `sets`?, `reps`?, `kilograms`?, `note`?}], `note`? |
 | `edit_session` | `item`, et les champs de `session` qui changent |
