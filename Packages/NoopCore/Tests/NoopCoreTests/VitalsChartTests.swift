@@ -38,6 +38,33 @@ final class VitalsChartTests: XCTestCase {
         XCTAssertNil(PeriodStats([TrendPoint(date: "a", value: nil)]))
     }
 
+    func testAverageLeavesTheUnfinishedDayOut() {
+        let points = [("a", 2000), ("b", nil), ("today", 600)].map { TrendPoint(date: $0.0, value: $0.1) }
+        let stats = PeriodStats(points, unfinished: "today")
+        XCTAssertEqual(stats?.count, 1)
+        XCTAssertEqual(stats?.average, 2000)
+        XCTAssertEqual(stats?.minimum, 2000)
+        XCTAssertEqual(stats?.maximum, 2000)
+    }
+
+    func testAverageWithoutAnUnfinishedDayTakesEveryDay() {
+        let points = [("a", 40), ("b", 80)].map { TrendPoint(date: $0.0, value: $0.1) }
+        XCTAssertEqual(PeriodStats(points, unfinished: nil), PeriodStats(points))
+        XCTAssertEqual(PeriodStats(points, unfinished: "later")?.average, 60)
+    }
+
+    func testNoAverageWhenOnlyTheUnfinishedDayHasAValue() {
+        let points = [("a", nil), ("today", 600)].map { TrendPoint(date: $0.0, value: $0.1) }
+        XCTAssertNil(PeriodStats(points, unfinished: "today"))
+    }
+
+    func testSelectionFallsBackOnTheLastDayOfAShorterPeriod() {
+        let points = ["2026-12-24", "2026-12-25"].map { TrendPoint(date: $0, value: nil) }
+        XCTAssertEqual(TrendSeries.selection("2026-12-24", in: points), "2026-12-24")
+        XCTAssertEqual(TrendSeries.selection("2026-12-01", in: points), "2026-12-25")
+        XCTAssertEqual(TrendSeries.selection("2026-12-01", in: []), "2026-12-01")
+    }
+
     func testFittedScaleKeepsAMargin() {
         let scale = ChartScale.fitted([74, 76])
         XCTAssertLessThan(scale.lowerBound, 74)

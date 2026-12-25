@@ -7,6 +7,8 @@ struct TileName: View {
     let symbol: String
     let color: Color
 
+    @Environment(AccessibilityOptions.self) private var options
+
     var body: some View {
         HStack(spacing: NoopTheme.Space.xs) {
             Image(systemName: symbol)
@@ -15,7 +17,7 @@ struct TileName: View {
             Text(verbatim: title)
                 .foregroundStyle(NoopTheme.textPrimary)
         }
-        .font(.subheadline.weight(.semibold))
+        .font(.subheadline.weight(options.figureStyle.labelWeight))
     }
 }
 

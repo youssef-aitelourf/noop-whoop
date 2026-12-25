@@ -9,15 +9,20 @@ struct TrendChart: View {
     let series: TrendSeriesStyle
     /// Lower, for a chart in a conversation.
     var isCompact = false
+    /// The day touched. With it, every day can be, even one without a value.
+    var selection: Binding<String>?
 
     var body: some View {
-        if let stats = PeriodStats(points) {
+        let stats = PeriodStats(points)
+        if stats != nil || selection != nil {
             content(stats)
                 // Larger labels would run into each other.
                 .dynamicTypeSize(...DynamicTypeSize.accessibility1)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(Text("\(series.title), \(points.count) jours"))
                 .accessibilityChartDescriptor(TrendChartDescriptor(points: points, stats: stats, series: series))
+                .modifier(DaySteps(points: points, series: series, selection: selection))
+                .noopFeedback(.selection, trigger: selection?.wrappedValue)
         } else {
             EmptyStateView(symbol: "chart.bar", message: "Aucune donnée sur cette période.")
         }
@@ -26,35 +31,43 @@ struct TrendChart: View {
     // Bars start at zero, so they flatten values that all sit within 10 % of the highest one
     // (weight, temperature, oxygen): those get a line and points on a tight scale instead.
     @ViewBuilder
-    private func content(_ stats: PeriodStats) -> some View {
-        let usesLine = !series.startsAtZero && stats.minimum > stats.maximum * 0.9
+    private func content(_ stats: PeriodStats?) -> some View {
+        let usesLine = stats.map { !series.startsAtZero && $0.minimum > $0.maximum * 0.9 } ?? false
         if !usesLine && points.count <= 7 {
-            WeekBars(points: points, series: series, stats: stats, heightScale: isCompact ? 0.6 : 1)
+            WeekBars(
+                points: points, series: series, average: average, heightScale: isCompact ? 0.6 : 1,
+                selection: selection
+            )
         } else {
             PeriodChart(
-                points: points, series: series, usesLine: usesLine, average: average(stats),
-                heightScale: isCompact ? 0.6 : 1
+                points: points, series: series, usesLine: usesLine, average: average,
+                heightScale: isCompact ? 0.6 : 1, selection: selection
             )
         }
     }
 
     /// The line the caption of a week speaks of.
-    private func average(_ stats: PeriodStats) -> Double? {
-        points.count <= 7 && stats.count > 1 ? stats.average : nil
+    private var average: Double? {
+        guard series.showsAverage, points.count <= 7, let stats = PeriodStats(points, unfinished: series.unfinishedDay), stats.count > 1
+        else { return nil }
+        return stats.average
     }
 }
 
 private struct WeekBars: View {
     let points: [TrendPoint]
     let series: TrendSeriesStyle
-    let stats: PeriodStats
+    var average: Double?
     let heightScale: Double
+    var selection: Binding<String>?
 
     @ScaledMetric(relativeTo: .body) private var fullHeight = 180.0
     @ScaledMetric(relativeTo: .footnote) private var valueHeight = 22.0
 
     private var height: Double { fullHeight * heightScale }
-    private var top: Double { max(stats.maximum, .leastNonzeroMagnitude) }
+    private var top: Double { max(points.compactMap(\.value).max() ?? 0, .leastNonzeroMagnitude) }
+    /// Filled bar and bold label.
+    private var highlighted: String? { selection?.wrappedValue ?? points.last?.date }
 
     var body: some View {
         VStack(spacing: NoopTheme.Space.xs) {
@@ -65,21 +78,36 @@ private struct WeekBars: View {
             }
             .frame(height: height + valueHeight, alignment: .bottom)
             .background(alignment: .bottom) {
-                if stats.count > 1 {
+                if let average {
                     Rectangle()
                         .fill(NoopTheme.textPrimary)
                         .frame(height: 3)
-                        .offset(y: -height * stats.average / top + 1.5)
+                        .offset(y: -height * average / top + 1.5)
                 }
             }
             HStack(spacing: NoopTheme.Space.xs) {
                 ForEach(points) { point in
                     Text(verbatim: DayKey.format(point.date, .dateTime.weekday(.abbreviated)))
-                        .font(.footnote.weight(point.date == points.last?.date ? .bold : .regular))
-                        .foregroundStyle(point.date == points.last?.date ? NoopTheme.textPrimary : NoopTheme.textSecondary)
+                        .font(.footnote.weight(point.date == highlighted ? .bold : .regular))
+                        .foregroundStyle(point.date == highlighted ? NoopTheme.textPrimary : NoopTheme.textSecondary)
                         .lineLimit(1)
                         .minimumScaleFactor(0.5)
                         .frame(maxWidth: .infinity)
+                }
+            }
+        }
+        // Over the bar and its label: the whole column of a day, empty or not.
+        .overlay {
+            if let selection {
+                HStack(spacing: NoopTheme.Space.xs) {
+                    ForEach(points) { point in
+                        Button {
+                            selection.wrappedValue = point.date
+                        } label: {
+                            Color.clear.contentShape(Rectangle())
+                        }
+                        .buttonStyle(.pressable)
+                    }
                 }
             }
         }
@@ -89,13 +117,13 @@ private struct WeekBars: View {
     @ViewBuilder
     private func column(_ point: TrendPoint) -> some View {
         if let value = point.value {
-            let isLast = point.date == points.last?.date
+            let isHighlighted = point.date == highlighted
             let color = series.barColor?(point) ?? series.color
             let shape = RoundedRectangle(cornerRadius: NoopTheme.Radius.small, style: .continuous)
             let barHeight = max(8, height * value / top)
             VStack(spacing: NoopTheme.Space.xxs) {
                 Text(verbatim: (series.barText ?? series.format)(value))
-                    .font(.footnote.weight(isLast ? .bold : .regular))
+                    .font(.footnote.weight(isHighlighted ? .bold : .regular))
                     .monospacedDigit()
                     .foregroundStyle(NoopTheme.textPrimary)
                     .lineLimit(1)
@@ -104,13 +132,13 @@ private struct WeekBars: View {
                     // Keeps the figure readable where the average line passes.
                     .background(NoopTheme.background)
                 shape
-                    .fill(isLast ? color : NoopTheme.background)
+                    .fill(isHighlighted ? color : NoopTheme.background)
                     .overlay { shape.strokeBorder(color, lineWidth: NoopTheme.outlineWidth) }
                     .overlay(alignment: .top) {
                         if let state = series.state(point), barHeight >= 32 {
                             Image(systemName: state.level.symbol)
                                 .font(.footnote)
-                                .foregroundStyle(isLast ? NoopTheme.onAccent : NoopTheme.textPrimary)
+                                .foregroundStyle(isHighlighted ? NoopTheme.onAccent : NoopTheme.textPrimary)
                                 .padding(.top, NoopTheme.Space.xs)
                         }
                     }
@@ -130,6 +158,7 @@ private struct PeriodChart: View {
     let usesLine: Bool
     var average: Double?
     let heightScale: Double
+    var selection: Binding<String>?
 
     @ScaledMetric(relativeTo: .body) private var height = 200.0
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -139,13 +168,17 @@ private struct PeriodChart: View {
     private static let pastOpacity = 0.8
 
     private var shown: TrendPoint? {
-        points.first { $0.date == touched && $0.value != nil } ?? points.last { $0.value != nil }
+        if let selection { return points.first { $0.date == selection.wrappedValue } }
+        return points.first { $0.date == touched && $0.value != nil } ?? points.last { $0.value != nil }
     }
+
+    /// Bold label.
+    private var highlighted: String? { selection?.wrappedValue ?? points.last?.date }
 
     var body: some View {
         VStack(alignment: .leading, spacing: NoopTheme.Space.xs) {
-            if let shown, let value = shown.value {
-                Text("\(DayKey.long(shown.date)) : \(series.format(value))")
+            if let shown {
+                Text("\(DayKey.long(shown.date)) : \(series.text(shown.value))")
                     .font(.subheadline.weight(.semibold))
                     .monospacedDigit()
                     .foregroundStyle(NoopTheme.textPrimary)
@@ -182,8 +215,8 @@ private struct PeriodChart: View {
                 AxisValueLabel(collisionResolution: .disabled) {
                     if let date = axisValue.as(String.self), labelledDates.contains(date) {
                         Text(verbatim: axisLabel(date))
-                            .font(.footnote.weight(date == points.last?.date ? .bold : .regular))
-                            .foregroundStyle(date == points.last?.date ? NoopTheme.textPrimary : NoopTheme.textMuted)
+                            .font(.footnote.weight(date == highlighted ? .bold : .regular))
+                            .foregroundStyle(date == highlighted ? NoopTheme.textPrimary : NoopTheme.textMuted)
                             .fixedSize()
                     }
                 }
@@ -208,7 +241,12 @@ private struct PeriodChart: View {
                     .contentShape(Rectangle())
                     .onTapGesture { location in
                         guard let frame = proxy.plotFrame else { return }
-                        touched = proxy.value(atX: location.x - geometry[frame].origin.x, as: String.self)
+                        let date = proxy.value(atX: location.x - geometry[frame].origin.x, as: String.self)
+                        if let selection {
+                            if let date { selection.wrappedValue = date }
+                        } else {
+                            touched = date
+                        }
                     }
             }
         }
@@ -244,11 +282,12 @@ private struct PeriodChart: View {
         return point.date == shown?.date ? color : color.opacity(Self.pastOpacity)
     }
 
-    /// Counted back from the displayed day, so it always has a label.
+    /// Counted from the highlighted day, so it always has a label.
     private var labelledDates: Set<String> {
         // Half as many with large text, where they would overlap.
         let step = (points.count <= 7 ? 1 : (points.count <= 14 ? 3 : 7)) * (typeSize.isAccessibilitySize ? 2 : 1)
-        return Set(points.reversed().enumerated().filter { $0.offset % step == 0 }.map(\.element.date))
+        let anchor = points.firstIndex { $0.date == highlighted } ?? points.count - 1
+        return Set(points.enumerated().filter { ($0.offset - anchor) % step == 0 }.map(\.element.date))
     }
 
     private func axisLabel(_ date: String) -> String {
@@ -258,10 +297,34 @@ private struct PeriodChart: View {
     }
 }
 
+/// VoiceOver moves the selection, one day per swipe.
+private struct DaySteps: ViewModifier {
+    let points: [TrendPoint]
+    let series: TrendSeriesStyle
+    let selection: Binding<String>?
+
+    func body(content: Content) -> some View {
+        if let selection {
+            let index = points.firstIndex { $0.date == selection.wrappedValue }
+            content
+                .accessibilityValue(index.map {
+                    String(localized: "\(DayKey.long(points[$0].date)) : \(series.text(points[$0].value))")
+                } ?? "")
+                .accessibilityAdjustableAction { direction in
+                    guard let index else { return }
+                    let next = index + (direction == .increment ? 1 : -1)
+                    if points.indices.contains(next) { selection.wrappedValue = points[next].date }
+                }
+        } else {
+            content
+        }
+    }
+}
+
 /// What VoiceOver says and plays for a chart.
 struct TrendChartDescriptor: AXChartDescriptorRepresentable {
     let points: [TrendPoint]
-    let stats: PeriodStats
+    let stats: PeriodStats?
     let series: TrendSeriesStyle
 
     func makeChartDescriptor() -> AXChartDescriptor {
@@ -269,15 +332,22 @@ struct TrendChartDescriptor: AXChartDescriptorRepresentable {
         let days = points.compactMap { point in
             point.value.map { (name: DayKey.long(point.date), value: $0) }
         }
+        let low = stats?.minimum ?? 0
+        let high = stats?.maximum ?? 0
+        let finished = PeriodStats(points, unfinished: series.unfinishedDay)
+        var summary: String?
+        if let stats, let finished {
+            summary = String(localized: "Plus bas \(format(finished.minimum)), plus haut \(format(finished.maximum)), moyenne \(format(finished.average)), dernière valeur \(format(stats.last)).")
+        }
         return AXChartDescriptor(
             title: series.title,
-            summary: String(localized: "Plus bas \(format(stats.minimum)), plus haut \(format(stats.maximum)), moyenne \(format(stats.average)), dernière valeur \(format(stats.last))."),
+            summary: series.spokenSummary ?? summary,
             xAxis: AXCategoricalDataAxisDescriptor(
                 title: String(localized: "Jour"), categoryOrder: days.map(\.name)
             ),
             yAxis: AXNumericDataAxisDescriptor(
                 title: series.title,
-                range: stats.minimum...max(stats.maximum, stats.minimum + 1),
+                range: low...max(high, low + 1),
                 gridlinePositions: [],
                 valueDescriptionProvider: format
             ),

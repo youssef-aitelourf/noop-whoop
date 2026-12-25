@@ -8,6 +8,41 @@ enum Appearance: String, CaseIterable, Identifiable {
     var id: Self { self }
 }
 
+/// How the figures of the cards are drawn.
+enum FigureStyle: String, CaseIterable, Identifiable {
+    case wide, regular, light
+
+    var id: Self { self }
+
+    var weight: Font.Weight {
+        switch self {
+        case .wide: .bold
+        case .regular: .semibold
+        case .light: .regular
+        }
+    }
+
+    var width: Font.Width { self == .wide ? .expanded : .standard }
+
+    /// Share of the point size, so that it follows the text size.
+    var tracking: Double {
+        switch self {
+        case .wide: 0
+        case .regular: -0.01
+        case .light: -0.02
+        }
+    }
+
+    /// Weight of the card title and of the unit.
+    var labelWeight: Font.Weight {
+        switch self {
+        case .wide: .semibold
+        case .regular: .medium
+        case .light: .regular
+        }
+    }
+}
+
 /// The choices of "Affichage et accessibilité", kept in UserDefaults.
 @Observable
 @MainActor
@@ -17,6 +52,7 @@ final class AccessibilityOptions {
         static let appearance = "appearance"
         /// The switch of 0.1.28, read once.
         static let highContrast = "highContrast"
+        static let figureStyle = "figureStyle"
         static let showsListen = "showsListen"
         /// Also read outside this class.
         static let messagesStay = "messagesStay"
@@ -31,6 +67,7 @@ final class AccessibilityOptions {
             applyAppearance()
         }
     }
+    var figureStyle: FigureStyle { didSet { defaults.set(figureStyle.rawValue, forKey: Key.figureStyle) } }
     var showsListen: Bool { didSet { save(showsListen, Key.showsListen) } }
     var messagesStay: Bool { didSet { save(messagesStay, Key.messagesStay) } }
     var haptics: Bool { didSet { save(haptics, Key.haptics) } }
@@ -43,6 +80,7 @@ final class AccessibilityOptions {
         simplifiedHome = defaults.bool(forKey: Key.simplifiedHome)
         appearance = defaults.string(forKey: Key.appearance).flatMap(Appearance.init)
             ?? (defaults.bool(forKey: Key.highContrast) ? .highContrast : .system)
+        figureStyle = defaults.string(forKey: Key.figureStyle).flatMap(FigureStyle.init) ?? .regular
         showsListen = defaults.object(forKey: Key.showsListen) as? Bool ?? true
         messagesStay = defaults.bool(forKey: Key.messagesStay)
         haptics = defaults.object(forKey: Key.haptics) as? Bool ?? true

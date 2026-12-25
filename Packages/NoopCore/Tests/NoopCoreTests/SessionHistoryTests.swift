@@ -37,6 +37,41 @@ final class SessionHistoryTests: XCTestCase {
         SessionHistory.entries(sessions: sessions, workouts: workouts, merges: merges) { _ in kilograms }
     }
 
+    func testDailyMinutesCountAWorkoutRecordedTwiceOnce() {
+        let all = entries(
+            [
+                session("2026-12-24", "2026-12-24T10:00:00Z", 60),
+                session("2026-12-24", "2026-12-24T18:00:00Z", 20),
+            ],
+            [("2026-12-24", workout("w", "2026-12-24T10:00:00Z", "2026-12-24T11:00:00Z"))]
+        )
+        let points = SessionHistory.points(all, ending: "2026-12-25", count: 3)
+        XCTAssertEqual(points.map(\.date), ["2026-12-23", "2026-12-24", "2026-12-25"])
+        // A rest day has no value rather than zero minutes.
+        XCTAssertEqual(points.map(\.value), [nil, 80, nil])
+        XCTAssertEqual(all.within(points).count, 2)
+        XCTAssertEqual(all.within(points).minutes, 80)
+    }
+
+    func testSessionsOutsideThePeriodAreNotTotalled() {
+        let all = entries([session("2026-12-01", "2026-12-01T10:00:00Z", 30)])
+        let points = SessionHistory.points(all, ending: "2026-12-25", count: 7)
+        XCTAssertEqual(all.within(points), [])
+        XCTAssertNil(all.within(points).kilocalories)
+    }
+
+    func testSessionsPageOpensOnTheLatestDayWithOne() {
+        let all = entries([
+            session("2026-12-20", "2026-12-20T10:00:00Z", 30),
+            session("2026-12-22", "2026-12-22T10:00:00Z", 30),
+        ])
+        XCTAssertEqual(SessionHistory.openingDay(all, today: "2026-12-25"), "2026-12-22")
+        // Seven days, today included.
+        XCTAssertEqual(SessionHistory.openingDay(all, today: "2026-12-28"), "2026-12-22")
+        XCTAssertEqual(SessionHistory.openingDay(all, today: "2026-12-29"), "2026-12-29")
+        XCTAssertEqual(SessionHistory.openingDay([], today: "2026-12-25"), "2026-12-25")
+    }
+
     func testWeeksStartOnMonday() {
         XCTAssertEqual(SessionHistory.monday(of: "2026-12-21"), "2026-12-21")
         XCTAssertEqual(SessionHistory.monday(of: "2026-12-23"), "2026-12-21")

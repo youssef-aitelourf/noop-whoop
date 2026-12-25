@@ -18,6 +18,7 @@ struct WeightView: View {
                 WeightHeader(date: loggedDate, points: points)
                 PeriodPicker(days: $days)
                 WeightChart(points: points)
+                WeightImportButton()
                 WeightHistory()
             }
             .padding(.horizontal, NoopTheme.Space.screen)

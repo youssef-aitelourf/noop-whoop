@@ -10,6 +10,11 @@ struct CoachView: View {
     @State private var confirmsClear = false
     @State private var showHistory = false
     @State private var briefingVisible = true
+    /// When the 24 hours shown are counted from: not moved while reading.
+    @State private var now = Date()
+    @State private var olderDaysShown = 0
+    /// Counts the times the page was opened, to scroll on each.
+    @State private var openings = 0
     @FocusState private var composerFocused: Bool
     /// An answer of the local engine stands for one no AI service gave.
     private var hasNewAnswer: Bool {
@@ -64,6 +69,15 @@ struct CoachView: View {
                     if wasSending, !isSending { announceAnswer() }
                 }
         }
+        // On the stack: the tab or the launch, not the way back from a page pushed inside.
+        .onAppear {
+            now = Date()
+            olderDaysShown = 0
+            openings += 1
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.willEnterForegroundNotification)) { _ in
+            now = Date()
+        }
     }
 
     private var moreMenu: some View {
@@ -105,14 +119,21 @@ struct CoachView: View {
 
     // MARK: - Message feed
 
+    private var feed: CoachFeed {
+        CoachFeed(appState.coachMessages, now: now, timeZone: .current)
+    }
+
     private var messageFeed: some View {
-        ScrollViewReader { proxy in
+        let split = feed
+        return ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(spacing: NoopTheme.Space.m) {
+                    // Above the advice: what a touch reveals then appears under the button, without a jump.
+                    olderMessages(split.olderDays)
                     CoachBriefing(submit: submit)
                         .onAppear { briefingVisible = true }
                         .onDisappear { briefingVisible = false }
-                    ForEach(appState.coachMessages) { message in
+                    ForEach(split.recent) { message in
                         CoachMessageView(message: message)
                             .id(message.id)
                     }
@@ -129,6 +150,7 @@ struct CoachView: View {
                 }
                 .padding(.horizontal, NoopTheme.Space.screen)
                 .padding(.vertical, NoopTheme.Space.s)
+                .id("feed")
             }
             .noopKeyboard()
             .onTapGesture {
@@ -140,13 +162,46 @@ struct CoachView: View {
             .onChange(of: appState.isSendingCoach) {
                 scrollToLatest(proxy: proxy)
             }
-            // The page opens on the advice, unless a conversation is under way.
-            .onAppear {
-                if isInConversation { scrollToLatest(proxy: proxy, animated: false) }
-            }
+            .onChange(of: openings, initial: true) { land(proxy: proxy) }
             #if DEBUG
             .task { appState.sampleCoachMessages = await appState.coachSamples() }
             #endif
+        }
+    }
+
+    @ViewBuilder
+    private func olderMessages(_ days: [CoachFeed.Day]) -> some View {
+        if days.count > olderDaysShown {
+            Button("Messages plus anciens") { olderDaysShown += 1 }
+                .buttonStyle(.noopPill)
+        }
+        ForEach(days.suffix(olderDaysShown)) { day in
+            Text(verbatim: DayKey.long(day.date))
+                .font(.title3.weight(.semibold))
+                .foregroundStyle(NoopTheme.textPrimary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityAddTraits(.isHeader)
+            ForEach(day.messages) { message in
+                CoachMessageView(message: message)
+                    .id(message.id)
+            }
+        }
+    }
+
+    /// The end of the conversation when something was said in the last 24 hours, else the advice.
+    private func land(proxy: ScrollViewProxy) {
+        let showsEnd = appState.isSendingCoach
+            || !CoachFeed(appState.coachMessages, now: Date(), timeZone: .current).recent.isEmpty
+        Task {
+            // Twice: the lazy stack only measures the rows once it has reached them.
+            for _ in 0..<2 {
+                if showsEnd {
+                    proxy.scrollTo("bottom", anchor: .bottom)
+                } else {
+                    proxy.scrollTo("feed", anchor: .top)
+                }
+                try? await Task.sleep(for: .milliseconds(100))
+            }
         }
     }
 
