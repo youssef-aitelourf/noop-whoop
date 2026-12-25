@@ -14,9 +14,28 @@ struct SleepDetail: View {
             need(score.sleepNeeded)
         } else if let phone = appState.phoneDay(on: day.date), phone.asleepMinutes != nil {
             phoneNight(phone)
-        } else {
+        } else if day.sleep != nil {
             DetailSection(title: "La nuit") {
                 DetailNote("Aucune nuit analysée pour ce jour.")
+            }
+        } else {
+            noNight
+        }
+    }
+
+    /// Apple does not say whether reading was refused: only what the settings of Noop know is claimed.
+    private var noNight: some View {
+        DetailSection(title: "La nuit") {
+            DetailNote("Pas de données de sommeil")
+            if !appState.showsExamples {
+                if appState.healthKit.isEnabled && appState.healthKit.readsVitals {
+                    DetailNote("Une montre, l'iPhone ou une autre app doit enregistrer ton sommeil dans Apple Santé.")
+                } else {
+                    NavigationLink("Régler Apple Santé") {
+                        HealthKitSettingsView()
+                    }
+                    .buttonStyle(.noopSecondary)
+                }
             }
         }
     }

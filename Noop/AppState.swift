@@ -343,6 +343,13 @@ final class AppState {
             : snapshot.latestDay
     }
 
+    /// Any day, with or without data.
+    func daySummary(on date: String) -> DaySummary {
+        if date == selectedDay.date { return selectedDay }
+        return snapshot.days.first { $0.date == date }
+            ?? NoopAnalyticsEngine.emptyDay(date: date, journal: journalEnabled ? journalEntries : [:])
+    }
+
     /// The coach needs measurements: on a day without any, it talks about the latest one.
     var coachDay: DaySummary {
         if let day = snapshot.days.first(where: { $0.date == selectedDate }) { return day }
@@ -978,9 +985,10 @@ final class AppState {
             // Changed meanwhile: merged again with what is there now.
             guard before == healthRecords, wanted == kinds.intersection(healthKit.readKinds) else { continue }
 
-            let weightsChanged = merged.weights != weights
+            // Only the latest weigh-in scores the strap: older ones must not start that work again.
+            let latestWeightChanged = merged.weights.last != weights.last
             adopt(merged)
-            if weightsChanged { rebuildWithNewBody() }
+            if latestWeightChanged { rebuildWithNewBody() }
             let read = wanted.subtracting(imported.incompleteKinds)
             healthKit.markLongRead(read)
             // Marked in the same file as the data: not kept when that file could not be written.

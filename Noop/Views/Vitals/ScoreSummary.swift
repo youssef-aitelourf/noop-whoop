@@ -84,7 +84,7 @@ struct ScoreSummary {
     @MainActor
     init(_ metric: VitalsMetric, appState: AppState, date: String) {
         self.metric = metric
-        let day = appState.selectedDay
+        let day = appState.daySummary(on: date)
         var score: Double?
         if case .value(let value) = VitalsReader.reading(metric, in: day) { score = value }
         switch metric {
@@ -115,7 +115,11 @@ struct ScoreSummary {
             note = String(localized: "\(percent) du besoin")
             fraction = VitalsReader.fraction(metric, value: score)
         }
-        if figure == nil { missing = appState.missingReason(metric, on: date)?.label ?? String(localized: "Pas de données") }
+        guard figure == nil else { return }
+        // A night still to be scored is not a night without data.
+        missing = metric == .sleep && day.sleep == nil
+            ? String(localized: "Pas de données de sommeil")
+            : appState.missingReason(metric, on: date)?.label ?? String(localized: "Pas de données")
     }
 }
 

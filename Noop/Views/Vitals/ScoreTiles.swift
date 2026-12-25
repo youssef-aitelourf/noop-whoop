@@ -88,13 +88,16 @@ struct ScoreTile: View {
 
     var body: some View {
         let summary = ScoreSummary(metric, appState: appState, date: appState.selectedDay.date)
+        let nights = metric == .sleep ? LastNights(appState) : nil
         NavigationLink {
             MetricDetailView(metric: metric)
         } label: {
             VStack(alignment: .leading, spacing: NoopTheme.Space.s) {
                 TileName(title: metric.title, symbol: metric.symbol, color: summary.color)
                 TileFigure(figure: summary.figure, missing: summary.missing)
-                if let fraction = summary.fraction {
+                if let nights {
+                    nights.bars(spacing: NoopTheme.Space.xxs)
+                } else if let fraction = summary.fraction {
                     NotchBar(fraction: fraction, color: summary.color, target: summary.target)
                 }
                 if let note = summary.note {
@@ -108,7 +111,35 @@ struct ScoreTile: View {
         }
         .buttonStyle(.pressable)
         .accessibilityLabel(metric.title)
-        .accessibilityValue(summary.spoken)
+        .accessibilityValue([summary.spoken, nights?.spoken].compactMap { $0 }.joined(separator: ". "))
+    }
+}
+
+/// The time slept of the 7 nights up to the day of Vitals.
+private struct LastNights {
+    let days: [(date: String, value: Double?)]
+    let selected: String
+
+    /// Nil when none of them is known.
+    @MainActor
+    init?(_ appState: AppState) {
+        selected = appState.selectedDay.date
+        let minutes = appState.asleepMinutesByNight()
+        days = TrendSeries.points(ending: selected, count: 7) { minutes[$0] }.map { ($0.date, $0.value) }
+        if days.allSatisfy({ $0.value == nil }) { return nil }
+    }
+
+    func bars(spacing: CGFloat) -> DayBars {
+        DayBars(days: days, selected: selected, color: VitalsMetric.sleep.tint, spacing: spacing)
+    }
+
+    var spoken: String {
+        let nights = days.compactMap { day in
+            day.value.map {
+                "\(DayKey.format(day.date, .dateTime.weekday(.wide))) \(NoopTheme.formatDuration(milli: Int($0 * 60_000)))"
+            }
+        }.joined(separator: ", ")
+        return String(localized: "7 dernières nuits : \(nights)")
     }
 }
 
@@ -117,9 +148,12 @@ struct ScoreCard: View {
     let metric: VitalsMetric
 
     @Environment(AppState.self) private var appState
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         let summary = ScoreSummary(metric, appState: appState, date: appState.selectedDay.date)
+        // Like the week of the sessions card, the nights give way to very large text.
+        let nights = metric == .sleep && !dynamicTypeSize.isAccessibilitySize ? LastNights(appState) : nil
         NavigationLink {
             MetricDetailView(metric: metric)
         } label: {
@@ -135,7 +169,9 @@ struct ScoreCard: View {
                     StateMark(state)
                         .font(.title2.weight(.semibold))
                 }
-                if let fraction = summary.fraction {
+                if let nights {
+                    nights.bars(spacing: NoopTheme.Space.xs)
+                } else if let fraction = summary.fraction {
                     NotchBar(fraction: fraction, color: summary.color, mark: weekAverage, target: summary.target)
                 }
                 if let note = summary.note {
@@ -150,7 +186,7 @@ struct ScoreCard: View {
         }
         .buttonStyle(.pressable)
         .accessibilityLabel(metric.title)
-        .accessibilityValue(summary.spoken)
+        .accessibilityValue([summary.spoken, nights?.spoken].compactMap { $0 }.joined(separator: ". "))
     }
 
     /// The mark on the recovery bar.

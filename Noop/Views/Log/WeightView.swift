@@ -21,7 +21,7 @@ struct WeightView: View {
     var body: some View {
         let history = appState.tileHistory(.weight, shown: loggedDate)
         let shown = browse.wrappedValue
-        let window = TrendWindow(shown, series: series(history), history: history)
+        let window = TrendWindow(shown, series: weightStyle(history), history: history)
         // Every weigh-in of the period, whatever the bars gather.
         let weighIns = shown.span.days.map { TrendPoint(date: $0, value: history.value($0)) }
         ScrollView {
@@ -69,7 +69,7 @@ struct WeightView: View {
         }
     }
 
-    private func series(_ history: TrendHistory) -> TrendSeriesStyle {
+    private func weightStyle(_ history: TrendHistory) -> TrendSeriesStyle {
         .tile(.weight, title: VitalsTile.weight.title) { history }
     }
 }

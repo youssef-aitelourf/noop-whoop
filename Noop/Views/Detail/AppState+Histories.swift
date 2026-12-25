@@ -27,13 +27,9 @@ extension AppState {
         }
     }
 
-    /// WHOOP first, then Apple Health, as `asleepMinutes(on:)`.
-    func asleepHistory() -> TrendHistory {
-        var values = showsExamples ? [:] : phoneDays.compactMapValues(\.asleepMinutes)
-        for day in snapshot.days where day.sleep != nil && day.sleepDurationMilli > 0 {
-            values[day.date] = Double(day.sleepDurationMilli) / 60_000
-        }
-        return TrendHistory(values)
+    /// Time slept of every night known.
+    func asleepMinutesByNight() -> [String: Double] {
+        PhoneSleep.minutes(whoop: snapshot.days, phone: showsExamples ? [:] : phoneDays)
     }
 
     /// The energy of a day as the charts count it. Example data keeps every day.

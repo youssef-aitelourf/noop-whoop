@@ -821,6 +821,16 @@
         }
       }
     },
+    "7 dernières nuits : %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last 7 nights: %@"
+          }
+        }
+      }
+    },
     "Aucune mesure sur %@." : {
       "localizations" : {
         "en" : {
@@ -1061,6 +1071,16 @@
         }
       }
     },
+    "Pas de données de sommeil" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No sleep data"
+          }
+        }
+      }
+    },
     "Pas et distance" : {
       "localizations" : {
         "en" : {
@@ -1101,6 +1121,16 @@
         }
       }
     },
+    "Régler Apple Santé" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set up Apple Health"
+          }
+        }
+      }
+    },
     "Semaine" : {
       "localizations" : {
         "en" : {
@@ -1137,6 +1167,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Total"
+          }
+        }
+      }
+    },
+    "Une montre, l'iPhone ou une autre app doit enregistrer ton sommeil dans Apple Santé." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A watch, the iPhone or another app has to record your sleep in Apple Health."
           }
         }
       }

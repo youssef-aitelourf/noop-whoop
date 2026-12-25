@@ -29,14 +29,14 @@ public enum TrendSeries {
 
     /// The day `days` after `key`, before it when negative. `key` itself when it is not a date.
     public static func day(_ key: String, adding days: Int) -> String {
-        guard let date = date(from: key), let moved = calendar.date(byAdding: .day, value: days, to: date) else { return key }
+        guard let from = date(from: key), let moved = calendar.date(byAdding: .day, value: days, to: from) else { return key }
         return string(from: moved)
     }
 
     /// The first day of the month `months` after the month of `key`.
     static func firstOfMonth(_ key: String, adding months: Int = 0) -> String {
-        guard let date = date(from: key) else { return key }
-        let parts = calendar.dateComponents([.year, .month], from: date)
+        guard let from = date(from: key) else { return key }
+        let parts = calendar.dateComponents([.year, .month], from: from)
         let first = DateComponents(year: parts.year, month: (parts.month ?? 1) + months, day: 1)
         return calendar.date(from: first).map(string(from:)) ?? key
     }

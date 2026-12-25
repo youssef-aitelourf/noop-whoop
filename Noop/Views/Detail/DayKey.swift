@@ -21,8 +21,8 @@ enum DayKey {
 
     /// "14 – 20 déc.", with the year outside the current one.
     static func range(_ span: DaySpan) -> String {
-        let day = Date.ISO8601FormatStyle(timeZone: .gmt).year().month().day()
-        guard let start = try? Date(span.start, strategy: day), let end = try? Date(span.end, strategy: day),
+        let keyStyle = Date.ISO8601FormatStyle(timeZone: .gmt).year().month().day()
+        guard let start = try? Date(span.start, strategy: keyStyle), let end = try? Date(span.end, strategy: keyStyle),
               start <= end
         else { return span.end }
         var style = Date.IntervalFormatStyle(locale: AppLocale.current, timeZone: .gmt).day().month(.abbreviated)

@@ -22,7 +22,7 @@ struct SessionsHistoryView: View {
             set: { opened = $0 }
         )
         let history = TrendHistory(SessionHistory.minutes(entries))
-        let series = series(history)
+        let series = minutesStyle(history)
         let window = TrendWindow(browse.wrappedValue, series: series, history: history)
         let shown = entries.within(browse.wrappedValue.span)
         ScrollView {
@@ -62,7 +62,7 @@ struct SessionsHistoryView: View {
         .sessionDeletionDialog($sessionToDelete)
     }
 
-    private func series(_ history: TrendHistory) -> TrendSeriesStyle {
+    private func minutesStyle(_ history: TrendHistory) -> TrendSeriesStyle {
         TrendSeriesStyle(
             title: String(localized: "Minutes actives"),
             color: NoopTheme.strainCyan,

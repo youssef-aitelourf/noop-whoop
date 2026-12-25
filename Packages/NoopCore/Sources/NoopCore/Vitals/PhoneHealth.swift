@@ -163,6 +163,15 @@ public struct SleepNight: Equatable, Sendable {
 }
 
 public enum PhoneSleep {
+    /// Time slept of each night known, WHOOP first. A night without a measure is absent, never zero.
+    public static func minutes(whoop: [DaySummary], phone: [String: PhoneHealthDay]) -> [String: Double] {
+        var nights = phone.compactMapValues(\.asleepMinutes)
+        for day in whoop where day.sleep != nil && day.sleepDurationMilli > 0 {
+            nights[day.date] = Double(day.sleepDurationMilli) / 60_000
+        }
+        return nights
+    }
+
     /// A longer gap starts another sleep.
     private static let sessionGap: TimeInterval = 2 * 3600
 
