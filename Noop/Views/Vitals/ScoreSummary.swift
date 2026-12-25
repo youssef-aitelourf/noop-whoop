@@ -158,7 +158,10 @@ struct TileSummary {
                 let trend = Dictionary(uniqueKeysWithValues: WeightTrend.smoothed(weighIns).map { ($0.date, $0.kilograms) })
                 // Days without weighing carry no point: the line joins the weigh-ins.
                 line = points.compactMap { trend[$0.date] }
-                change = WeightChange(from: weighIns[0].kilograms, to: weighIns[weighIns.count - 1].kilograms, days: 30).text
+                change = WeightChange(
+                    from: weighIns[0].kilograms, to: weighIns[weighIns.count - 1].kilograms,
+                    over: TrendPeriod.month.spokenName
+                ).text
             }
             return
         }
@@ -187,7 +190,7 @@ struct WeightChange {
 
     var text: String { "\(amount) \(period)" }
 
-    init(from first: Double, to last: Double, days: Int) {
+    init(from first: Double, to last: Double, over span: String) {
         let delta = ((last - first) * 10).rounded() / 10
         let kilograms = VitalsTile.weight.format(abs(delta))
         if delta > 0 {
@@ -200,6 +203,6 @@ struct WeightChange {
             symbol = nil
             amount = String(localized: "Stable")
         }
-        period = String(localized: "en \(days) jours")
+        period = String(localized: "en \(span)")
     }
 }

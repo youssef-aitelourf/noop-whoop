@@ -54,20 +54,19 @@ extension CoachMetric {
         return macro == nil ? value.wholeKcalText : value.gramsText
     }
 
-    /// The chart of the detail page of the measure, over frozen points.
-    func trendStyle(_ points: [TrendPoint], days: [DaySummary]) -> TrendSeriesStyle {
-        if let score { return .score(score, days: days) { _ in points } }
+    /// The chart of the detail page of the measure, for frozen points.
+    func trendStyle(days: [DaySummary]) -> TrendSeriesStyle {
+        if let score { return .score(score, days: days) }
         if let tile {
             let startsAtZero = tile == .steps || tile == .calories
-            return .tile(tile, title: title, startsAtZero: startsAtZero) { _ in points }
+            return .tile(tile, title: title, startsAtZero: startsAtZero)
         }
         return TrendSeriesStyle(
             title: title,
             color: macro?.color ?? NoopTheme.textPrimary,
             format: format,
             barText: { $0.appFormatted(decimals: 0) },
-            startsAtZero: true,
-            points: { _ in points }
+            startsAtZero: true
         )
     }
 }

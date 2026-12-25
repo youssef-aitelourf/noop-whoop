@@ -22,10 +22,27 @@ struct TrendSeriesStyle {
     var showsAverage = true
     /// What VoiceOver says of the period, instead of its lowest, highest and average.
     var spokenSummary: String?
-    let points: (Int) -> [TrendPoint]
+    /// A bar of several days adds them up instead of averaging them.
+    var summed = false
+    /// A count of the day, whose average is "per day".
+    var averagesPerDay = false
+    /// Keeps a line over weeks and months, even when the values spread.
+    var keepsLine = false
+    /// Without any value, the days still show, to be touched.
+    var keepsEmptyDays = false
+    var history: () -> TrendHistory = { TrendHistory() }
 
     func text(_ value: Double?) -> String {
         value.map(format) ?? emptyText ?? String(localized: "Pas de mesure")
+    }
+
+    /// The value of a point, saying what an average is of over several days.
+    func barText(of value: Double?, _ grouping: TrendPeriod.Grouping = .week) -> String {
+        guard grouping != .day, !summed, let value else { return text(value) }
+        let figure = format(value)
+        return averagesPerDay
+            ? String(localized: "\(figure) par jour")
+            : String(localized: "\(figure) en moyenne")
     }
 }
 
@@ -36,42 +53,61 @@ struct TrendSection: View {
     let date: String
     /// Why that day has no value.
     var missing: String?
-    /// See `TrendChart`. The page then shows the day touched.
-    var selection: Binding<String>?
+    @Binding var browse: TrendBrowse
 
-    @State private var days = 7
     @State private var showTable = false
 
     var body: some View {
-        let points = series.points(days)
-        let stats = PeriodStats(points)
+        let history = series.history()
+        let window = TrendWindow(browse, series: series, history: history)
+        let stats = PeriodStats(window.points)
         VStack(alignment: .leading, spacing: NoopTheme.Space.m) {
-            PeriodPicker(days: $days)
-            TrendChart(points: points, series: series, selection: selection)
-            if let finished = PeriodStats(points, unfinished: series.unfinishedDay), finished.count > 1, days <= 7 {
-                AverageCaption(
-                    stats: finished, days: days, format: series.format,
-                    leavesOutToday: points.contains { $0.date == series.unfinishedDay }
-                )
+            PeriodPicker(period: Binding(
+                get: { browse.period },
+                set: { browse.change(to: $0, today: LocalDay.today) }
+            ))
+            TrendChart(
+                points: window.points, series: window.series, grouping: window.grouping,
+                selection: TrendWindow.selection($browse)
+            )
+            caption(window)
+            if window.grouping != .day {
+                BarSummary(window: window, key: browse.barKey) { browse.showDays(value: history.value) }
             }
             ViewThatFits(in: .horizontal) {
-                HStack(spacing: NoopTheme.Space.xs) { actions(points, stats) }
-                VStack(alignment: .leading, spacing: NoopTheme.Space.xs) { actions(points, stats) }
+                HStack(spacing: NoopTheme.Space.xs) { actions(window, stats) }
+                VStack(alignment: .leading, spacing: NoopTheme.Space.xs) { actions(window, stats) }
             }
         }
         .sheet(isPresented: $showTable) {
-            TrendTable(points: points, series: series)
-        }
-        // A shorter period may no longer hold the day touched.
-        .onChange(of: days) {
-            guard let selection else { return }
-            selection.wrappedValue = TrendSeries.selection(selection.wrappedValue, in: series.points(days))
+            TrendTable(window: window)
         }
     }
 
     @ViewBuilder
-    private func actions(_ points: [TrendPoint], _ stats: PeriodStats?) -> some View {
-        ListenButton { spokenSummary(points, stats) }
+    private func caption(_ window: TrendWindow) -> some View {
+        let leavesOutToday = browse.span.contains(series.unfinishedDay ?? "")
+        if window.grouping == .day {
+            if let finished = PeriodStats(window.points, unfinished: series.unfinishedDay), finished.count > 1,
+               window.points.count <= 7, series.showsAverage {
+                AverageCaption(
+                    stats: finished, days: window.points.count, format: series.format,
+                    leavesOutToday: leavesOutToday
+                )
+            }
+        } else if series.showsAverage, let average = window.average {
+            Text(verbatim: leavesOutToday
+                ? String(localized: "Moyenne des jours terminés : \(series.format(average))")
+                : String(localized: "Moyenne sur \(browse.period.spokenName) : \(series.format(average))"))
+                .font(.footnote)
+                .monospacedDigit()
+                .foregroundStyle(NoopTheme.textSecondary)
+        }
+    }
+
+    @ViewBuilder
+    private func actions(_ window: TrendWindow, _ stats: PeriodStats?) -> some View {
+        ListenButton { spokenSummary(window, stats) }
         Button {
             showTable = true
         } label: {
@@ -80,17 +116,24 @@ struct TrendSection: View {
         .buttonStyle(.noopPill)
     }
 
-    private func spokenSummary(_ points: [TrendPoint], _ stats: PeriodStats?) -> String {
-        let day = DayKey.inSentence(date)
+    private func spokenSummary(_ window: TrendWindow, _ stats: PeriodStats?) -> String {
+        window.grouping == .day ? spokenDays(window, stats) : spokenBars(window, stats)
+    }
+
+    private func spokenDays(_ window: TrendWindow, _ stats: PeriodStats?) -> String {
+        let points = window.points
+        let days = points.count
+        let selected = browse.selected
+        let day = DayKey.inSentence(selected)
         var sentences: [String] = []
-        if let point = points.last(where: { $0.date == date }), let value = point.value {
+        if let point = points.last(where: { $0.date == selected }), let value = point.value {
             let text = series.format(value)
             sentences.append(series.state(point).map {
                 String(localized: "\(series.title), \(day) : \(text), \($0.word).")
             } ?? String(localized: "\(series.title), \(day) : \(text)."))
         } else {
             sentences.append(String(localized: "\(series.title), \(day) : pas de mesure."))
-            if let missing { sentences.append("\(missing).") }
+            if let missing, selected == date { sentences.append("\(missing).") }
         }
         guard let stats else {
             sentences.append(String(localized: "Aucune mesure sur \(days) jours."))
@@ -103,6 +146,32 @@ struct TrendSection: View {
         }
         if stats.missing > 0 {
             sentences.append(String(localized: "Jours sans mesure : \(stats.missing)."))
+        }
+        return sentences.joined(separator: " ")
+    }
+
+    private func spokenBars(_ window: TrendWindow, _ stats: PeriodStats?) -> String {
+        let key = browse.barKey
+        let name = window.grouping.name(key)
+        var sentences = [
+            window.bar(key)?.value.map { value in
+                String(localized: "\(series.title), \(name) : \(window.series.barText(of: value)).")
+            } ?? String(localized: "\(series.title), \(name) : pas de mesure."),
+        ]
+        guard let stats, let average = window.average else {
+            sentences.append(String(localized: "Aucune mesure sur \(browse.period.spokenName)."))
+            return sentences.joined(separator: " ")
+        }
+        sentences.append(String(localized: "Sur \(browse.period.spokenName) : moyenne \(series.format(average))."))
+        let low = series.format(stats.minimum)
+        let high = series.format(stats.maximum)
+        sentences.append(window.grouping == .week
+            ? String(localized: "Par semaine, de \(low) à \(high).")
+            : String(localized: "Par mois, de \(low) à \(high)."))
+        if stats.missing > 0 {
+            sentences.append(window.grouping == .week
+                ? String(localized: "Semaines sans mesure : \(stats.missing).")
+                : String(localized: "Mois sans mesure : \(stats.missing)."))
         }
         return sentences.joined(separator: " ")
     }
@@ -139,19 +208,20 @@ struct AverageCaption: View {
     }
 }
 
-/// The days of the chart as a list, latest first.
+/// The days or bars of the chart as a list, latest first.
 private struct TrendTable: View {
-    let points: [TrendPoint]
-    let series: TrendSeriesStyle
+    let window: TrendWindow
 
     @Environment(\.dismiss) private var dismiss
 
+    private var series: TrendSeriesStyle { window.series }
+
     var body: some View {
         NavigationStack {
-            List(points.reversed()) { point in
+            List(window.points.reversed()) { point in
                 DetailRow(
-                    name: DayKey.long(point.date),
-                    value: point.value.map(series.format) ?? String(localized: "Pas de mesure"),
+                    name: window.grouping.name(point.date),
+                    value: series.barText(of: point.value, window.grouping),
                     remark: series.state(point)?.word
                 )
                 .listRowBackground(NoopTheme.background)

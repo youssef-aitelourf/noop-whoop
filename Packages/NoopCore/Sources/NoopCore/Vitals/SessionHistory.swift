@@ -52,17 +52,21 @@ extension Array where Element == SessionEntry {
     }
 
     /// Those of the days of a chart.
-    public func within(_ points: [TrendPoint]) -> [SessionEntry] {
-        let dates = Set(points.map(\.date))
-        return filter { dates.contains($0.date) }
+    public func within(_ span: DaySpan) -> [SessionEntry] {
+        filter { span.contains($0.date) }
     }
 }
 
 public enum SessionHistory {
     /// Active minutes of the `count` days ending at `ending`. Nil on a day without a session.
     public static func points(_ entries: [SessionEntry], ending: String, count: Int) -> [TrendPoint] {
-        let days = Dictionary(grouping: entries, by: \.date)
-        return TrendSeries.points(ending: ending, count: count) { days[$0].map { Double($0.minutes) } }
+        let days = minutes(entries)
+        return TrendSeries.points(ending: ending, count: count) { days[$0] }
+    }
+
+    /// Active minutes of each day that has a session.
+    public static func minutes(_ entries: [SessionEntry]) -> [String: Double] {
+        Dictionary(grouping: entries, by: \.date).mapValues { Double($0.minutes) }
     }
 
     /// The latest of the last 7 days with a session, else today.

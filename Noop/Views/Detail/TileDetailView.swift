@@ -20,7 +20,7 @@ struct TileDetailView: View {
             sentence: value.flatMap { value in
                 appState.usualRange(tile, ending: date).map { UsualPosition(value, in: $0).label }
             },
-            series: .tile(tile, title: title) { appState.trend(for: tile, days: $0) }
+            series: .tile(tile, title: title) { appState.tileHistory(tile, shown: date) }
         ) {
             EmptyView()
         }

@@ -61,6 +61,16 @@
         }
       }
     },
+    "%@ en moyenne" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ on average"
+          }
+        }
+      }
+    },
     "%@ g au-dessus" : {
       "localizations" : {
         "en" : {
@@ -77,6 +87,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ kcal"
+          }
+        }
+      }
+    },
+    "%@ par jour" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ per day"
           }
         }
       }
@@ -211,6 +231,86 @@
         }
       }
     },
+    "%@, %lld mois" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$@, %2$lld month"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$@, %2$lld months"
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$@, %2$lld mois"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$@, %2$lld mois"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%@, %lld semaines" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$@, %2$lld week"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$@, %2$lld weeks"
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$@, %2$lld semaine"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$@, %2$lld semaines"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%@, en grammes" : {
       "localizations" : {
         "en" : {
@@ -271,6 +371,46 @@
         }
       }
     },
+    "%lld an" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld year"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld years"
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld an"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld ans"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld bpm" : {
       "localizations" : {
         "en" : {
@@ -287,6 +427,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld dBm"
+          }
+        }
+      }
+    },
+    "%lld j" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld d"
           }
         }
       }
@@ -404,6 +554,56 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "%lld lignes n'ont pas pu être lues."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld m" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld mo"
+          }
+        }
+      }
+    },
+    "%lld mois" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld month"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld months"
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld mois"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld mois"
                 }
               }
             }
@@ -551,6 +751,16 @@
         }
       }
     },
+    "1 an" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 yr"
+          }
+        }
+      }
+    },
     "1. Crée une application sur developer-dashboard.whoop.com." : {
       "localizations" : {
         "en" : {
@@ -607,6 +817,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "5 minutes more"
+          }
+        }
+      }
+    },
+    "Aucune mesure sur %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No measurement over %@."
           }
         }
       }
@@ -681,6 +901,26 @@
         }
       }
     },
+    "Jours avec une séance" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Days with a session"
+          }
+        }
+      }
+    },
+    "Jours mesurés" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Days measured"
+          }
+        }
+      }
+    },
     "Large" : {
       "localizations" : {
         "en" : {
@@ -731,12 +971,52 @@
         }
       }
     },
+    "Mois" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Month"
+          }
+        }
+      }
+    },
+    "Mois sans mesure : %lld." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Months without a measurement: %lld."
+          }
+        }
+      }
+    },
     "Moyenne des jours terminés : %@" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Average of finished days: %@"
+          }
+        }
+      }
+    },
+    "Moyenne par jour" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Average per day"
+          }
+        }
+      }
+    },
+    "Moyenne sur %@ : %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Average over %@: %@"
           }
         }
       }
@@ -761,6 +1041,26 @@
         }
       }
     },
+    "Par mois, de %@ à %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "By month, from %@ to %@."
+          }
+        }
+      }
+    },
+    "Par semaine, de %@ à %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "By week, from %@ to %@."
+          }
+        }
+      }
+    },
     "Pas et distance" : {
       "localizations" : {
         "en" : {
@@ -781,12 +1081,62 @@
         }
       }
     },
+    "Semaine" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Week"
+          }
+        }
+      }
+    },
+    "Semaines sans mesure : %lld." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weeks without a measurement: %lld."
+          }
+        }
+      }
+    },
+    "Sur %@ : moyenne %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Over %@: average %@."
+          }
+        }
+      }
+    },
+    "Total" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Total"
+          }
+        }
+      }
+    },
     "Une pesée à ajouter, le %@." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "One weigh-in to add, on %@."
+          }
+        }
+      }
+    },
+    "Voir jour par jour" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "See day by day"
           }
         }
       }
@@ -8791,12 +9141,12 @@
         }
       }
     },
-    "Une seule pesée sur %lld jours" : {
+    "Une seule pesée sur %@" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Only one weigh-in in %lld days"
+            "value" : "Only one weigh-in in %@"
           }
         }
       }
@@ -8811,12 +9161,12 @@
         }
       }
     },
-    "en %lld jours" : {
+    "en %@" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "in %lld days"
+            "value" : "in %@"
           }
         }
       }

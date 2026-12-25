@@ -572,7 +572,7 @@ final class AppState {
         return VitalsSources.usualRange(values)
     }
 
-    private func sensorSeries(
+    func sensorSeries(
         _ tile: VitalsTile, dates: [String], shown: String, singleSource: Bool = false
     ) -> [String: Double] {
         VitalsSources.series(
@@ -583,9 +583,16 @@ final class AppState {
 
     /// Example data never counts as a measurement. Nil when nothing real is known.
     func energyBurned(on date: String, now: Date = Date()) -> EnergyBurned? {
+        energyBurned(on: date, day: whoopDay(on: date), sessions: sessions(on: date), now: now)
+    }
+
+    /// The same with the day and its sessions already looked up.
+    func energyBurned(on date: String, day: DaySummary?, sessions: [ManualSession], now: Date) -> EnergyBurned? {
         EnergyExpenditure.resolve(
-            whoop: measuredEnergy(on: date),
-            estimated: estimatedEnergy(on: date, now: now, correction: energyCorrection?.kilocaloriesPerDay ?? 0)
+            whoop: measuredEnergy(day),
+            estimated: estimatedEnergy(
+                on: date, sessions: sessions, now: now, correction: energyCorrection?.kilocaloriesPerDay ?? 0
+            )
         )
     }
 
@@ -612,8 +619,8 @@ final class AppState {
         WeightLog.value(on: date, in: weights) ?? weights.first?.kilograms
     }
 
-    private func measuredEnergy(on date: String) -> EnergyBurned? {
-        guard !showsExamples, let day = whoopDay(on: date) else { return nil }
+    private func measuredEnergy(_ day: DaySummary?) -> EnergyBurned? {
+        guard !showsExamples, let day else { return nil }
         return EnergyExpenditure.measured(
             cycleKilojoules: day.cycle?.score?.kilojoules ?? 0,
             workoutKilojoules: day.workouts.compactMap { $0.score?.kilojoules }
@@ -625,19 +632,21 @@ final class AppState {
     /// would end up in the correction. Someone who never shares their steps keeps every day.
     func uncorrectedEstimate(on date: String) -> EnergyCalibration.DayEstimate? {
         guard stepsByDay.isEmpty || stepsByDay[date] != nil,
-              let energy = estimatedEnergy(on: date, now: Date(), correction: 0),
+              let energy = estimatedEnergy(on: date, sessions: sessions(on: date), now: Date(), correction: 0),
               case .estimated(let resting, _, _, _) = energy
         else { return nil }
         return EnergyCalibration.DayEstimate(total: energy.total, resting: resting)
     }
 
-    private func estimatedEnergy(on date: String, now: Date, correction: Double) -> EnergyBurned? {
+    private func estimatedEnergy(
+        on date: String, sessions: [ManualSession], now: Date, correction: Double
+    ) -> EnergyBurned? {
         guard let profile = nutrition.profile, date <= LocalDay.today,
               let kilograms = weightForEnergy(on: date)
         else { return nil }
         return EnergyExpenditure.estimated(
             profile: profile, kilograms: kilograms, date: date, now: now,
-            steps: stepsByDay[date] ?? 0, meters: metersByDay[date], sessions: sessions.filter { $0.date == date },
+            steps: stepsByDay[date] ?? 0, meters: metersByDay[date], sessions: sessions,
             activity: dayActivity ?? .seated, correction: correction
         )
     }
@@ -683,7 +692,7 @@ final class AppState {
         }
     }
 
-    private var daysByDate: [String: DaySummary] {
+    var daysByDate: [String: DaySummary] {
         Dictionary(snapshot.days.map { ($0.date, $0) }, uniquingKeysWith: { _, last in last })
     }
 

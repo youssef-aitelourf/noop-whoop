@@ -10,18 +10,29 @@ struct DetailPage<Detail: View>: View {
     var state: VitalsState?
     var sentence: String?
     let series: TrendSeriesStyle
-    /// See `TrendChart`.
-    var selection: Binding<String>?
+    /// Given by a page that follows the selected day. The others start on `date` and keep their own.
+    var browse: Binding<TrendBrowse>?
     @ViewBuilder var detail: Detail
 
     @Environment(AppState.self) private var appState
+    @State private var ownBrowse: TrendBrowse?
+
+    private var browsing: Binding<TrendBrowse> {
+        browse ?? Binding(
+            get: { ownBrowse ?? TrendBrowse(opening: date, today: LocalDay.today) },
+            set: { ownBrowse = $0 }
+        )
+    }
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: NoopTheme.Space.m) {
                 header
-                TrendSection(series: series, date: date, missing: missing, selection: selection)
-                detail
+                TrendSection(series: series, date: date, missing: missing, browse: browsing)
+                // The detail of a day gives way to the summary of a bar.
+                if browsing.wrappedValue.period.grouping == .day {
+                    detail
+                }
             }
             .padding(.horizontal, NoopTheme.Space.screen)
             .padding(.vertical, NoopTheme.Space.m)

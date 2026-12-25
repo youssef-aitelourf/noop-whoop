@@ -45,7 +45,7 @@ struct MetricDetailView: View {
         if metric == .sleep && appState.trend(for: .sleep, days: 30).allSatisfy({ $0.value == nil }) {
             return asleepSeries
         }
-        return .score(metric, days: appState.snapshot.days) { appState.trend(for: metric, days: $0) }
+        return .score(metric, days: appState.snapshot.days) { appState.scoreHistory(metric) }
     }
 
     private var asleepSeries: TrendSeriesStyle {
@@ -54,9 +54,7 @@ struct MetricDetailView: View {
             color: metric.tint,
             format: { NoopTheme.formatDuration(milli: Int($0 * 60_000)) },
             startsAtZero: true,
-            points: { days in
-                TrendSeries.points(ending: day.date, count: days) { appState.asleepMinutes(on: $0) }
-            }
+            history: { appState.asleepHistory() }
         )
     }
 
