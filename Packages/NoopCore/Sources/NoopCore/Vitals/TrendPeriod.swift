@@ -76,6 +76,16 @@ public enum TrendPeriod: CaseIterable, Sendable {
             grouping.span(ending: TrendSeries.day(end, adding: -$0 * size))
         }
     }
+
+    fileprivate func previousEnd(_ end: String) -> String {
+        length.map { TrendSeries.day(end, adding: -$0) }
+            ?? TrendSeries.lastOfMonth(TrendSeries.firstOfMonth(end, adding: -12))
+    }
+
+    fileprivate func nextEnd(_ end: String) -> String {
+        length.map { TrendSeries.day(end, adding: $0) }
+            ?? TrendSeries.lastOfMonth(TrendSeries.firstOfMonth(end, adding: 12))
+    }
 }
 
 /// One bar: a day, or the days of a week or of a month.
@@ -126,6 +136,19 @@ public struct TrendBrowse: Equatable, Sendable {
     /// The last day of the selected bar, which is its point on the chart.
     public var barKey: String {
         period.spans(ending: end).first { $0.contains(selected) }?.end ?? end
+    }
+
+    /// Back as far as the period that holds the first known value.
+    public func canGoBack(first: String?) -> Bool {
+        first.map { $0 < span.start } ?? false
+    }
+
+    public func canGoForward(today: String) -> Bool { end < today }
+
+    public mutating func move(back: Bool, first: String?, today: String, value: (String) -> Double?) {
+        guard back ? canGoBack(first: first) : canGoForward(today: today) else { return }
+        end = back ? period.previousEnd(end) : min(today, period.nextEnd(end))
+        selectLastValue(value)
     }
 
     /// The selected day stays. The current period stays current when it still holds it; a past one ends on

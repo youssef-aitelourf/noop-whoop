@@ -40,7 +40,9 @@ extension AppState {
         let days = daysByDate
         let sessionsByDate = Dictionary(grouping: sessions, by: \.date)
         let now = Date()
-        return TrendHistory(value: { date in
+        // Without steps or a session, a past day has nothing of its own to go back to.
+        let known = [stepsByDay.keys.min(), sessionsByDate.keys.min(), snapshot.days.map(\.date).min()]
+        return TrendHistory(first: known.compactMap { $0 }.min(), value: { date in
             self.energyBurned(on: date, day: days[date], sessions: sessionsByDate[date] ?? [], now: now)?.total
                 ?? VitalsSources.reading(.calories, day: days[date], phone: nil)?.value
         })
@@ -49,6 +51,6 @@ extension AppState {
 
 extension TrendHistory {
     init(_ values: [String: Double]) {
-        self.init(value: { values[$0] })
+        self.init(first: values.keys.min(), value: { values[$0] })
     }
 }

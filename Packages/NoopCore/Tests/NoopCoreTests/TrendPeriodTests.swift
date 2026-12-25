@@ -54,8 +54,64 @@ final class TrendPeriodTests: XCTestCase {
         XCTAssertEqual(bars.last?.value, 800)
     }
 
+    // MARK: Moving
+
     private func browse(_ period: TrendPeriod, opening: String? = nil) -> TrendBrowse {
         TrendBrowse(period: period, opening: opening ?? today, today: today)
+    }
+
+    func testEachStepMovesByAWholePeriodWithoutOverlap() {
+        for period in TrendPeriod.allCases {
+            var browse = browse(period)
+            let start = browse.span.start
+            browse.move(back: true, first: "2020-01-01", today: today) { _ in nil }
+            XCTAssertEqual(browse.span.end, TrendSeries.day(start, adding: -1), "\(period)")
+            browse.move(back: false, first: "2020-01-01", today: today) { _ in nil }
+            XCTAssertEqual(browse.span.end, today, "\(period)")
+        }
+    }
+
+    func testAYearMovesByTwelveMonthsAcrossALeapDay() {
+        var browse = TrendBrowse(period: .year, opening: "2029-02-10", today: "2029-02-10")
+        browse.move(back: true, first: "2020-01-01", today: "2029-02-10") { _ in nil }
+        XCTAssertEqual(browse.end, "2028-02-29")
+        browse.move(back: true, first: "2020-01-01", today: "2029-02-10") { _ in nil }
+        XCTAssertEqual(browse.end, "2027-02-28")
+    }
+
+    func testMovesStopAtTodayAndAtTheFirstKnownValue() {
+        var browse = browse(.week)
+        XCTAssertFalse(browse.canGoForward(today: today))
+        XCTAssertFalse(browse.canGoBack(first: nil))
+        XCTAssertFalse(browse.canGoBack(first: "2026-12-19"), "The shown period already holds it")
+        XCTAssertTrue(browse.canGoBack(first: "2026-12-18"))
+        browse.move(back: true, first: "2026-12-18", today: today) { _ in nil }
+        XCTAssertFalse(browse.canGoBack(first: "2026-12-18"))
+        browse.move(back: true, first: "2026-12-18", today: today) { _ in nil }
+        XCTAssertEqual(browse.end, "2026-12-18")
+    }
+
+    func testAPastDayStartsAPeriodEndingOnItAndGoesForwardToToday() {
+        var browse = browse(.week, opening: "2026-12-22")
+        XCTAssertEqual(browse.end, "2026-12-22")
+        XCTAssertEqual(browse.selected, "2026-12-22")
+        XCTAssertTrue(browse.canGoForward(today: today))
+        browse.move(back: false, first: nil, today: today) { _ in nil }
+        XCTAssertEqual(browse.end, today)
+    }
+
+    func testAMoveSelectsTheLastDayWithAValueElseTheLastDay() {
+        var browse = browse(.week)
+        browse.move(back: true, first: "2026-01-01", today: today) { $0 == "2026-12-15" ? 1 : nil }
+        XCTAssertEqual(browse.selected, "2026-12-15")
+        browse.move(back: true, first: "2026-01-01", today: today) { _ in nil }
+        XCTAssertEqual(browse.selected, "2026-12-11")
+    }
+
+    func testAMoveSelectsTheLastBarWithAValue() {
+        var browse = browse(.year)
+        browse.move(back: true, first: "2020-01-01", today: today) { $0 == "2025-03-04" ? 1 : nil }
+        XCTAssertEqual(browse.selected, "2025-03-31")
     }
 
     // MARK: Changing the length

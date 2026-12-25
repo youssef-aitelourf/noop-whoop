@@ -27,7 +27,7 @@ struct SessionsHistoryView: View {
         let shown = entries.within(browse.wrappedValue.span)
         ScrollView {
             LazyVStack(spacing: NoopTheme.Space.m) {
-                chart(window, browse: browse, totals: shown.totals)
+                chart(window, browse: browse, history: history, totals: shown.totals)
                 if window.grouping == .day {
                     let day = browse.wrappedValue.selected
                     daySection(day, entries: entries.filter { $0.date == day })
@@ -76,7 +76,9 @@ struct SessionsHistoryView: View {
         )
     }
 
-    private func chart(_ window: TrendWindow, browse: Binding<TrendBrowse>, totals: String) -> some View {
+    private func chart(
+        _ window: TrendWindow, browse: Binding<TrendBrowse>, history: TrendHistory, totals: String
+    ) -> some View {
         var series = window.series
         series.spokenSummary = totals
         return VStack(alignment: .leading, spacing: NoopTheme.Space.m) {
@@ -84,10 +86,12 @@ struct SessionsHistoryView: View {
                 get: { browse.wrappedValue.period },
                 set: { browse.wrappedValue.change(to: $0, today: LocalDay.today) }
             ))
-            TrendChart(
-                points: window.points, series: series, grouping: window.grouping,
-                selection: TrendWindow.selection(browse)
-            )
+            PeriodBrowser(browse: browse, history: history) {
+                TrendChart(
+                    points: window.points, series: series, grouping: window.grouping,
+                    selection: TrendWindow.selection(browse)
+                )
+            }
             Text(verbatim: totals)
                 .font(.footnote)
                 .monospacedDigit()

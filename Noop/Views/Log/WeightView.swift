@@ -31,13 +31,17 @@ struct WeightView: View {
                     get: { browse.wrappedValue.period },
                     set: { browse.wrappedValue.change(to: $0, today: LocalDay.today) }
                 ))
-                if window.grouping == .day {
-                    WeightChart(points: window.points, selection: TrendWindow.selection(browse))
-                } else {
-                    TrendChart(
-                        points: window.points, series: window.series, grouping: window.grouping,
-                        selection: TrendWindow.selection(browse)
-                    )
+                PeriodBrowser(browse: browse, history: history) {
+                    if window.grouping == .day {
+                        WeightChart(points: window.points, selection: TrendWindow.selection(browse))
+                    } else {
+                        TrendChart(
+                            points: window.points, series: window.series, grouping: window.grouping,
+                            selection: TrendWindow.selection(browse)
+                        )
+                    }
+                }
+                if window.grouping != .day {
                     BarSummary(window: window, key: shown.barKey) {
                         browse.wrappedValue.showDays(value: history.value)
                     }

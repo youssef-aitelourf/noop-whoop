@@ -3,6 +3,8 @@ import SwiftUI
 
 /// Every value of a series, however far back the chart goes. Built once per body: it holds the lookups.
 struct TrendHistory {
+    /// The oldest day with a value: the chart does not go back beyond its period.
+    var first: String?
     var value: (String) -> Double? = { _ in nil }
 }
 

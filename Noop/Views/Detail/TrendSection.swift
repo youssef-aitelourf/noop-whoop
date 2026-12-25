@@ -66,10 +66,12 @@ struct TrendSection: View {
                 get: { browse.period },
                 set: { browse.change(to: $0, today: LocalDay.today) }
             ))
-            TrendChart(
-                points: window.points, series: window.series, grouping: window.grouping,
-                selection: TrendWindow.selection($browse)
-            )
+            PeriodBrowser(browse: $browse, history: history) {
+                TrendChart(
+                    points: window.points, series: window.series, grouping: window.grouping,
+                    selection: TrendWindow.selection($browse)
+                )
+            }
             caption(window)
             if window.grouping != .day {
                 BarSummary(window: window, key: browse.barKey) { browse.showDays(value: history.value) }

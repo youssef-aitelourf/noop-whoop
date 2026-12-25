@@ -115,12 +115,10 @@ private struct WeekBars: View {
             if let selection {
                 HStack(spacing: NoopTheme.Space.xs) {
                     ForEach(points) { point in
-                        Button {
-                            selection.wrappedValue = point.date
-                        } label: {
-                            Color.clear.contentShape(Rectangle())
-                        }
-                        .buttonStyle(.pressable)
+                        // A tap, not a button: a button also fires at the end of a swipe to another period.
+                        Color.clear
+                            .contentShape(Rectangle())
+                            .onTapGesture { selection.wrappedValue = point.date }
                     }
                 }
             }
