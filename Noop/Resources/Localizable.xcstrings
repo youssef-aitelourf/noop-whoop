@@ -521,6 +521,16 @@
         }
       }
     },
+    "Messages plus anciens" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Older messages"
+          }
+        }
+      }
+    },
     "Minutes actives" : {
       "localizations" : {
         "en" : {
