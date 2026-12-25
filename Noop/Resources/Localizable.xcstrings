@@ -511,6 +511,16 @@
         }
       }
     },
+    "Moyenne des jours terminés : %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Average of finished days: %@"
+          }
+        }
+      }
+    },
     "Normale" : {
       "localizations" : {
         "en" : {

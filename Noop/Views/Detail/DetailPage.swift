@@ -10,6 +10,8 @@ struct DetailPage<Detail: View>: View {
     var state: VitalsState?
     var sentence: String?
     let series: TrendSeriesStyle
+    /// See `TrendChart`.
+    var selection: Binding<String>?
     @ViewBuilder var detail: Detail
 
     @Environment(AppState.self) private var appState
@@ -18,7 +20,7 @@ struct DetailPage<Detail: View>: View {
         ScrollView {
             VStack(alignment: .leading, spacing: NoopTheme.Space.m) {
                 header
-                TrendSection(series: series, date: date, missing: missing)
+                TrendSection(series: series, date: date, missing: missing, selection: selection)
                 detail
             }
             .padding(.horizontal, NoopTheme.Space.screen)

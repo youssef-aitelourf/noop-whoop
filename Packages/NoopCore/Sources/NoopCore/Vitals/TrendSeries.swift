@@ -22,6 +22,11 @@ public enum TrendSeries {
         }
     }
 
+    /// The selected day, or the last one when the period no longer holds it.
+    public static func selection(_ day: String, in points: [TrendPoint]) -> String {
+        points.contains { $0.date == day } ? day : points.last?.date ?? day
+    }
+
     /// Calendar days between two keys, 0 when one is not a date.
     static func days(from start: String, to end: String) -> Int {
         guard let start = date(from: start), let end = date(from: end) else { return 0 }

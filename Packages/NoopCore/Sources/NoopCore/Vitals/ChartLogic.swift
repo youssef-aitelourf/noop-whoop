@@ -47,6 +47,11 @@ public struct PeriodStats: Equatable, Sendable {
         self.first = first
         self.last = last
     }
+
+    /// Without the day still under way: a total counted until now would pull the average down.
+    public init?(_ points: [TrendPoint], unfinished day: String?) {
+        self.init(points.filter { $0.date != day })
+    }
 }
 
 public enum ChartScale {

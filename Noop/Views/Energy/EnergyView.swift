@@ -2,9 +2,17 @@ import NoopCore
 import SwiftUI
 
 struct EnergyView: View {
-    let date: String
+    /// The day the page was opened for: the chart ends on it.
+    private let opening: String
 
     @Environment(AppState.self) private var appState
+    /// The day touched in the chart, shown by the whole page. Vitals keeps its own.
+    @State private var date: String
+
+    init(date: String) {
+        opening = date
+        _date = State(initialValue: date)
+    }
 
     var body: some View {
         let energy = appState.energyBurned(on: date)
@@ -23,8 +31,10 @@ struct EnergyView: View {
                 color: NoopTheme.strainCyan,
                 format: VitalsTile.calories.format,
                 startsAtZero: true,
-                points: { appState.trend(for: .calories, days: $0, ending: date) }
-            )
+                unfinishedDay: LocalDay.today,
+                points: { appState.trend(for: .calories, days: $0, ending: opening) }
+            ),
+            selection: $date
         ) {
             if let energy {
                 EnergyBreakdownSection(date: date, energy: energy)

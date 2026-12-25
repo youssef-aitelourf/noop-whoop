@@ -14,7 +14,15 @@ struct TrendSeriesStyle {
     var state: (TrendPoint) -> VitalsState? = { _ in nil }
     /// Color of the bar of a day, when it follows its state.
     var barColor: ((TrendPoint) -> Color)?
+    /// The day still under way, when its total only counts until now: averages leave it out.
+    var unfinishedDay: String?
+    /// What a day without a value says. "Pas de mesure" when nil.
+    var emptyText: String?
     let points: (Int) -> [TrendPoint]
+
+    func text(_ value: Double?) -> String {
+        value.map(format) ?? emptyText ?? String(localized: "Pas de mesure")
+    }
 }
 
 /// Period, chart, then "Écouter" and "Voir en tableau".
@@ -24,6 +32,8 @@ struct TrendSection: View {
     let date: String
     /// Why that day has no value.
     var missing: String?
+    /// See `TrendChart`. The page then shows the day touched.
+    var selection: Binding<String>?
 
     @State private var days = 7
     @State private var showTable = false
@@ -33,9 +43,12 @@ struct TrendSection: View {
         let stats = PeriodStats(points)
         VStack(alignment: .leading, spacing: NoopTheme.Space.m) {
             PeriodPicker(days: $days)
-            TrendChart(points: points, series: series)
-            if let stats, stats.count > 1, days <= 7 {
-                AverageCaption(stats: stats, days: days, format: series.format)
+            TrendChart(points: points, series: series, selection: selection)
+            if let finished = PeriodStats(points, unfinished: series.unfinishedDay), finished.count > 1, days <= 7 {
+                AverageCaption(
+                    stats: finished, days: days, format: series.format,
+                    leavesOutToday: points.contains { $0.date == series.unfinishedDay }
+                )
             }
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: NoopTheme.Space.xs) { actions(points, stats) }
@@ -44,6 +57,11 @@ struct TrendSection: View {
         }
         .sheet(isPresented: $showTable) {
             TrendTable(points: points, series: series)
+        }
+        // A shorter period may no longer hold the day touched.
+        .onChange(of: days) {
+            guard let selection else { return }
+            selection.wrappedValue = TrendSeries.selection(selection.wrappedValue, in: series.points(days))
         }
     }
 
@@ -76,8 +94,8 @@ struct TrendSection: View {
         }
         if stats.count == 1 {
             sentences.append(String(localized: "Sur \(days) jours, une seule mesure : \(series.format(stats.last))."))
-        } else {
-            sentences.append(String(localized: "Sur \(days) jours : moyenne \(series.format(stats.average)), de \(series.format(stats.minimum)) à \(series.format(stats.maximum))."))
+        } else if let finished = PeriodStats(points, unfinished: series.unfinishedDay), finished.count > 1 {
+            sentences.append(String(localized: "Sur \(days) jours : moyenne \(series.format(finished.average)), de \(series.format(finished.minimum)) à \(series.format(finished.maximum))."))
         }
         if stats.missing > 0 {
             sentences.append(String(localized: "Jours sans mesure : \(stats.missing)."))
@@ -92,6 +110,8 @@ struct AverageCaption: View {
     let format: (Double) -> String
     /// The mark of the line the chart draws.
     var showsLine = true
+    /// Today is still under way and not part of the average.
+    var leavesOutToday = false
 
     var body: some View {
         let average = format(stats.average)
@@ -102,9 +122,11 @@ struct AverageCaption: View {
                     .frame(width: 22, height: 3)
                     .accessibilityHidden(true)
             }
-            Text(stats.missing == 0
-                ? String(localized: "Moyenne des \(days) jours : \(average)")
-                : String(localized: "Moyenne des \(stats.count) jours mesurés : \(average)"))
+            Text(leavesOutToday
+                ? String(localized: "Moyenne des jours terminés : \(average)")
+                : stats.missing == 0
+                    ? String(localized: "Moyenne des \(days) jours : \(average)")
+                    : String(localized: "Moyenne des \(stats.count) jours mesurés : \(average)"))
                 .font(.footnote)
                 .monospacedDigit()
                 .foregroundStyle(NoopTheme.textSecondary)
