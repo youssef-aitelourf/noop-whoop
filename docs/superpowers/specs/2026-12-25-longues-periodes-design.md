@@ -26,6 +26,7 @@ Approved by Youssef on 2026-12-25. App and NoopCore only: no server, BLE or Nutr
 - A bar is the average per day with a value; for sessions, the total of active minutes. Days without a value do not count as zero. Calories of today, unfinished, stay out of the average. Weight, temperature and other tight values keep the line and points.
 - A bar without any value stays empty and touchable.
 - Touching a bar shows its value and its dates ("14 – 20 déc. · 2 345 kcal par jour"). Under the chart, the detail of a day gives way to the summary of the bar: value, number of days measured, total for sessions, and a button "Voir jour par jour" that opens the 7 days, or the 30 days for a month, ending on that bar's last day.
+- Over weeks and months, the top of the page is the average of the period, not a single day that could contradict the chart.
 - Listen, table, audio chart and caption follow the period and speak of weeks or months.
 
 ## 3. Moving in time

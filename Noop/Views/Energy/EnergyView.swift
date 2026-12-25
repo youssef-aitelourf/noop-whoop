@@ -15,7 +15,6 @@ struct EnergyView: View {
     }
 
     var body: some View {
-        // With bars of weeks, the top of the page stays on the day it was opened for.
         let date = browse.period.grouping == .day ? browse.selected : opening
         // The day the page was opened for reads as its tile on Vitals; the others as their bar.
         let energy = date == opening ? appState.energyBurned(on: date) : appState.chartEnergy(on: date)
@@ -41,6 +40,7 @@ struct EnergyView: View {
                 keepsEmptyDays: true,
                 history: { appState.tileHistory(.calories, shown: opening) }
             ),
+            averageNote: String(localized: "kcal par jour, en moyenne"),
             browse: $browse
         ) {
             if let energy {

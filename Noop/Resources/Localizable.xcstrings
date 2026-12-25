@@ -871,6 +871,16 @@
         }
       }
     },
+    "en moyenne" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "on average"
+          }
+        }
+      }
+    },
     "Fichier illisible" : {
       "localizations" : {
         "en" : {
@@ -927,6 +937,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Days measured"
+          }
+        }
+      }
+    },
+    "kcal par jour, en moyenne" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "kcal per day, on average"
           }
         }
       }

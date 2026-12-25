@@ -36,8 +36,8 @@ struct DayBars: View {
                     Text(verbatim: DayKey.format(day.date, .dateTime.weekday(.narrow)))
                         .font(.footnote.weight(isSelected ? .bold : .regular))
                         .foregroundStyle(isSelected ? NoopTheme.textPrimary : NoopTheme.textSecondary)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.5)
+                        // One letter: always whole, never smaller.
+                        .fixedSize()
                 }
                 .frame(maxWidth: .infinity)
             }
