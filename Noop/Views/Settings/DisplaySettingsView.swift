@@ -12,6 +12,7 @@ struct DisplaySettingsView: View {
         SettingsPage("Affichage et accessibilité") {
             preview
             appearance
+            figures
 
             section("Lecture") {
                 option(
@@ -40,6 +41,7 @@ struct DisplaySettingsView: View {
         }
         .noopFeedback(.selection, trigger: choices)
         .noopFeedback(.selection, trigger: options.appearance)
+        .noopFeedback(.selection, trigger: options.figureStyle)
     }
 
     private var choices: [Bool] {
@@ -150,6 +152,51 @@ struct DisplaySettingsView: View {
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
+    // MARK: - Figures
+
+    private var figures: some View {
+        VStack(alignment: .leading, spacing: NoopTheme.Space.s) {
+            Text("Chiffres")
+                .font(.title3.weight(.semibold))
+                .foregroundStyle(NoopTheme.textPrimary)
+                .accessibilityAddTraits(.isHeader)
+            let columns = Array(
+                repeating: GridItem(.flexible(), spacing: NoopTheme.Space.s),
+                count: typeSize.isAccessibilitySize ? 1 : FigureStyle.allCases.count
+            )
+            LazyVGrid(columns: columns, spacing: NoopTheme.Space.s) {
+                ForEach(FigureStyle.allCases) { choice(of: $0) }
+            }
+        }
+        .padding(.top, NoopTheme.Space.xs)
+    }
+
+    private func choice(of style: FigureStyle) -> some View {
+        let isSelected = options.figureStyle == style
+        let shape = RoundedRectangle(cornerRadius: NoopTheme.Radius.inner, style: .continuous)
+        return Button {
+            options.figureStyle = style
+        } label: {
+            VStack(spacing: NoopTheme.Space.xxs) {
+                HeroFigure(text: 2781.0.appFormatted(decimals: 0), size: .tile, style: style)
+                Text(verbatim: style.title)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(isSelected ? NoopTheme.textPrimary : NoopTheme.textSecondary)
+            }
+            // Narrow sides: three figures share the width.
+            .padding(.horizontal, NoopTheme.Space.xs)
+            .padding(.vertical, NoopTheme.Space.s)
+            .frame(maxWidth: .infinity, minHeight: 56)
+            .background(NoopTheme.card, in: shape)
+            // The sample keeps its own color, so the choice is shown by an outline.
+            .overlay { if isSelected { shape.strokeBorder(NoopTheme.accent, lineWidth: NoopTheme.outlineWidth) } }
+            .noopContrastOutline(shape)
+        }
+        .buttonStyle(.pressable)
+        .accessibilityLabel(style.title)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
     // MARK: - Options
 
     private func section(_ title: LocalizedStringKey, @ViewBuilder content: () -> some View) -> some View {
@@ -191,6 +238,16 @@ struct DisplaySettingsView: View {
             Text("Ouvre la page de Noop dans Réglages. Reviens ensuite en arrière, puis ouvre Accessibilité.")
                 .font(.footnote)
                 .foregroundStyle(NoopTheme.textSecondary)
+        }
+    }
+}
+
+extension FigureStyle {
+    var title: String {
+        switch self {
+        case .wide: String(localized: "Large")
+        case .regular: String(localized: "Normale")
+        case .light: String(localized: "Fine")
         }
     }
 }
