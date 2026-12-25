@@ -1,16 +1,25 @@
 import NoopCore
 import SwiftUI
 
-/// Every session, week by week.
+/// The active minutes per day, the day touched, then every session week by week.
 struct SessionsHistoryView: View {
     @Environment(AppState.self) private var appState
+    @State private var days = 7
+    /// Set when the page opens, so that editing does not move it.
+    @State private var picked: String?
     @State private var editing: SessionEditing?
     @State private var sessionToDelete: ManualSession?
 
     var body: some View {
-        let weeks = SessionHistory.weeks(appState.sessionEntries, today: LocalDay.today)
+        let entries = appState.sessionEntries
+        let today = LocalDay.today
+        let weeks = SessionHistory.weeks(entries, today: today)
+        let points = SessionHistory.points(entries, ending: today, count: days)
+        let day = picked ?? today
         ScrollView {
             LazyVStack(spacing: NoopTheme.Space.m) {
+                chart(points, entries: entries, day: day)
+                daySection(day, entries: entries.filter { $0.date == day })
                 if weeks.isEmpty {
                     EmptyStateView(symbol: "figure.run", message: "Aucune séance enregistrée.")
                         .padding(.vertical, NoopTheme.Space.xl)
@@ -23,18 +32,62 @@ struct SessionsHistoryView: View {
             .padding(.vertical, NoopTheme.Space.m)
         }
         .refreshable { await appState.refreshAll() }
-        .safeAreaInset(edge: .bottom) {
-            Button("Ajouter une séance") {
-                editing = SessionEditing(date: appState.selectedDay.date, session: nil)
-            }
-            .buttonStyle(.noopPrimary)
-            .noopActionBar()
+        .onAppear {
+            if picked == nil { picked = SessionHistory.openingDay(entries, today: today) }
+        }
+        // A shorter period may no longer hold the day touched.
+        .onChange(of: days) {
+            picked = TrendSeries.selection(day, in: SessionHistory.points(entries, ending: today, count: days))
         }
         .background(NoopTheme.background.ignoresSafeArea())
         .navigationTitle("Séances")
         .navigationBarTitleDisplayMode(.inline)
         .sessionEditorSheet($editing)
         .sessionDeletionDialog($sessionToDelete)
+    }
+
+    private func chart(_ points: [TrendPoint], entries: [SessionEntry], day: String) -> some View {
+        let totals = entries.within(points).totals
+        let series = TrendSeriesStyle(
+            title: String(localized: "Minutes actives"),
+            color: NoopTheme.strainCyan,
+            format: { SessionTime.duration(Int($0.rounded())) },
+            startsAtZero: true,
+            emptyText: String(localized: "Aucune séance"),
+            showsAverage: false,
+            spokenSummary: totals,
+            points: { SessionHistory.points(entries, ending: LocalDay.today, count: $0) }
+        )
+        return VStack(alignment: .leading, spacing: NoopTheme.Space.m) {
+            PeriodPicker(days: $days)
+            TrendChart(points: points, series: series, selection: Binding(get: { day }, set: { picked = $0 }))
+            Text(verbatim: totals)
+                .font(.footnote)
+                .monospacedDigit()
+                .foregroundStyle(NoopTheme.textSecondary)
+        }
+    }
+
+    private func daySection(_ day: String, entries: [SessionEntry]) -> some View {
+        VStack(alignment: .leading, spacing: NoopTheme.Space.s) {
+            Text(verbatim: DayKey.long(day))
+                .font(.title3.weight(.semibold))
+                .foregroundStyle(NoopTheme.textPrimary)
+                .accessibilityAddTraits(.isHeader)
+            if entries.isEmpty {
+                DetailNote("Aucune séance ce jour-là.")
+            }
+            ForEach(entries) { entry in
+                if entry.id != entries.first?.id { Hairline() }
+                row(entry)
+            }
+            Button("Ajouter une séance") {
+                editing = SessionEditing(date: day, session: nil)
+            }
+            .buttonStyle(.noopSecondary)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .noopCard()
     }
 
     private func section(_ week: SessionWeek) -> some View {

@@ -18,6 +18,10 @@ struct TrendSeriesStyle {
     var unfinishedDay: String?
     /// What a day without a value says. "Pas de mesure" when nil.
     var emptyText: String?
+    /// Off for totals that the caption adds up instead.
+    var showsAverage = true
+    /// What VoiceOver says of the period, instead of its lowest, highest and average.
+    var spokenSummary: String?
     let points: (Int) -> [TrendPoint]
 
     func text(_ value: Double?) -> String {

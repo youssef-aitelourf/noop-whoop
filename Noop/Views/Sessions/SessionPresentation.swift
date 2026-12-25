@@ -27,13 +27,17 @@ extension SessionEntry {
     }
 }
 
-extension SessionWeek {
+extension [SessionEntry] {
     /// "3 séances · 2h 10min · 840 kcal".
     var totals: String {
-        var parts = [String(localized: "\(entries.count) séances"), SessionTime.duration(minutes)]
+        var parts = [String(localized: "\(count) séances"), SessionTime.duration(minutes)]
         if let kilocalories { parts.append(kilocalories.wholeKcalText) }
         return parts.joined(separator: " · ")
     }
+}
+
+extension SessionWeek {
+    var totals: String { entries.totals }
 
     var title: String {
         switch relation {

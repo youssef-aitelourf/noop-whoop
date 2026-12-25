@@ -481,6 +481,16 @@
         }
       }
     },
+    "Aucune séance" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No session"
+          }
+        }
+      }
+    },
     "Chiffres" : {
       "localizations" : {
         "en" : {
@@ -507,6 +517,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wide"
+          }
+        }
+      }
+    },
+    "Minutes actives" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Active minutes"
           }
         }
       }

@@ -30,13 +30,8 @@ public struct SessionWeek: Identifiable, Equatable, Sendable {
     public let entries: [SessionEntry]
 
     public var id: String { monday }
-    public var minutes: Int { entries.reduce(0) { $0 + $1.minutes } }
-
-    /// The known calories; nil when none is known.
-    public var kilocalories: Double? {
-        let known = entries.compactMap(\.kilocalories)
-        return known.isEmpty ? nil : known.reduce(0, +)
-    }
+    public var minutes: Int { entries.minutes }
+    public var kilocalories: Double? { entries.kilocalories }
 
     /// Monday to Sunday.
     public var days: [(date: String, minutes: Int)] {
@@ -47,7 +42,34 @@ public struct SessionWeek: Identifiable, Equatable, Sendable {
     }
 }
 
+extension Array where Element == SessionEntry {
+    public var minutes: Int { reduce(0) { $0 + $1.minutes } }
+
+    /// The known calories; nil when none is known.
+    public var kilocalories: Double? {
+        let known = compactMap(\.kilocalories)
+        return known.isEmpty ? nil : known.reduce(0, +)
+    }
+
+    /// Those of the days of a chart.
+    public func within(_ points: [TrendPoint]) -> [SessionEntry] {
+        let dates = Set(points.map(\.date))
+        return filter { dates.contains($0.date) }
+    }
+}
+
 public enum SessionHistory {
+    /// Active minutes of the `count` days ending at `ending`. Nil on a day without a session.
+    public static func points(_ entries: [SessionEntry], ending: String, count: Int) -> [TrendPoint] {
+        let days = Dictionary(grouping: entries, by: \.date)
+        return TrendSeries.points(ending: ending, count: count) { days[$0].map { Double($0.minutes) } }
+    }
+
+    /// The latest of the last 7 days with a session, else today.
+    public static func openingDay(_ entries: [SessionEntry], today: String) -> String {
+        points(entries, ending: today, count: 7).last { $0.value != nil }?.date ?? today
+    }
+
     /// Newest first. `workouts` carry the day the app files them under.
     /// Without `merges`, as with example workouts, a typed session is never attached to one.
     public static func entries(

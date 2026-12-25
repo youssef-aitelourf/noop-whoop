@@ -48,7 +48,7 @@ struct TrendChart: View {
 
     /// The line the caption of a week speaks of.
     private var average: Double? {
-        guard points.count <= 7, let stats = PeriodStats(points, unfinished: series.unfinishedDay), stats.count > 1
+        guard series.showsAverage, points.count <= 7, let stats = PeriodStats(points, unfinished: series.unfinishedDay), stats.count > 1
         else { return nil }
         return stats.average
     }
@@ -341,7 +341,7 @@ struct TrendChartDescriptor: AXChartDescriptorRepresentable {
         }
         return AXChartDescriptor(
             title: series.title,
-            summary: summary,
+            summary: series.spokenSummary ?? summary,
             xAxis: AXCategoricalDataAxisDescriptor(
                 title: String(localized: "Jour"), categoryOrder: days.map(\.name)
             ),
