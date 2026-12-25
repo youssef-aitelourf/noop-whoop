@@ -26,12 +26,11 @@ struct HeroFigure: View {
         let style = style ?? options.figureStyle
         let points = size == .hero ? heroPoints : tilePoints
         HStack(alignment: .firstTextBaseline, spacing: NoopTheme.Space.xxs) {
-            Text(verbatim: text)
+            Text(spaced(tracking: points * style.tracking, thousands: points * 0.06))
                 // Bold Text of iOS wins over the lighter styles. No fixed-width digits: they leave
                 // holes around the "1", and nothing shifts next to a figure that stands alone.
                 .font(.system(size: points, weight: legibilityWeight == .bold ? .bold : style.weight))
                 .fontWidth(style.width)
-                .tracking(points * style.tracking)
                 .foregroundStyle(NoopTheme.textPrimary)
                 .contentTransition(.numericText())
             if let unit {
@@ -43,5 +42,15 @@ struct HeroFigure: View {
         .lineLimit(1)
         .minimumScaleFactor(0.4)
         .accessibilityElement(children: .combine)
+    }
+
+    /// Digits this close would swallow the narrow space of the thousands: it gets some room back.
+    private func spaced(tracking: Double, thousands: Double) -> AttributedString {
+        var figure = AttributedString(text)
+        figure.tracking = tracking
+        for index in figure.characters.indices where figure.characters[index] == "\u{202F}" {
+            figure[index..<figure.characters.index(after: index)].tracking = thousands
+        }
+        return figure
     }
 }
