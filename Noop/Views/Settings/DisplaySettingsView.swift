@@ -188,9 +188,9 @@ struct DisplaySettingsView: View {
             .padding(.vertical, NoopTheme.Space.s)
             .frame(maxWidth: .infinity, minHeight: 56)
             .background(NoopTheme.card, in: shape)
-            // The sample keeps its own color, so the choice is shown by an outline.
-            .overlay { if isSelected { shape.strokeBorder(NoopTheme.accent, lineWidth: NoopTheme.outlineWidth) } }
             .noopContrastOutline(shape)
+            // The sample keeps its own color, so the choice is shown by an outline, over the one of high contrast.
+            .overlay { if isSelected { shape.strokeBorder(NoopTheme.accent, lineWidth: NoopTheme.outlineWidth) } }
         }
         .buttonStyle(.pressable)
         .accessibilityLabel(style.title)
