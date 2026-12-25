@@ -722,10 +722,22 @@ final class AppState {
     func addWeights(_ entries: [WeightEntry]) {
         let added = WeightLog.additions(entries, to: weights)
         guard !added.isEmpty else { return }
+        insert(added)
+        showStatus(String(localized: "\(added.count) pesées ajoutées"))
+    }
+
+    /// Weigh-ins added to the account elsewhere. Silent, and Apple Health is not given them.
+    func mergeAccountWeights(_ account: [WeightEntry]) {
+        let added = WeightLog.accountAdditions(account, to: weights, removed: healthKit.removedWeightDays ?? [])
+        // Nothing new writes nothing, so a copy to the server does not call for another one.
+        if !added.isEmpty { insert(added) }
+    }
+
+    /// Days that have no weigh-in yet, saved at once.
+    private func insert(_ added: [WeightEntry]) {
         weights = (weights + added).sorted { $0.date < $1.date }
         for entry in added { healthKit.markWeightKept(on: entry.date) }
         applyWeightChange()
-        showStatus(String(localized: "\(added.count) pesées ajoutées"))
     }
 
     func deleteWeight(on date: String) {

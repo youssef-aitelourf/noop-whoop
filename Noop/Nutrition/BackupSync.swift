@@ -28,7 +28,8 @@ struct PersonalData: Sendable {
     var whoopDays: [DaySummary]?
 }
 
-/// Copies the iPhone's data to the server, one way. It only comes back when the user connects a device.
+/// Copies the iPhone's data to the server. It only comes back when the user connects a device, except
+/// for weigh-ins added to the account elsewhere.
 @Observable
 @MainActor
 final class BackupSync {
@@ -60,6 +61,8 @@ final class BackupSync {
         var lastExportedAt: Date?
         /// This iPhone lost its data: the copy of `account` comes back first. Optional: older files do not have it.
         var needsRestore: Bool?
+        /// Date of the `weights` block as last sent, or as last found to need nothing. Optional for the same reason.
+        var weightsDate: Date?
     }
 
     init(nutrition: NutritionStore) {
@@ -115,6 +118,7 @@ final class BackupSync {
             if saved.account != account || saved.needsRestore == true {
                 guard try await attach(to: account, source: source) else { return }
             }
+            try await receiveWeights(from: account, into: source)
             try await send(source.personalData, force: false)
             try await exportIfDue()
         } catch NoopServerError.refused(status: 409, _) {
@@ -143,6 +147,26 @@ final class BackupSync {
         saved = Saved(account: account)
         save()
         return true
+    }
+
+    /// Before the `weights` block is written over, the days added to it elsewhere come to this iPhone.
+    /// A failure stops the copy, which is tried again later.
+    private func receiveWeights(from account: NutritionStore.Account, into source: AppState) async throws {
+        let copies = try await nutrition.call { try await $0.backupList() }
+        guard let info = copies.first(where: { $0.block == "weights" }),
+              WeightLog.mustReadAccount(updatedAt: info.updatedAt, lastSent: saved.weightsDate)
+        else { return }
+        let block = try await nutrition.call { try await $0.backup("weights", as: [WeightEntry].self) }
+        guard nutrition.account == account else { throw CancellationError() }
+        // Merged into the weigh-ins as they are now: they may have changed during the call.
+        source.mergeAccountWeights(block.data)
+        if source.personalData.weights == block.data {
+            saved.weightsDate = info.updatedAt
+        } else {
+            // Written back even when the iPhone's own weigh-ins did not change.
+            saved.hashes["weights"] = nil
+        }
+        save()
     }
 
     func keepThisIPhone() async throws {
@@ -230,9 +254,12 @@ final class BackupSync {
         encoder.outputFormatting = .sortedKeys
         let hash = SHA256.hash(data: try encoder.encode(content)).map { String(format: "%02x", $0) }.joined()
         guard force || saved.hashes[block] != hash else { return }
-        let backup = BackupBlock(updatedAt: Date(), schemaVersion: Self.schemaVersion, data: content)
+        // Whole seconds, which is what is sent.
+        let date = Date(timeIntervalSince1970: Date().timeIntervalSince1970.rounded(.down))
+        let backup = BackupBlock(updatedAt: date, schemaVersion: Self.schemaVersion, data: content)
         try await nutrition.call { try await $0.saveBackup(block, backup, force: force) }
         saved.hashes[block] = hash
+        if block == "weights" { saved.weightsDate = date }
         save()
     }
 

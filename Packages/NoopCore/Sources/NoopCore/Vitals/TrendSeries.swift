@@ -27,6 +27,11 @@ public enum TrendSeries {
         points.contains { $0.date == day } ? day : points.last?.date ?? day
     }
 
+    /// A real day written `yyyy-MM-dd`.
+    static func isDayKey(_ key: String) -> Bool {
+        date(from: key).map(string(from:)) == key
+    }
+
     /// Calendar days between two keys, 0 when one is not a date.
     static func days(from start: String, to end: String) -> Int {
         guard let start = date(from: start), let end = date(from: end) else { return 0 }

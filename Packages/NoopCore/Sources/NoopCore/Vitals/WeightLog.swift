@@ -51,6 +51,25 @@ public enum WeightLog {
         return imported.filter { !taken.contains($0.date) }
     }
 
+    /// The account's weigh-ins of days this iPhone lacks, oldest first. The iPhone's value wins on the
+    /// same day, and a day deleted here does not come back. What the server sends is checked.
+    public static func accountAdditions(
+        _ account: [WeightEntry], to entries: [WeightEntry], removed: [String]
+    ) -> [WeightEntry] {
+        let valid = account.filter { validRange.contains($0.kilograms) && TrendSeries.isDayKey($0.date) }
+        let byDate = Dictionary(valid.map { ($0.date, $0) }, uniquingKeysWith: { _, last in last })
+        let deleted = Set(removed)
+        return additions(byDate.values.sorted { $0.date < $1.date }, to: entries)
+            .filter { !deleted.contains($0.date) }
+    }
+
+    /// Whether the account may hold weigh-ins this iPhone has not seen. `lastSent` is nil when unknown.
+    /// Whole seconds, as the server holds them: the iPhone's own copy never looks newer.
+    public static func mustReadAccount(updatedAt: Date, lastSent: Date?) -> Bool {
+        guard let lastSent else { return true }
+        return updatedAt.timeIntervalSince1970.rounded(.down) > lastSent.timeIntervalSince1970.rounded(.down)
+    }
+
     /// Reads a spreadsheet exported as CSV: date, then weight; the other columns are ignored.
     /// Dates are day first or `yyyy-MM-dd`, never month first. `today` refuses the days to come.
     public static func readCSV(_ text: String, today: String) -> WeightImport {
