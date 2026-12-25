@@ -331,6 +331,86 @@
         }
       }
     },
+    "%lld jours ont déjà une pesée et restent inchangés." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld day already has a weigh-in and stays unchanged."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld days already have a weigh-in and stay unchanged."
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld jour a déjà une pesée et reste inchangé."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld jours ont déjà une pesée et restent inchangés."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld lignes n'ont pas pu être lues." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld line could not be read."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld lines could not be read."
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld ligne n'a pas pu être lue."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld lignes n'ont pas pu être lues."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld notes" : {
       "localizations" : {
         "en" : {
@@ -367,6 +447,56 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "%lld pesées ajoutées" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld weigh-in added"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld weigh-ins added"
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld pesée ajoutée"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld pesées ajoutées"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld pesées à ajouter, du %@ au %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld weigh-ins to add, from %2$@ to %3$@."
           }
         }
       }
@@ -481,6 +611,16 @@
         }
       }
     },
+    "Aucune pesée n'a été trouvée dans ce fichier." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No weigh-in was found in this file."
+          }
+        }
+      }
+    },
     "Aucune séance" : {
       "localizations" : {
         "en" : {
@@ -501,6 +641,16 @@
         }
       }
     },
+    "Fichier illisible" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unreadable file"
+          }
+        }
+      }
+    },
     "Fine" : {
       "localizations" : {
         "en" : {
@@ -511,12 +661,52 @@
         }
       }
     },
+    "Importer les pesées ?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Import the weigh-ins?"
+          }
+        }
+      }
+    },
+    "Importer un fichier" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Import a file"
+          }
+        }
+      }
+    },
     "Large" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wide"
+          }
+        }
+      }
+    },
+    "Le fichier dépasse 1 Mo." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The file is larger than 1 MB."
+          }
+        }
+      }
+    },
+    "Le fichier n'a pas pu être ouvert." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The file could not be opened."
           }
         }
       }
@@ -557,6 +747,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Regular"
+          }
+        }
+      }
+    },
+    "Rien à ajouter" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing to add"
+          }
+        }
+      }
+    },
+    "Une pesée à ajouter, le %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "One weigh-in to add, on %@."
           }
         }
       }

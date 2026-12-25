@@ -718,6 +718,16 @@ final class AppState {
         }
     }
 
+    /// Weigh-ins read from a file, saved at once. Apple Health is not given old weigh-ins.
+    func addWeights(_ entries: [WeightEntry]) {
+        let added = WeightLog.additions(entries, to: weights)
+        guard !added.isEmpty else { return }
+        weights = (weights + added).sorted { $0.date < $1.date }
+        for entry in added { healthKit.markWeightKept(on: entry.date) }
+        applyWeightChange()
+        showStatus(String(localized: "\(added.count) pesées ajoutées"))
+    }
+
     func deleteWeight(on date: String) {
         weights.removeAll { $0.date == date }
         healthKit.markWeightRemoved(on: date)
