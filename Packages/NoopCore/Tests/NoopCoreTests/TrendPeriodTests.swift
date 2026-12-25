@@ -129,17 +129,25 @@ final class TrendPeriodTests: XCTestCase {
         XCTAssertEqual(browse.selected, "2026-12-01")
     }
 
-    func testAPastPeriodEndsOnTheSelectedBarWhenTheLengthChanges() {
+    func testALongerPeriodComesBackToTodayWhenItHoldsTheSelectedDay() {
         var browse = browse(.week, opening: "2026-12-10")
         browse.change(to: .quarter, today: today)
-        XCTAssertEqual(browse.end, "2026-12-10")
-        browse.change(to: .year, today: today)
-        XCTAssertEqual(browse.end, "2026-12-25", "The month of the day, not beyond today")
+        XCTAssertEqual(browse.end, today)
+        XCTAssertEqual(browse.selected, "2026-12-10")
 
         browse = self.browse(.week, opening: "2026-09-10")
         browse.change(to: .year, today: today)
-        XCTAssertEqual(browse.end, "2026-09-30")
+        XCTAssertEqual(browse.end, today, "December must not be missing")
         XCTAssertEqual(browse.barKey, "2026-09-30")
+    }
+
+    func testAnOlderPeriodEndsOnTheSelectedBar() {
+        var browse = browse(.week, opening: "2025-09-10")
+        browse.change(to: .quarter, today: today)
+        XCTAssertEqual(browse.end, "2025-09-10")
+        browse.change(to: .year, today: today)
+        XCTAssertEqual(browse.end, "2025-09-30")
+        XCTAssertEqual(browse.barKey, "2025-09-30")
     }
 
     func testTheSelectedBarHoldsTheSelectedDay() {

@@ -241,7 +241,8 @@ private struct PeriodChart: View {
             AxisMarks(values: .automatic(desiredCount: 4)) { axisValue in
                 AxisGridLine().foregroundStyle(NoopTheme.separator)
                 AxisValueLabel {
-                    if let value = axisValue.as(Double.self) {
+                    // Without any value, the scale would mean nothing.
+                    if let value = axisValue.as(Double.self), points.contains(where: { $0.value != nil }) {
                         Text(verbatim: series.format(value))
                             .font(.footnote)
                             .foregroundStyle(NoopTheme.textMuted)

@@ -26,7 +26,10 @@ struct PeriodBrowser<Content: View>: View {
                     ))
             }
             .frame(maxWidth: .infinity)
+            // Up to the edges of the screen: the first date under the chart is wider than its bar.
+            .padding(.horizontal, NoopTheme.Space.screen)
             .clipped()
+            .padding(.horizontal, -NoopTheme.Space.screen)
             .contentShape(Rectangle())
             // Beside the scrolling of the page and the touch of a bar, and only when mostly horizontal.
             .simultaneousGesture(

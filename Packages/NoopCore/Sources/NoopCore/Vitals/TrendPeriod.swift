@@ -151,12 +151,13 @@ public struct TrendBrowse: Equatable, Sendable {
         selectLastValue(value)
     }
 
-    /// The selected day stays. The current period stays current when it still holds it; a past one ends on
-    /// the selected bar.
+    /// The selected day stays: in the current period when it holds it, else in one that ends on its bar.
     public mutating func change(to period: TrendPeriod, today: String) {
-        let wasCurrent = end == today
         self.period = period
-        if wasCurrent, period.span(ending: today).contains(selected) { return }
+        if period.span(ending: today).contains(selected) {
+            end = today
+            return
+        }
         end = period.grouping == .month ? min(today, TrendSeries.lastOfMonth(selected)) : selected
     }
 

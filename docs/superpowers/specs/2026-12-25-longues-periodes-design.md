@@ -36,7 +36,7 @@ Approved by Youssef on 2026-12-25. App and NoopCore only: no server, BLE or Nutr
 - The swipe is horizontal only: it must not disturb vertical scrolling, the touch of a bar, or the system's back gesture from the left edge. The next period slides in; with Reduce Motion it changes without sliding.
 - The scale is computed for the shown period.
 - After a move, the last day (or bar) with a value of the new period is selected, else its last day.
-- Changing the length keeps the selected day inside the new period, which stays aligned on rolling steps from today only when it is the current one; elsewhere the new period ends on the selected day's bar.
+- Changing the length keeps the selected day: in the period that ends today when it holds that day, else in one that ends on the selected day's bar.
 - VoiceOver: the arrows move the period; a swipe on the chart still moves by one day or bar.
 - Pages opened from Vitals for a past day start with a period ending on that day, and can go forward to today.
 - Charts in the coach's messages do not change.
