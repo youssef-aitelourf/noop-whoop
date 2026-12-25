@@ -8,23 +8,21 @@ struct SimplifiedHome: View {
     @State private var index = 0
     @State private var stepsAuthorized = StepCounter.isAuthorized
 
+    /// Sleep does not need the strap: the card is there even without a night.
     private var metrics: [VitalsMetric] {
-        if appState.showsExamples || appState.hasWhoopData { return VitalsMetric.allCases }
-        return appState.asleepMinutes(on: appState.selectedDay.date) == nil ? [] : [.sleep]
+        appState.showsExamples || appState.hasWhoopData ? VitalsMetric.allCases : [.sleep]
     }
 
     var body: some View {
         let metrics = metrics
         VStack(spacing: NoopTheme.Space.m) {
             if !appState.showsExamples && !appState.hasWhoopData { StrapTile() }
-            if !metrics.isEmpty {
-                let shown = min(index, metrics.count - 1)
-                ScoreCard(metric: metrics[shown])
-                if metrics.count > 1 {
-                    HStack(spacing: NoopTheme.Space.m) {
-                        arrow("chevron.left", "Score précédent", to: (shown + metrics.count - 1) % metrics.count)
-                        arrow("chevron.right", "Score suivant", to: (shown + 1) % metrics.count)
-                    }
+            let shown = min(index, metrics.count - 1)
+            ScoreCard(metric: metrics[shown])
+            if metrics.count > 1 {
+                HStack(spacing: NoopTheme.Space.m) {
+                    arrow("chevron.left", "Score précédent", to: (shown + metrics.count - 1) % metrics.count)
+                    arrow("chevron.right", "Score suivant", to: (shown + 1) % metrics.count)
                 }
             }
             // Large and without the week chart, like the rest of this screen.

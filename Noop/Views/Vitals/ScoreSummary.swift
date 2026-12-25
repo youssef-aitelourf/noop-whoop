@@ -84,7 +84,7 @@ struct ScoreSummary {
     @MainActor
     init(_ metric: VitalsMetric, appState: AppState, date: String) {
         self.metric = metric
-        let day = appState.selectedDay
+        let day = appState.daySummary(on: date)
         var score: Double?
         if case .value(let value) = VitalsReader.reading(metric, in: day) { score = value }
         switch metric {
@@ -115,7 +115,11 @@ struct ScoreSummary {
             note = String(localized: "\(percent) du besoin")
             fraction = VitalsReader.fraction(metric, value: score)
         }
-        if figure == nil { missing = appState.missingReason(metric, on: date)?.label ?? String(localized: "Pas de données") }
+        guard figure == nil else { return }
+        // A night still to be scored is not a night without data.
+        missing = metric == .sleep && day.sleep == nil
+            ? String(localized: "Pas de données de sommeil")
+            : appState.missingReason(metric, on: date)?.label ?? String(localized: "Pas de données")
     }
 }
 
@@ -158,7 +162,10 @@ struct TileSummary {
                 let trend = Dictionary(uniqueKeysWithValues: WeightTrend.smoothed(weighIns).map { ($0.date, $0.kilograms) })
                 // Days without weighing carry no point: the line joins the weigh-ins.
                 line = points.compactMap { trend[$0.date] }
-                change = WeightChange(from: weighIns[0].kilograms, to: weighIns[weighIns.count - 1].kilograms, days: 30).text
+                change = WeightChange(
+                    from: weighIns[0].kilograms, to: weighIns[weighIns.count - 1].kilograms,
+                    over: TrendPeriod.month.spokenName
+                ).text
             }
             return
         }
@@ -187,7 +194,7 @@ struct WeightChange {
 
     var text: String { "\(amount) \(period)" }
 
-    init(from first: Double, to last: Double, days: Int) {
+    init(from first: Double, to last: Double, over span: String) {
         let delta = ((last - first) * 10).rounded() / 10
         let kilograms = VitalsTile.weight.format(abs(delta))
         if delta > 0 {
@@ -200,6 +207,6 @@ struct WeightChange {
             symbol = nil
             amount = String(localized: "Stable")
         }
-        period = String(localized: "en \(days) jours")
+        period = String(localized: "en \(span)")
     }
 }

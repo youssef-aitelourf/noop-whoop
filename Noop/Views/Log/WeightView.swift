@@ -6,18 +6,46 @@ struct WeightView: View {
     var date: String?
 
     @Environment(AppState.self) private var appState
-    @State private var days = 30
+    @State private var opened: TrendBrowse?
     @State private var showEntry = false
 
     private var loggedDate: String { date ?? appState.selectedDay.date }
 
+    private var browse: Binding<TrendBrowse> {
+        Binding(
+            get: { opened ?? TrendBrowse(period: .month, opening: loggedDate, today: LocalDay.today) },
+            set: { opened = $0 }
+        )
+    }
+
     var body: some View {
-        let points = appState.trend(for: .weight, days: days, ending: loggedDate)
+        let history = appState.tileHistory(.weight, shown: loggedDate)
+        let shown = browse.wrappedValue
+        let window = TrendWindow(shown, series: weightStyle(history), history: history)
+        // Every weigh-in of the period, whatever the bars gather.
+        let weighIns = shown.span.days.map { TrendPoint(date: $0, value: history.value($0)) }
         ScrollView {
             LazyVStack(alignment: .leading, spacing: NoopTheme.Space.m) {
-                WeightHeader(date: loggedDate, points: points)
-                PeriodPicker(days: $days)
-                WeightChart(points: points)
+                WeightHeader(date: loggedDate, points: weighIns, period: shown.period)
+                PeriodPicker(period: Binding(
+                    get: { browse.wrappedValue.period },
+                    set: { browse.wrappedValue.change(to: $0, today: LocalDay.today) }
+                ))
+                PeriodBrowser(browse: browse, history: history) {
+                    if window.grouping == .day {
+                        WeightChart(points: window.points, selection: TrendWindow.selection(browse))
+                    } else {
+                        TrendChart(
+                            points: window.points, series: window.series, grouping: window.grouping,
+                            selection: TrendWindow.selection(browse)
+                        )
+                    }
+                }
+                if window.grouping != .day {
+                    BarSummary(window: window, key: shown.barKey) {
+                        browse.wrappedValue.showDays(value: history.value)
+                    }
+                }
                 WeightImportButton()
                 WeightHistory()
             }
@@ -40,12 +68,17 @@ struct WeightView: View {
             WeightEntrySheet(date: loggedDate)
         }
     }
+
+    private func weightStyle(_ history: TrendHistory) -> TrendSeriesStyle {
+        .tile(.weight, title: VitalsTile.weight.title) { history }
+    }
 }
 
 /// Last weight, then the change between the first and last weigh-in of the period.
 private struct WeightHeader: View {
     let date: String
     let points: [TrendPoint]
+    let period: TrendPeriod
 
     @Environment(AppState.self) private var appState
 
@@ -84,7 +117,7 @@ private struct WeightHeader: View {
     private func change(alignment: HorizontalAlignment) -> some View {
         if let stats = PeriodStats(points) {
             if stats.count > 1 {
-                let change = WeightChange(from: stats.first, to: stats.last, days: points.count)
+                let change = WeightChange(from: stats.first, to: stats.last, over: period.spokenName)
                 VStack(alignment: alignment, spacing: NoopTheme.Space.xxs) {
                     HStack(spacing: NoopTheme.Space.xs) {
                         if let symbol = change.symbol {
@@ -99,7 +132,7 @@ private struct WeightHeader: View {
                     note(change.period)
                 }
             } else {
-                note(String(localized: "Une seule pesée sur \(points.count) jours"))
+                note(String(localized: "Une seule pesée sur \(period.spokenName)"))
             }
         }
     }

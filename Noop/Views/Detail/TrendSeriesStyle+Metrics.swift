@@ -4,7 +4,7 @@ import SwiftUI
 extension TrendSeriesStyle {
     /// Recovery, strain or sleep, in share of the need. `days` gives the strain target of each day.
     static func score(
-        _ metric: VitalsMetric, days: [DaySummary], points: @escaping (Int) -> [TrendPoint]
+        _ metric: VitalsMetric, days: [DaySummary], history: @escaping () -> TrendHistory = { TrendHistory() }
     ) -> TrendSeriesStyle {
         let daysByDate = Dictionary(days.map { ($0.date, $0) }, uniquingKeysWith: { _, last in last })
         return TrendSeriesStyle(
@@ -26,13 +26,13 @@ extension TrendSeriesStyle {
             barColor: metric == .recovery
                 ? { point in point.value.map { NoopTheme.recoveryColor(for: $0) } ?? metric.tint }
                 : nil,
-            points: points
+            history: history
         )
     }
 
     static func tile(
         _ tile: VitalsTile, title: String, startsAtZero: Bool = false,
-        points: @escaping (Int) -> [TrendPoint]
+        history: @escaping () -> TrendHistory = { TrendHistory() }
     ) -> TrendSeriesStyle {
         TrendSeriesStyle(
             title: title,
@@ -40,7 +40,9 @@ extension TrendSeriesStyle {
             format: tile.format,
             barText: { tile.figure($0).number },
             startsAtZero: startsAtZero,
-            points: points
+            averagesPerDay: tile == .calories || tile == .steps,
+            keepsLine: tile == .weight || tile == .skinTemp,
+            history: history
         )
     }
 }

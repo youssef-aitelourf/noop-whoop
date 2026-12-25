@@ -49,15 +49,16 @@ final class SessionHistoryTests: XCTestCase {
         XCTAssertEqual(points.map(\.date), ["2026-12-23", "2026-12-24", "2026-12-25"])
         // A rest day has no value rather than zero minutes.
         XCTAssertEqual(points.map(\.value), [nil, 80, nil])
-        XCTAssertEqual(all.within(points).count, 2)
-        XCTAssertEqual(all.within(points).minutes, 80)
+        let span = DaySpan(start: points[0].date, end: points[2].date)
+        XCTAssertEqual(all.within(span).count, 2)
+        XCTAssertEqual(all.within(span).minutes, 80)
     }
 
     func testSessionsOutsideThePeriodAreNotTotalled() {
         let all = entries([session("2026-12-01", "2026-12-01T10:00:00Z", 30)])
-        let points = SessionHistory.points(all, ending: "2026-12-25", count: 7)
-        XCTAssertEqual(all.within(points), [])
-        XCTAssertNil(all.within(points).kilocalories)
+        let span = DaySpan(start: "2026-12-19", end: "2026-12-25")
+        XCTAssertEqual(all.within(span), [])
+        XCTAssertNil(all.within(span).kilocalories)
     }
 
     func testSessionsPageOpensOnTheLatestDayWithOne() {

@@ -61,6 +61,16 @@
         }
       }
     },
+    "%@ en moyenne" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ on average"
+          }
+        }
+      }
+    },
     "%@ g au-dessus" : {
       "localizations" : {
         "en" : {
@@ -77,6 +87,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ kcal"
+          }
+        }
+      }
+    },
+    "%@ par jour" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ per day"
           }
         }
       }
@@ -211,6 +231,86 @@
         }
       }
     },
+    "%@, %lld mois" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$@, %2$lld month"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$@, %2$lld months"
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$@, %2$lld mois"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$@, %2$lld mois"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%@, %lld semaines" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$@, %2$lld week"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$@, %2$lld weeks"
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$@, %2$lld semaine"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$@, %2$lld semaines"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%@, en grammes" : {
       "localizations" : {
         "en" : {
@@ -271,6 +371,46 @@
         }
       }
     },
+    "%lld an" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld year"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld years"
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld an"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld ans"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld bpm" : {
       "localizations" : {
         "en" : {
@@ -287,6 +427,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld dBm"
+          }
+        }
+      }
+    },
+    "%lld j" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld d"
           }
         }
       }
@@ -404,6 +554,56 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "%lld lignes n'ont pas pu être lues."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld m" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld mo"
+          }
+        }
+      }
+    },
+    "%lld mois" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld month"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld months"
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld mois"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld mois"
                 }
               }
             }
@@ -551,6 +751,16 @@
         }
       }
     },
+    "1 an" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 yr"
+          }
+        }
+      }
+    },
     "1. Crée une application sur developer-dashboard.whoop.com." : {
       "localizations" : {
         "en" : {
@@ -611,6 +821,26 @@
         }
       }
     },
+    "7 dernières nuits : %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last 7 nights: %@"
+          }
+        }
+      }
+    },
+    "Aucune mesure sur %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No measurement over %@."
+          }
+        }
+      }
+    },
     "Aucune pesée n'a été trouvée dans ce fichier." : {
       "localizations" : {
         "en" : {
@@ -637,6 +867,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Figures"
+          }
+        }
+      }
+    },
+    "en moyenne" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "on average"
           }
         }
       }
@@ -677,6 +917,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Import a file"
+          }
+        }
+      }
+    },
+    "Jours avec une séance" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Days with a session"
+          }
+        }
+      }
+    },
+    "Jours mesurés" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Days measured"
+          }
+        }
+      }
+    },
+    "kcal par jour, en moyenne" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "kcal per day, on average"
           }
         }
       }
@@ -731,12 +1001,62 @@
         }
       }
     },
+    "Mois" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Month"
+          }
+        }
+      }
+    },
+    "Mois sans mesure : %lld." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Months without a measurement: %lld."
+          }
+        }
+      }
+    },
     "Moyenne des jours terminés : %@" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Average of finished days: %@"
+          }
+        }
+      }
+    },
+    "Moyenne par jour" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Average per day"
+          }
+        }
+      }
+    },
+    "Moyenne sur %@ : %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Average over %@: %@"
+          }
+        }
+      }
+    },
+    "Noop utilise Apple Santé pour compléter ton poids, tes pas, tes séances, ton sommeil, ton cœur et ta respiration, jusqu'à deux ans en arrière, et pour y enregistrer tes repas. Ton poids, tes pas et tes séances sont aussi copiés sur ton serveur Noop si tu y es connecté." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noop uses Apple Health to fill in your weight, steps, workouts, sleep, heart and breathing up to two years back, and to save your meals there. Your weight, steps and workouts are also copied to your Noop server if you are signed in to it."
           }
         }
       }
@@ -751,6 +1071,66 @@
         }
       }
     },
+    "Par mois, de %@ à %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "By month, from %@ to %@."
+          }
+        }
+      }
+    },
+    "Par semaine, de %@ à %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "By week, from %@ to %@."
+          }
+        }
+      }
+    },
+    "Pas de données de sommeil" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No sleep data"
+          }
+        }
+      }
+    },
+    "Pas et distance" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Steps and distance"
+          }
+        }
+      }
+    },
+    "Période précédente" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Previous period"
+          }
+        }
+      }
+    },
+    "Période suivante" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next period"
+          }
+        }
+      }
+    },
     "Rien à ajouter" : {
       "localizations" : {
         "en" : {
@@ -761,12 +1141,82 @@
         }
       }
     },
+    "Régler Apple Santé" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set up Apple Health"
+          }
+        }
+      }
+    },
+    "Semaine" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Week"
+          }
+        }
+      }
+    },
+    "Semaines sans mesure : %lld." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weeks without a measurement: %lld."
+          }
+        }
+      }
+    },
+    "Sur %@ : moyenne %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Over %@: average %@."
+          }
+        }
+      }
+    },
+    "Total" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Total"
+          }
+        }
+      }
+    },
+    "Une montre, l'iPhone ou une autre app doit enregistrer ton sommeil dans Apple Santé." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A watch, the iPhone or another app has to record your sleep in Apple Health."
+          }
+        }
+      }
+    },
     "Une pesée à ajouter, le %@." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "One weigh-in to add, on %@."
+          }
+        }
+      }
+    },
+    "Voir jour par jour" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "See day by day"
           }
         }
       }
@@ -4931,16 +5381,6 @@
         }
       }
     },
-    "Pas et distance (30 jours)" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Steps and distance (30 days)"
-          }
-        }
-      }
-    },
     "Pas plus de 5 000 g à la fois." : {
       "localizations" : {
         "en" : {
@@ -8781,12 +9221,12 @@
         }
       }
     },
-    "Une seule pesée sur %lld jours" : {
+    "Une seule pesée sur %@" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Only one weigh-in in %lld days"
+            "value" : "Only one weigh-in in %@"
           }
         }
       }
@@ -8801,12 +9241,12 @@
         }
       }
     },
-    "en %lld jours" : {
+    "en %@" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "in %lld days"
+            "value" : "in %@"
           }
         }
       }
@@ -8907,16 +9347,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The total comes from the strap or WHOOP and already includes exercise, so workouts are not added to it."
-          }
-        }
-      }
-    },
-    "Noop utilise Apple Santé pour compléter ton poids, tes pas, tes séances, ton sommeil, ton cœur et ta respiration (30 jours), et pour y enregistrer tes repas. Ton poids, tes pas et tes séances sont aussi copiés sur ton serveur Noop si tu y es connecté." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Noop uses Apple Health to fill in your weight, steps, workouts, sleep, heart and breathing (30 days), and to save your meals there. Your weight, steps and workouts are also copied to your Noop server if you are signed in to it."
           }
         }
       }

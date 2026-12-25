@@ -7,6 +7,8 @@ import SwiftUI
 struct TrendChart: View {
     let points: [TrendPoint]
     let series: TrendSeriesStyle
+    /// What each point stands for.
+    var grouping: TrendPeriod.Grouping = .day
     /// Lower, for a chart in a conversation.
     var isCompact = false
     /// The day touched. With it, every day can be, even one without a value.
@@ -14,17 +16,27 @@ struct TrendChart: View {
 
     var body: some View {
         let stats = PeriodStats(points)
-        if stats != nil || selection != nil {
+        if stats != nil || (selection != nil && series.keepsEmptyDays) {
             content(stats)
                 // Larger labels would run into each other.
                 .dynamicTypeSize(...DynamicTypeSize.accessibility1)
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel(Text("\(series.title), \(points.count) jours"))
-                .accessibilityChartDescriptor(TrendChartDescriptor(points: points, stats: stats, series: series))
-                .modifier(DaySteps(points: points, series: series, selection: selection))
+                .accessibilityLabel(label)
+                .accessibilityChartDescriptor(TrendChartDescriptor(
+                    points: points, stats: stats, series: series, grouping: grouping
+                ))
+                .modifier(DaySteps(points: points, series: series, grouping: grouping, selection: selection))
                 .noopFeedback(.selection, trigger: selection?.wrappedValue)
         } else {
             EmptyStateView(symbol: "chart.bar", message: "Aucune donnée sur cette période.")
+        }
+    }
+
+    private var label: Text {
+        switch grouping {
+        case .day: Text("\(series.title), \(points.count) jours")
+        case .week: Text("\(series.title), \(points.count) semaines")
+        case .month: Text("\(series.title), \(points.count) mois")
         }
     }
 
@@ -32,15 +44,17 @@ struct TrendChart: View {
     // (weight, temperature, oxygen): those get a line and points on a tight scale instead.
     @ViewBuilder
     private func content(_ stats: PeriodStats?) -> some View {
-        let usesLine = stats.map { !series.startsAtZero && $0.minimum > $0.maximum * 0.9 } ?? false
-        if !usesLine && points.count <= 7 {
+        let usesLine = stats.map {
+            !series.startsAtZero && ((series.keepsLine && grouping != .day) || $0.minimum > $0.maximum * 0.9)
+        } ?? false
+        if !usesLine && grouping == .day && points.count <= 7 {
             WeekBars(
                 points: points, series: series, average: average, heightScale: isCompact ? 0.6 : 1,
                 selection: selection
             )
         } else {
             PeriodChart(
-                points: points, series: series, usesLine: usesLine, average: average,
+                points: points, series: series, grouping: grouping, usesLine: usesLine, average: average,
                 heightScale: isCompact ? 0.6 : 1, selection: selection
             )
         }
@@ -101,12 +115,10 @@ private struct WeekBars: View {
             if let selection {
                 HStack(spacing: NoopTheme.Space.xs) {
                     ForEach(points) { point in
-                        Button {
-                            selection.wrappedValue = point.date
-                        } label: {
-                            Color.clear.contentShape(Rectangle())
-                        }
-                        .buttonStyle(.pressable)
+                        // A tap, not a button: a button also fires at the end of a swipe to another period.
+                        Color.clear
+                            .contentShape(Rectangle())
+                            .onTapGesture { selection.wrappedValue = point.date }
                     }
                 }
             }
@@ -155,6 +167,7 @@ private struct WeekBars: View {
 private struct PeriodChart: View {
     let points: [TrendPoint]
     let series: TrendSeriesStyle
+    let grouping: TrendPeriod.Grouping
     let usesLine: Bool
     var average: Double?
     let heightScale: Double
@@ -178,7 +191,9 @@ private struct PeriodChart: View {
     var body: some View {
         VStack(alignment: .leading, spacing: NoopTheme.Space.xs) {
             if let shown {
-                Text("\(DayKey.long(shown.date)) : \(series.text(shown.value))")
+                Text(verbatim: grouping == .day
+                    ? String(localized: "\(DayKey.long(shown.date)) : \(series.text(shown.value))")
+                    : "\(grouping.name(shown.date)) · \(series.barText(of: shown.value))")
                     .font(.subheadline.weight(.semibold))
                     .monospacedDigit()
                     .foregroundStyle(NoopTheme.textPrimary)
@@ -226,7 +241,8 @@ private struct PeriodChart: View {
             AxisMarks(values: .automatic(desiredCount: 4)) { axisValue in
                 AxisGridLine().foregroundStyle(NoopTheme.separator)
                 AxisValueLabel {
-                    if let value = axisValue.as(Double.self) {
+                    // Without any value, the scale would mean nothing.
+                    if let value = axisValue.as(Double.self), points.contains(where: { $0.value != nil }) {
                         Text(verbatim: series.format(value))
                             .font(.footnote)
                             .foregroundStyle(NoopTheme.textMuted)
@@ -284,23 +300,30 @@ private struct PeriodChart: View {
 
     /// Counted from the highlighted day, so it always has a label.
     private var labelledDates: Set<String> {
+        let every = switch grouping {
+        case .day: points.count <= 7 ? 1 : (points.count <= 14 ? 3 : 7)
+        case .week: points.count <= 13 ? 4 : 8
+        case .month: 3
+        }
         // Half as many with large text, where they would overlap.
-        let step = (points.count <= 7 ? 1 : (points.count <= 14 ? 3 : 7)) * (typeSize.isAccessibilitySize ? 2 : 1)
+        let step = every * (typeSize.isAccessibilitySize ? 2 : 1)
         let anchor = points.firstIndex { $0.date == highlighted } ?? points.count - 1
         return Set(points.enumerated().filter { ($0.offset - anchor) % step == 0 }.map(\.element.date))
     }
 
     private func axisLabel(_ date: String) -> String {
-        points.count <= 7
+        if grouping == .month { return DayKey.format(date, .dateTime.month(.abbreviated)) }
+        return grouping == .day && points.count <= 7
             ? DayKey.format(date, .dateTime.weekday(.abbreviated))
             : DayKey.format(date, .dateTime.day().month(.abbreviated))
     }
 }
 
-/// VoiceOver moves the selection, one day per swipe.
-private struct DaySteps: ViewModifier {
+/// VoiceOver moves the selection, one day or bar per swipe.
+struct DaySteps: ViewModifier {
     let points: [TrendPoint]
     let series: TrendSeriesStyle
+    var grouping: TrendPeriod.Grouping = .day
     let selection: Binding<String>?
 
     func body(content: Content) -> some View {
@@ -308,7 +331,7 @@ private struct DaySteps: ViewModifier {
             let index = points.firstIndex { $0.date == selection.wrappedValue }
             content
                 .accessibilityValue(index.map {
-                    String(localized: "\(DayKey.long(points[$0].date)) : \(series.text(points[$0].value))")
+                    String(localized: "\(grouping.name(points[$0].date)) : \(series.barText(of: points[$0].value, grouping))")
                 } ?? "")
                 .accessibilityAdjustableAction { direction in
                     guard let index else { return }
@@ -326,11 +349,12 @@ struct TrendChartDescriptor: AXChartDescriptorRepresentable {
     let points: [TrendPoint]
     let stats: PeriodStats?
     let series: TrendSeriesStyle
+    var grouping: TrendPeriod.Grouping = .day
 
     func makeChartDescriptor() -> AXChartDescriptor {
         let format = series.format
         let days = points.compactMap { point in
-            point.value.map { (name: DayKey.long(point.date), value: $0) }
+            point.value.map { (name: grouping.name(point.date), value: $0) }
         }
         let low = stats?.minimum ?? 0
         let high = stats?.maximum ?? 0
@@ -343,7 +367,7 @@ struct TrendChartDescriptor: AXChartDescriptorRepresentable {
             title: series.title,
             summary: series.spokenSummary ?? summary,
             xAxis: AXCategoricalDataAxisDescriptor(
-                title: String(localized: "Jour"), categoryOrder: days.map(\.name)
+                title: grouping.axisTitle, categoryOrder: days.map(\.name)
             ),
             yAxis: AXNumericDataAxisDescriptor(
                 title: series.title,

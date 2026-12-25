@@ -5,6 +5,7 @@ import SwiftUI
 /// Weigh-ins of the period. From 5 up, as circles around a smoothed trend line; points only before.
 struct WeightChart: View {
     let points: [TrendPoint]
+    @Binding var selection: String
 
     @Environment(AppState.self) private var appState
     @ScaledMetric(relativeTo: .body) private var height = 220.0
@@ -14,24 +15,26 @@ struct WeightChart: View {
     var body: some View {
         if let stats = PeriodStats(points) {
             let trend = trend(shows: stats.count >= Self.weighInsForTrend)
+            let series = TrendSeriesStyle(title: VitalsTile.weight.title, format: VitalsTile.weight.format)
+            let shown = points.first { $0.date == selection }
             VStack(alignment: .leading, spacing: NoopTheme.Space.xs) {
+                if let shown {
+                    Text("\(DayKey.long(shown.date)) : \(series.text(shown.value))")
+                        .font(.subheadline.weight(.semibold))
+                        .monospacedDigit()
+                        .foregroundStyle(NoopTheme.textPrimary)
+                }
                 chart(stats, trend: trend)
                     .frame(height: height)
                     // Larger labels would run into each other.
                     .dynamicTypeSize(...DynamicTypeSize.accessibility1)
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(Text("\(VitalsTile.weight.title), \(points.count) jours"))
-                    .accessibilityChartDescriptor(TrendChartDescriptor(
-                        points: points,
-                        stats: stats,
-                        series: TrendSeriesStyle(
-                            title: VitalsTile.weight.title,
-                            format: VitalsTile.weight.format,
-                            points: { _ in points }
-                        )
-                    ))
+                    .accessibilityChartDescriptor(TrendChartDescriptor(points: points, stats: stats, series: series))
+                    .modifier(DaySteps(points: points, series: series, selection: $selection))
                 if !trend.isEmpty { legend }
             }
+            .noopFeedback(.selection, trigger: selection)
         } else {
             EmptyStateView(symbol: "scalemass", message: "Aucune donnée sur cette période.")
         }
@@ -49,10 +52,16 @@ struct WeightChart: View {
                 if let value = point.value {
                     PointMark(x: .value("Jour", point.date), y: .value("Poids", value))
                         .symbol {
+                            let size: CGFloat = point.date == selection ? 14 : 10
                             if trend.isEmpty {
-                                Circle().fill(NoopTheme.textPrimary).frame(width: 9, height: 9)
+                                Circle().fill(NoopTheme.textPrimary).frame(width: size - 1, height: size - 1)
                             } else {
-                                Circle().strokeBorder(NoopTheme.textSecondary, lineWidth: 2).frame(width: 10, height: 10)
+                                Circle()
+                                    .strokeBorder(
+                                        point.date == selection ? NoopTheme.textPrimary : NoopTheme.textSecondary,
+                                        lineWidth: 2
+                                    )
+                                    .frame(width: size, height: size)
                             }
                         }
                 }
@@ -83,6 +92,19 @@ struct WeightChart: View {
                 AxisValueLabel()
                     .font(.footnote)
                     .foregroundStyle(NoopTheme.textMuted)
+            }
+        }
+        // A tap rather than a drag, which would hold the scrolling of the page.
+        .chartOverlay { proxy in
+            GeometryReader { geometry in
+                Color.clear
+                    .contentShape(Rectangle())
+                    .onTapGesture { location in
+                        guard let frame = proxy.plotFrame,
+                              let date = proxy.value(atX: location.x - geometry[frame].origin.x, as: String.self)
+                        else { return }
+                        selection = date
+                    }
             }
         }
     }

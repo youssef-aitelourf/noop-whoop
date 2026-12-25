@@ -115,7 +115,7 @@ private struct VitalsBoard: View {
                     ScoreCard(metric: .sleep)
                 } else {
                     StrapTile()
-                    if hasSleep { ScoreCard(metric: .sleep) }
+                    ScoreCard(metric: .sleep)
                 }
             } else if scores {
                 RecoveryTile()
@@ -126,15 +126,11 @@ private struct VitalsBoard: View {
                 .fixedSize(horizontal: false, vertical: true)
             } else {
                 StrapTile()
-                if hasSleep { ScoreTile(metric: .sleep) }
+                ScoreTile(metric: .sleep)
             }
             SessionsCard()
             VitalsTileSection(oneColumn: oneColumn)
         }
-    }
-
-    private var hasSleep: Bool {
-        appState.asleepMinutes(on: appState.selectedDay.date) != nil
     }
 }
 

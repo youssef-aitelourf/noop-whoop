@@ -12,7 +12,8 @@ extension AppState {
             workouts: days.flatMap { day in day.workouts.map { (date: day.date, workout: $0) } },
             merges: hasWhoopData
         ) { date in
-            WeightLog.value(on: date, in: weights) ?? weights.first?.kilograms
+            // Sorted by date: the latest weigh-ins are found first.
+            (weights.last { $0.date <= date } ?? weights.first)?.kilograms
         }
     }
 }

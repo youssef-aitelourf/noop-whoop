@@ -98,6 +98,8 @@ final class AppState {
     /// Whose conversation is on screen.
     @ObservationIgnored private var conversationAccount: NutritionStore.Account?
     @ObservationIgnored private var hasReportedHealthWriteFailure = false
+    /// The read of two years of Apple Health under way.
+    @ObservationIgnored private var longHealthRead: Task<Void, Never>?
     /// Debug samples: never saved, never filed.
     var sampleCoachMessages: [CoachMessage] = []
     var isSyncingWhoop: Bool = false
@@ -341,6 +343,13 @@ final class AppState {
             : snapshot.latestDay
     }
 
+    /// Any day, with or without data.
+    func daySummary(on date: String) -> DaySummary {
+        if date == selectedDay.date { return selectedDay }
+        return snapshot.days.first { $0.date == date }
+            ?? NoopAnalyticsEngine.emptyDay(date: date, journal: journalEnabled ? journalEntries : [:])
+    }
+
     /// The coach needs measurements: on a day without any, it talks about the latest one.
     var coachDay: DaySummary {
         if let day = snapshot.days.first(where: { $0.date == selectedDate }) { return day }
@@ -570,7 +579,7 @@ final class AppState {
         return VitalsSources.usualRange(values)
     }
 
-    private func sensorSeries(
+    func sensorSeries(
         _ tile: VitalsTile, dates: [String], shown: String, singleSource: Bool = false
     ) -> [String: Double] {
         VitalsSources.series(
@@ -581,9 +590,16 @@ final class AppState {
 
     /// Example data never counts as a measurement. Nil when nothing real is known.
     func energyBurned(on date: String, now: Date = Date()) -> EnergyBurned? {
+        energyBurned(on: date, day: whoopDay(on: date), sessions: sessions(on: date), now: now)
+    }
+
+    /// The same with the day and its sessions already looked up.
+    func energyBurned(on date: String, day: DaySummary?, sessions: [ManualSession], now: Date) -> EnergyBurned? {
         EnergyExpenditure.resolve(
-            whoop: measuredEnergy(on: date),
-            estimated: estimatedEnergy(on: date, now: now, correction: energyCorrection?.kilocaloriesPerDay ?? 0)
+            whoop: measuredEnergy(day),
+            estimated: estimatedEnergy(
+                on: date, sessions: sessions, now: now, correction: energyCorrection?.kilocaloriesPerDay ?? 0
+            )
         )
     }
 
@@ -610,8 +626,8 @@ final class AppState {
         WeightLog.value(on: date, in: weights) ?? weights.first?.kilograms
     }
 
-    private func measuredEnergy(on date: String) -> EnergyBurned? {
-        guard !showsExamples, let day = whoopDay(on: date) else { return nil }
+    private func measuredEnergy(_ day: DaySummary?) -> EnergyBurned? {
+        guard !showsExamples, let day else { return nil }
         return EnergyExpenditure.measured(
             cycleKilojoules: day.cycle?.score?.kilojoules ?? 0,
             workoutKilojoules: day.workouts.compactMap { $0.score?.kilojoules }
@@ -623,19 +639,21 @@ final class AppState {
     /// would end up in the correction. Someone who never shares their steps keeps every day.
     func uncorrectedEstimate(on date: String) -> EnergyCalibration.DayEstimate? {
         guard stepsByDay.isEmpty || stepsByDay[date] != nil,
-              let energy = estimatedEnergy(on: date, now: Date(), correction: 0),
+              let energy = estimatedEnergy(on: date, sessions: sessions(on: date), now: Date(), correction: 0),
               case .estimated(let resting, _, _, _) = energy
         else { return nil }
         return EnergyCalibration.DayEstimate(total: energy.total, resting: resting)
     }
 
-    private func estimatedEnergy(on date: String, now: Date, correction: Double) -> EnergyBurned? {
+    private func estimatedEnergy(
+        on date: String, sessions: [ManualSession], now: Date, correction: Double
+    ) -> EnergyBurned? {
         guard let profile = nutrition.profile, date <= LocalDay.today,
               let kilograms = weightForEnergy(on: date)
         else { return nil }
         return EnergyExpenditure.estimated(
             profile: profile, kilograms: kilograms, date: date, now: now,
-            steps: stepsByDay[date] ?? 0, meters: metersByDay[date], sessions: sessions.filter { $0.date == date },
+            steps: stepsByDay[date] ?? 0, meters: metersByDay[date], sessions: sessions,
             activity: dayActivity ?? .seated, correction: correction
         )
     }
@@ -681,7 +699,7 @@ final class AppState {
         }
     }
 
-    private var daysByDate: [String: DaySummary] {
+    var daysByDate: [String: DaySummary] {
         Dictionary(snapshot.days.map { ($0.date, $0) }, uniquingKeysWith: { _, last in last })
     }
 
@@ -860,6 +878,7 @@ final class AppState {
 
     func disableHealthKit() {
         healthKit.isEnabled = false
+        healthKit.forgetLongRead()
         phoneDays = [:]
         healthKitError = nil
         persist()
@@ -868,6 +887,7 @@ final class AppState {
 
     func updateHealthKitPreference(_ update: (inout HealthKitSyncPreferences) -> Void) {
         update(&healthKit)
+        healthKit.forgetUnreadKinds()
         persist()
         if healthKit.isEnabled {
             Task {
@@ -889,49 +909,16 @@ final class AppState {
         do {
             // Types added by an update are asked for once.
             try await healthKitService.requestNewAuthorization(preferences: healthKit)
-            let imported = try await healthKitService.fetchRecentData(days: 30, preferences: healthKit)
-            var changed = false
-            var weightsChanged = false
-
-            if healthKit.syncSteps {
-                let mergedSteps = HealthKitSyncLogic.mergeSteps(local: stepsByDay, imported: imported.steps)
-                let mergedMeters = HealthKitSyncLogic.mergeMeters(local: metersByDay, imported: imported.meters)
-                if mergedSteps != stepsByDay || mergedMeters != metersByDay {
-                    stepsByDay = mergedSteps
-                    metersByDay = mergedMeters
-                    changed = true
-                }
-            }
-
-            if healthKit.syncWeight {
-                let mergedWeights = HealthKitSyncLogic.mergeWeights(
-                    local: weights, imported: imported.weights, removed: healthKit.removedWeightDays ?? []
-                )
-                if mergedWeights != weights {
-                    weights = mergedWeights
-                    weightsChanged = true
-                    changed = true
-                }
-            }
-
-            if healthKit.syncWorkouts {
-                let mergedWorkouts = HealthKitSyncLogic.mergeWorkouts(
-                    local: sessions, imported: imported.workouts, removed: healthKit.removedWorkouts ?? []
-                )
-                if mergedWorkouts != sessions {
-                    sessions = mergedWorkouts
-                    changed = true
-                }
-            }
-
-            let days = TrendSeries.points(ending: LocalDay.today, count: 90) { _ in nil }.map(\.date)
-            let vitals = healthKit.readsVitals
-                ? PhoneHealthDay.merging(phoneDays, imported: imported.vitals, from: days[60], keepingFrom: days[0])
-                : [:]
-            if vitals != phoneDays {
-                phoneDays = vitals
-                changed = true
-            }
+            let imported = try await healthKitService.fetchRecentData(
+                days: HealthRecords.recentDays, preferences: healthKit
+            )
+            let merged = healthRecords.merging(
+                imported, kinds: healthKit.readKinds, removedWeightDays: healthKit.removedWeightDays ?? [],
+                removedWorkouts: healthKit.removedWorkouts ?? [], today: LocalDay.today, isLongRead: false
+            )
+            let changed = merged != healthRecords
+            let weightsChanged = merged.weights != weights
+            adopt(merged)
 
             healthKit.lastSyncedAt = Date()
             if weightsChanged {
@@ -943,12 +930,70 @@ final class AppState {
             if !silent {
                 showStatus(String(localized: "Apple Santé synchronisé"))
             }
+            readHealthHistoryIfNeeded()
         } catch {
             let message = error.localizedDescription
             healthKitError = message
             if !silent {
                 showError(message)
             }
+        }
+    }
+
+    private var healthRecords: HealthRecords {
+        HealthRecords(
+            steps: stepsByDay, meters: metersByDay, weights: weights, sessions: sessions, phoneDays: phoneDays
+        )
+    }
+
+    /// Only what differs is written, so that unchanged data redraws nothing.
+    private func adopt(_ records: HealthRecords) {
+        if records.steps != stepsByDay { stepsByDay = records.steps }
+        if records.meters != metersByDay { metersByDay = records.meters }
+        if records.weights != weights { weights = records.weights }
+        if records.sessions != sessions { sessions = records.sessions }
+        if records.phoneDays != phoneDays { phoneDays = records.phoneDays }
+    }
+
+    /// Apart from the sync, so that no screen waits for it.
+    private func readHealthHistoryIfNeeded() {
+        guard longHealthRead == nil, !isStorageBlocked, !healthKit.pendingLongRead.isEmpty else { return }
+        longHealthRead = Task {
+            await readHealthHistory()
+            longHealthRead = nil
+        }
+    }
+
+    /// Two years, once for each kind. A failure says nothing and is tried again at the next sync.
+    private func readHealthHistory() async {
+        let kinds = healthKit.pendingLongRead
+        guard let imported = try? await healthKitService.fetchRecentData(
+            days: HealthRecords.keptDays, preferences: healthKit.restricted(to: kinds)
+        ) else { return }
+        while healthKit.isEnabled {
+            let wanted = kinds.intersection(healthKit.readKinds)
+            let before = healthRecords
+            let removedWeightDays = healthKit.removedWeightDays ?? []
+            let removedWorkouts = healthKit.removedWorkouts ?? []
+            let today = LocalDay.today
+            let merged = await Task.detached {
+                before.merging(
+                    imported, kinds: wanted, removedWeightDays: removedWeightDays,
+                    removedWorkouts: removedWorkouts, today: today, isLongRead: true
+                )
+            }.value
+            // Changed meanwhile: merged again with what is there now.
+            guard before == healthRecords, wanted == kinds.intersection(healthKit.readKinds) else { continue }
+
+            // Only the latest weigh-in scores the strap: older ones must not start that work again.
+            let latestWeightChanged = merged.weights.last != weights.last
+            adopt(merged)
+            if latestWeightChanged { rebuildWithNewBody() }
+            let read = wanted.subtracting(imported.incompleteKinds)
+            healthKit.markLongRead(read)
+            // Marked in the same file as the data: not kept when that file could not be written.
+            if await !persistAndWait() { healthKit.forgetLongRead(read) }
+            return
         }
     }
 
@@ -1044,6 +1089,7 @@ final class AppState {
         let phone = showsExamples
             ? CoachPhoneData()
             : CoachPhoneData(days: phoneDays, steps: stepsByDay, weights: weights, sessions: sessions)
+                .recent(today: LocalDay.today)
         let reply = await coachService.reply(
             userMessage: trimmed,
             history: priorHistory,
@@ -1441,7 +1487,24 @@ final class AppState {
     /// The state is taken now, then encoded and written off the main thread, in order.
     func persist() {
         guard !isStorageBlocked else { return }
-        let state = PersistedNoopState(
+        try? NoopPersistence.shared.enqueueState(persistedState)
+        backup.scheduleSync()
+    }
+
+    /// The same, saying whether the state reached the disk.
+    private func persistAndWait() async -> Bool {
+        guard !isStorageBlocked else { return false }
+        do {
+            try await NoopPersistence.shared.commitState(persistedState)
+        } catch {
+            return false
+        }
+        backup.scheduleSync()
+        return true
+    }
+
+    private var persistedState: PersistedNoopState {
+        PersistedNoopState(
             mode: mode,
             scenario: scenario,
             aiProvider: aiProvider,
@@ -1466,8 +1529,6 @@ final class AppState {
             dayActivity: dayActivity?.rawValue,
             energyCorrection: energyCorrection
         )
-        try? NoopPersistence.shared.enqueueState(state)
-        backup.scheduleSync()
     }
 
     // MARK: - Copy on the server

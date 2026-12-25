@@ -4,9 +4,8 @@ import SwiftUI
 /// The active minutes per day, the day touched, then every session week by week.
 struct SessionsHistoryView: View {
     @Environment(AppState.self) private var appState
-    @State private var days = 7
     /// Set when the page opens, so that editing does not move it.
-    @State private var picked: String?
+    @State private var opened: TrendBrowse?
     @State private var editing: SessionEditing?
     @State private var sessionToDelete: ManualSession?
 
@@ -14,12 +13,33 @@ struct SessionsHistoryView: View {
         let entries = appState.sessionEntries
         let today = LocalDay.today
         let weeks = SessionHistory.weeks(entries, today: today)
-        let points = SessionHistory.points(entries, ending: today, count: days)
-        let day = picked ?? today
+        let browse = Binding(
+            get: {
+                opened ?? TrendBrowse(
+                    opening: today, today: today, selected: SessionHistory.openingDay(entries, today: today)
+                )
+            },
+            set: { opened = $0 }
+        )
+        let history = TrendHistory(SessionHistory.minutes(entries))
+        let series = minutesStyle(history)
+        let window = TrendWindow(browse.wrappedValue, series: series, history: history)
+        let shown = entries.within(browse.wrappedValue.span)
         ScrollView {
             LazyVStack(spacing: NoopTheme.Space.m) {
-                chart(points, entries: entries, day: day)
-                daySection(day, entries: entries.filter { $0.date == day })
+                chart(window, browse: browse, history: history, totals: shown.totals)
+                if window.grouping == .day {
+                    let day = browse.wrappedValue.selected
+                    daySection(day, entries: entries.filter { $0.date == day })
+                } else {
+                    let key = browse.wrappedValue.barKey
+                    BarSummary(
+                        window: window, key: key,
+                        total: window.bar(key).map { shown.within($0.span).totals }
+                    ) {
+                        browse.wrappedValue.showDays(value: history.value)
+                    }
+                }
                 if weeks.isEmpty {
                     EmptyStateView(symbol: "figure.run", message: "Aucune séance enregistrée.")
                         .padding(.vertical, NoopTheme.Space.xl)
@@ -33,11 +53,7 @@ struct SessionsHistoryView: View {
         }
         .refreshable { await appState.refreshAll() }
         .onAppear {
-            if picked == nil { picked = SessionHistory.openingDay(entries, today: today) }
-        }
-        // A shorter period may no longer hold the day touched.
-        .onChange(of: days) {
-            picked = TrendSeries.selection(day, in: SessionHistory.points(entries, ending: today, count: days))
+            if opened == nil { opened = browse.wrappedValue }
         }
         .background(NoopTheme.background.ignoresSafeArea())
         .navigationTitle("Séances")
@@ -46,21 +62,36 @@ struct SessionsHistoryView: View {
         .sessionDeletionDialog($sessionToDelete)
     }
 
-    private func chart(_ points: [TrendPoint], entries: [SessionEntry], day: String) -> some View {
-        let totals = entries.within(points).totals
-        let series = TrendSeriesStyle(
+    private func minutesStyle(_ history: TrendHistory) -> TrendSeriesStyle {
+        TrendSeriesStyle(
             title: String(localized: "Minutes actives"),
             color: NoopTheme.strainCyan,
             format: { SessionTime.duration(Int($0.rounded())) },
             startsAtZero: true,
             emptyText: String(localized: "Aucune séance"),
             showsAverage: false,
-            spokenSummary: totals,
-            points: { SessionHistory.points(entries, ending: LocalDay.today, count: $0) }
+            summed: true,
+            keepsEmptyDays: true,
+            history: { history }
         )
+    }
+
+    private func chart(
+        _ window: TrendWindow, browse: Binding<TrendBrowse>, history: TrendHistory, totals: String
+    ) -> some View {
+        var series = window.series
+        series.spokenSummary = totals
         return VStack(alignment: .leading, spacing: NoopTheme.Space.m) {
-            PeriodPicker(days: $days)
-            TrendChart(points: points, series: series, selection: Binding(get: { day }, set: { picked = $0 }))
+            PeriodPicker(period: Binding(
+                get: { browse.wrappedValue.period },
+                set: { browse.wrappedValue.change(to: $0, today: LocalDay.today) }
+            ))
+            PeriodBrowser(browse: browse, history: history) {
+                TrendChart(
+                    points: window.points, series: series, grouping: window.grouping,
+                    selection: TrendWindow.selection(browse)
+                )
+            }
             Text(verbatim: totals)
                 .font(.footnote)
                 .monospacedDigit()

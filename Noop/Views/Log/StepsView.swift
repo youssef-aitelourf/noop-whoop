@@ -84,6 +84,7 @@ private enum StepAccess {
 
 private struct StepsSummary: View {
     @Environment(AppState.self) private var appState
+    @State private var browse: TrendBrowse?
 
     var body: some View {
         let date = appState.selectedDay.date
@@ -106,10 +107,14 @@ private struct StepsSummary: View {
 
             TrendSection(
                 series: .tile(.steps, title: VitalsTile.steps.title, startsAtZero: true) {
-                    appState.trend(for: .steps, days: $0)
+                    appState.tileHistory(.steps, shown: date)
                 },
                 date: date,
-                missing: missing
+                missing: missing,
+                browse: Binding(
+                    get: { browse ?? TrendBrowse(opening: date, today: LocalDay.today) },
+                    set: { browse = $0 }
+                )
             )
         }
         .frame(maxWidth: .infinity, alignment: .leading)

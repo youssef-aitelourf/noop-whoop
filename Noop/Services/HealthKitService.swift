@@ -2,14 +2,6 @@ import Foundation
 import HealthKit
 import NoopCore
 
-struct HealthKitSnapshot: Sendable {
-    var steps: [String: Int] = [:]
-    var meters: [String: Double] = [:]
-    var weights: [WeightEntry] = []
-    var workouts: [ManualSession] = []
-    var vitals: [String: PhoneHealthDay] = [:]
-}
-
 enum HealthKitError: LocalizedError, Sendable {
     case unavailable
     case missingEntitlement
@@ -84,7 +76,7 @@ actor HealthKitService {
 
     // MARK: Read
 
-    func fetchRecentData(days: Int = 30, preferences: HealthKitSyncPreferences) async throws -> HealthKitSnapshot {
+    func fetchRecentData(days: Int, preferences: HealthKitSyncPreferences) async throws -> HealthKitSnapshot {
         let store = try healthStore()
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = .current
@@ -123,7 +115,9 @@ actor HealthKitService {
             }
 
             if preferences.readsVitals {
-                snapshot.vitals = try await fetchVitals(store: store, start: start, end: now, calendar: calendar)
+                let vitals = try await fetchVitals(store: store, start: start, end: now, calendar: calendar)
+                snapshot.vitals = vitals.days
+                if !vitals.isComplete { snapshot.incompleteKinds.insert(.vitals) }
             }
 
             if preferences.syncWorkouts {
@@ -348,7 +342,7 @@ actor HealthKitService {
                 sportId: Self.whoopSportId(for: workout.workoutActivityType),
                 start: workout.startDate,
                 minutes: minutes,
-                steps: await steps(during: workout, store: store),
+                steps: try await steps(during: workout, store: store),
                 fromAppleHealth: true
             ))
         }
@@ -356,14 +350,19 @@ actor HealthKitService {
     }
 
     /// The steps of a run are in the day's steps too: without them, the run would count twice.
-    private func steps(during workout: HKWorkout, store: HKHealthStore) async -> Int {
+    private func steps(during workout: HKWorkout, store: HKHealthStore) async throws -> Int {
         guard let type = HKQuantityType.quantityType(forIdentifier: .stepCount) else { return 0 }
         let period = HKQuery.predicateForSamples(withStart: workout.startDate, end: workout.endDate)
         let descriptor = HKStatisticsQueryDescriptor(
             predicate: .quantitySample(type: type, predicate: period), options: .cumulativeSum
         )
         // No steps recorded is an error for HealthKit, and simply zero here.
-        let sum = try? await descriptor.result(for: store)?.sumQuantity()
+        var sum: HKQuantity?
+        do {
+            sum = try await descriptor.result(for: store)?.sumQuantity()
+        } catch {
+            try Self.throwIfLocked(error)
+        }
         return Int((sum?.doubleValue(for: .count()) ?? 0).rounded())
     }
 
@@ -372,8 +371,9 @@ actor HealthKitService {
     /// A type that cannot be read is left empty: it must not lose the others.
     private func fetchVitals(
         store: HKHealthStore, start: Date, end: Date, calendar: Calendar
-    ) async throws -> [String: PhoneHealthDay] {
+    ) async throws -> (days: [String: PhoneHealthDay], isComplete: Bool) {
         var days: [String: PhoneHealthDay] = [:]
+        var isComplete = true
         func set(_ values: [String: Double], _ keyPath: WritableKeyPath<PhoneHealthDay, Double?>) {
             for (day, value) in values {
                 days[day, default: PhoneHealthDay(date: day)][keyPath: keyPath] = value
@@ -398,6 +398,7 @@ actor HealthKitService {
                 set(values, keyPath)
             } catch {
                 try Self.throwIfLocked(error)
+                isComplete = false
             }
         }
 
@@ -410,6 +411,7 @@ actor HealthKitService {
             }, \.wristTemperature)
         } catch {
             try Self.throwIfLocked(error)
+            isComplete = false
         }
 
         do {
@@ -425,9 +427,10 @@ actor HealthKitService {
             }
         } catch {
             try Self.throwIfLocked(error)
+            isComplete = false
         }
 
-        return days
+        return (days, isComplete)
     }
 
     private func fetchSamples(

@@ -192,6 +192,13 @@ public final class NoopPersistence: Sendable {
         queue.async { try? self.write(state) }
     }
 
+    /// Writes off the caller's thread, in order with the other saves, and says whether it worked.
+    public func commitState(_ state: PersistedNoopState) async throws {
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, any Error>) in
+            queue.async { continuation.resume(with: Result { try self.write(state) }) }
+        }
+    }
+
     /// Returns once every save asked before is on disk.
     public func flush() {
         queue.sync {}

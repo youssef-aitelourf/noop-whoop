@@ -5,8 +5,22 @@ struct MetricDetailView: View {
     let metric: VitalsMetric
 
     @Environment(AppState.self) private var appState
+    @State private var browsed: TrendBrowse?
 
-    private var day: DaySummary { appState.selectedDay }
+    private var opening: String { appState.selectedDay.date }
+
+    private var browse: Binding<TrendBrowse> {
+        Binding(
+            get: { browsed ?? TrendBrowse(opening: opening, today: LocalDay.today) },
+            set: { browsed = $0 }
+        )
+    }
+
+    /// The sleep page follows the night touched; the others stay on the day of Vitals.
+    private var day: DaySummary {
+        let shown = browse.wrappedValue
+        return appState.daySummary(on: metric == .sleep && shown.period.grouping == .day ? shown.selected : opening)
+    }
 
     var body: some View {
         let summary = ScoreSummary(metric, appState: appState, date: day.date)
@@ -17,7 +31,8 @@ struct MetricDetailView: View {
             missing: summary.missing,
             state: summary.state,
             sentence: sentence,
-            series: series
+            series: series,
+            browse: browse
         ) {
             switch metric {
             case .recovery: RecoveryDetail(date: day.date)
@@ -42,10 +57,13 @@ struct MetricDetailView: View {
 
     private var series: TrendSeriesStyle {
         // Without any sleep score, the chart shows the time slept.
-        if metric == .sleep && appState.trend(for: .sleep, days: 30).allSatisfy({ $0.value == nil }) {
+        if metric == .sleep && appState.trend(for: .sleep, days: 30, ending: opening).allSatisfy({ $0.value == nil }) {
             return asleepSeries
         }
-        return .score(metric, days: appState.snapshot.days) { appState.trend(for: metric, days: $0) }
+        var series = TrendSeriesStyle.score(metric, days: appState.snapshot.days) { appState.scoreHistory(metric) }
+        // Every night can be touched, to see what is known of it.
+        series.keepsEmptyDays = metric == .sleep
+        return series
     }
 
     private var asleepSeries: TrendSeriesStyle {
@@ -54,9 +72,8 @@ struct MetricDetailView: View {
             color: metric.tint,
             format: { NoopTheme.formatDuration(milli: Int($0 * 60_000)) },
             startsAtZero: true,
-            points: { days in
-                TrendSeries.points(ending: day.date, count: days) { appState.asleepMinutes(on: $0) }
-            }
+            keepsEmptyDays: true,
+            history: { TrendHistory(appState.asleepMinutesByNight()) }
         )
     }
 

@@ -28,7 +28,7 @@ private struct CoachTrendCard: View {
     @Environment(AppState.self) private var appState
 
     var body: some View {
-        let styles = series.map { (style: $0.metric.trendStyle($0.points, days: appState.snapshot.days), points: $0.points) }
+        let styles = series.map { (style: $0.metric.trendStyle(days: appState.snapshot.days), points: $0.points) }
         let card = VStack(alignment: .leading, spacing: NoopTheme.Space.m) {
             ForEach(Array(styles.enumerated()), id: \.offset) { index, item in
                 if index > 0 { Hairline() }

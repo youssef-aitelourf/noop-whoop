@@ -33,7 +33,10 @@ struct SessionsCard: View {
                         .foregroundStyle(NoopTheme.textPrimary)
                         .contentTransition(.numericText())
                     if showsChart && !dynamicTypeSize.isAccessibilitySize {
-                        WeekBars(days: week.days, selected: selected)
+                        DayBars(
+                            days: week.days.map { ($0.date, $0.minutes > 0 ? Double($0.minutes) : nil) },
+                            selected: selected, color: NoopTheme.strainCyan
+                        )
                     }
                     if let latest = week.entries.first {
                         Text(verbatim: line(latest))
@@ -77,51 +80,5 @@ struct SessionsCard: View {
             parts.append(String(localized: "Dernière séance : \(line(latest))"))
         }
         return parts.joined(separator: ". ")
-    }
-}
-
-/// Active minutes of each day, the selected one filled.
-private struct WeekBars: View {
-    let days: [(date: String, minutes: Int)]
-    let selected: String
-
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    private static let height: CGFloat = 56
-
-    var body: some View {
-        let top = max(1, days.map(\.minutes).max() ?? 0)
-        let shape = RoundedRectangle(cornerRadius: NoopTheme.Radius.bar, style: .continuous)
-        HStack(alignment: .bottom, spacing: NoopTheme.Space.xs) {
-            ForEach(days, id: \.date) { day in
-                let isSelected = day.date == selected
-                VStack(spacing: NoopTheme.Space.xxs) {
-                    Color.clear
-                        .frame(height: Self.height)
-                        .overlay(alignment: .bottom) {
-                            if day.minutes > 0 {
-                                shape
-                                    .fill(isSelected ? NoopTheme.strainCyan : .clear)
-                                    .overlay { shape.strokeBorder(NoopTheme.strainCyan, lineWidth: NoopTheme.outlineWidth) }
-                                    .frame(height: max(6, Self.height * CGFloat(day.minutes) / CGFloat(top)))
-                            } else {
-                                Capsule()
-                                    .fill(NoopTheme.track)
-                                    .frame(height: 4)
-                            }
-                        }
-                        .frame(maxWidth: 14)
-                    Text(verbatim: DayKey.format(day.date, .dateTime.weekday(.narrow)))
-                        .font(.footnote.weight(isSelected ? .bold : .regular))
-                        .foregroundStyle(isSelected ? NoopTheme.textPrimary : NoopTheme.textSecondary)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.5)
-                }
-                .frame(maxWidth: .infinity)
-            }
-        }
-        .animation(reduceMotion ? nil : .snappy, value: selected)
-        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
-        .accessibilityHidden(true)
     }
 }
