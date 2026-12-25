@@ -20,12 +20,13 @@ extension AppState {
         let foods = hasAccount
             ? dates.flatMap { nutrition.days[$0]?.entries ?? [] }
             : []
+        let recent = CoachPhoneData(weights: weights, sessions: sessions).recent(today: today)
         return CoachActionContext(
             hasAccount: hasAccount,
             isJournalEnabled: journalEnabled,
             foods: foods,
-            sessions: Array(sessions.sorted { $0.start > $1.start }.prefix(30)),
-            weights: Array(weights.sorted { $0.date > $1.date }.prefix(30)),
+            sessions: Array(recent.sessions.sorted { $0.start > $1.start }.prefix(30)),
+            weights: Array(recent.weights.sorted { $0.date > $1.date }.prefix(30)),
             memory: coachMemory,
             recentDecisions: history.recentDecisions(10)
         )

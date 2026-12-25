@@ -9,6 +9,8 @@ public struct HealthKitSyncPreferences: Codable, Equatable, Sendable {
     public var syncNutrition: Bool
     public var syncWorkouts: Bool
     public var lastSyncedAt: Date?
+    /// The kinds of which two years were read. Optional: older state files do not have it.
+    public private(set) var longReadKinds: [String]?
     /// Sleep, heart and breathing. Added later: nil means yes.
     public var syncVitals: Bool?
     public var readsVitals: Bool { syncVitals ?? true }
@@ -34,8 +36,45 @@ public struct HealthKitSyncPreferences: Codable, Equatable, Sendable {
 
     public static let `default` = HealthKitSyncPreferences()
 
-    /// More than the 30 days a sync reads back, so that the lists stay small.
-    private static let maxRemoved = 200
+    /// The kinds a sync reads.
+    public var readKinds: Set<HealthKind> {
+        var kinds: Set<HealthKind> = []
+        if syncSteps { kinds.insert(.steps) }
+        if syncWeight { kinds.insert(.weight) }
+        if syncWorkouts { kinds.insert(.workouts) }
+        if readsVitals { kinds.insert(.vitals) }
+        return kinds
+    }
+
+    public var pendingLongRead: Set<HealthKind> {
+        readKinds.subtracting((longReadKinds ?? []).compactMap(HealthKind.init))
+    }
+
+    public mutating func markLongRead(_ kinds: Set<HealthKind>) {
+        longReadKinds = Set(longReadKinds ?? []).union(kinds.map(\.rawValue)).sorted()
+    }
+
+    public mutating func forgetLongRead(_ kinds: Set<HealthKind> = Set(HealthKind.allCases)) {
+        longReadKinds?.removeAll { kind in kinds.contains { $0.rawValue == kind } }
+    }
+
+    /// A kind no longer read misses days: turned on again, it is read far again.
+    public mutating func forgetUnreadKinds() {
+        forgetLongRead(Set(HealthKind.allCases).subtracting(readKinds))
+    }
+
+    /// To read these kinds alone.
+    public func restricted(to kinds: Set<HealthKind>) -> HealthKitSyncPreferences {
+        var preferences = self
+        preferences.syncSteps = syncSteps && kinds.contains(.steps)
+        preferences.syncWeight = syncWeight && kinds.contains(.weight)
+        preferences.syncWorkouts = syncWorkouts && kinds.contains(.workouts)
+        preferences.syncVitals = readsVitals && kinds.contains(.vitals)
+        return preferences
+    }
+
+    /// Two weigh-ins or sessions a day over the two years a sync can read back.
+    private static let maxRemoved = 1500
 
     public mutating func markWeightRemoved(on date: String) {
         guard lastSyncedAt != nil else { return }

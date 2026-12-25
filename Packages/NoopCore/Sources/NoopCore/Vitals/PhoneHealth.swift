@@ -257,6 +257,9 @@ extension WhoopDataset {
 
 /// What the coach is given besides WHOOP, with My data.
 public struct CoachPhoneData: Sendable {
+    /// Apple Health is read two years back: what the coach is sent must not grow with it.
+    static let keptDays = 90
+
     public var days: [String: PhoneHealthDay]
     public var steps: [String: Int]
     public var weights: [WeightEntry]
@@ -270,5 +273,16 @@ public struct CoachPhoneData: Sendable {
         self.steps = steps
         self.weights = weights
         self.sessions = sessions
+    }
+
+    /// The last three months only.
+    public func recent(today: String) -> CoachPhoneData {
+        let oldest = TrendSeries.day(today, adding: 1 - Self.keptDays)
+        return CoachPhoneData(
+            days: days.filter { $0.key >= oldest },
+            steps: steps.filter { $0.key >= oldest },
+            weights: weights.filter { $0.date >= oldest },
+            sessions: sessions.filter { $0.date >= oldest }
+        )
     }
 }
