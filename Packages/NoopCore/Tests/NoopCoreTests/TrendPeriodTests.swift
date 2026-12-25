@@ -170,4 +170,29 @@ final class TrendPeriodTests: XCTestCase {
         XCTAssertEqual(TrendPeriod.month.spans(ending: "2026-11-15").count, 30)
         XCTAssertEqual(Set(TrendPeriod.month.spans(ending: "2026-11-15").map(\.start)).count, 30)
     }
+
+    // MARK: Calories without invented days
+
+    func testADayBeforeAnyStepsOrSessionHasNoEstimate() {
+        XCTAssertEqual(CalorieChart.firstActivity(steps: ["2026-12-03": 100], sessionDays: ["2026-12-01"]), "2026-12-01")
+        XCTAssertNil(CalorieChart.firstActivity(steps: [:], sessionDays: []))
+
+        let estimated = EnergyBurned.estimated(resting: 1700, daily: 300, steps: 0, sport: 0)
+        XCTAssertNil(CalorieChart.kept(estimated, on: "2026-11-30", firstActivity: "2026-12-01"))
+        XCTAssertNil(CalorieChart.kept(estimated, on: "2026-12-01", firstActivity: nil))
+        XCTAssertEqual(CalorieChart.kept(estimated, on: "2026-12-01", firstActivity: "2026-12-01"), estimated)
+    }
+
+    func testAMeasuredDayStaysWhateverTheActivity() {
+        let measured = EnergyBurned.measured(sport: 500, rest: 1900)
+        XCTAssertEqual(CalorieChart.kept(measured, on: "2026-01-01", firstActivity: nil), measured)
+    }
+
+    func testDaysWithoutCaloriesStayOutOfTheAverage() {
+        let bar = TrendBar.bars(.quarter, ending: today) { day in
+            day >= "2026-12-24" ? 2000 : nil
+        }.last
+        XCTAssertEqual(bar?.value, 2000)
+        XCTAssertEqual(bar?.measuredDays, 2)
+    }
 }

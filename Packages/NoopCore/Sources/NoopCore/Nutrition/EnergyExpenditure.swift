@@ -76,6 +76,19 @@ public enum EnergyBurned: Equatable, Sendable {
     }
 }
 
+/// Charts and their averages only draw days that have something of their own: before any step or session,
+/// an estimate would only be the resting part.
+public enum CalorieChart {
+    public static func firstActivity(steps: [String: Int], sessionDays: some Sequence<String>) -> String? {
+        [steps.keys.min(), sessionDays.min()].compactMap { $0 }.min()
+    }
+
+    public static func kept(_ energy: EnergyBurned?, on date: String, firstActivity: String?) -> EnergyBurned? {
+        if energy?.isEstimated == true, !(firstActivity.map { date >= $0 } ?? false) { return nil }
+        return energy
+    }
+}
+
 /// How the day is spent outside walking and sport.
 public enum DayActivity: String, Codable, CaseIterable, Identifiable, Sendable {
     case seated, standing, physical

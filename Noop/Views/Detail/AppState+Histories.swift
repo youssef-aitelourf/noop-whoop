@@ -36,15 +36,25 @@ extension AppState {
         return TrendHistory(values)
     }
 
+    /// The energy of a day as the charts count it. Example data keeps every day.
+    func chartEnergy(on date: String) -> EnergyBurned? {
+        let energy = energyBurned(on: date)
+        if showsExamples { return energy }
+        let activity = CalorieChart.firstActivity(steps: stepsByDay, sessionDays: sessions.map(\.date))
+        return CalorieChart.kept(energy, on: date, firstActivity: activity)
+    }
+
     private func calorieHistory() -> TrendHistory {
         let days = daysByDate
         let sessionsByDate = Dictionary(grouping: sessions, by: \.date)
+        let activity = CalorieChart.firstActivity(steps: stepsByDay, sessionDays: sessionsByDate.keys)
+        let examples = showsExamples
         let now = Date()
-        // Without steps or a session, a past day has nothing of its own to go back to.
-        let known = [stepsByDay.keys.min(), sessionsByDate.keys.min(), snapshot.days.map(\.date).min()]
-        return TrendHistory(first: known.compactMap { $0 }.min(), value: { date in
-            self.energyBurned(on: date, day: days[date], sessions: sessionsByDate[date] ?? [], now: now)?.total
-                ?? VitalsSources.reading(.calories, day: days[date], phone: nil)?.value
+        let first = [activity, snapshot.days.map(\.date).min()].compactMap { $0 }.min()
+        return TrendHistory(first: first, value: { date in
+            var energy = self.energyBurned(on: date, day: days[date], sessions: sessionsByDate[date] ?? [], now: now)
+            if !examples { energy = CalorieChart.kept(energy, on: date, firstActivity: activity) }
+            return energy?.total ?? VitalsSources.reading(.calories, day: days[date], phone: nil)?.value
         })
     }
 }
