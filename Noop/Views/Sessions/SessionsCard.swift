@@ -24,18 +24,22 @@ struct SessionsCard: View {
         return NavigationLink {
             SessionsHistoryView()
         } label: {
-            VStack(alignment: .leading, spacing: NoopTheme.Space.s) {
+            VStack(alignment: .leading, spacing: NoopTheme.Space.xs) {
                 CardHeader(title: String(localized: "Séances"), symbol: "figure.run", tint: tint)
                 TileFigure(figure: content.figure.map { Figure(number: duration($0)) }, missing: empty)
                 if content.hasDays {
-                    DayBars(days: content.days, selected: content.date, color: tint.ink, spacing: NoopTheme.Space.xxs)
-                        .smallChart(.small)
-                    CardNote(String(localized: "en 3 jours"))
+                    DayBars(
+                        days: content.days, selected: content.date, color: tint.ink,
+                        // What the figure covers takes the place of the letters.
+                        spacing: NoopTheme.Space.xxs, minHeight: 18, showsLetters: false
+                    )
+                    .smallChart(.small)
+                    CardNote(String(localized: "en 3 jours")).smallNote()
                 }
             }
             .multilineTextAlignment(.leading)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .noopTintedCard(tint)
+            .noopSmallCard(tint)
         }
         .buttonStyle(.pressable)
         .accessibilityElement(children: .ignore)

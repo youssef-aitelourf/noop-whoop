@@ -6,3 +6,9 @@ name: En anglais
       AppleLanguages: "(en)"
 - assertVisible: "Home"
 - takeScreenshot: home
+- tapOn: { text: "Add", childOf: "Tab bar" }
+- assertVisible: "Add an activity"
+- assertVisible: "Search"
+- tapOn: "Close the add menu"
+- tapOn: { text: "Sleep", childOf: "Tab bar" }
+- assertVisible: "Previous day"

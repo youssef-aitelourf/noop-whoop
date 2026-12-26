@@ -11,37 +11,13 @@ struct NutritionView: View {
     @State private var favoritesAccount: String?
     @State private var showSetup = false
     @State private var deletion = MealDeletion()
-    // A sheet belongs to the day it was opened from.
-    @State private var search: SearchTarget?
     @State private var edited: NutritionEntry?
-    @State private var addMenu: DayTarget?
-    @State private var scanner: DayTarget?
-    @State private var describing: DayTarget?
-    /// Opened once the menu has closed.
-    @State private var chosen: (choice: AddFoodMenu.Choice, target: DayTarget)?
+    /// Picked in the menu of a meal, opened once that menu has closed.
+    @State private var chosen: FoodAddRequest?
     @State private var choices = 0
-    /// Acted on once the scanner has closed.
-    @State private var scanned: (scan: FoodSearchList.Scanned, target: DayTarget)?
-    /// The sentence being described, not sent yet.
-    @State private var sentence = ""
 
     private var nutrition: NutritionStore { appState.nutrition }
     private var canAdd: Bool { nutrition.isConnected && !nutrition.needsPassword }
-
-    private struct SearchTarget: Identifiable {
-        /// Without one, the hour decides.
-        let meal: Meal?
-        let date: String
-        var scan: FoodSearchList.Scanned?
-        var id: String { "\(date) \(meal?.rawValue ?? "")" }
-    }
-
-    private struct DayTarget: Identifiable {
-        let date: String
-        /// The meal whose + was tapped.
-        var meal: Meal?
-        var id: String { date }
-    }
 
     /// Signing in, or entering the password again, loads the open day without changing it.
     private struct LoadKey: Equatable {
@@ -88,38 +64,13 @@ struct NutritionView: View {
             .background(NoopTheme.background.ignoresSafeArea())
             .navigationTitle("Nutrition")
             .toolbarTitleDisplayMode(.inlineLarge)
-            .toolbar { CoachToolbarItem() }
         }
         .task(id: loadKey) { await load() }
         .task(id: loadKey) { await loadFavorites() }
         .onChange(of: accountKey) {
             deletion.reset()
-            sentence = ""
         }
         .onChange(of: nutrition.selectedDate) { deletion.error = nil }
-        .sheet(item: $search) { target in
-            FoodSearchView(meal: target.meal, date: target.date, scan: target.scan)
-                .statusToast()
-        }
-        .sheet(item: $addMenu, onDismiss: openChoice) { target in
-            AddFoodMenu { choice in
-                chosen = (choice, target)
-                choices += 1
-                addMenu = nil
-            }
-            .statusToast()
-        }
-        .fullScreenCover(item: $scanner, onDismiss: openScan) { target in
-            BarcodeScannerView(
-                onFound: { scanned = (.found($0), target) },
-                onCreate: { scanned = (.unknown($0), target) }
-            )
-            .statusToast()
-        }
-        .sheet(item: $describing) { target in
-            DescribeMealView(date: target.date, meal: target.meal, text: $sentence)
-                .statusToast()
-        }
         .noopFeedback(.selection, trigger: choices)
         .sheet(item: $edited) { entry in
             FoodSheet(mode: .edit(entry))
@@ -165,7 +116,7 @@ struct NutritionView: View {
                         canChange: canAdd,
                         deleting: deletion.deleting,
                         choose: { choice, date in
-                            chosen = (choice, DayTarget(date: date, meal: meal))
+                            chosen = FoodAddRequest(choice: choice, date: date, meal: meal)
                             choices += 1
                         },
                         menuClosed: openChoice,
@@ -257,25 +208,12 @@ struct NutritionView: View {
     private func openChoice() {
         guard let chosen else { return }
         self.chosen = nil
-        let target = chosen.target
-        switch chosen.choice {
-        case .search: search = SearchTarget(meal: target.meal, date: target.date)
-        case .scan: scanner = target
-        case .describe: describing = target
-        }
-    }
-
-    /// The search goes on with what the camera read. Closed without a result, nothing opens.
-    private func openScan() {
-        if let scanned {
-            search = SearchTarget(meal: scanned.target.meal, date: scanned.target.date, scan: scanned.scan)
-        }
-        scanned = nil
+        appState.foodRequest = chosen
     }
 
     // MARK: Bottom bar
 
-    /// Undo and errors of deletions, above the + button. No backdrop: the list shows around them.
+    /// Undo and errors of deletions, above the bar. No backdrop: the list shows around them.
     private var bottomBar: some View {
         VStack(spacing: NoopTheme.Space.xs) {
             if let error = deletion.error {
@@ -285,7 +223,8 @@ struct NutritionView: View {
                     .multilineTextAlignment(.center)
                     .frame(maxWidth: .infinity)
                     .padding(NoopTheme.Space.s)
-                    .noopGlass(in: RoundedRectangle(cornerRadius: NoopTheme.Radius.card, style: .continuous))
+                    .background(NoopTheme.cardElevated, in: RoundedRectangle(cornerRadius: NoopTheme.Radius.card, style: .continuous))
+                    .noopContrastOutline(RoundedRectangle(cornerRadius: NoopTheme.Radius.card, style: .continuous))
                     .padding(.horizontal, NoopTheme.Space.m)
             }
             if let deleted = deletion.deleted {
@@ -298,34 +237,8 @@ struct NutritionView: View {
                 .task(id: deleted.id) { await expire(deleted.id) }
                 .padding(.horizontal, NoopTheme.Space.m)
             }
-            if canAdd {
-                addButton
-                    .frame(maxWidth: .infinity, alignment: options.leftHanded ? .leading : .trailing)
-                    .padding(.horizontal, NoopTheme.Space.screen)
-            }
         }
         .padding(.bottom, NoopTheme.Space.xs)
-    }
-
-    private var addButton: some View {
-        Button {
-            addMenu = DayTarget(date: nutrition.selectedDate)
-        } label: {
-            Image(systemName: "plus")
-                .font(.title2.weight(.semibold))
-                // Larger symbols would spill out of the circle.
-                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-                .foregroundStyle(NoopTheme.onAccent)
-                .frame(width: 56, height: 56)
-                .background(NoopTheme.accent, in: Circle())
-                .noopContrastOutline(Circle())
-                .contentShape(Circle())
-        }
-        .buttonStyle(.pressable)
-        .accessibilityLabel("Ajouter un repas")
-        .accessibilityShowsLargeContentViewer {
-            Label("Ajouter un repas", systemImage: "plus")
-        }
     }
 
     /// The offer lasts 6 seconds, 10 with VoiceOver, or until closed. Once used, it stays until the food is back.

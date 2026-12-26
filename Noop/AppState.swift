@@ -60,6 +60,8 @@ final class AppState {
     var showMenu = false
     /// Settings asked for from the coach panel: they open once it is closed.
     @ObservationIgnored var opensSettingsAfterCoach = false
+    /// A way to add food that was picked: the screens for it open over any page.
+    var foodRequest: FoodAddRequest?
     /// What is typed to the coach and not sent: kept while the panel is closed.
     var coachDraft = ""
     var snapshot: DashboardSnapshot
@@ -82,14 +84,8 @@ final class AppState {
     private(set) var stepGoal: Int?
     /// The points of the day, saved as they are taken. Written by `AppState+Points`.
     var dayPoints: DayPointHistory = [:]
-    /// Nil: not asked yet.
-    var pointReminders: Bool?
     /// Moves when a moment passes, so that the card follows while the app stays open.
     var pointClock = Date()
-    /// Counts the reminders touched, so that the screens over the home page close.
-    var reminderTaps = 0
-    /// One reading of a point at a time.
-    @ObservationIgnored var pointTask: Task<Void, Never>?
     private(set) var journalEnabled = false
     private(set) var metersByDay: [String: Double] = [:]
     /// Entered by the user. Nil: estimated with the age.
@@ -288,7 +284,6 @@ final class AppState {
         self.resizedCards = Set((persisted.resizedCards ?? []).compactMap(HomeCard.init))
         self.stepGoal = persisted.stepGoal
         self.dayPoints = (persisted.dayPoints ?? [:]).pruned(today: LocalDay.today)
-        self.pointReminders = persisted.pointReminders
         self.journalEnabled = persisted.journalEnabled ?? false
         self.metersByDay = persisted.metersByDay ?? [:]
         self.maxHeartRate = persisted.maxHeartRate
@@ -1605,8 +1600,7 @@ final class AppState {
             homeCards: homeCards.map(\.rawValue),
             resizedCards: savedResizedCards,
             stepGoal: stepGoal,
-            dayPoints: dayPoints,
-            pointReminders: pointReminders
+            dayPoints: dayPoints
         )
     }
 

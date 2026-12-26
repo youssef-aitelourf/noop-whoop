@@ -9,7 +9,7 @@ maestro/run.sh
 
 | Flow | What it checks |
 | :--- | :--- |
-| 1-pages | The four pages, the coach above each one, the side menu and the settings |
+| 1-pages | The four pages, the menu of the + and its coach on each one, the side menu and the settings |
 | 2-accueil | A long press resizes, moves and removes a card; everything removed, shown, reset; kept after a restart |
 | 3-jours | The day chosen on one page is the day of the others; back to today in one tap |
 | 4-sommeil | The night, 3 months, back to 7 days |
@@ -17,9 +17,9 @@ maestro/run.sh
 | 6-repas | Signing in, searching a food, adding it and deleting it; the + of a meal adds into that meal |
 | 7-grand-texte | Dark with the largest text |
 | 8-anglais | The app in English |
-| 9-points | The points of the day at 17:00 and 22:00, an earlier one, the reminders declined, a step goal kept |
+| 9-check-in | The check-in at waking up, after a session added from the +, in the evening, on earlier days; a step goal kept |
 
-`-NoopTime 17:04` starts a Debug build at that time, for the points of the day only.
+`-NoopTime 17:04` starts a Debug build at that time, for the check-in only.
 
 
 - `run.sh` creates its own simulator, "Noop Tests", and its own local server. Every flow starts from the same made-up

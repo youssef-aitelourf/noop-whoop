@@ -15,15 +15,21 @@ struct HomeBoard: View {
         )
         VStack(spacing: NoopTheme.Space.m) {
             ForEach(rows, id: \.self) { row in
+                let isHalf = !oneColumn && !row[0].isFullWidth(resized: appState.resizedCards)
                 HStack(spacing: NoopTheme.Space.m) {
                     ForEach(row) { item in
                         switch item {
                         case .strap: StrapTile().homeStrapMenu()
                         case .card(let card):
                             self.card(card, oneColumn: oneColumn)
+                                .squareCard(isHalf)
                                 // Very large text shows a score the same way at both sizes.
                                 .homeCardMenu(card, canResize: !(oneColumn && card.isScore))
                         }
+                    }
+                    // Alone on its row, a small card stays a square.
+                    if isHalf && row.count == 1 {
+                        Color.clear.frame(maxWidth: .infinity, maxHeight: 0)
                     }
                 }
                 .fixedSize(horizontal: false, vertical: true)

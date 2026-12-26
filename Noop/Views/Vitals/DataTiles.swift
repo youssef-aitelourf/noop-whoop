@@ -38,14 +38,21 @@ struct DataTile: View {
         NavigationLink {
             TileDestination(tile: tile)
         } label: {
-            body(summary, content)
-                .multilineTextAlignment(.leading)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                .noopTintedCard(tint(summary))
+            if size == .small {
+                framed(summary, content).noopSmallCard(tint(summary))
+            } else {
+                framed(summary, content).noopTintedCard(tint(summary))
+            }
         }
         .buttonStyle(.pressable)
         .accessibilityLabel(title(summary))
         .accessibilityValue(spoken(summary, content))
+    }
+
+    private func framed(_ summary: TileSummary, _ content: HomeCardContent) -> some View {
+        body(summary, content)
+            .multilineTextAlignment(.leading)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 
     @ViewBuilder
@@ -69,21 +76,23 @@ struct DataTile: View {
                 }
             }
         } else {
-            VStack(alignment: .leading, spacing: NoopTheme.Space.s) {
+            VStack(alignment: .leading, spacing: size == .small ? NoopTheme.Space.xs : NoopTheme.Space.s) {
                 header(summary)
                 TileFigure(figure: figure(summary), missing: summary.missing)
                 if let range = summary.range {
                     RangeBar(value: range.value, usual: range.usual, color: tint(summary).ink)
                     if let note = summary.note {
-                        CardNote(note)
+                        cardNote(note)
                     }
                 }
-                if showsChart(summary, content) {
+                if let progress = progress(summary, content) {
+                    NotchBar(fraction: progress, color: tint(summary).ink)
+                } else if showsChart(summary, content) {
                     chart(content)
                         .smallChart(size)
                 }
                 if let note = note(content) {
-                    CardNote(note)
+                    cardNote(note)
                 }
                 if isWideWeight, let change = summary.change {
                     MiniLine(values: summary.line, color: tint(summary).ink)
@@ -91,6 +100,18 @@ struct DataTile: View {
                 }
             }
         }
+    }
+
+    @ViewBuilder
+    private func cardNote(_ note: String) -> some View {
+        if size == .small { CardNote(note).smallNote() } else { CardNote(note) }
+    }
+
+    /// With a goal, the small steps card says how far it is: there is no room for the days as well.
+    private func progress(_ summary: TileSummary, _ content: HomeCardContent) -> Double? {
+        guard tile == .steps, size == .small, summary.figure != nil, let goal = content.goal, goal > 0 else { return nil }
+        let steps = content.days.last { $0.date == content.date }?.value ?? 0
+        return steps / goal
     }
 
     private func showsChart(_ summary: TileSummary, _ content: HomeCardContent) -> Bool {
@@ -108,7 +129,8 @@ struct DataTile: View {
         if tile == .calories || tile == .steps {
             DayBars(
                 days: content.days, selected: content.date, color: tile.tint.ink,
-                spacing: size == .large ? NoopTheme.Space.xs : NoopTheme.Space.xxs
+                spacing: size == .large ? NoopTheme.Space.xs : NoopTheme.Space.xxs,
+                minHeight: size == .large ? 56 : 18
             )
         } else {
             DayLine(days: content.days, selected: content.date, color: tile.tint.ink)
@@ -139,7 +161,7 @@ struct DataTile: View {
         [
             summary.figure?.text ?? summary.missing,
             summary.note,
-            showsChart(summary, content) ? content.spokenDays(dayText) : nil,
+            progress(summary, content) == nil && showsChart(summary, content) ? content.spokenDays(dayText) : nil,
             note(content),
             isWideWeight ? summary.change : nil,
         ]

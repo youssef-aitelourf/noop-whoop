@@ -1071,32 +1071,12 @@
         }
       }
     },
-    "La carte Coach de l'accueil montre le dernier point. La notification dit seulement qu'il est prêt, sans chiffre." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The Coach card on the home page shows the latest check-in. The notification only says it is ready, without figures."
-          }
-        }
-      }
-    },
     "La journée commence. Voici ce qui t'attend." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "The day is starting. Here is what it holds."
-          }
-        }
-      }
-    },
-    "Le bilan de la journée." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The summary of the day."
           }
         }
       }
@@ -1121,26 +1101,6 @@
         }
       }
     },
-    "Les chiffres sont calculés sur l'iPhone. Connecté à ton serveur, la phrase vient de lui : les chiffres du jour lui sont alors envoyés." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The figures are worked out on the iPhone. When you are connected to your server, the sentence comes from it: the figures of the day are then sent to it."
-          }
-        }
-      }
-    },
-    "Les notifications de Noop sont refusées. Autorise-les dans les réglages d'iOS." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Noop notifications are turned off. Allow them in the iOS settings."
-          }
-        }
-      }
-    },
     "Les objectifs de calories et de macros sont gardés dans ton compte Noop." : {
       "localizations" : {
         "en" : {
@@ -1151,62 +1111,12 @@
         }
       }
     },
-    "Les pas, calories et protéines qu'il te reste." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The steps, calories and protein you have left."
-          }
-        }
-      }
-    },
-    "Les quatre points" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The four check-ins"
-          }
-        }
-      }
-    },
-    "Les quatre points de ce jour" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The four check-ins of that day"
-          }
-        }
-      }
-    },
-    "Les quatre points du jour" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Today's four check-ins"
-          }
-        }
-      }
-    },
     "Macros" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Macros"
-          }
-        }
-      }
-    },
-    "Me prévenir" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Notify me"
           }
         }
       }
@@ -1251,16 +1161,6 @@
         }
       }
     },
-    "Non merci" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No thanks"
-          }
-        }
-      }
-    },
     "Objectif atteint" : {
       "localizations" : {
         "en" : {
@@ -1281,32 +1181,12 @@
         }
       }
     },
-    "Oui" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Yes"
-          }
-        }
-      }
-    },
     "pas" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "steps"
-          }
-        }
-      }
-    },
-    "Pas encore l'heure" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Not time yet"
           }
         }
       }
@@ -1381,26 +1261,6 @@
         }
       }
     },
-    "Point manqué" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Missed check-in"
-          }
-        }
-      }
-    },
-    "Points du jour" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Daily check-ins"
-          }
-        }
-      }
-    },
     "Protéines mangées" : {
       "localizations" : {
         "en" : {
@@ -1417,16 +1277,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Protein left"
-          }
-        }
-      }
-    },
-    "Rappels" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reminders"
           }
         }
       }
@@ -1531,16 +1381,6 @@
         }
       }
     },
-    "Te prévenir à chaque point ?" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Notify you at each check-in?"
-          }
-        }
-      }
-    },
     "Tes calories dépassent l'objectif." : {
       "localizations" : {
         "en" : {
@@ -1641,16 +1481,6 @@
         }
       }
     },
-    "Ton point est prêt." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your check-in is ready."
-          }
-        }
-      }
-    },
     "Tout afficher" : {
       "localizations" : {
         "en" : {
@@ -1737,16 +1567,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Here is where you are."
-          }
-        }
-      }
-    },
-    "À %@, tu as d'habitude %@ pas. Tu en avais %@." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "By %1$@ you usually have %2$@ steps. You had %3$@."
           }
         }
       }
@@ -2537,16 +2357,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Add a food, %@"
-          }
-        }
-      }
-    },
-    "Ajouter un repas" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Add a meal"
           }
         }
       }
@@ -9218,12 +9028,12 @@
         }
       }
     },
-    "Les « + » passent à gauche." : {
+    "Le « + » de chaque repas passe à gauche." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The “+” buttons move to the left."
+            "value" : "The “+” of each meal moves to the left."
           }
         }
       }
@@ -11254,6 +11064,303 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Logged on %1$@ at %2$@"
+          }
+        }
+      }
+    },
+    "Ajouté au %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Added to %@"
+          }
+        }
+      }
+    },
+    "Après l'en-cas" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "After your snack"
+          }
+        }
+      }
+    },
+    "Après le déjeuner" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "After lunch"
+          }
+        }
+      }
+    },
+    "Après le dîner" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "After dinner"
+          }
+        }
+      }
+    },
+    "Après le petit-déjeuner" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "After breakfast"
+          }
+        }
+      }
+    },
+    "Après ta séance" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "After your workout"
+          }
+        }
+      }
+    },
+    "Après un repas" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "After a meal"
+          }
+        }
+      }
+    },
+    "Après une séance" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "After a workout"
+          }
+        }
+      }
+    },
+    "Au réveil" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On waking up"
+          }
+        }
+      }
+    },
+    "Barre d'onglets" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tab bar"
+          }
+        }
+      }
+    },
+    "Check-in" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check-in"
+          }
+        }
+      }
+    },
+    "Fin de journée" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "End of the day"
+          }
+        }
+      }
+    },
+    "Le check-in suit ta journée, sans heure fixe : la carte change quand il se passe quelque chose." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The check-in follows your day, with no fixed time: the card changes when something happens."
+          }
+        }
+      }
+    },
+    "Les chiffres sont calculés sur l'iPhone. Connecté à ton serveur, la phrase vient de lui, quatre fois par jour au plus : les chiffres du jour lui sont alors envoyés." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The figures are worked out on the iPhone. When connected to your server, the sentence comes from it, four times a day at most: the figures of the day are then sent to it."
+          }
+        }
+      }
+    },
+    "Objectif de pas atteint" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Step goal reached"
+          }
+        }
+      }
+    },
+    "Réveil" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wake-up"
+          }
+        }
+      }
+    },
+    "Soir" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Evening"
+          }
+        }
+      }
+    },
+    "Séance" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Workout"
+          }
+        }
+      }
+    },
+    "Séance faite." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Workout done."
+          }
+        }
+      }
+    },
+    "Tes pas du jour sont faits." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your steps for the day are done."
+          }
+        }
+      }
+    },
+    "Tes repas du jour restent sous l'objectif." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your meals today are still under the goal."
+          }
+        }
+      }
+    },
+    "Fermer le menu d'ajout" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close the add menu"
+          }
+        }
+      }
+    },
+    "Ajouter une activité" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add an activity"
+          }
+        }
+      }
+    },
+    "Ce qu'il te reste à manger et à marcher." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What you have left to eat and to walk."
+          }
+        }
+      }
+    },
+    "Ce que tu viens de faire, et la suite." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What you just did, and what comes next."
+          }
+        }
+      }
+    },
+    "Dès que tu y arrives." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As soon as you get there."
+          }
+        }
+      }
+    },
+    "Le bilan, un peu avant ton heure de coucher habituelle." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The summary, a little before your usual bedtime."
           }
         }
       }

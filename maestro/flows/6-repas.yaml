@@ -15,7 +15,7 @@ name: Se connecter, ajouter un aliment et le supprimer
 - tapOn: "Fermer"
 - assertVisible: "Ajouter un aliment, Déjeuner"
 - takeScreenshot: vide
-- tapOn: "Ajouter un repas"
+- tapOn: { text: "Ajouter", childOf: "Barre d.onglets" }
 - assertVisible: "Scanner"
 - assertVisible: "Décrire"
 - takeScreenshot: ajouter
@@ -27,9 +27,13 @@ name: Se connecter, ajouter un aliment et le supprimer
 - tapOn: { text: "Ajouter", below: "Quantité" }
 - assertVisible: "Banane, chair sans peau, crue.*kcal.*"
 - takeScreenshot: repas
+# The last meal must come out from behind the bar.
+- swipe: { start: "50%,65%", end: "50%,15%" }
+- takeScreenshot: bas
 - longPressOn: "Banane, chair sans peau, crue.*kcal.*"
 - tapOn: "Supprimer"
 - assertVisible: "Supprimé : Banane.*"
+- takeScreenshot: annuler
 # The + of a meal adds into that meal.
 - tapOn: "Ajouter un aliment, Déjeuner"
 - assertVisible: "Chercher"

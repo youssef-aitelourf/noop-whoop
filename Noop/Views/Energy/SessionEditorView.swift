@@ -26,7 +26,7 @@ struct SessionEditorView: View {
         var start = day.start.addingTimeInterval(18 * 3600)
         if date == LocalDay.today {
             // The last hour, or what has passed since midnight, on whole five minutes.
-            let elapsed = Int(Date().timeIntervalSince(day.start) / 300) * 5
+            let elapsed = Int(AppClock.now.timeIntervalSince(day.start) / 300) * 5
             minutes = min(60, max(SessionDurationField.range.lowerBound, elapsed))
             start = day.start.addingTimeInterval(Double(max(0, elapsed - minutes)) * 60)
         }
@@ -41,7 +41,7 @@ struct SessionEditorView: View {
 
     private var end: Date? { minutes.map { start.addingTimeInterval(Double($0) * 60) } }
 
-    private var endsInFuture: Bool { end.map { $0 > Date() } ?? false }
+    private var endsInFuture: Bool { end.map { $0 > AppClock.now } ?? false }
 
     var body: some View {
         NavigationStack {
@@ -136,7 +136,7 @@ struct SessionEditorView: View {
     /// Never in the future: today stops now, a past day at its last minute.
     private var startRange: ClosedRange<Date> {
         let day = SessionTime.day(date)
-        return day.start...max(day.start, min(Date(), day.end.addingTimeInterval(-60)))
+        return day.start...max(day.start, min(AppClock.now, day.end.addingTimeInterval(-60)))
     }
 
     private func label(_ text: LocalizedStringKey) -> some View {

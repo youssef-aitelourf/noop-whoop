@@ -39,8 +39,6 @@ public struct PersistedNoopState: Codable, Sendable, Equatable {
     public var stepGoal: Int?
     /// The points of the day of the last months.
     public var dayPoints: DayPointHistory?
-    /// Nil: not asked yet.
-    public var pointReminders: Bool?
 
     public init(
         mode: DataMode = .synthetic,
@@ -69,8 +67,7 @@ public struct PersistedNoopState: Codable, Sendable, Equatable {
         homeCards: [String]? = nil,
         resizedCards: [String]? = nil,
         stepGoal: Int? = nil,
-        dayPoints: DayPointHistory? = nil,
-        pointReminders: Bool? = nil
+        dayPoints: DayPointHistory? = nil
     ) {
         self.mode = mode
         self.scenario = scenario
@@ -99,7 +96,6 @@ public struct PersistedNoopState: Codable, Sendable, Equatable {
         self.resizedCards = resizedCards
         self.stepGoal = stepGoal
         self.dayPoints = dayPoints
-        self.pointReminders = pointReminders
     }
 }
 

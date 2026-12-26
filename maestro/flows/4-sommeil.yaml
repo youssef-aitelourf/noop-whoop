@@ -12,4 +12,7 @@ name: La nuit et les longues périodes
 - takeScreenshot: trois-mois
 - assertVisible: "Moyenne sur 3 mois.*"
 - tapOn: "7 jours"
+- waitForAnimationToEnd
+- assertVisible: "3 mois"
+- takeScreenshot: sept-jours
 - scrollUntilVisible: { element: "Temps dormi", direction: UP }

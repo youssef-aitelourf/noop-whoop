@@ -3,12 +3,12 @@ import SwiftUI
 /// Scrolling layout shared by the settings home and its pages.
 struct SettingsPage<Content: View>: View {
     private let title: LocalizedStringKey
-    private let titleDisplayMode: NavigationBarItem.TitleDisplayMode
+    private let titleDisplayMode: ToolbarTitleDisplayMode
     private let content: Content
 
     init(
         _ title: LocalizedStringKey,
-        titleDisplayMode: NavigationBarItem.TitleDisplayMode = .inline,
+        titleDisplayMode: ToolbarTitleDisplayMode = .inline,
         @ViewBuilder content: () -> Content
     ) {
         self.title = title
@@ -30,6 +30,6 @@ struct SettingsPage<Content: View>: View {
         .toggleStyle(.noop)
         .background(NoopTheme.background.ignoresSafeArea())
         .navigationTitle(title)
-        .navigationBarTitleDisplayMode(titleDisplayMode)
+        .toolbarTitleDisplayMode(titleDisplayMode)
     }
 }

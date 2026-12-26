@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// The three ways to add food, on a sheet as tall as its content.
-struct AddFoodMenu: View {
+/// The three ways to add food.
+enum AddFoodMenu {
     enum Choice: CaseIterable, Identifiable {
         case search, scan, describe
 
@@ -31,88 +31,9 @@ struct AddFoodMenu: View {
             }
         }
     }
-
-    let choose: (Choice) -> Void
-
-    @Environment(\.dismiss) private var dismiss
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    /// A first guess, replaced by the measure.
-    @State private var height: CGFloat = 220
-
-    private var isStacked: Bool { dynamicTypeSize.isAccessibilitySize }
-
-    var body: some View {
-        ScrollView {
-            VStack(spacing: NoopTheme.Space.m) {
-                HStack {
-                    Text("Ajouter")
-                        .font(.title3.weight(.bold))
-                        .foregroundStyle(NoopTheme.textPrimary)
-                        .accessibilityAddTraits(.isHeader)
-                    Spacer()
-                    Button {
-                        dismiss()
-                    } label: {
-                        Image(systemName: "xmark")
-                    }
-                    .buttonStyle(.noopIcon)
-                    .accessibilityLabel("Fermer")
-                }
-                tiles
-            }
-            .padding(.horizontal, NoopTheme.Space.screen)
-            .padding(.top, NoopTheme.Space.l)
-            .padding(.bottom, NoopTheme.Space.xs)
-            .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { height = $0 }
-        }
-        .scrollBounceBehavior(.basedOnSize)
-        .presentationDetents([.height(height)])
-        .presentationDragIndicator(.visible)
-        .presentationBackground(NoopTheme.background)
-    }
-
-    private var tiles: some View {
-        let layout = isStacked
-            ? AnyLayout(VStackLayout(spacing: NoopTheme.Space.s))
-            : AnyLayout(HStackLayout(spacing: NoopTheme.Space.s))
-        return layout {
-            ForEach(Choice.allCases) { choice in
-                tile(choice)
-            }
-        }
-        // The three as tall as the tallest.
-        .fixedSize(horizontal: false, vertical: true)
-    }
-
-    private func tile(_ choice: Choice) -> some View {
-        let shape = RoundedRectangle(cornerRadius: NoopTheme.Radius.inner, style: .continuous)
-        let layout = isStacked
-            ? AnyLayout(HStackLayout(spacing: NoopTheme.Space.m))
-            : AnyLayout(VStackLayout(spacing: NoopTheme.Space.xs))
-        return Button {
-            choose(choice)
-        } label: {
-            layout {
-                Image(systemName: choice.symbol)
-                    .font(.title)
-                    .accessibilityHidden(true)
-                Text(choice.title)
-                    .font(.subheadline.weight(.semibold))
-                    .lineLimit(isStacked ? nil : 1)
-                    .minimumScaleFactor(0.8)
-                if isStacked { Spacer(minLength: 0) }
-            }
-            .foregroundStyle(choice.tint.ink)
-            .padding(NoopTheme.Space.s)
-            .frame(maxWidth: .infinity, minHeight: 96, maxHeight: .infinity)
-            .background(choice.tint.fill, in: shape)
-            .noopContrastOutline(shape)
-        }
-        .buttonStyle(.pressable)
-    }
 }
 
-/// The same three ways, floating beside the + of a meal.
+/// They float beside the + of a meal.
 struct AddFoodPopover: View {
     let choose: (AddFoodMenu.Choice) -> Void
 

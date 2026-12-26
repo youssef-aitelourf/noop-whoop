@@ -7,6 +7,9 @@ struct SleepView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var browsed: TrendBrowse?
 
+    private static let page = "page"
+    private static let trends = "trends"
+
     private var opening: String { appState.selectedDay.date }
 
     /// A night touched on the chart becomes the shared day, when it is one that can be opened.
@@ -27,34 +30,41 @@ struct SleepView: View {
         let day = appState.daySummary(on: isDay ? shown.selected : opening)
         let series = series
         NavigationStack {
-            ScrollView {
-                VStack(spacing: NoopTheme.Space.m) {
-                    if isDay {
-                        SharedDaySwitcher()
-                        SleepNightCard(day: day)
-                        recovery(on: day.date)
-                        if let score = day.sleep?.score {
-                            SleepFigures(score: score, debtMilli: day.sleepDebtMilli, neededMilli: day.sleepNeededMilli)
+            ScrollViewReader { reader in
+                ScrollView {
+                    VStack(spacing: NoopTheme.Space.m) {
+                        if isDay {
+                            SharedDaySwitcher()
+                            SleepNightCard(day: day)
+                            recovery(on: day.date)
+                            if let score = day.sleep?.score {
+                                SleepFigures(score: score, debtMilli: day.sleepDebtMilli, neededMilli: day.sleepNeededMilli)
+                            }
+                        } else {
+                            PeriodHeader(series: series, browse: shown)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .noopTintedCard(NoopTheme.Tints.sleep)
                         }
-                    } else {
-                        PeriodHeader(series: series, browse: shown)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .noopTintedCard(NoopTheme.Tints.sleep)
+                        TrendSection(
+                            series: series, date: day.date,
+                            missing: ScoreSummary(.sleep, appState: appState, date: day.date).missing,
+                            browse: browse
+                        )
+                        .id(Self.trends)
                     }
-                    TrendSection(
-                        series: series, date: day.date,
-                        missing: ScoreSummary(.sleep, appState: appState, date: day.date).missing,
-                        browse: browse
-                    )
+                    .padding(.horizontal, NoopTheme.Space.screen)
+                    .padding(.bottom, NoopTheme.Space.m)
+                    .id(Self.page)
                 }
-                .padding(.horizontal, NoopTheme.Space.screen)
-                .padding(.bottom, NoopTheme.Space.m)
+                // The cards above the period change with it: the period just touched must not slide under the title.
+                .onChange(of: isDay) { _, isDay in
+                    reader.scrollTo(isDay ? Self.trends : Self.page, anchor: .top)
+                }
             }
             .refreshable { await appState.refreshAll() }
             .background(NoopTheme.background.ignoresSafeArea())
             .navigationTitle("Sommeil")
             .toolbarTitleDisplayMode(.inlineLarge)
-            .toolbar { CoachToolbarItem() }
         }
         // A day chosen elsewhere keeps the length of the period.
         .onChange(of: opening) { _, date in
@@ -94,8 +104,8 @@ struct SleepView: View {
             ? AnyLayout(VStackLayout(spacing: NoopTheme.Space.m))
             : AnyLayout(HStackLayout(spacing: NoopTheme.Space.m))
         layout {
-            DataTile(tile: .hrv, stepsAuthorized: false, date: date)
-            DataTile(tile: .rhr, stepsAuthorized: false, date: date)
+            DataTile(tile: .hrv, stepsAuthorized: false, date: date).squareCard()
+            DataTile(tile: .rhr, stepsAuthorized: false, date: date).squareCard()
         }
         .fixedSize(horizontal: false, vertical: true)
     }

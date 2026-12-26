@@ -34,7 +34,7 @@ struct DisplaySettingsView: View {
                 Hairline()
                 option("Vibrations", "Confirment ce que tu fais.", isOn: $options.haptics)
                 Hairline()
-                option("Boutons du côté gauche", "Les « + » passent à gauche.", isOn: $options.leftHanded)
+                option("Boutons du côté gauche", "Le « + » de chaque repas passe à gauche.", isOn: $options.leftHanded)
                 Hairline()
                 systemSettings
             }

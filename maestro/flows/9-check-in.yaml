@@ -1,0 +1,46 @@
+appId: com.youssefaitelourf.noop
+name: Le check-in suit la journée
+---
+# The night is known: the day starts with it, at the time of waking up.
+- launchApp: { arguments: { NoopTime: "17:04" } }
+- assertVisible: "Au réveil"
+- assertNotVisible: "Le point de.*"
+- assertNotVisible: "Te prévenir à chaque point ?"
+- takeScreenshot: reveil
+# The menu of the +: a session, from any page. The card follows at once.
+- tapOn: { text: "Ajouter", childOf: "Barre d.onglets" }
+- takeScreenshot: menu
+- tapOn: "Ajouter une activité"
+- assertVisible: "Nouvelle séance"
+- tapOn: "Enregistrer"
+- assertVisible: "Après ta séance"
+- takeScreenshot: seance
+# The earlier moment is still there.
+- tapOn: "Réveil, .*"
+- assertVisible: "Au réveil"
+- tapOn: "Séance, .*"
+- assertVisible: "Après ta séance"
+# The coach opens from the card.
+- tapOn: "Après ta séance"
+- tapOn: "Fermer"
+# In the evening, near the usual bedtime.
+- launchApp: { arguments: { NoopTime: "22:30" } }
+- assertVisible: "Fin de journée"
+- takeScreenshot: soir
+# A day before, and one of the version with fixed hours.
+- tapOn: "Jour précédent"
+- assertVisible: "Fin de journée"
+- tapOn: "Déjeuner, .*"
+- assertVisible: "Après le déjeuner"
+- tapOn: "Jour précédent"
+- tapOn: "Jour précédent"
+- assertVisible: "Le point de.22.h"
+- tapOn: "9.h.30"
+- assertVisible: "Le point de.9.h.30"
+# A step goal of one's own, which survives a restart.
+- tapOn: "Menu"
+- tapOn: "Objectifs.*"
+- tapOn: "Ajouter 500 pas"
+- takeScreenshot: objectif
+- tapOn: "Enregistrer"
+- assertVisible: "Revenir à mes pas habituels"

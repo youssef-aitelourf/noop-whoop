@@ -32,7 +32,6 @@ struct ActivityView: View {
             .background(NoopTheme.background.ignoresSafeArea())
             .navigationTitle("Activité")
             .toolbarTitleDisplayMode(.inlineLarge)
-            .toolbar { CoachToolbarItem() }
             .sessionEditorSheet($editing)
         }
         // Permission is not observable: read it again when coming back from the steps page.
@@ -45,10 +44,11 @@ struct ActivityView: View {
             : AnyLayout(HStackLayout(spacing: NoopTheme.Space.m))
         return layout {
             DataTile(tile: .steps, stepsAuthorized: stepsAuthorized)
+                .squareCard()
             if appState.showsExamples || appState.hasWhoopData {
-                ScoreTile(metric: .strain)
+                ScoreTile(metric: .strain).squareCard()
             } else {
-                StrapTile(title: "Strain, avec le bracelet")
+                StrapTile(title: "Strain, avec le bracelet").squareCard()
             }
         }
         .fixedSize(horizontal: false, vertical: true)

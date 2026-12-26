@@ -10,7 +10,7 @@ struct SettingsHomeView: View {
 
     var body: some View {
         NavigationStack {
-            SettingsPage("Réglages", titleDisplayMode: .large) {
+            SettingsPage("Réglages", titleDisplayMode: .inlineLarge) {
                 SettingsGroup("Compte Noop") {
                     link("Connexion et copie", value: accountValue) { NoopAccountSettingsView() }
                 }
@@ -39,7 +39,7 @@ struct SettingsHomeView: View {
                 SettingsGroup("Coach") {
                     link("Fournisseur, modèle et clé", value: coachValue) { CoachProviderSettingsView() }
                     Hairline()
-                    link("Points du jour", value: remindersValue) { DayPointSettingsView() }
+                    link("Check-in", value: "") { DayPointSettingsView() }
                     Hairline()
                     Button {
                         showMemory = true
@@ -134,10 +134,6 @@ struct SettingsHomeView: View {
                 ? String(localized: "Mot de passe à saisir")
                 : String(localized: "Sans clé")
         }
-    }
-
-    private var remindersValue: String {
-        appState.pointReminders == true ? String(localized: "Activé") : String(localized: "Désactivé")
     }
 
     private var memoryValue: String {

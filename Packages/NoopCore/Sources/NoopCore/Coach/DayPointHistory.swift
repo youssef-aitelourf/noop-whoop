@@ -10,6 +10,17 @@ extension Dictionary where Key == String, Value == [DayPoint] {
         self[day]?.first { $0.moment == moment.rawValue }
     }
 
+    /// The moments of a day, in the order they happened. The fixed hours come in theirs.
+    public func moments(on day: String) -> [DayMoment] {
+        (self[day] ?? []).compactMap { point in DayMoment(rawValue: point.moment).map { ($0, point) } }
+            .sorted { left, right in
+                if let a = left.0.fixedMinutes, let b = right.0.fixedMinutes { return a < b }
+                return (left.1.happenedAt ?? left.1.takenAt ?? .distantPast)
+                    < (right.1.happenedAt ?? right.1.takenAt ?? .distantPast)
+            }
+            .map(\.0)
+    }
+
     /// Replaces the point of the same moment, except that steps read back never replace a point that was taken.
     public mutating func insert(_ point: DayPoint, on day: String) {
         var points = self[day] ?? []
@@ -43,7 +54,8 @@ extension Dictionary where Key == String, Value == [DayPoint] {
     /// Without what came from an account: the meals and the words of its coach.
     public func withoutAccountData() -> Self {
         mapValues { points in
-            points.map { point in
+            // A meal logged there goes with it.
+            points.filter { DayMoment(rawValue: $0.moment)?.meal == nil }.map { point in
                 var point = point
                 point.eatenKcal = nil
                 point.goalKcal = nil
@@ -54,14 +66,6 @@ extension Dictionary where Key == String, Value == [DayPoint] {
                 return point
             }
         }
-    }
-
-    /// The median of the steps at this moment over the 14 days before. Nil under 3 days.
-    public func usualSteps(at moment: DayMoment, before day: String) -> Int? {
-        let days = TrendSeries.points(ending: day, count: 15, value: { _ in nil }).dropLast()
-        let values = days.compactMap { point(moment, on: $0.date)?.steps }
-        guard values.count >= 3 else { return nil }
-        return Int(median(values).rounded())
     }
 }
 

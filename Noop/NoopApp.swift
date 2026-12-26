@@ -9,7 +9,21 @@ struct NoopApp: App {
 
     init() {
         LanguagePreference.rememberLaunch()
-        PointReminders.shared.install()
+        PointReminders.removeAll()
+        Self.fillTopBars()
+    }
+
+    /// A solid top on every page: nothing shows through behind the time and the title.
+    private static func fillTopBars() {
+        let bar = UINavigationBarAppearance()
+        bar.configureWithOpaqueBackground()
+        bar.backgroundColor = UIColor(NoopTheme.background)
+        bar.shadowColor = .clear
+        let proxy = UINavigationBar.appearance()
+        proxy.standardAppearance = bar
+        proxy.compactAppearance = bar
+        proxy.scrollEdgeAppearance = bar
+        proxy.compactScrollEdgeAppearance = bar
     }
 
     var body: some Scene {
@@ -19,7 +33,6 @@ struct NoopApp: App {
                 .onAppear {
                     accessibility.applyAppearance()
                     KeyboardDismissal.shared.install()
-                    PointReminders.shared.onOpen = { [appState] in appState.openPointFromReminder() }
                 }
                 .environment(appState)
                 .environment(accessibility)
