@@ -30,3 +30,20 @@ name: Se connecter, ajouter un aliment et le supprimer
 - longPressOn: "Banane, chair sans peau, crue.*kcal.*"
 - tapOn: "Supprimer"
 - assertVisible: "Supprimé : Banane.*"
+# The + of a meal adds into that meal.
+- tapOn: "Ajouter un aliment, Déjeuner"
+- assertVisible: "Chercher"
+- assertVisible: "Scanner"
+- assertVisible: "Décrire"
+- takeScreenshot: menu-repas
+- tapOn: "Chercher"
+- assertVisible: "Ajouter : Déjeuner"
+- inputText: "banane"
+- tapOn: "Banane, chair sans peau, crue.*"
+- tapOn: { text: "Ajouter", below: "Quantité" }
+- assertVisible:
+    text: "Banane, chair sans peau, crue.*kcal.*"
+    below: "Ajouter un aliment, Déjeuner"
+    above: "Ajouter un aliment, Dîner"
+- longPressOn: "Banane, chair sans peau, crue.*kcal.*"
+- tapOn: "Supprimer"

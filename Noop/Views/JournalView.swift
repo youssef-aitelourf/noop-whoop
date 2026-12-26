@@ -133,6 +133,7 @@ struct JournalView: View {
                 date: appState.selectedDate,
                 canGoBack: appState.canGoToPreviousDay,
                 canGoForward: appState.canGoToNextDay,
+                goToToday: appState.goToToday,
                 move: shiftDate
             )
 

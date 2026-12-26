@@ -451,6 +451,12 @@ final class AppState {
         selectedDate = selectableDates[index + 1]
     }
 
+    /// Back on the latest day, which the selection then follows again.
+    func goToToday() {
+        guard let latest = selectableDates.last else { return }
+        selectedDate = latest
+    }
+
     /// Called when the app comes back on screen, possibly on a new day.
     func refreshIfStale() {
         reloadIfBlocked()

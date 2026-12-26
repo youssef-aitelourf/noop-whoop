@@ -1,6 +1,6 @@
 # Feedback after 0.1.60, then insights
 
-Status: proposed to Youssef on 2026-12-26, not approved yet. Replaces the "Insights" part of `2026-12-26-couleurs-design.md`.
+Status: approved by Youssef on 2026-12-26. Lot A is built, not released yet; lots B and C wait. Replaces the "Insights" part of `2026-12-26-couleurs-design.md`.
 
 ## What he asked
 
@@ -23,7 +23,7 @@ Status: proposed to Youssef on 2026-12-26, not approved yet. Replaces the "Insig
 
 **A. Quick fixes.** The + of a meal opens a small floating menu beside it (his choice, 2026-12-26, from a screenshot of another app): Chercher, Scanner, Décrire, one per row with a colored round icon. The meal is carried through search, scan and describe. The + at the bottom keeps its tiles. Date of `DaySwitcher` becomes a button back to today when another day is shown, without moving the page. Microphone always beside the send button. `CoachFeed` starts at local midnight; older messages load by day, then continue into the server history. Nothing is erased.
 
-Also in lot A, asked on 2026-12-26: `NutritionSummary` gets shorter on the Nutrition page (the macros keep their stacked bars, which he prefers to three side by side; the height comes from tighter rows and margins, and from eaten and burned calories sharing one line) and stays pinned under the title while the meals scroll. Same card in both places, no change of shape. A sheet or the camera covers it like the rest of the page. At the accessibility text sizes it scrolls away, as it would fill the screen. The card in a coach message keeps its rows.
+Also in lot A, asked on 2026-12-26: `NutritionSummary` gets shorter on the Nutrition page (the macros keep their stacked bars, which he prefers to three side by side; the height comes from tighter rows and margins, and from eaten and burned calories sharing one line) and stays pinned under the title while the meals scroll. Same card in both places, no change of shape. A sheet or the camera covers it like the rest of the page. From the xxLarge text size, where each macro takes several lines, it scrolls away: pinned, it would fill half the screen. The card in a coach message keeps its rows.
 
 **B. Two sizes.** Every home card has a small and a large size with its own data: small is one figure and at most 3 days, large is 7 days and the detail. Content is built in `NoopCore`, apart from the views, so that a widget can reuse it. `resizedCards` keeps working. No widget yet: it needs an app extension and shared storage, to be tried with SideStore first.
 

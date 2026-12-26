@@ -4,17 +4,24 @@ import SwiftUI
 /// One meal of the day on a card of its color: calories, macros, then its foods.
 struct MealSection: View {
     let meal: Meal
+    let date: String
     let entries: [NutritionEntry]
     /// False while the account cannot change anything.
     let canChange: Bool
     let deleting: Set<UUID>
-    let add: () -> Void
+    /// A way to add food was picked, for the day shown when the menu opened.
+    let choose: (AddFoodMenu.Choice, String) -> Void
+    /// Only now can the next screen be presented.
+    let menuClosed: () -> Void
     let open: (NutritionEntry) -> Void
     let delete: (NutritionEntry) -> Void
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(AccessibilityOptions.self) private var options
     @ScaledMetric(relativeTo: .title3) private var iconSide = 34.0
+
+    @State private var showsMenu = false
+    @State private var menuDate = ""
 
     private var tint: Tint { meal.tint }
     private var isStacked: Bool { dynamicTypeSize.isAccessibilitySize }
@@ -105,11 +112,22 @@ struct MealSection: View {
     @ViewBuilder
     private var addButton: some View {
         if canChange {
-            Button(action: add) {
+            Button {
+                menuDate = date
+                showsMenu = true
+            } label: {
                 Image(systemName: "plus")
             }
             .buttonStyle(.noopIcon(ink: tint.ink, fill: NoopTheme.background))
             .accessibilityLabel("Ajouter un aliment, \(meal.title)")
+            .popover(isPresented: $showsMenu) {
+                AddFoodPopover { choice in
+                    choose(choice, menuDate)
+                    showsMenu = false
+                }
+                // A popover has no onDismiss: a sheet asked for while it is up would be dropped.
+                .onDisappear(perform: menuClosed)
+            }
         }
     }
 

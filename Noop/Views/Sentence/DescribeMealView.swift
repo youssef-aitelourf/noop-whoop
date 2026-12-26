@@ -4,6 +4,8 @@ import SwiftUI
 /// A meal said or written in one sentence, sent for a proposal of foods.
 struct DescribeMealView: View {
     let date: String
+    /// The meal whose + was tapped.
+    var meal: Meal?
     /// Held by the page, so that an unsent sentence survives closing the sheet.
     @Binding var text: String
 
@@ -120,6 +122,6 @@ struct DescribeMealView: View {
     private func send() {
         isEditing = false
         dictation.clearProblem()
-        proposal = SentenceProposalModel(sentence: sentence, date: date)
+        proposal = SentenceProposalModel(sentence: sentence, date: date, section: meal)
     }
 }

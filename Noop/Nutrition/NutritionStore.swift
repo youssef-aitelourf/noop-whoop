@@ -162,6 +162,11 @@ final class NutritionStore {
         selectedDate = date
     }
 
+    func goToToday() {
+        today = LocalDay.today
+        selectedDate = today
+    }
+
     /// Someone looking at today follows it past midnight.
     func refreshToday() {
         let current = LocalDay.today

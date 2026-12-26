@@ -11,10 +11,10 @@ maestro/run.sh
 | :--- | :--- |
 | 1-pages | The four pages, the coach above each one, the side menu and the settings |
 | 2-accueil | A long press resizes, moves and removes a card; everything removed, shown, reset; kept after a restart |
-| 3-jours | The day chosen on one page is the day of the others |
+| 3-jours | The day chosen on one page is the day of the others; back to today in one tap |
 | 4-sommeil | The night, 3 months, back to 7 days |
 | 5-seances | Adding, changing and deleting a session |
-| 6-repas | Signing in, searching a food, adding it and deleting it |
+| 6-repas | Signing in, searching a food, adding it and deleting it; the + of a meal adds into that meal |
 | 7-grand-texte | Dark with the largest text |
 | 8-anglais | The app in English |
 

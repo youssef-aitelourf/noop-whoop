@@ -31,23 +31,29 @@ struct NutritionSummary: View {
         date = ""
     }
 
+    /// The Nutrition page keeps it on screen, so it is shorter there than in a coach message.
+    private var isCompact: Bool { title == nil }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: NoopTheme.Space.s) {
+        VStack(alignment: .leading, spacing: isCompact ? NoopTheme.Space.xs : NoopTheme.Space.s) {
             if let title {
                 Text(verbatim: title)
                     .font(.headline)
                     .foregroundStyle(NoopTheme.textPrimary)
-            }
-            VStack(alignment: .leading, spacing: 0) {
                 calories
-                burnedLink
+                MacroRows(totals: totals, targets: targets)
+            } else {
+                VStack(alignment: .leading, spacing: 0) {
+                    remaining
+                    eatenAndBurned
+                }
+                MacroRows(totals: totals, targets: targets, spacing: NoopTheme.Space.xxs)
             }
-            MacroRows(totals: totals, targets: targets)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .contentTransition(.numericText())
         .animation(reduceMotion ? nil : .snappy, value: totals.kcal)
-        .noopCard(padding: NoopTheme.Space.screen)
+        .noopCard(padding: isCompact ? NoopTheme.Space.s : NoopTheme.Space.screen)
     }
 
     // MARK: Calories
@@ -64,7 +70,7 @@ struct NutritionSummary: View {
     }
 
     @ViewBuilder
-    private var calories: some View {
+    private var remaining: some View {
         let (value, caption) = headline
         if dynamicTypeSize.isAccessibilitySize {
             VStack(alignment: .leading, spacing: 0) {
@@ -72,21 +78,47 @@ struct NutritionSummary: View {
                 Text(verbatim: caption)
                     .font(.subheadline)
                     .foregroundStyle(NoopTheme.textSecondary)
+            }
+            .accessibilityElement(children: .combine)
+        } else {
+            HeroFigure(text: value, unit: caption, size: .tile)
+        }
+    }
+
+    /// Eaten beside what is left, when both fit.
+    @ViewBuilder
+    private var calories: some View {
+        if dynamicTypeSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: 0) {
+                remaining
                 eaten
             }
             .accessibilityElement(children: .combine)
         } else {
-            let figure = HeroFigure(text: value, unit: caption, size: .tile)
             ViewThatFits(in: .horizontal) {
                 HStack(alignment: .firstTextBaseline, spacing: NoopTheme.Space.s) {
-                    figure.fixedSize()
+                    remaining.fixedSize()
                     Spacer(minLength: 0)
                     eaten
                 }
                 VStack(alignment: .leading, spacing: NoopTheme.Space.xxs) {
-                    figure
+                    remaining
                     eaten
                 }
+            }
+        }
+    }
+
+    private var eatenAndBurned: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .firstTextBaseline, spacing: NoopTheme.Space.s) {
+                eaten
+                Spacer(minLength: 0)
+                burnedLink
+            }
+            VStack(alignment: .leading, spacing: NoopTheme.Space.xxs) {
+                eaten
+                burnedLink
             }
         }
     }
@@ -105,28 +137,45 @@ struct NutritionSummary: View {
     @ViewBuilder
     private var burnedLink: some View {
         if let burned {
+            // Room for a finger, without making the card taller.
+            let reach = NoopTheme.Space.s
             NavigationLink {
                 EnergyView(date: date)
             } label: {
                 HStack(spacing: NoopTheme.Space.xxs) {
-                    VStack(alignment: .leading, spacing: 0) {
-                        Text("\(rounded(burned.total)) dépensées")
-                            .font(.subheadline.monospacedDigit())
-                        if burned.isEstimated {
-                            Text("estimées")
-                                .font(.footnote)
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: NoopTheme.Space.xxs) {
+                            burnedText(burned)
+                            if burned.isEstimated {
+                                Text(verbatim: "·").accessibilityHidden(true)
+                                Text("estimées")
+                            }
+                        }
+                        VStack(alignment: .leading, spacing: 0) {
+                            burnedText(burned)
+                            if burned.isEstimated {
+                                Text("estimées")
+                            }
                         }
                     }
                     Image(systemName: "chevron.right")
                         .font(.footnote.weight(.semibold))
                         .accessibilityHidden(true)
                 }
+                .font(.subheadline.monospacedDigit())
                 .foregroundStyle(NoopTheme.textSecondary)
-                .frame(minWidth: 44, minHeight: 44)
+                .padding(.vertical, reach)
+                .frame(minWidth: 44)
+                .contentShape(Rectangle())
+                .padding(.vertical, -reach)
             }
             .buttonStyle(.pressable)
             .accessibilityHint("Ouvre le détail de la dépense")
         }
+    }
+
+    private func burnedText(_ burned: EnergyBurned) -> Text {
+        Text("\(rounded(burned.total)) dépensées")
     }
 
     private func rounded(_ value: Double) -> String {

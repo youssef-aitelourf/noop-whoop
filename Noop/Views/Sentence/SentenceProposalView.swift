@@ -80,7 +80,7 @@ struct SentenceProposalView: View {
             if !isComplete, model.addedCount > 0 { appState.showStatus(model.addedMessage) }
         }
         .sheet(isPresented: $showsSearch) {
-            FoodSearchView(meal: nil, date: model.date)
+            FoodSearchView(meal: model.searchMeal, date: model.date)
                 .statusToast()
         }
     }

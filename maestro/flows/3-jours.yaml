@@ -11,3 +11,11 @@ name: Changer de jour
 - assertVisible: "7h 11min"
 - tapOn: "Jour suivant"
 - assertVisible: "6h 40min"
+# Several days back, then today in one tap.
+- tapOn: "Jour précédent"
+- tapOn: "Jour précédent"
+- tapOn: "Jour précédent"
+- assertNotVisible: "6h 40min"
+- tapOn: "Revenir à aujourd.hui"
+- assertVisible: "6h 40min"
+- assertNotVisible: "Revenir à aujourd.hui"

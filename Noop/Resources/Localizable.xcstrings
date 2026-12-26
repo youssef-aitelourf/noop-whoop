@@ -1341,6 +1341,16 @@
         }
       }
     },
+    "Revenir à aujourd'hui" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Back to today"
+          }
+        }
+      }
+    },
     "Récupération, avec le bracelet" : {
       "localizations" : {
         "en" : {
