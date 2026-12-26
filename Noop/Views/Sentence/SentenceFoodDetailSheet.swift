@@ -6,6 +6,7 @@ struct SentenceFoodDetailSheet: View {
     let food: Food
     let grams: Double
     let isChosen: Bool
+    let meal: Meal
     var onChoose: (() -> Void)? = nil
 
     @Environment(\.dismiss) private var dismiss
@@ -28,7 +29,7 @@ struct SentenceFoodDetailSheet: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: NoopTheme.Space.m) {
                     header
-                    FoodFigures(nutrients: food.nutrients(grams: grams), shares: MacroShares(food.per100))
+                    FoodFigures(nutrients: food.nutrients(grams: grams), shares: MacroShares(food.per100), meal: meal)
                     per100Card
                 }
                 .padding(.horizontal, NoopTheme.Space.screen)

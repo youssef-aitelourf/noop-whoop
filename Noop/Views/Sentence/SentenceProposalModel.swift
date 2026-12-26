@@ -10,7 +10,9 @@ final class SentenceProposalModel: Identifiable {
     struct Row: Identifiable {
         let id = UUID()
         var item: ProposedFood
-        var isAdded = false
+        /// Set once saved: the meal picked afterwards is for the foods left.
+        var addedMeal: Meal?
+        var isAdded: Bool { addedMeal != nil }
     }
 
     let sentence: String
@@ -42,8 +44,9 @@ final class SentenceProposalModel: Identifiable {
     var addedCount: Int { rows.count { $0.isAdded } }
     var isBusy: Bool { isLoading || isAdding }
 
+    /// What "Ajouter" will save.
     var totals: Nutrients {
-        rows.reduce(.zero) { sum, row in
+        rows.filter { !$0.isAdded }.reduce(.zero) { sum, row in
             sum + (row.item.food?.nutrients(grams: row.item.grams) ?? .zero)
         }
     }
@@ -53,6 +56,10 @@ final class SentenceProposalModel: Identifiable {
 
     func meal(of item: ProposedFood) -> Meal {
         keepsOwnMeals ? item.meal ?? meal : meal
+    }
+
+    func meal(of row: Row) -> Meal {
+        row.addedMeal ?? meal(of: row.item)
     }
 
     // MARK: Understanding
@@ -186,7 +193,7 @@ final class SentenceProposalModel: Identifiable {
                     fix.grams = draft.grams
                 }
                 if fix != EntryPatch() { try await store.update(saved, with: fix) }
-                if let index = rows.firstIndex(where: { $0.id == row.id }) { rows[index].isAdded = true }
+                if let index = rows.firstIndex(where: { $0.id == row.id }) { rows[index].addedMeal = draft.meal }
             } catch is CancellationError {
                 return false
             } catch {

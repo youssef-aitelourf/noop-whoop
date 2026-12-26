@@ -26,7 +26,7 @@ struct MealEntryRow: View {
                     calories
                 }
             }
-            Text(details)
+            MacroText(quantity: entry.quantityText, nutrients: entry.nutrients)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
         .multilineTextAlignment(.leading)
@@ -36,23 +36,6 @@ struct MealEntryRow: View {
         // Opaque: it is also the preview of the context menu.
         .background(entry.meal.tint.fill)
         .contentShape(Rectangle())
-    }
-
-    /// "30 g   P 2,5   G 18   L 0,5". One text, so that it wraps between two figures.
-    private var details: AttributedString {
-        var text = AttributedString(entry.quantityText)
-        for macro in Macro.allCases {
-            var letter = AttributedString("   \(macro.letter)\u{00A0}")
-            letter.foregroundColor = macro.color
-            letter.font = .subheadline.weight(.semibold)
-            text += letter + AttributedString(NutritionFigure.text(macro.grams(in: entry.nutrients)))
-        }
-        // What has no color or font of its own.
-        var base = AttributeContainer()
-        base.foregroundColor = NoopTheme.textSecondary
-        base.font = .subheadline.monospacedDigit()
-        text.mergeAttributes(base, mergePolicy: .keepCurrent)
-        return text
     }
 
     /// The unit is only written when the figure stands on its own line.

@@ -101,16 +101,6 @@
         }
       }
     },
-    "%@ pour %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ for %@"
-          }
-        }
-      }
-    },
     "%@ répétitions" : {
       "localizations" : {
         "en" : {
@@ -3721,16 +3711,6 @@
         }
       }
     },
-    "G %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "C %@"
-          }
-        }
-      }
-    },
     "Garder celles de cet iPhone" : {
       "localizations" : {
         "en" : {
@@ -4147,16 +4127,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Journal saved"
-          }
-        }
-      }
-    },
-    "L %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "F %@"
           }
         }
       }
@@ -5307,16 +5277,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Blood oxygen"
-          }
-        }
-      }
-    },
-    "P %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "P %@"
           }
         }
       }

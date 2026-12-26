@@ -7,6 +7,8 @@ struct FoodFigures: View {
     let nutrients: Nutrients?
     /// Nil when the food has no energy.
     let shares: MacroShares?
+    /// The card takes its tint.
+    let meal: Meal
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -24,36 +26,24 @@ struct FoodFigures: View {
                     + [(amount: shares.alcohol, color: NoopTheme.textSecondary)])
             }
 
-            ForEach(Macro.allCases) { macro in
-                MacroLine(
-                    name: macro.title,
-                    color: macro.fillColor,
-                    grams: nutrients.map { macro.grams(in: $0) },
-                    percent: shares.map { macro.share(in: $0) }
-                )
-            }
+            MacroBoxes(nutrients: nutrients, shares: shares)
             if let shares, shares.alcohol > 0 {
-                MacroLine(
-                    name: String(localized: "Alcool"),
-                    color: NoopTheme.textSecondary,
-                    grams: nutrients?.alcohol,
-                    percent: shares.alcohol
-                )
+                AlcoholLine(grams: nutrients?.alcohol, percent: shares.alcohol)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         // Figures roll with the quantity.
         .contentTransition(.numericText())
         .animation(reduceMotion ? nil : .snappy, value: nutrients?.kcal)
-        .noopCard()
+        .noopTintedCard(meal.tint)
+        .animation(reduceMotion ? nil : .snappy, value: meal)
     }
 }
 
-private struct MacroLine: View {
-    let name: String
-    let color: Color
+/// Alcohol has no box: most foods have none.
+private struct AlcoholLine: View {
     let grams: Double?
-    let percent: Int?
+    let percent: Int
 
     var body: some View {
         ViewThatFits(in: .horizontal) {
@@ -73,10 +63,10 @@ private struct MacroLine: View {
     private var title: some View {
         HStack(alignment: .firstTextBaseline, spacing: NoopTheme.Space.xs) {
             Circle()
-                .fill(color)
+                .fill(NoopTheme.textSecondary)
                 .frame(width: 8, height: 8)
                 .accessibilityHidden(true)
-            Text(verbatim: name)
+            Text("Alcool")
                 .font(.subheadline)
                 .foregroundStyle(NoopTheme.textPrimary)
         }
@@ -87,12 +77,9 @@ private struct MacroLine: View {
             Text(verbatim: grams?.gramsText ?? "–")
                 .font(.subheadline.weight(.bold))
                 .foregroundStyle(NoopTheme.textPrimary)
-            if let percent {
-                Text(verbatim: "\(percent)\u{00A0}%")
-                    .font(.subheadline)
-                    .foregroundStyle(NoopTheme.textSecondary)
-                    .frame(minWidth: 44, alignment: .trailing)
-            }
+            Text(verbatim: "\(percent)\u{00A0}%")
+                .font(.subheadline)
+                .foregroundStyle(NoopTheme.textSecondary)
         }
         .monospacedDigit()
     }

@@ -76,7 +76,7 @@ struct FoodForm: View {
         ScrollView {
             VStack(alignment: .leading, spacing: NoopTheme.Space.m) {
                 header
-                FoodFigures(nutrients: nutrients, shares: MacroShares(per100))
+                FoodFigures(nutrients: nutrients, shares: MacroShares(per100), meal: meal)
                 QuantityCard(choice: $choice, isEditing: $isEditingQuantity)
                 MealCard(meal: $meal)
                 if entry != nil {

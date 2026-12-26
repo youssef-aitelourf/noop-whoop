@@ -11,6 +11,12 @@ struct SentenceRowView: View {
 
     private var item: ProposedFood { row.item }
 
+    private var meal: Meal { model.meal(of: row) }
+
+    private var tint: Tint {
+        item.food == nil ? Tint(ink: NoopTheme.textPrimary, fill: NoopTheme.card) : meal.tint
+    }
+
     /// Even an unfound food can be opened to search and pick a replacement from the database.
     private var canChange: Bool { !row.isAdded }
 
@@ -32,10 +38,11 @@ struct SentenceRowView: View {
             // Under the food at the largest text sizes, which leaves it the whole width.
             HStack(spacing: NoopTheme.Space.xxs) { buttons }
         }
-        .noopCard(padding: NoopTheme.Space.s)
+        // A food not found has nothing to color.
+        .noopTintedCard(tint, padding: NoopTheme.Space.s)
         .sheet(isPresented: $showsDetail) {
             if let food = item.food {
-                SentenceFoodDetailSheet(food: food, grams: item.grams, isChosen: true)
+                SentenceFoodDetailSheet(food: food, grams: item.grams, isChosen: true, meal: meal)
             }
         }
     }
@@ -68,17 +75,10 @@ struct SentenceRowView: View {
     @ViewBuilder
     private var content: some View {
         if let food = item.food {
-            let layout = typeSize.isAccessibilitySize
-                ? AnyLayout(VStackLayout(alignment: .leading, spacing: NoopTheme.Space.xxs))
-                : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: NoopTheme.Space.s))
-            layout {
-                description(of: food)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                energy(of: food)
-            }
-            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-            .contentShape(Rectangle())
-            .accessibilityElement(children: .combine)
+            description(of: food)
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                .contentShape(Rectangle())
+                .accessibilityElement(children: .combine)
         } else {
             VStack(alignment: .leading, spacing: NoopTheme.Space.xxs) {
                 Text("Introuvable dans la base : « \(item.query) »")
@@ -94,62 +94,49 @@ struct SentenceRowView: View {
 
     private func description(of food: Food) -> some View {
         let nutrients = food.nutrients(grams: item.grams)
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: NoopTheme.Space.xxs))
+            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: NoopTheme.Space.s))
         return VStack(alignment: .leading, spacing: NoopTheme.Space.xxs) {
-            Text(verbatim: food.name)
-                .font(.body.weight(.semibold))
-                .foregroundStyle(NoopTheme.textPrimary)
-            if let brand = food.brand, !brand.isEmpty {
-                Text(verbatim: brand)
-                    .font(.footnote)
-                    .foregroundStyle(NoopTheme.textSecondary)
-            }
-            Group {
-                if item.estimated {
-                    Text("\(quantityText), estimé")
-                } else {
-                    Text(verbatim: quantityText)
+            layout {
+                VStack(alignment: .leading, spacing: NoopTheme.Space.xxs) {
+                    Text(verbatim: food.name)
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(NoopTheme.textPrimary)
+                    if let brand = food.brand, !brand.isEmpty {
+                        Text(verbatim: brand)
+                            .font(.footnote)
+                            .foregroundStyle(NoopTheme.textSecondary)
+                    }
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                Text(verbatim: nutrients.kcal.kcalText)
+                    .font(.body.weight(.semibold).monospacedDigit())
+                    .foregroundStyle(NoopTheme.textPrimary)
+                    .fixedSize()
             }
-            .font(.footnote)
-            .foregroundStyle(NoopTheme.textSecondary)
-            .monospacedDigit()
-            macroLine(nutrients)
+            MacroText(
+                quantity: item.estimated ? String(localized: "\(quantityText), estimé") : quantityText,
+                nutrients: nutrients
+            )
             if model.keepsOwnMeals {
-                Text(model.meal(of: item).title)
-                    .font(.footnote)
-                    .foregroundStyle(NoopTheme.textSecondary)
+                Label(meal.title, systemImage: meal.symbol)
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(meal.tint.ink)
             }
             if row.isAdded {
-                Text("Ajouté")
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(NoopTheme.recoveryGreen)
+                // Green text would fall under 4.5:1 on a tint.
+                Label {
+                    Text("Ajouté")
+                        .foregroundStyle(NoopTheme.textPrimary)
+                } icon: {
+                    Image(systemName: "checkmark.circle.fill")
+                        .foregroundStyle(NoopTheme.recoveryGreen)
+                }
+                .font(.footnote.weight(.semibold))
             }
         }
         .multilineTextAlignment(.leading)
-    }
-
-    private func macroLine(_ nutrients: Nutrients) -> some View {
-        let layout = typeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: NoopTheme.Space.xxs))
-            : AnyLayout(HStackLayout(spacing: NoopTheme.Space.xs))
-        return layout {
-            Text("P \(nutrients.protein.gramsText)")
-                .foregroundStyle(Macro.protein.color)
-            Text("G \(nutrients.netCarbs.gramsText)")
-                .foregroundStyle(Macro.netCarbs.color)
-            Text("L \(nutrients.fat.gramsText)")
-                .foregroundStyle(Macro.fat.color)
-        }
-        .font(.footnote.weight(.medium))
-        .monospacedDigit()
-    }
-
-    private func energy(of food: Food) -> some View {
-        Text(food.nutrients(grams: item.grams).kcal.kcalText)
-            .font(.subheadline.weight(.semibold))
-            .foregroundStyle(NoopTheme.textPrimary)
-            .monospacedDigit()
-            .fixedSize()
     }
 
     /// "30 g", "2 × tranche"
