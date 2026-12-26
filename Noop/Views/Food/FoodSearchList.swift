@@ -3,9 +3,16 @@ import SwiftUI
 
 /// Search field, the three lists, and the way to the food sheet.
 struct FoodSearchList: View {
+    /// What the scanner ends on.
+    enum Scanned {
+        case found(Food)
+        case unknown(String)
+    }
+
     let meal: Meal?
     let date: String
     let close: () -> Void
+    private let scan: Scanned?
 
     private enum Tab: Hashable {
         case all, recent, favorites
@@ -31,11 +38,6 @@ struct FoodSearchList: View {
         let barcode: String?
     }
 
-    private enum Scanned {
-        case found(Food)
-        case unknown(String)
-    }
-
     @Environment(AppState.self) private var appState
 
     @State private var query = ""
@@ -57,7 +59,17 @@ struct FoodSearchList: View {
     /// Acted on once the scanner has closed.
     @State private var scanned: Scanned?
     @State private var newProduct: NewProduct?
+    /// `scan` is still to be opened.
+    @State private var isOpeningScan: Bool
     @FocusState private var isTyping: Bool
+
+    init(meal: Meal?, date: String, scan: Scanned?, close: @escaping () -> Void) {
+        self.meal = meal
+        self.date = date
+        self.scan = scan
+        self.close = close
+        _isOpeningScan = State(initialValue: scan != nil)
+    }
 
     private var nutrition: NutritionStore { appState.nutrition }
 
@@ -75,6 +87,11 @@ struct FoodSearchList: View {
                 note("Ta session est terminée. Saisis ton mot de passe dans les réglages.")
                     .padding(NoopTheme.Space.screen)
                 Spacer()
+            } else if isOpeningScan {
+                ScrollView {
+                    FoodRowsSkeleton()
+                        .padding(NoopTheme.Space.screen)
+                }
             } else {
                 controls
                 ScrollView {
@@ -122,12 +139,19 @@ struct FoodSearchList: View {
             BarcodeScannerView(onFound: { scanned = .found($0) }, onCreate: { scanned = .unknown($0) })
         }
         .task(id: SearchKey(text: text, isShown: tab == .all, attempt: searchAttempt)) { await search() }
-        .task(id: listAttempt) { await loadLists() }
+        .task(id: listAttempt) {
+            await loadLists()
+            // Only now: the food sheet starts from the last serving.
+            guard isOpeningScan, !Task.isCancelled else { return }
+            scanned = scan
+            openScanned()
+            isOpeningScan = false
+        }
         .onAppear {
             // Only on opening: coming back from a food keeps the list in view.
             guard !hasFocused else { return }
             hasFocused = true
-            isTyping = true
+            isTyping = scan == nil
         }
     }
 

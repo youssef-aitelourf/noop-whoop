@@ -54,6 +54,10 @@ struct CoachComposer: View {
                     .frame(minHeight: 44)
                     .disabled(appState.isSendingCoach || dictation.isActive)
 
+                if isFocused.wrappedValue {
+                    KeyboardCloseButton()
+                }
+
                 if showsMicrophone {
                     VoiceButton(dictation: dictation, action: dictate)
                         .disabled(appState.isSendingCoach && !dictation.isActive)

@@ -1471,6 +1471,16 @@
         }
       }
     },
+    "Ajouter un repas" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add a meal"
+          }
+        }
+      }
+    },
     "Ajouter une clé" : {
       "localizations" : {
         "en" : {
@@ -3151,6 +3161,16 @@
         }
       }
     },
+    "Décrire" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Describe"
+          }
+        }
+      }
+    },
     "Déjeuner" : {
       "localizations" : {
         "en" : {
@@ -3627,6 +3647,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Fully close the official WHOOP app (and forget the strap in iOS Settings → Bluetooth if it was already paired)."
+          }
+        }
+      }
+    },
+    "Fermer le clavier" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close the keyboard"
           }
         }
       }
@@ -6321,6 +6351,16 @@
         }
       }
     },
+    "Scanner" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scan"
+          }
+        }
+      }
+    },
     "Scanner un autre produit" : {
       "localizations" : {
         "en" : {
@@ -7207,6 +7247,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tap a food's star to find it here."
+          }
+        }
+      }
+    },
+    "Touche pour parler, ou écris" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap to speak, or type"
           }
         }
       }
@@ -8667,6 +8717,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sum up %@"
+          }
+        }
+      }
+    },
+    "Qu'as-tu mangé ?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What did you eat?"
           }
         }
       }

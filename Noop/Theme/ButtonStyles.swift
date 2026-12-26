@@ -74,11 +74,16 @@ struct NoopButtonStyle: ButtonStyle {
 
 /// Round 44 pt button around an SF Symbol.
 struct NoopIconButtonStyle: ButtonStyle {
+    var ink = NoopTheme.textPrimary
+    var fill = NoopTheme.track
+
     func makeBody(configuration: Configuration) -> some View {
-        Face(configuration: configuration)
+        Face(ink: ink, fill: fill, configuration: configuration)
     }
 
     private struct Face: View {
+        let ink: Color
+        let fill: Color
         let configuration: Configuration
 
         @Environment(\.isEnabled) private var isEnabled
@@ -89,9 +94,9 @@ struct NoopIconButtonStyle: ButtonStyle {
                 // Larger symbols would spill out of the circle.
                 .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                 .accessibilityShowsLargeContentViewer()
-                .foregroundStyle(isEnabled ? NoopTheme.textPrimary : NoopTheme.textMuted.opacity(0.5))
+                .foregroundStyle(isEnabled ? ink : NoopTheme.textMuted.opacity(0.5))
                 .frame(minWidth: 44, minHeight: 44)
-                .background(NoopTheme.track, in: Circle())
+                .background(fill, in: Circle())
                 .noopContrastOutline(Circle())
                 .contentShape(Circle())
                 .modifier(PressEffect(isPressed: configuration.isPressed))
@@ -132,4 +137,6 @@ extension ButtonStyle where Self == NoopButtonStyle {
 
 extension ButtonStyle where Self == NoopIconButtonStyle {
     static var noopIcon: NoopIconButtonStyle { NoopIconButtonStyle() }
+
+    static func noopIcon(ink: Color, fill: Color) -> NoopIconButtonStyle { NoopIconButtonStyle(ink: ink, fill: fill) }
 }

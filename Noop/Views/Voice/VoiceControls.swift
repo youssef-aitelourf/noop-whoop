@@ -3,13 +3,31 @@ import UIKit
 
 /// The microphone of a text field: starts, stops, or cancels the transcription.
 struct VoiceButton: View {
+    enum Size {
+        /// Inside a field.
+        case inline
+        /// The main control of its screen: a round button of its own.
+        case large
+    }
+
     let dictation: Dictation
+    var size = Size.inline
     let action: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    private var isLarge: Bool { size == .large }
+
     private var symbol: String {
-        dictation.isTranscribing ? "xmark.circle.fill" : dictation.isActive ? "stop.circle.fill" : "mic.fill"
+        if dictation.isTranscribing { return isLarge ? "xmark" : "xmark.circle.fill" }
+        // The large button is already a circle.
+        if dictation.isActive { return isLarge ? "stop.fill" : "stop.circle.fill" }
+        return "mic.fill"
+    }
+
+    private var ink: Color {
+        if isLarge { return NoopTheme.onAccent }
+        return dictation.isActive ? NoopTheme.accent : NoopTheme.textSecondary
     }
 
     private var label: Text {
@@ -20,15 +38,21 @@ struct VoiceButton: View {
     var body: some View {
         Button(action: action) {
             Image(systemName: symbol)
-                .font(.title2)
-                .foregroundStyle(dictation.isActive ? NoopTheme.accent : NoopTheme.textSecondary)
-                .frame(minWidth: 44, minHeight: 44)
+                .font(isLarge ? .title : .title2)
+                // Larger symbols would spill out of the circle.
+                .dynamicTypeSize(...(isLarge ? .xxxLarge : .accessibility5))
+                .foregroundStyle(ink)
+                .frame(minWidth: isLarge ? 72 : 44, minHeight: isLarge ? 72 : 44)
+                .background {
+                    if isLarge { Circle().fill(NoopTheme.accent) }
+                }
                 // A halo that follows the voice. Still with Reduce Motion.
                 .background {
                     if dictation.isRecording {
                         Circle()
                             .fill(NoopTheme.accent.opacity(0.15))
-                            .scaleEffect(reduceMotion ? 0.9 : 0.7 + 0.3 * dictation.level)
+                            // Around the large button, not under it.
+                            .scaleEffect((reduceMotion ? 0.9 : 0.7 + 0.3 * dictation.level) * (isLarge ? 1.45 : 1))
                             .animation(reduceMotion ? nil : .easeOut(duration: 0.15), value: dictation.level)
                     }
                 }

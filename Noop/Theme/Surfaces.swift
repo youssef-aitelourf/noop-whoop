@@ -3,10 +3,19 @@ import SwiftUI
 extension View {
     /// Card: a fill, outlined with increased contrast only. Use `NoopTheme.Space.screen` as padding for a hero card.
     func noopCard(padding: CGFloat = NoopTheme.Space.m) -> some View {
+        filledCard(NoopTheme.card, padding: padding)
+    }
+
+    /// Card in the color of what it is about.
+    func noopTintedCard(_ tint: Tint, padding: CGFloat = NoopTheme.Space.m) -> some View {
+        filledCard(tint.fill, padding: padding)
+    }
+
+    private func filledCard(_ fill: Color, padding: CGFloat) -> some View {
         let shape = RoundedRectangle(cornerRadius: NoopTheme.Radius.card, style: .continuous)
         return self
             .padding(padding)
-            .background(NoopTheme.card, in: shape)
+            .background(fill, in: shape)
             .noopContrastOutline(shape)
     }
 
