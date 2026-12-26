@@ -6,7 +6,7 @@ struct EnergyView: View {
     private let opening: String
 
     @Environment(AppState.self) private var appState
-    /// The period of the chart and the day touched in it, shown by the whole page. Vitals keeps its own.
+    /// The period of the chart and the day touched in it, shown by the whole page. The shared day does not move.
     @State private var browse: TrendBrowse
 
     init(date: String) {
@@ -16,7 +16,7 @@ struct EnergyView: View {
 
     var body: some View {
         let date = browse.period.grouping == .day ? browse.selected : opening
-        // The day the page was opened for reads as its tile on Vitals; the others as their bar.
+        // The day the page was opened for reads as its card; the others as their bar.
         let energy = date == opening ? appState.energyBurned(on: date) : appState.chartEnergy(on: date)
         // Without any estimate, the strap's or the example's own figure.
         let value = energy?.total

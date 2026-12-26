@@ -91,22 +91,32 @@
         }
       }
     },
+    "%@ kcal au-dessus" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ kcal over"
+          }
+        }
+      }
+    },
+    "%@ kcal restantes" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ kcal left"
+          }
+        }
+      }
+    },
     "%@ par jour" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ per day"
-          }
-        }
-      }
-    },
-    "%@ pour %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ for %@"
           }
         }
       }
@@ -831,6 +841,126 @@
         }
       }
     },
+    "Demi-largeur" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Half width"
+          }
+        }
+      }
+    },
+    "Descendre" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move down"
+          }
+        }
+      }
+    },
+    "Macros" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Macros"
+          }
+        }
+      }
+    },
+    "Monter" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move up"
+          }
+        }
+      }
+    },
+    "Pleine largeur" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Full width"
+          }
+        }
+      }
+    },
+    "Remettre l'accueil d'origine" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restore the original Home"
+          }
+        }
+      }
+    },
+    "Retirer de l'accueil" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove from Home"
+          }
+        }
+      }
+    },
+    "Sur l'accueil, appuie longuement sur une carte pour la déplacer, changer sa taille ou la retirer." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On Home, press and hold a card to move it, resize it or remove it."
+          }
+        }
+      }
+    },
+    "Tout afficher" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show all"
+          }
+        }
+      }
+    },
+    "Tout retirer" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove all"
+          }
+        }
+      }
+    },
+    "À quel point tes heures de coucher et de lever se ressemblent." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How alike your bedtimes and wake-up times are."
+          }
+        }
+      }
+    },
+    "Accueil" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Home"
+          }
+        }
+      }
+    },
     "Aucune mesure sur %@." : {
       "localizations" : {
         "en" : {
@@ -877,6 +1007,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "on average"
+          }
+        }
+      }
+    },
+    "Fermer le menu" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close menu"
           }
         }
       }
@@ -961,6 +1101,16 @@
         }
       }
     },
+    "Le compte Noop garde tes repas sur ton serveur, avec une copie des données de cet iPhone. L'accueil et le coach marchent sans compte." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The Noop account keeps your meals on your server, with a copy of this iPhone's data. Home and the coach work without an account."
+          }
+        }
+      }
+    },
     "Le fichier dépasse 1 Mo." : {
       "localizations" : {
         "en" : {
@@ -977,6 +1127,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The file could not be opened."
+          }
+        }
+      }
+    },
+    "Menu" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menu"
           }
         }
       }
@@ -1071,6 +1231,46 @@
         }
       }
     },
+    "Nuit du %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Night of %@"
+          }
+        }
+      }
+    },
+    "Ouvre la page Nutrition" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opens the Nutrition page"
+          }
+        }
+      }
+    },
+    "Ouvre le coach" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opens the coach"
+          }
+        }
+      }
+    },
+    "Ouvrir le coach" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open the coach"
+          }
+        }
+      }
+    },
     "Par mois, de %@ à %@." : {
       "localizations" : {
         "en" : {
@@ -1087,6 +1287,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "By week, from %@ to %@."
+          }
+        }
+      }
+    },
+    "Paradoxal" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "REM"
           }
         }
       }
@@ -1131,6 +1341,36 @@
         }
       }
     },
+    "Récupération, avec le bracelet" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recovery, with the strap"
+          }
+        }
+      }
+    },
+    "Régularité" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Consistency"
+          }
+        }
+      }
+    },
+    "Régularité des horaires" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schedule consistency"
+          }
+        }
+      }
+    },
     "Rien à ajouter" : {
       "localizations" : {
         "en" : {
@@ -1167,6 +1407,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Weeks without a measurement: %lld."
+          }
+        }
+      }
+    },
+    "Strain, avec le bracelet" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Strain, with the strap"
           }
         }
       }
@@ -3111,16 +3361,6 @@
         }
       }
     },
-    "Durée et besoin" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Duration and need"
-          }
-        }
-      }
-    },
     "Début" : {
       "localizations" : {
         "en" : {
@@ -3721,16 +3961,6 @@
         }
       }
     },
-    "G %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "C %@"
-          }
-        }
-      }
-    },
     "Garder celles de cet iPhone" : {
       "localizations" : {
         "en" : {
@@ -4151,16 +4381,6 @@
         }
       }
     },
-    "L %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "F %@"
-          }
-        }
-      }
-    },
     "L'app et le coach en anglais." : {
       "localizations" : {
         "en" : {
@@ -4301,16 +4521,6 @@
         }
       }
     },
-    "La part de ton besoin de sommeil que tu as couverte." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The share of your sleep need that you covered."
-          }
-        }
-      }
-    },
     "La part des entraînements dans le total du bracelet ou de WHOOP." : {
       "localizations" : {
         "en" : {
@@ -4387,16 +4597,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The coach is typing…"
-          }
-        }
-      }
-    },
-    "Le compte Noop garde tes repas sur ton serveur, avec une copie des données de cet iPhone. Vitals et Coach marchent sans compte." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The Noop account keeps your meals on your server, with a copy of this iPhone's data. Vitals and Coach work without an account."
           }
         }
       }
@@ -5311,26 +5511,6 @@
         }
       }
     },
-    "P %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "P %@"
-          }
-        }
-      }
-    },
-    "Paradoxal (rêves)" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "REM (dreams)"
-          }
-        }
-      }
-    },
     "Pas" : {
       "localizations" : {
         "en" : {
@@ -5457,16 +5637,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Breakfast"
-          }
-        }
-      }
-    },
-    "Phases" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Stages"
           }
         }
       }
@@ -5977,6 +6147,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Meals (calories and macros → Health)"
+          }
+        }
+      }
+    },
+    "Repas (carte)" : {
+      "comment" : "Title of the Home card with all the meals of the day",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meals"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repas"
           }
         }
       }
@@ -7311,16 +7498,6 @@
         }
       }
     },
-    "Tu as dormi %@ sur les %@ dont tu avais besoin." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "You slept %@ of the %@ you needed."
-          }
-        }
-      }
-    },
     "Tu as dépassé la cible du jour : pense à récupérer." : {
       "localizations" : {
         "en" : {
@@ -7527,16 +7704,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Visuals: %@."
-          }
-        }
-      }
-    },
-    "Vitals" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vitals"
           }
         }
       }

@@ -30,12 +30,12 @@ final class CoachServerTests: XCTestCase {
 
     private func reply(
         _ question: String = "Bilan ?", history: [CoachMessage] = [],
-        nutrition: CoachNutritionContext? = nil, server: @escaping CoachServerRoute
+        nutrition: CoachNutritionContext? = nil, page: AppPage? = nil, server: @escaping CoachServerRoute
     ) async -> CoachMessage {
         let snapshot = snapshot
         return await NoopCoachService().reply(
             userMessage: question, history: history, snapshot: snapshot, selectedDate: snapshot.latestDay.date,
-            apiKey: "sk-or-v1-unused", nutrition: nutrition, server: server
+            apiKey: "sk-or-v1-unused", nutrition: nutrition, server: server, page: page
         )
     }
 
@@ -97,6 +97,15 @@ final class CoachServerTests: XCTestCase {
         XCTAssertEqual(sent.turns, [CoachTurn(role: .user, content: "Bilan ?")])
         XCTAssertTrue(sent.instructions.contains("=== PROPOSITIONS ==="))
         XCTAssertTrue(sent.instructions.contains("66,2 kcal, protéines 12,5 g"))
+    }
+
+    func testTheServerIsToldWhichPageTheQuestionComesFrom() async {
+        let sent = Sent()
+        _ = await reply(page: .sleep) { instructions, turns in
+            sent.set(instructions, turns)
+            return CoachServerReply(text: "Oui", model: "a/b")
+        }
+        XCTAssertTrue(sent.instructions.contains("depuis la page « Sommeil »"))
     }
 
     func testMessagesAreCutToTheServerLimits() async {

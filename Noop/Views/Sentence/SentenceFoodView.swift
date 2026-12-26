@@ -8,6 +8,7 @@ struct SentenceFoodView: View {
 
     @Environment(AppState.self) private var appState
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     @State private var amountText = ""
     @State private var searchQuery = ""
@@ -35,7 +36,7 @@ struct SentenceFoodView: View {
                     searchCard
 
                     if isSearching {
-                        FoodRowsSkeleton()
+                        SentenceRowsSkeleton()
                     } else if let searchError {
                         Text(verbatim: searchError)
                             .font(.footnote)
@@ -91,6 +92,7 @@ struct SentenceFoodView: View {
                     food: food,
                     grams: weight,
                     isChosen: isChosen,
+                    meal: model.meal(of: item),
                     onChoose: isChosen ? nil : {
                         model.choose(food, for: rowID)
                         dismiss()
@@ -157,6 +159,9 @@ struct SentenceFoodView: View {
         let weight = effectiveWeight(for: food, item: item)
         let nutrients = food.nutrients(grams: weight)
         let weightText = formattedWeight(weight, food: food)
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: NoopTheme.Space.xxs))
+            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: NoopTheme.Space.s))
 
         return HStack(alignment: .center, spacing: NoopTheme.Space.xs) {
             Button {
@@ -164,35 +169,29 @@ struct SentenceFoodView: View {
                 dismiss()
             } label: {
                 VStack(alignment: .leading, spacing: NoopTheme.Space.xxs) {
-                    Text(verbatim: food.name)
-                        .font(.body.weight(.semibold))
-                        .foregroundStyle(NoopTheme.textPrimary)
-                    HStack(spacing: NoopTheme.Space.xs) {
-                        if let brand = food.brand, !brand.isEmpty {
-                            Text(verbatim: brand)
-                            Text("·")
-                                .accessibilityHidden(true)
+                    layout {
+                        VStack(alignment: .leading, spacing: NoopTheme.Space.xxs) {
+                            Text(verbatim: food.name)
+                                .font(.body.weight(.semibold))
+                                .foregroundStyle(NoopTheme.textPrimary)
+                            HStack(spacing: NoopTheme.Space.xs) {
+                                if let brand = food.brand, !brand.isEmpty {
+                                    Text(verbatim: brand)
+                                    Text("·")
+                                        .accessibilityHidden(true)
+                                }
+                                Text(food.source.title)
+                            }
+                            .font(.footnote)
+                            .foregroundStyle(NoopTheme.textSecondary)
                         }
-                        Text(food.source.title)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        Text(verbatim: nutrients.kcal.kcalText)
+                            .font(.body.weight(.semibold).monospacedDigit())
+                            .foregroundStyle(NoopTheme.textPrimary)
+                            .fixedSize()
                     }
-                    .font(.footnote)
-                    .foregroundStyle(NoopTheme.textSecondary)
-
-                    Text("\(nutrients.kcal.kcalText) pour \(weightText)")
-                        .font(.footnote.weight(.medium))
-                        .foregroundStyle(NoopTheme.textPrimary)
-                        .monospacedDigit()
-
-                    HStack(spacing: NoopTheme.Space.xs) {
-                        Text("P \(nutrients.protein.gramsText)")
-                            .foregroundStyle(Macro.protein.color)
-                        Text("G \(nutrients.netCarbs.gramsText)")
-                            .foregroundStyle(Macro.netCarbs.color)
-                        Text("L \(nutrients.fat.gramsText)")
-                            .foregroundStyle(Macro.fat.color)
-                    }
-                    .font(.footnote.weight(.medium))
-                    .monospacedDigit()
+                    MacroText(quantity: weightText, nutrients: nutrients)
                 }
                 .multilineTextAlignment(.leading)
                 .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
@@ -211,7 +210,7 @@ struct SentenceFoodView: View {
             .buttonStyle(.pressable)
             .accessibilityLabel("Détail de \(food.name)")
         }
-        .noopCard(padding: NoopTheme.Space.s)
+        .noopTintedCard(model.meal(of: item).tint, padding: NoopTheme.Space.s)
         .overlay {
             if isChosen {
                 RoundedRectangle(cornerRadius: NoopTheme.Radius.card, style: .continuous)

@@ -1,6 +1,6 @@
 # Noop en couleur
 
-Status: Nutrition style (lot 1) chosen by Youssef on 2026-12-26 from sketches. Four pages, coach panel and side menu (lot 2) approved the same day. The other lots wait for approval.
+Status: Nutrition style (lot 1) chosen by Youssef on 2026-12-26 from sketches. Four pages, coach panel and side menu (lot 2) approved the same day. Lots 2 to 5 (four pages, food macros, colored cards, Sleep page) were approved from their captures the same day, with a coach logo and a fully composable Home added at his request. Lots 6 to 8 wait.
 Replaces the gray outlined tiles of `2026-12-23-encoche-donnees-reelles-design.md`.
 
 ## Goal

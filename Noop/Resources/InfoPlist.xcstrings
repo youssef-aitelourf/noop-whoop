@@ -41,13 +41,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Noop reads your weight, steps, workouts, sleep, heart, breathing and wrist temperature from Apple Health to complete Vitals, calories burned and the coach's advice."
+            "value" : "Noop reads your weight, steps, workouts, sleep, heart, breathing and wrist temperature from Apple Health to complete your measures, calories burned and the coach's advice."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Noop lit depuis Apple Santé ton poids, tes pas, tes séances, ton sommeil, ton cœur, ta respiration et ta température au poignet, pour compléter Vitals, tes dépenses et les conseils du coach."
+            "value" : "Noop lit depuis Apple Santé ton poids, tes pas, tes séances, ton sommeil, ton cœur, ta respiration et ta température au poignet, pour compléter tes mesures, tes dépenses et les conseils du coach."
           }
         }
       }
@@ -92,13 +92,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Noop reads the steps counted by your iPhone to show them in Vitals."
+            "value" : "Noop reads the steps counted by your iPhone to show them in Noop."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Noop lit les pas comptés par ton iPhone pour les afficher dans Vitals."
+            "value" : "Noop lit les pas comptés par ton iPhone pour les afficher dans Noop."
           }
         }
       }

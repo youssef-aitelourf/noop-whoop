@@ -1,7 +1,7 @@
 import NoopCore
 import SwiftUI
 
-/// The top of the Coach page: one advice computed on the iPhone, what it rests on, and questions to send.
+/// The top of the coach panel: one advice computed on the iPhone, what it rests on, and questions to send.
 struct CoachBriefing: View {
     let submit: (String) -> Void
 
@@ -10,7 +10,7 @@ struct CoachBriefing: View {
     var body: some View {
         let date = appState.coachDay.date
         let input = appState.coachAdviceInput
-        let advice = CoachAdvice(input)
+        let advice = CoachAdvice(input, page: appState.selectedTab)
         let wording = CoachAdviceWording(advice: advice, input: input, healthEnabled: appState.healthKit.isEnabled)
         let measures = advice.measures.compactMap { CoachMeasureLine($0, input: input) }
         let missing = missingLines(on: date)
@@ -86,7 +86,7 @@ struct CoachBriefing: View {
 
     private var connectionLink: some View {
         Button {
-            appState.showSettings = true
+            appState.openSettingsFromCoach()
         } label: {
             Label(
                 appState.nutrition.needsPassword ? "Se reconnecter" : "Ajouter une clé",

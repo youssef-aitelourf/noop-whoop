@@ -31,6 +31,10 @@ public struct PersistedNoopState: Codable, Sendable, Equatable {
     public var dayActivity: String?
     /// The calibration with the weight, once the user applied it.
     public var energyCorrection: EnergyCorrection?
+    /// The cards of the home page, as `HomeCard` names. `vitalsTiles` keeps the data ones for older versions.
+    public var homeCards: [String]?
+    /// The home cards that do not have their usual width.
+    public var resizedCards: [String]?
 
     public init(
         mode: DataMode = .synthetic,
@@ -55,7 +59,9 @@ public struct PersistedNoopState: Codable, Sendable, Equatable {
         realDataSince: Date? = nil,
         maxHeartRate: Int? = nil,
         dayActivity: String? = nil,
-        energyCorrection: EnergyCorrection? = nil
+        energyCorrection: EnergyCorrection? = nil,
+        homeCards: [String]? = nil,
+        resizedCards: [String]? = nil
     ) {
         self.mode = mode
         self.scenario = scenario
@@ -80,6 +86,8 @@ public struct PersistedNoopState: Codable, Sendable, Equatable {
         self.maxHeartRate = maxHeartRate
         self.dayActivity = dayActivity
         self.energyCorrection = energyCorrection
+        self.homeCards = homeCards
+        self.resizedCards = resizedCards
     }
 }
 

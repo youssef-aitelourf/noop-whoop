@@ -182,9 +182,6 @@ final class PhoneHealthTests: XCTestCase {
     func testTilesKeepTheSavedOrderAndMove() {
         let saved = ["weight", "hrv", "unknown", "steps", "hrv"]
         XCTAssertEqual(VitalsTile.visible(from: saved), [.weight, .hrv, .steps])
-        XCTAssertEqual(VitalsTile.moved(.steps, by: -1, in: [.weight, .hrv, .steps]), [.weight, .steps, .hrv])
-        XCTAssertEqual(VitalsTile.moved(.weight, by: -1, in: [.weight, .hrv]), [.weight, .hrv])
-        XCTAssertEqual(VitalsTile.moved(.weight, by: 9, in: [.weight, .hrv, .steps]), [.hrv, .steps, .weight])
     }
 
     // MARK: Usual range

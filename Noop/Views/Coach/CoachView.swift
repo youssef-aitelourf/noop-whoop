@@ -4,7 +4,6 @@ import SwiftUI
 struct CoachView: View {
     @Environment(AppState.self) private var appState
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var inputText = ""
     @State private var showMemorySheet = false
     @State private var showDataSheet = false
     @State private var confirmsClear = false
@@ -23,11 +22,13 @@ struct CoachView: View {
     }
 
     var body: some View {
+        @Bindable var bindableState = appState
+
         NavigationStack {
             messageFeed
                 .safeAreaInset(edge: .bottom, spacing: 0) {
                     CoachComposer(
-                        text: $inputText,
+                        text: $bindableState.coachDraft,
                         isFocused: $composerFocused,
                         // The briefing lists the same questions.
                         showsSuggestions: !appState.coachMessages.isEmpty && !briefingVisible,
@@ -36,10 +37,12 @@ struct CoachView: View {
                 }
                 .background(NoopTheme.background.ignoresSafeArea())
                 .navigationTitle("Coach")
-                .toolbarTitleDisplayMode(.inlineLarge)
+                .toolbarTitleDisplayMode(.inline)
                 .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("Fermer") { appState.showCoach = false }
+                    }
                     ToolbarItem(placement: .topBarTrailing) { moreMenu }
-                    SettingsToolbarItem()
                 }
                 // Gives the answers the name of their model.
                 .task {
@@ -69,7 +72,7 @@ struct CoachView: View {
                     if wasSending, !isSending { announceAnswer() }
                 }
         }
-        // On the stack: the tab or the launch, not the way back from a page pushed inside.
+        // On the stack: the panel opening, not the way back from a page pushed inside.
         .onAppear {
             now = Date()
             olderDaysShown = 0
@@ -240,7 +243,7 @@ struct CoachView: View {
     private func submit(_ text: String) {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, !appState.isSendingCoach else { return }
-        inputText = ""
+        appState.coachDraft = ""
         composerFocused = false
         Task {
             await appState.sendCoachMessage(trimmed)

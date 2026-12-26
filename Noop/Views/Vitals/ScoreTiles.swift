@@ -1,26 +1,6 @@
 import NoopCore
 import SwiftUI
 
-/// Name of a tile with its symbol.
-struct TileName: View {
-    let title: String
-    let symbol: String
-    let color: Color
-
-    @Environment(AccessibilityOptions.self) private var options
-
-    var body: some View {
-        HStack(spacing: NoopTheme.Space.xs) {
-            Image(systemName: symbol)
-                .foregroundStyle(color)
-                .accessibilityHidden(true)
-            Text(verbatim: title)
-                .foregroundStyle(NoopTheme.textPrimary)
-        }
-        .font(.subheadline.weight(options.figureStyle.labelWeight))
-    }
-}
-
 /// The figure of a tile, or why there is none.
 struct TileFigure: View {
     let figure: Figure?
@@ -39,31 +19,68 @@ struct TileFigure: View {
     }
 }
 
-/// Recovery over the whole width, outlined in the color of its state, with the last 7 days.
-struct RecoveryTile: View {
+/// The page of a score. The sleep has a tab of its own.
+struct ScoreLink<Label: View>: View {
+    let metric: VitalsMetric
+    @ViewBuilder var label: Label
+
     @Environment(AppState.self) private var appState
 
     var body: some View {
-        let summary = ScoreSummary(.recovery, appState: appState, date: appState.selectedDay.date)
-        let week = appState.trend(for: .recovery, days: 7)
-        NavigationLink {
-            MetricDetailView(metric: .recovery)
-        } label: {
+        Group {
+            if metric == .sleep {
+                Button {
+                    appState.selectedTab = .sleep
+                } label: {
+                    label
+                }
+            } else {
+                NavigationLink {
+                    MetricDetailView(metric: metric)
+                } label: {
+                    label
+                }
+            }
+        }
+        .buttonStyle(.pressable)
+    }
+}
+
+/// Recovery or sleep over the whole width, with the 7 days up to `date`.
+struct WideScoreTile: View {
+    let metric: VitalsMetric
+    let date: String
+
+    @Environment(AppState.self) private var appState
+
+    var body: some View {
+        let summary = ScoreSummary(metric, appState: appState, date: date)
+        let nights = metric == .sleep ? LastNights(appState, ending: date) : nil
+        let week = metric == .recovery ? appState.trend(for: .recovery, days: 7, ending: date) : []
+        ScoreLink(metric: metric) {
             HStack(alignment: .bottom, spacing: NoopTheme.Space.m) {
                 VStack(alignment: .leading, spacing: NoopTheme.Space.xs) {
-                    TileName(title: summary.metric.title, symbol: summary.metric.symbol, color: summary.color)
+                    CardHeader(title: metric.title, symbol: metric.symbol, tint: summary.tint)
                     TileFigure(figure: summary.figure, missing: summary.missing, size: .hero)
                     if let state = summary.state {
                         StateMark(state)
                             .font(.subheadline.weight(.semibold))
                     }
+                    if let note = summary.note {
+                        Text(verbatim: note)
+                            .font(.footnote)
+                            .foregroundStyle(NoopTheme.textSecondary)
+                    }
                 }
                 .layoutPriority(1)
                 Spacer(minLength: 0)
-                if week.contains(where: { $0.value != nil }) {
+                if let nights {
+                    nights.bars(spacing: NoopTheme.Space.xxs)
+                        .frame(maxWidth: 170)
+                } else if week.contains(where: { $0.value != nil }) {
                     MiniBars(
                         values: week.map(\.value),
-                        colors: week.map { $0.value.map { NoopTheme.recoveryColor(for: $0) } ?? NoopTheme.track },
+                        colors: week.map { $0.value.map { NoopTheme.recoveryColor(for: $0) } ?? NoopTheme.background },
                         maximum: 100,
                         labels: week.map { DayKey.format($0.date, .dateTime.weekday(.narrow)) },
                         height: 84
@@ -71,16 +88,16 @@ struct RecoveryTile: View {
                     .frame(maxWidth: 170)
                 }
             }
+            .multilineTextAlignment(.leading)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .noopTile(outline: summary.state?.color, padding: NoopTheme.Space.screen)
+            .noopTintedCard(summary.tint)
         }
-        .buttonStyle(.pressable)
-        .accessibilityLabel(summary.metric.title)
-        .accessibilityValue(summary.spoken)
+        .accessibilityLabel(metric.title)
+        .accessibilityValue([summary.spoken, nights?.spoken].compactMap { $0 }.joined(separator: ". "))
     }
 }
 
-/// Strain or sleep, half width.
+/// A score on half a row.
 struct ScoreTile: View {
     let metric: VitalsMetric
 
@@ -88,17 +105,15 @@ struct ScoreTile: View {
 
     var body: some View {
         let summary = ScoreSummary(metric, appState: appState, date: appState.selectedDay.date)
-        let nights = metric == .sleep ? LastNights(appState) : nil
-        NavigationLink {
-            MetricDetailView(metric: metric)
-        } label: {
+        let nights = metric == .sleep ? LastNights(appState, ending: appState.selectedDay.date) : nil
+        ScoreLink(metric: metric) {
             VStack(alignment: .leading, spacing: NoopTheme.Space.s) {
-                TileName(title: metric.title, symbol: metric.symbol, color: summary.color)
+                CardHeader(title: metric.title, symbol: metric.symbol, tint: summary.tint)
                 TileFigure(figure: summary.figure, missing: summary.missing)
                 if let nights {
                     nights.bars(spacing: NoopTheme.Space.xxs)
                 } else if let fraction = summary.fraction {
-                    NotchBar(fraction: fraction, color: summary.color, target: summary.target)
+                    NotchBar(fraction: fraction, color: summary.tint.ink, target: summary.target)
                 }
                 if let note = summary.note {
                     Text(verbatim: note)
@@ -107,23 +122,22 @@ struct ScoreTile: View {
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .noopTile()
+            .noopTintedCard(summary.tint)
         }
-        .buttonStyle(.pressable)
         .accessibilityLabel(metric.title)
         .accessibilityValue([summary.spoken, nights?.spoken].compactMap { $0 }.joined(separator: ". "))
     }
 }
 
-/// The time slept of the 7 nights up to the day of Vitals.
+/// The time slept of the 7 nights up to a day.
 private struct LastNights {
     let days: [(date: String, value: Double?)]
     let selected: String
 
     /// Nil when none of them is known.
     @MainActor
-    init?(_ appState: AppState) {
-        selected = appState.selectedDay.date
+    init?(_ appState: AppState, ending date: String) {
+        selected = date
         let minutes = appState.asleepMinutesByNight()
         days = TrendSeries.points(ending: selected, count: 7) { minutes[$0] }.map { ($0.date, $0.value) }
         if days.allSatisfy({ $0.value == nil }) { return nil }
@@ -153,17 +167,11 @@ struct ScoreCard: View {
     var body: some View {
         let summary = ScoreSummary(metric, appState: appState, date: appState.selectedDay.date)
         // Like the week of the sessions card, the nights give way to very large text.
-        let nights = metric == .sleep && !dynamicTypeSize.isAccessibilitySize ? LastNights(appState) : nil
-        NavigationLink {
-            MetricDetailView(metric: metric)
-        } label: {
+        let date = appState.selectedDay.date
+        let nights = metric == .sleep && !dynamicTypeSize.isAccessibilitySize ? LastNights(appState, ending: date) : nil
+        ScoreLink(metric: metric) {
             VStack(alignment: .leading, spacing: NoopTheme.Space.s) {
-                Text(verbatim: metric.title)
-                    .font(.title2.weight(.semibold))
-                    .foregroundStyle(NoopTheme.textSecondary)
-                    // One long word: smaller rather than cut.
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.5)
+                CardHeader(title: metric.title, symbol: metric.symbol, tint: summary.tint, font: .title2)
                 TileFigure(figure: summary.figure, missing: summary.missing, size: .hero)
                 if let state = summary.state {
                     StateMark(state)
@@ -172,7 +180,7 @@ struct ScoreCard: View {
                 if let nights {
                     nights.bars(spacing: NoopTheme.Space.xs)
                 } else if let fraction = summary.fraction {
-                    NotchBar(fraction: fraction, color: summary.color, mark: weekAverage, target: summary.target)
+                    NotchBar(fraction: fraction, color: summary.tint.ink, mark: weekAverage, target: summary.target)
                 }
                 if let note = summary.note {
                     Text(verbatim: note)
@@ -182,9 +190,8 @@ struct ScoreCard: View {
             }
             .multilineTextAlignment(.leading)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .noopTile(outline: metric == .recovery ? summary.state?.color : nil, padding: NoopTheme.Space.screen)
+            .noopTintedCard(summary.tint)
         }
-        .buttonStyle(.pressable)
         .accessibilityLabel(metric.title)
         .accessibilityValue([summary.spoken, nights?.spoken].compactMap { $0 }.joined(separator: ". "))
     }
@@ -196,8 +203,10 @@ struct ScoreCard: View {
     }
 }
 
-/// Stands for recovery and strain while there is no WHOOP data.
+/// Stands for what only the strap measures, while there is no WHOOP data.
 struct StrapTile: View {
+    var title: LocalizedStringKey = "Récupération et strain, avec le bracelet"
+
     @State private var showStrap = false
 
     var body: some View {
@@ -205,7 +214,7 @@ struct StrapTile: View {
             showStrap = true
         } label: {
             HStack(spacing: NoopTheme.Space.s) {
-                Text("Récupération et strain, avec le bracelet")
+                Text(title)
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(NoopTheme.textSecondary)
                     .multilineTextAlignment(.leading)
@@ -215,8 +224,8 @@ struct StrapTile: View {
                     .foregroundStyle(NoopTheme.textMuted)
                     .accessibilityHidden(true)
             }
-            .frame(minHeight: 44)
-            .noopTile()
+            .frame(minHeight: 44, maxHeight: .infinity)
+            .noopCard()
         }
         .buttonStyle(.pressable)
         .accessibilityHint("Ouvre la page du bracelet")

@@ -28,7 +28,7 @@ struct CoachMessageView: View {
 
         case .assistant:
             VStack(alignment: .leading, spacing: NoopTheme.Space.xs) {
-                Label("Coach IA", systemImage: "sparkles")
+                Label { Text("Coach IA") } icon: { CoachLogo().frame(width: 16, height: 16) }
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(NoopTheme.textSecondary)
 

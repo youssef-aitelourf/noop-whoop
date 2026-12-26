@@ -83,6 +83,23 @@ enum NoopTheme {
         static let dinner = tint(ink: (0x3A4FAE, 0x9DB0FF), fill: (0xF0F2FD, 0x161B33), highInk: (0x2C3C8A, 0xC0CCFF))
         static let snack = tint(ink: (0x87418F, 0xE0A3E8), fill: (0xF9F0FA, 0x28172B), highInk: (0x66306D, 0xEDC4F2))
         static let sleep = tint(ink: (0x5A35C0, 0xC3B2FF), fill: (0xF0ECFB, 0x1E1833), highInk: (0x4B3A8C, 0xC9BCF2))
+        static let activity = tint(ink: (0x2558D8, 0x5C98FF), fill: (0xE9F0FE, 0x101C33), highInk: (0x1C43A6, 0xA8C8FF))
+        static let body = tint(ink: (0x7A5638, 0xD9B797), fill: (0xF6EFE8, 0x261D15), highInk: (0x5C3F28, 0xE8CFB8))
+        static let recoveryHigh = tint(ink: (0x0A7F48, 0x3ECF8E), fill: (0xE8F6EF, 0x0D2419), highInk: (0x115536, 0x86D9B0))
+        static let recoveryMedium = tint(ink: (0x8A5A00, 0xFFC233), fill: (0xFBF1DC, 0x2A2008), highInk: (0x684300, 0xF0C96A))
+        static let recoveryLow = tint(ink: (0xC4281C, 0xFF7A6E), fill: (0xFDECEA, 0x301513), highInk: (0x96190F, 0xFFB0A8))
+        /// A card that is about no family.
+        static let neutral = Tint(ink: textPrimary, fill: card)
+        /// A card without data.
+        static let empty = Tint(ink: textSecondary, fill: card)
+
+        static func recovery(_ zone: RecoveryZone) -> Tint {
+            switch zone {
+            case .green: recoveryHigh
+            case .yellow: recoveryMedium
+            case .red: recoveryLow
+            }
+        }
 
         /// With increased contrast the fill is the one of `card`, so that the ink reaches 7:1.
         private static func tint(

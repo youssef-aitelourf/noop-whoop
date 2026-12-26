@@ -1,5 +1,10 @@
 import SwiftUI
 
+extension EnvironmentValues {
+    /// The empty part of a bar.
+    @Entry var barTrack = NoopTheme.track
+}
+
 /// Bar of a figure against its scale, all values from 0 to 1.
 struct NotchBar: View {
     let fraction: Double
@@ -11,6 +16,7 @@ struct NotchBar: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.barTrack) private var track
 
     private static let height: CGFloat = 12
     private static let markHeight: CGFloat = 22
@@ -22,7 +28,7 @@ struct NotchBar: View {
             let shape = RoundedRectangle(cornerRadius: NoopTheme.Radius.bar, style: .continuous)
             ZStack(alignment: .leading) {
                 shape
-                    .fill(NoopTheme.track)
+                    .fill(track)
                     .overlay(alignment: .leading) {
                         shape
                             .fill(color)
@@ -78,6 +84,7 @@ struct RangeBar: View {
     let color: Color
 
     @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.barTrack) private var track
 
     private static let dot: CGFloat = 16
 
@@ -89,7 +96,7 @@ struct RangeBar: View {
             let end = Self.dot / 2 + span * clamped(usual.upperBound)
             ZStack(alignment: .leading) {
                 Capsule()
-                    .fill(NoopTheme.track)
+                    .fill(track)
                     .overlay {
                         if contrast == .increased { Capsule().strokeBorder(NoopTheme.outline, lineWidth: 1) }
                     }
@@ -202,8 +209,13 @@ struct MiniLine: View {
                     line.addLine(to: next)
                 } else {
                     line.move(to: next)
-                    // A day alone between two gaps would not show otherwise.
-                    line.addLine(to: next)
+                    // A day alone between two gaps has no line: a dot, large enough to be seen.
+                    if index + 1 >= values.count || values[index + 1] == nil {
+                        context.fill(
+                            Path(ellipseIn: CGRect(x: next.x - 2.5, y: next.y - 2.5, width: 5, height: 5)),
+                            with: .color(color)
+                        )
+                    }
                 }
                 isDrawing = true
             }

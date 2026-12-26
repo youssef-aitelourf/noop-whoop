@@ -22,28 +22,31 @@ struct TileEditorView: View {
     @Environment(AppState.self) private var appState
     @Environment(\.dismiss) private var dismiss
 
-    private var hidden: [VitalsTile] {
-        VitalsTile.allCases.filter { !appState.vitalsTiles.contains($0) }
+    private var hidden: [HomeCard] {
+        HomeCard.allCases.filter { !appState.homeCards.contains($0) }
     }
 
     var body: some View {
         NavigationStack {
             List {
                 Section {
-                    ForEach(appState.vitalsTiles) { tile in
-                        TileEditorRow(tile: tile, isShown: true)
+                    ForEach(appState.homeCards) { card in
+                        TileEditorRow(card: card, isShown: true)
                     }
-                    .onMove { appState.moveTile(from: $0, to: $1) }
+                    .onMove { appState.moveCard(from: $0, to: $1) }
                 } header: {
                     header("Affichées")
+                } footer: {
+                    Text("Sur l'accueil, appuie longuement sur une carte pour la déplacer, changer sa taille ou la retirer.")
+                        .foregroundStyle(NoopTheme.textSecondary)
                 }
                 .listRowBackground(NoopTheme.card)
                 .listRowSeparatorTint(NoopTheme.separator)
 
                 if !hidden.isEmpty {
                     Section {
-                        ForEach(hidden) { tile in
-                            TileEditorRow(tile: tile, isShown: false)
+                        ForEach(hidden) { card in
+                            TileEditorRow(card: card, isShown: false)
                         }
                     } header: {
                         header("Masquées")
@@ -54,12 +57,23 @@ struct TileEditorView: View {
             }
             // Always in edit mode, for the drag handles.
             .environment(\.editMode, .constant(.active))
-            .noopFeedback(.selection, trigger: appState.vitalsTiles)
+            .noopFeedback(.selection, trigger: appState.homeCards)
             .scrollContentBackground(.hidden)
             .background(NoopTheme.background)
             .navigationTitle("Organiser")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Menu("Plus d'actions", systemImage: "ellipsis") {
+                        Button("Tout afficher", systemImage: "plus.square.on.square") { appState.showAllCards() }
+                            .disabled(hidden.isEmpty)
+                        Button("Tout retirer", systemImage: "minus.square") { appState.removeAllCards() }
+                            .disabled(appState.homeCards.isEmpty)
+                        Button("Remettre l'accueil d'origine", systemImage: "arrow.counterclockwise") {
+                            appState.resetCards()
+                        }
+                    }
+                }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Terminé") { dismiss() }
                 }
@@ -76,7 +90,7 @@ struct TileEditorView: View {
 }
 
 private struct TileEditorRow: View {
-    let tile: VitalsTile
+    let card: HomeCard
     let isShown: Bool
 
     @Environment(AppState.self) private var appState
@@ -87,20 +101,23 @@ private struct TileEditorRow: View {
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: NoopTheme.Space.xs))
             : AnyLayout(HStackLayout(spacing: NoopTheme.Space.xs))
         layout {
-            Label(tile.title, systemImage: tile.symbol)
-                .foregroundStyle(NoopTheme.textPrimary)
-                .frame(maxWidth: .infinity, alignment: .leading)
+            HStack(spacing: NoopTheme.Space.s) {
+                CardIcon(symbol: card.symbol, tint: card.tint)
+                Text(verbatim: card.title)
+                    .foregroundStyle(NoopTheme.textPrimary)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
             HStack(spacing: NoopTheme.Space.xs) {
                 if isShown {
-                    button("chevron.up", "Monter \(tile.title)", disabled: tile == appState.vitalsTiles.first) {
-                        appState.moveTile(tile, by: -1)
+                    button("chevron.up", "Monter \(card.title)", disabled: card == appState.homeCards.first) {
+                        appState.moveCard(card, by: -1)
                     }
-                    button("chevron.down", "Descendre \(tile.title)", disabled: tile == appState.vitalsTiles.last) {
-                        appState.moveTile(tile, by: 1)
+                    button("chevron.down", "Descendre \(card.title)", disabled: card == appState.homeCards.last) {
+                        appState.moveCard(card, by: 1)
                     }
-                    button("minus", "Retirer \(tile.title)") { appState.setTile(tile, visible: false) }
+                    button("minus", "Retirer \(card.title)") { appState.setCard(card, visible: false) }
                 } else {
-                    button("plus", "Ajouter : \(tile.title)") { appState.setTile(tile, visible: true) }
+                    button("plus", "Ajouter : \(card.title)") { appState.setCard(card, visible: true) }
                 }
             }
         }

@@ -14,7 +14,7 @@ struct CoachComposer: View {
     /// The same questions as at the top of the page: only what the data can answer.
     private var quickSuggestions: [String] {
         let date = appState.coachDay.date
-        return CoachAdvice(appState.coachAdviceInput).questions.map { $0.text(on: date) }
+        return CoachAdvice(appState.coachAdviceInput, page: appState.selectedTab).questions.map { $0.text(on: date) }
     }
 
     private var isEmpty: Bool { text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }

@@ -15,6 +15,8 @@ struct TileSettings: Codable, Sendable {
     var dayActivity: String?
     var maxHeartRate: Int?
     var calibration: EnergyCorrection?
+    var homeCards: [String]?
+    var resizedCards: [String]?
 }
 
 /// What the iPhone owns. Raw strap records, keys and example data are never part of it.

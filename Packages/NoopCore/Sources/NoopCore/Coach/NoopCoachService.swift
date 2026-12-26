@@ -136,6 +136,17 @@ public struct NoopCoachService: Sendable {
         return result
     }
 
+    /// Where the question comes from, so that a vague one is read about that page.
+    static func pageLine(_ page: AppPage) -> String {
+        let name = switch page {
+        case .home: coreText("Accueil")
+        case .activity: coreText("Activité")
+        case .sleep: coreText("Sommeil")
+        case .nutrition: coreText("Nutrition")
+        }
+        return coreText("La question est posée depuis la page « \(name) » de l'app : si elle est vague, elle porte sur cette page.")
+    }
+
     // MARK: - Physiological System Prompt
 
     public func buildSystemPrompt(
@@ -350,7 +361,8 @@ public struct NoopCoachService: Sendable {
         server: CoachServerRoute? = nil,
         phone: CoachPhoneData = CoachPhoneData(),
         visualData: CoachVisualData = CoachVisualData(),
-        actions: CoachActionContext = CoachActionContext()
+        actions: CoachActionContext = CoachActionContext(),
+        page: AppPage? = nil
     ) async -> CoachMessage {
         let trimmedMessage = userMessage.trimmingCharacters(in: .whitespacesAndNewlines)
         let effectiveQuestion = trimmedMessage.isEmpty ? coreText("Fais-moi un bilan physiologique du jour.") : trimmedMessage
@@ -368,8 +380,9 @@ public struct NoopCoachService: Sendable {
         )
         let nutritionPrompt = nutrition.map { "\n\n" + $0.promptBlock } ?? ""
         // After the measurements, so that it has the last word over them.
+        let pagePrompt = page.map { "\n\n" + Self.pageLine($0) } ?? ""
         let rulesPrompt = "\n\n" + CoachAnswerStyle.instructions(visualData) + nutritionPrompt
-            + "\n\n" + CoachActionPrompt.block(actions)
+            + "\n\n" + CoachActionPrompt.block(actions) + pagePrompt
         let systemPrompt = physiologyPrompt + rulesPrompt
 
         /// The answer of the local engine, before the reason why the AI service gave none.

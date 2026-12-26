@@ -366,7 +366,7 @@ actor HealthKitService {
         return Int((sum?.doubleValue(for: .count()) ?? 0).rounded())
     }
 
-    // MARK: Vitals
+    // MARK: Measures
 
     /// A type that cannot be read is left empty: it must not lose the others.
     private func fetchVitals(

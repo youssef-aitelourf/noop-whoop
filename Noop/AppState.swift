@@ -5,9 +5,7 @@ import Observation
 import SwiftUI
 import UIKit
 
-enum NoopTab: Hashable {
-    case vitals, nutrition, coach
-}
+typealias NoopTab = AppPage
 
 enum CoachSource: Equatable {
     case server
@@ -54,8 +52,16 @@ private enum WhoopAuthError: LocalizedError {
 @MainActor
 final class AppState {
     // MARK: Navigation & data
-    var selectedTab: NoopTab = .vitals
+    var selectedTab: NoopTab = .home
     var showSettings = false
+    /// The coach panel, over the page of `selectedTab`.
+    var showCoach = false
+    /// The side menu of the home page.
+    var showMenu = false
+    /// Settings asked for from the coach panel: they open once it is closed.
+    @ObservationIgnored var opensSettingsAfterCoach = false
+    /// What is typed to the coach and not sent: kept while the panel is closed.
+    var coachDraft = ""
     var snapshot: DashboardSnapshot
     var selectedDate: String
     var coachMessages: [CoachMessage]
@@ -66,10 +72,12 @@ final class AppState {
     var coachMemory: [CoachMemoryItem] = []
     var bluetoothDataset: WhoopDataset?
 
-    // MARK: Vitals & personal log
+    // MARK: Measures & personal log
     private(set) var weights: [WeightEntry] = []
     private(set) var stepsByDay: [String: Int] = [:]
-    private(set) var vitalsTiles: [VitalsTile] = VitalsTile.defaults
+    private(set) var homeCards: [HomeCard] = HomeCard.defaults
+    /// The ones the user gave their other width.
+    private(set) var resizedCards: Set<HomeCard> = []
     private(set) var journalEnabled = false
     private(set) var metersByDay: [String: Double] = [:]
     /// Entered by the user. Nil: estimated with the age.
@@ -189,11 +197,11 @@ final class AppState {
 
         if let tabOverride = env["NOOP_INITIAL_TAB"]?.lowercased() {
             switch tabOverride {
-            case "vitals": self.selectedTab = .vitals
-            case "nutrition": self.selectedTab = .nutrition
-            case "coach": self.selectedTab = .coach
+            // The name of the home page before it was one.
+            case "vitals": self.selectedTab = .home
+            case "coach": self.showCoach = true
             case "settings": self.showSettings = true
-            default: break
+            default: self.selectedTab = NoopTab(rawValue: tabOverride) ?? .home
             }
         }
     }
@@ -264,7 +272,8 @@ final class AppState {
         self.coachMemory = NoopSQLiteStore.shared.loadMemory()
         self.weights = persisted.weights ?? []
         self.stepsByDay = persisted.stepsByDay ?? [:]
-        self.vitalsTiles = VitalsTile.visible(from: persisted.vitalsTiles)
+        self.homeCards = HomeCard.visible(saved: persisted.homeCards, tiles: persisted.vitalsTiles)
+        self.resizedCards = Set((persisted.resizedCards ?? []).compactMap(HomeCard.init))
         self.journalEnabled = persisted.journalEnabled ?? false
         self.metersByDay = persisted.metersByDay ?? [:]
         self.maxHeartRate = persisted.maxHeartRate
@@ -459,7 +468,7 @@ final class AppState {
         persist()
     }
 
-    // MARK: Vitals
+    // MARK: Measures
 
     func phoneDay(on date: String) -> PhoneHealthDay? {
         showsExamples ? nil : phoneDays[date]
@@ -603,7 +612,7 @@ final class AppState {
         )
     }
 
-    /// Pull-to-refresh across Vitals, Nutrition, Energy, Steps, and Coach.
+    /// Pull-to-refresh across the pages: Nutrition, Energy, Steps, and Coach.
     /// A screen that loads its own day or steps says so: one request each.
     func refreshAll(loadsDay: Bool = true, readsSteps: Bool = true) async {
         refreshIfStale()
@@ -703,24 +712,53 @@ final class AppState {
         Dictionary(snapshot.days.map { ($0.date, $0) }, uniquingKeysWith: { _, last in last })
     }
 
-    func setTile(_ tile: VitalsTile, visible: Bool) {
+    func setCard(_ card: HomeCard, visible: Bool) {
         if !visible {
-            vitalsTiles.removeAll { $0 == tile }
-        } else if !vitalsTiles.contains(tile) {
-            vitalsTiles.append(tile)
+            homeCards.removeAll { $0 == card }
+        } else if !homeCards.contains(card) {
+            homeCards.append(card)
         }
         persist()
     }
 
-    func moveTile(from source: IndexSet, to destination: Int) {
-        vitalsTiles.move(fromOffsets: source, toOffset: destination)
+    func moveCard(from source: IndexSet, to destination: Int) {
+        homeCards.move(fromOffsets: source, toOffset: destination)
         persist()
     }
 
-    func moveTile(_ tile: VitalsTile, by offset: Int) {
-        vitalsTiles = VitalsTile.moved(tile, by: offset, in: vitalsTiles)
+    func moveCard(_ card: HomeCard, by offset: Int) {
+        homeCards = HomeCard.moved(card, by: offset, in: homeCards)
         persist()
     }
+
+    /// Between half a row and a whole one.
+    func resizeCard(_ card: HomeCard) {
+        resizedCards.formSymmetricDifference([card])
+        persist()
+    }
+
+    /// Adds the missing cards after the ones already there.
+    func showAllCards() {
+        homeCards += HomeCard.allCases.filter { !homeCards.contains($0) }
+        persist()
+    }
+
+    func removeAllCards() {
+        homeCards = []
+        persist()
+    }
+
+    func resetCards() {
+        homeCards = HomeCard.defaults
+        resizedCards = []
+        persist()
+    }
+
+    /// Sorted, so that the same choice is always written the same way.
+    private var savedResizedCards: [String] { resizedCards.map(\.rawValue).sorted() }
+
+    /// The data cards as versions without a composable home read them.
+    private var savedTiles: [String] { homeCards.compactMap(\.tile).map(\.rawValue) }
 
     // MARK: Personal log
 
@@ -1103,7 +1141,8 @@ final class AppState {
             server: server,
             phone: phone,
             visualData: coachVisualData(nutrition: nutritionContext),
-            actions: actions
+            actions: actions,
+            page: selectedTab
         )
         // Do not append an orphan reply if the user switched accounts or cleared the conversation mid-request.
         // A first sign-in keeps the conversation, and so its reply.
@@ -1121,6 +1160,7 @@ final class AppState {
         loadedCoachServer = nil
         guard let previous, previous != nutrition.account else { return }
         coachMessages = []
+        coachDraft = ""
         proposalFailures = [:]
         attemptedDeletions = []
         persist()
@@ -1167,6 +1207,12 @@ final class AppState {
         guard let account = nutrition.account else { return }
         let state = try await nutrition.call { try await $0.setCoachModel(id) }
         loadedCoachServer = (account, state)
+    }
+
+    /// Settings cannot be presented over the coach panel: it closes first.
+    func openSettingsFromCoach() {
+        opensSettingsAfterCoach = true
+        showCoach = false
     }
 
     func setUsesOwnAiKey(_ usesOwnKey: Bool) {
@@ -1517,7 +1563,7 @@ final class AppState {
             coachMessages: coachMessages,
             weights: weights,
             stepsByDay: stepsByDay,
-            vitalsTiles: vitalsTiles.map(\.rawValue),
+            vitalsTiles: savedTiles,
             journalEnabled: journalEnabled,
             metersByDay: metersByDay,
             sessions: sessions,
@@ -1527,7 +1573,9 @@ final class AppState {
             realDataSince: realDataSince,
             maxHeartRate: maxHeartRate,
             dayActivity: dayActivity?.rawValue,
-            energyCorrection: energyCorrection
+            energyCorrection: energyCorrection,
+            homeCards: homeCards.map(\.rawValue),
+            resizedCards: savedResizedCards
         )
     }
 
@@ -1546,10 +1594,11 @@ final class AppState {
             journal: journalEntries,
             coachMemory: coachMemory,
             tiles: TileSettings(
-                tiles: vitalsTiles.map(\.rawValue), journalEnabled: journalEnabled,
+                tiles: savedTiles, journalEnabled: journalEnabled,
                 // With a calibration, the answer it was computed with goes along, even the default one.
                 dayActivity: (dayActivity ?? (energyCorrection == nil ? nil : .seated))?.rawValue,
-                maxHeartRate: maxHeartRate, calibration: energyCorrection
+                maxHeartRate: maxHeartRate, calibration: energyCorrection, homeCards: homeCards.map(\.rawValue),
+                resizedCards: savedResizedCards
             ),
             whoopDays: hasWhoopData ? snapshot.days : nil
         )
@@ -1567,7 +1616,8 @@ final class AppState {
         if let workouts = data.workouts { sessions = workouts }
         if let journal = data.journal { journalEntries = journal }
         if let tiles = data.tiles {
-            vitalsTiles = VitalsTile.visible(from: tiles.tiles)
+            homeCards = HomeCard.visible(saved: tiles.homeCards, tiles: tiles.tiles)
+            if let resized = tiles.resizedCards { resizedCards = Set(resized.compactMap(HomeCard.init)) }
             journalEnabled = tiles.journalEnabled
             // Older copies do not have these: the iPhone's own values stay.
             if let activity = tiles.dayActivity.flatMap(DayActivity.init) {

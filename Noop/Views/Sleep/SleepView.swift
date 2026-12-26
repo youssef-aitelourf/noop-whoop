@@ -1,0 +1,102 @@
+import NoopCore
+import SwiftUI
+
+/// The night of the shared day, the recovery it gave, and the nights over time.
+struct SleepView: View {
+    @Environment(AppState.self) private var appState
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @State private var browsed: TrendBrowse?
+
+    private var opening: String { appState.selectedDay.date }
+
+    /// A night touched on the chart becomes the shared day, when it is one that can be opened.
+    private var browse: Binding<TrendBrowse> {
+        Binding(
+            get: { browsed ?? TrendBrowse(opening: opening, today: LocalDay.today) },
+            set: { next in
+                browsed = next
+                if next.period.grouping == .day { appState.selectDate(next.selected) }
+            }
+        )
+    }
+
+    var body: some View {
+        let shown = browse.wrappedValue
+        let isDay = shown.period.grouping == .day
+        // An older night than the days that can be opened is still shown, under its own date.
+        let day = appState.daySummary(on: isDay ? shown.selected : opening)
+        let series = series
+        NavigationStack {
+            ScrollView {
+                VStack(spacing: NoopTheme.Space.m) {
+                    if isDay {
+                        SharedDaySwitcher()
+                        SleepNightCard(day: day)
+                        recovery(on: day.date)
+                        if let score = day.sleep?.score {
+                            SleepFigures(score: score, debtMilli: day.sleepDebtMilli, neededMilli: day.sleepNeededMilli)
+                        }
+                    } else {
+                        PeriodHeader(series: series, browse: shown)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .noopTintedCard(NoopTheme.Tints.sleep)
+                    }
+                    TrendSection(
+                        series: series, date: day.date,
+                        missing: ScoreSummary(.sleep, appState: appState, date: day.date).missing,
+                        browse: browse
+                    )
+                }
+                .padding(.horizontal, NoopTheme.Space.screen)
+                .padding(.bottom, NoopTheme.Space.m)
+            }
+            .refreshable { await appState.refreshAll() }
+            .background(NoopTheme.background.ignoresSafeArea())
+            .navigationTitle("Sommeil")
+            .toolbarTitleDisplayMode(.inlineLarge)
+            .toolbar { CoachToolbarItem() }
+        }
+        // A day chosen elsewhere keeps the length of the period.
+        .onChange(of: opening) { _, date in
+            guard var next = browsed, next.selected != date else { return }
+            next.selected = date
+            if !next.span.contains(date) { next.change(to: next.period, today: LocalDay.today) }
+            browsed = next
+        }
+    }
+
+    /// In share of the need. Without any sleep score, the time slept.
+    private var series: TrendSeriesStyle {
+        if appState.trend(for: .sleep, days: 30, ending: opening).allSatisfy({ $0.value == nil }) {
+            return TrendSeriesStyle(
+                title: String(localized: "Temps dormi"),
+                color: VitalsMetric.sleep.tint,
+                format: { NoopTheme.formatDuration(milli: Int($0 * 60_000)) },
+                startsAtZero: true,
+                keepsEmptyDays: true,
+                history: { TrendHistory(appState.asleepMinutesByNight()) }
+            )
+        }
+        var series = TrendSeriesStyle.score(.sleep, days: appState.snapshot.days) { appState.scoreHistory(.sleep) }
+        // Every night can be touched, to see what is known of it.
+        series.keepsEmptyDays = true
+        return series
+    }
+
+    @ViewBuilder
+    private func recovery(on date: String) -> some View {
+        if appState.showsExamples || appState.hasWhoopData {
+            WideScoreTile(metric: .recovery, date: date)
+        } else {
+            StrapTile(title: "Récupération, avec le bracelet")
+        }
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(spacing: NoopTheme.Space.m))
+            : AnyLayout(HStackLayout(spacing: NoopTheme.Space.m))
+        layout {
+            DataTile(tile: .hrv, stepsAuthorized: false, date: date)
+            DataTile(tile: .rhr, stepsAuthorized: false, date: date)
+        }
+        .fixedSize(horizontal: false, vertical: true)
+    }
+}

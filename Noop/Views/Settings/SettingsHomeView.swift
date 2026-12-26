@@ -21,7 +21,7 @@ struct SettingsHomeView: View {
                     Hairline()
                     link("Compte WHOOP", value: whoopValue) { WhoopAccountSettingsView() }
                     Hairline()
-                    link("Apple Santé", value: healthKitValue) { HealthKitSettingsView() }
+                    link("Apple Santé", value: appState.healthKitValue) { HealthKitSettingsView() }
                 }
                 SettingsGroup("Profil") {
                     link("Poids", value: weightValue) { WeightView(date: LocalDay.today) }
@@ -29,7 +29,7 @@ struct SettingsHomeView: View {
                         Hairline()
                         link("Âge, taille et sexe", value: profileValue) { ProfileSettingsView() }
                         Hairline()
-                        link("Objectifs", value: goalValue) { GoalsSettingsView() }
+                        link("Objectifs", value: appState.goalValue) { GoalsSettingsView() }
                     }
                     Hairline()
                     link("Fréquence cardiaque max", value: maxHeartRateValue) { MaxHeartRateSettingsView() }
@@ -52,7 +52,7 @@ struct SettingsHomeView: View {
                         LanguageSettingsView().onDisappear { language = .stored }
                     }
                     Hairline()
-                    link("Journal", value: journalValue) { JournalSettingsView() }
+                    link("Journal", value: appState.journalValue) { JournalSettingsView() }
                     Hairline()
                     link("Mise à jour SideStore", value: versionValue) { UpdateSettingsView() }
                     Hairline()
@@ -110,22 +110,12 @@ struct SettingsHomeView: View {
         appState.energyCorrection == nil ? String(localized: "Inactif") : String(localized: "Actif")
     }
 
-    private var goalValue: String {
-        guard let goal = appState.nutrition.goal(on: LocalDay.today) else { return String(localized: "À choisir") }
-        return "\(goal.kcal.appFormatted(decimals: 0))\u{00A0}kcal"
-    }
-
     private var dataSourceValue: String {
         appState.showsExamples ? String(localized: "Exemples") : String(localized: "Mes données")
     }
 
     private var whoopValue: String {
         appState.whoopConnected ? String(localized: "Connecté") : String(localized: "Non connecté")
-    }
-
-    private var healthKitValue: String {
-        if !HealthKitService.isAvailable { return String(localized: "Indisponible") }
-        return appState.healthKit.isEnabled ? String(localized: "Activé") : String(localized: "Désactivé")
     }
 
     private var weightValue: String {
@@ -151,12 +141,25 @@ struct SettingsHomeView: View {
         }
     }
 
-    private var journalValue: String {
-        appState.journalEnabled ? String(localized: "Activé") : String(localized: "Désactivé")
-    }
-
     private var versionValue: String {
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
         return version.map { String(localized: "Version \($0)") } ?? "–"
+    }
+}
+
+/// The values the settings and the side menu both show.
+extension AppState {
+    var goalValue: String {
+        guard let goal = nutrition.goal(on: LocalDay.today) else { return String(localized: "À choisir") }
+        return "\(goal.kcal.appFormatted(decimals: 0))\u{00A0}kcal"
+    }
+
+    var healthKitValue: String {
+        if !HealthKitService.isAvailable { return String(localized: "Indisponible") }
+        return healthKit.isEnabled ? String(localized: "Activé") : String(localized: "Désactivé")
+    }
+
+    var journalValue: String {
+        journalEnabled ? String(localized: "Activé") : String(localized: "Désactivé")
     }
 }

@@ -28,7 +28,7 @@ struct MealSection: View {
                         .font(.subheadline)
                         .foregroundStyle(NoopTheme.textSecondary)
                 } else {
-                    macros
+                    MacroBoxes(nutrients: entries.reduce(.zero) { $0 + $1.nutrients })
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -113,42 +113,6 @@ struct MealSection: View {
         }
     }
 
-    // MARK: Macros
-
-    /// Three equal boxes for this meal alone, one under the other at accessibility sizes.
-    private var macros: some View {
-        let sum = entries.reduce(Nutrients.zero) { $0 + $1.nutrients }
-        let layout = isStacked
-            ? AnyLayout(VStackLayout(spacing: NoopTheme.Space.xs))
-            : AnyLayout(HStackLayout(spacing: NoopTheme.Space.xs))
-        return layout {
-            ForEach(Macro.allCases) { macro in
-                box(macro, grams: macro.grams(in: sum))
-            }
-        }
-        .accessibilityElement(children: .combine)
-    }
-
-    private func box(_ macro: Macro, grams: Double) -> some View {
-        VStack(alignment: isStacked ? .leading : .center, spacing: 0) {
-            Text(verbatim: grams.gramsText)
-                .font(.headline.monospacedDigit())
-                .foregroundStyle(macro.color)
-                .contentTransition(.numericText())
-            Text(macro.title)
-                .font(.footnote)
-                .foregroundStyle(NoopTheme.textSecondary)
-        }
-        .lineLimit(1)
-        .minimumScaleFactor(0.7)
-        .frame(maxWidth: .infinity, alignment: isStacked ? .leading : .center)
-        .padding(.horizontal, isStacked ? NoopTheme.Space.s : NoopTheme.Space.xxs)
-        .padding(.vertical, NoopTheme.Space.xs)
-        .background(NoopTheme.background, in: RoundedRectangle(cornerRadius: NoopTheme.Radius.small, style: .continuous))
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(verbatim: "\(macro.title), \(grams.gramsText)"))
-    }
-
     // MARK: Foods
 
     private func row(_ entry: NutritionEntry) -> some View {
@@ -179,7 +143,7 @@ struct MealSection: View {
     }
 
     private func spoken(_ entry: NutritionEntry) -> String {
-        let macros = Macro.allCases.map { "\($0.title) \($0.grams(in: entry.nutrients).gramsText)" }
-        return ([entry.foodName, entry.quantityText, entry.nutrients.kcal.kcalText] + macros).joined(separator: ", ")
+        ([entry.foodName, entry.quantityText, entry.nutrients.kcal.kcalText] + entry.nutrients.spokenMacros)
+            .joined(separator: ", ")
     }
 }

@@ -17,35 +17,29 @@ struct FoodRow: View {
 
     var body: some View {
         let serving = serving
-        let kcal = food.nutrients(grams: serving.grams ?? 0).kcal.kcalText
+        let nutrients = food.nutrients(grams: serving.grams ?? 0)
         let layout = typeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: NoopTheme.Space.xs))
-            : AnyLayout(HStackLayout(alignment: .top, spacing: NoopTheme.Space.s))
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: NoopTheme.Space.xxs))
+            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: NoopTheme.Space.s))
 
-        layout {
-            VStack(alignment: .leading, spacing: NoopTheme.Space.xxs) {
-                Text(verbatim: food.name)
-                    .font(.body)
-                    .foregroundStyle(NoopTheme.textPrimary)
-                Text(verbatim: origin)
-                    .font(.footnote)
-                    .foregroundStyle(NoopTheme.textSecondary)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
+        VStack(alignment: .leading, spacing: NoopTheme.Space.xxs) {
+            layout {
+                VStack(alignment: .leading, spacing: NoopTheme.Space.xxs) {
+                    Text(verbatim: food.name)
+                        .font(.body)
+                        .foregroundStyle(NoopTheme.textPrimary)
+                    Text(verbatim: origin)
+                        .font(.footnote)
+                        .foregroundStyle(NoopTheme.textSecondary)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
 
-            VStack(alignment: typeSize.isAccessibilitySize ? .leading : .trailing, spacing: NoopTheme.Space.xxs) {
-                Text(verbatim: kcal)
-                    .font(.body.weight(.semibold))
+                Text(verbatim: nutrients.kcal.kcalText)
+                    .font(.body.weight(.semibold).monospacedDigit())
                     .foregroundStyle(NoopTheme.textPrimary)
                     .fixedSize()
-                Text(verbatim: serving.summary)
-                    .font(.footnote)
-                    .foregroundStyle(NoopTheme.textSecondary)
-                    .multilineTextAlignment(typeSize.isAccessibilitySize ? .leading : .trailing)
             }
-            .monospacedDigit()
-            .frame(maxWidth: typeSize.isAccessibilitySize ? .infinity : 150,
-                   alignment: typeSize.isAccessibilitySize ? .leading : .trailing)
+            MacroText(quantity: serving.summary, nutrients: nutrients)
         }
         .multilineTextAlignment(.leading)
         .padding(.vertical, NoopTheme.Space.s)

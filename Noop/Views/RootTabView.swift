@@ -4,28 +4,49 @@ struct RootTabView: View {
     @Environment(AppState.self) private var appState
     @Environment(\.scenePhase) private var scenePhase
     @State private var showSetup = false
+    /// The page chosen in the side menu.
+    @State private var menuPage: MenuPage?
 
     var body: some View {
         @Bindable var bindableState = appState
 
         TabView(selection: $bindableState.selectedTab) {
-            VitalsView()
-                .tabItem { Label("Vitals", systemImage: "waveform.path.ecg") }
-                .tag(NoopTab.vitals)
+            HomeView()
+                .tabItem { Label("Accueil", systemImage: "house.fill") }
+                .tag(NoopTab.home)
+
+            ActivityView()
+                .tabItem { Label("Activité", systemImage: "figure.run") }
+                .tag(NoopTab.activity)
+
+            SleepView()
+                .tabItem { Label("Sommeil", systemImage: "bed.double.fill") }
+                .tag(NoopTab.sleep)
 
             NutritionView()
                 .tabItem { Label("Nutrition", systemImage: "fork.knife") }
                 .tag(NoopTab.nutrition)
-
-            CoachView()
-                .tabItem { Label("Coach", systemImage: "sparkles") }
-                .tag(NoopTab.coach)
         }
+        // The page behind the menu is not read.
+        .accessibilityHidden(appState.showMenu)
         .background(NoopTheme.background.ignoresSafeArea())
         .statusToast()
         // Here only: the covers have their own toast, one haptic is enough.
         .noopFeedback(.success, trigger: appState.statusMessage) { _, message in message != nil }
         .noopFeedback(.error, trigger: appState.errorMessage) { _, message in message != nil }
+        .overlay {
+            SideMenuOverlay { menuPage = $0 }
+        }
+        .sheet(isPresented: $bindableState.showCoach, onDismiss: openSettingsAfterCoach) {
+            CoachView()
+                .statusToast()
+                .presentationDetents([.medium, .large])
+                .presentationDragIndicator(.visible)
+        }
+        .fullScreenCover(item: $menuPage) { page in
+            MenuPageView(page: page)
+                .statusToast()
+        }
         .fullScreenCover(isPresented: $bindableState.showSettings) {
             SettingsHomeView()
                 .statusToast()
@@ -52,6 +73,12 @@ struct RootTabView: View {
                 Task { await appState.syncHealthKit(silent: true) }
             }
         }
+    }
+
+    private func openSettingsAfterCoach() {
+        guard appState.opensSettingsAfterCoach else { return }
+        appState.opensSettingsAfterCoach = false
+        appState.showSettings = true
     }
 
     /// Never triggers the permission prompt: it only runs once the user has allowed step counting.

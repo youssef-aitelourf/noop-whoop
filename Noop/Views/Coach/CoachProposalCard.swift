@@ -91,7 +91,7 @@ struct CoachProposalCard: View {
                 }
                 if isSessionOver {
                     status("lock.fill", Text("Session terminée. Reconnecte-toi pour accepter."))
-                    Button("Se reconnecter") { appState.showSettings = true }
+                    Button("Se reconnecter") { appState.openSettingsFromCoach() }
                         .buttonStyle(.noopPrimary)
                     refuseButton
                 } else {

@@ -2,7 +2,7 @@ import NoopCore
 import SwiftUI
 
 struct WeightView: View {
-    /// Day being logged. Without one, the day open on Vitals.
+    /// Day being logged. Without one, the shared day.
     var date: String?
 
     @Environment(AppState.self) private var appState

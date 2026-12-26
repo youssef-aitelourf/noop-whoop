@@ -1,6 +1,6 @@
 import Foundation
 
-/// The short advice at the top of the Coach page, worked out on the iPhone from what is measured. Only the kind
+/// The short advice at the top of the coach panel, worked out on the iPhone from what is measured. Only the kind
 /// and what to show: the app words it.
 public struct CoachAdvice: Equatable, Sendable {
     /// What is known about one day. Nil is unknown, never zero.
@@ -56,7 +56,7 @@ public struct CoachAdvice: Equatable, Sendable {
         case recovery, strain, sleep, steps, calories
     }
 
-    public enum Question: Equatable, Sendable {
+    public enum Question: Hashable, Sendable {
         case dinner, todaySession, tomorrowSession, explainSleep, improveRecovery, moveMore, calories
         case macroGoals, journalHabits, daySummary, reviewDay, bedtime
         case capabilities, trackSleep, anySession
@@ -68,12 +68,33 @@ public struct CoachAdvice: Equatable, Sendable {
     /// Up to three, each one answerable with what exists.
     public let questions: [Question]
 
-    public init(_ input: Input) {
+    /// With a `page`, the first question is about it.
+    public init(_ input: Input, page: AppPage? = nil) {
         let measures = Self.measures(input)
         let kind = measures.isEmpty ? .noData : Self.kind(input)
         self.kind = kind
         self.measures = Array(measures.prefix(3))
-        questions = Array(Self.questions(input, kind: kind).prefix(3))
+        var questions = Self.questions(input, kind: kind)
+        if let page {
+            let first = Self.question(about: page, input, kind: kind)
+            questions = [first] + questions.filter { $0 != first }
+        }
+        self.questions = Array(questions.prefix(3))
+    }
+
+    private static func question(about page: AppPage, _ input: Input, kind: Kind) -> Question {
+        switch page {
+        case .home:
+            if kind == .noData { return .capabilities }
+            return input.isPast ? .reviewDay : .daySummary
+        case .activity:
+            return input.steps != nil && !input.isPast ? .moveMore : .anySession
+        case .sleep:
+            return input.asleepMinutes != nil ? .explainSleep : .trackSleep
+        case .nutrition:
+            if input.eatenKcal != nil || input.burnedKcal != nil, !input.isPast { return .calories }
+            return input.goalKcal != nil ? .macroGoals : .dinner
+        }
     }
 
     private static func measures(_ input: Input) -> [Measure] {
