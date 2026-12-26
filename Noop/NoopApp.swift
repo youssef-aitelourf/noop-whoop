@@ -43,6 +43,7 @@ struct NoopApp: App {
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {
                 appState.reloadIfBlocked()
+                appState.syncStrapIfDue()
             } else {
                 // Saves are written in the background: they are on disk before the app can be suspended.
                 NoopPersistence.shared.flush()

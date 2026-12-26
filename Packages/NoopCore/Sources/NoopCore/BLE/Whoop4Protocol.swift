@@ -282,6 +282,14 @@ public enum Whoop4Command {
         )
     }
 
+    /// The two clock forms WHOOP 4.0 firmwares accept: seconds then four zero bytes, or five on 41.17.x.
+    /// Each firmware ignores the other form, so both are sent with the same second.
+    public static func setClock(unix: UInt32, legacy: Bool, seq: UInt8) -> Data {
+        var payload = Data((0..<4).map { UInt8(truncatingIfNeeded: unix >> (8 * UInt32($0))) })
+        payload.append(Data(repeating: 0x00, count: legacy ? 5 : 4))
+        return Whoop4Frame.encode(packetType: commandPacketType, seq: seq, cmd: 10, payload: payload)
+    }
+
     public static func getHelloHarvard(seq: UInt8) -> Data {
         Whoop4Frame.encode(
             packetType: commandPacketType,
@@ -354,6 +362,8 @@ public enum Whoop4Packet: Sendable, Equatable {
     case helloHarvard(serial: String?)
     case realtimeHR(BleSensorSample)
     case historicalRecord(BleSensorSample)
+    /// A stored record this version cannot read. Its raw frame must be kept before the batch is acknowledged.
+    case unreadableHistory(version: UInt8)
     case historyStart
     case historyEnd(unix: UInt32, ackBlock8: Data)
     case historyComplete
@@ -460,22 +470,18 @@ public enum Whoop4Decoder {
     // MARK: - Packet-Specific Decoders
 
     private static func decodeCommandResponse(frame: Whoop4Frame) -> Whoop4Packet {
+        // Payload: sequence of the request being answered, result, then the body (frame byte 9).
         let cmd = frame.cmd
-        let originSeq = frame.seq
         let payload = frame.payload
-        let result: UInt8 = payload.first ?? 0
-        let body: Data = payload.count > 1 ? Data(payload.dropFirst()) : Data()
+        let originSeq: UInt8 = payload.first ?? 0
+        let result: UInt8 = payload.count > 1 ? payload[payload.startIndex + 1] : 0
+        let body = Data(payload.dropFirst(2))
 
         switch cmd {
-        case 26: // GET_BATTERY_LEVEL: u16le / 10.0 clamped 0...100
+        case 26: // GET_BATTERY_LEVEL: u16le tenths of a percent. An impossible charge is not shown.
             if body.count >= 2 {
                 let tenths = readUInt16LE(body, at: 0)
-                let percent = min(100.0, max(0.0, Double(tenths) / 10.0))
-                return .batteryLevel(percent: percent)
-            } else if payload.count == 2 {
-                let tenths = readUInt16LE(payload, at: 0)
-                let percent = min(100.0, max(0.0, Double(tenths) / 10.0))
-                return .batteryLevel(percent: percent)
+                if (1...1_000).contains(tenths) { return .batteryLevel(percent: Double(tenths) / 10.0) }
             }
             return .commandResponse(cmd: cmd, originSeq: originSeq, result: result, body: body)
 
@@ -546,21 +552,20 @@ public enum Whoop4Decoder {
         innerEnd: Int,
         packetType: UInt8
     ) -> Whoop4Packet {
-        // PacketType 47 (0x2F), version frame[5] == 24 or 12
-        guard innerEnd >= 23 else {
-            return .unknown(packetType: packetType, length: raw.count)
-        }
+        // PacketType 47 (0x2F). The layout version is frame[5].
         let base = raw.startIndex
         let version = raw[base + 5]
-        guard version == 24 || version == 12 else {
-            return .unknown(packetType: packetType, length: raw.count)
+        guard innerEnd >= 23, [5, 7, 9, 12, 24, 25].contains(version) else {
+            return .unreadableHistory(version: version)
         }
 
         let unix = Int64(readUInt32LE(raw, at: 11))
         let maxPlausible = Int64(Date().timeIntervalSince1970) + 86_400
         guard unix >= minPlausibleUnixTimestamp && unix <= maxPlausible else {
-            return .unknown(packetType: packetType, length: raw.count)
+            return .unreadableHistory(version: version)
         }
+        if version == 25 { return decodeMotionRecord(raw: raw, innerEnd: innerEnd, unix: unix) }
+        let hasSensorBlock = version == 12 || version == 24
 
         let hr = Int(raw[base + 21])
         let rrCount = Int(raw[base + 22])
@@ -579,7 +584,7 @@ public enum Whoop4Decoder {
         }
 
         let accelG: Double?
-        if innerEnd >= 52 {
+        if hasSensorBlock, innerEnd >= 52 {
             let gx = Double(readFloat32LE(raw, at: 40))
             let gy = Double(readFloat32LE(raw, at: 44))
             let gz = Double(readFloat32LE(raw, at: 48))
@@ -592,11 +597,11 @@ public enum Whoop4Decoder {
             accelG = nil
         }
 
-        let skinContact: Bool = innerEnd > 55 ? (raw[base + 55] != 0) : true
-        let spo2RawRed: Int? = innerEnd >= 70 ? Int(readUInt16LE(raw, at: 68)) : nil
-        let spo2RawIr: Int? = innerEnd >= 72 ? Int(readUInt16LE(raw, at: 70)) : nil
-        let skinTempRaw: Int? = innerEnd >= 74 ? Int(readUInt16LE(raw, at: 72)) : nil
-        let respirationRaw: Int? = innerEnd >= 82 ? Int(readUInt16LE(raw, at: 80)) : nil
+        let skinContact: Bool = hasSensorBlock && innerEnd > 55 ? (raw[base + 55] != 0) : true
+        let spo2RawRed: Int? = hasSensorBlock && innerEnd >= 70 ? Int(readUInt16LE(raw, at: 68)) : nil
+        let spo2RawIr: Int? = hasSensorBlock && innerEnd >= 72 ? Int(readUInt16LE(raw, at: 70)) : nil
+        let skinTempRaw: Int? = hasSensorBlock && innerEnd >= 74 ? Int(readUInt16LE(raw, at: 72)) : nil
+        let respirationRaw: Int? = hasSensorBlock && innerEnd >= 82 ? Int(readUInt16LE(raw, at: 80)) : nil
 
         let sample = BleSensorSample(
             timestamp: unix,
@@ -611,6 +616,18 @@ public enum Whoop4Decoder {
             source: .historical
         )
         return .historicalRecord(sample)
+    }
+
+    /// Version 25 stores the time and the movement, but no heart rate: `heartRate` stays at 0 and the
+    /// store keeps the one received live for the same second.
+    private static func decodeMotionRecord(raw: Data, innerEnd: Int, unix: Int64) -> Whoop4Packet {
+        guard innerEnd >= 79 else { return .unreadableHistory(version: 25) }
+        let axes = [73, 75, 77].map { Double(Int16(bitPattern: readUInt16LE(raw, at: $0))) / 16_384 }
+        let magnitude = axes.reduce(0) { $0 + $1 * $1 }.squareRoot()
+        guard (0.5...1.5).contains(magnitude) else { return .unreadableHistory(version: 25) }
+        return .historicalRecord(
+            BleSensorSample(timestamp: unix, heartRate: 0, accelMagnitudeG: magnitude, source: .historical)
+        )
     }
 
     private static func decodeHistoryMetadata(

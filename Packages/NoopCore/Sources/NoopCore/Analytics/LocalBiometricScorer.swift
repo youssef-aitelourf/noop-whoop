@@ -264,7 +264,9 @@ public enum LocalBiometricScorer {
                     score: WhoopSleepScore(
                         stageSummary: detected.stageSummary,
                         sleepNeeded: sleepNeeded,
-                        respiratoryRate: detected.respiratoryRate,
+                        // The strap only gives uncalibrated sensor values for breathing, oxygen and skin
+                        // temperature. They stay in the store; no figure is made up from them.
+                        respiratoryRate: nil,
                         sleepPerformancePercentage: roundTo(sleepPerf, places: 0),
                         sleepConsistencyPercentage: nil,
                         sleepEfficiencyPercentage: roundTo(sleepEff, places: 1)
@@ -311,8 +313,8 @@ public enum LocalBiometricScorer {
                         recoveryScore: recoveryPct,
                         restingHeartRate: roundTo(detected.restingHeartRate, places: 0),
                         hrvRmssdMilli: roundTo(detected.rmssdMilli, places: 1),
-                        spo2Percentage: detected.spo2Percentage,
-                        skinTempCelsius: detected.skinTempCelsius
+                        spo2Percentage: nil,
+                        skinTempCelsius: nil
                     )
                 )
                 recoveries.append(builtRecovery)
@@ -363,8 +365,8 @@ public enum LocalBiometricScorer {
                                 recoveryScore: recPct,
                                 restingHeartRate: roundTo(rhrEst, places: 0),
                                 hrvRmssdMilli: roundTo(daytimeRmssd, places: 1),
-                                spo2Percentage: estimateSpo2(from: restingSamples),
-                                skinTempCelsius: estimateSkinTemp(from: restingSamples)
+                                spo2Percentage: nil,
+                                skinTempCelsius: nil
                             )
                         )
                     )
@@ -456,9 +458,6 @@ public enum LocalBiometricScorer {
         let stageSummary: WhoopSleepStageSummary
         let restingHeartRate: Double
         let rmssdMilli: Double
-        let respiratoryRate: Double
-        let spo2Percentage: Double?
-        let skinTempCelsius: Double?
     }
 
     private struct SleepEpoch {
@@ -577,7 +576,6 @@ public enum LocalBiometricScorer {
         let nadirHR = quiescentEpochHRs.first ?? rhr
 
         // Overnight rMSSD across quiescent sleep samples
-        let sleepSamples = sleepEpochs.flatMap(\.samples)
         let quiescentSamples = sleepEpochs.filter(\.isQuiescent).flatMap(\.samples)
         let allRRs = quiescentSamples.flatMap(\.rrIntervalsMs)
         let rmssd = computeRMSSD(rrIntervalsMs: allRRs)
@@ -658,19 +656,12 @@ public enum LocalBiometricScorer {
             disturbanceCount: disturbances
         )
 
-        let respRate = estimateRespiratoryRate(from: quiescentSamples, fallbackRhr: rhr)
-        let spo2 = estimateSpo2(from: sleepSamples)
-        let skinTemp = estimateSkinTemp(from: sleepSamples)
-
         return DetectedSleepResult(
             startUnix: startUnix,
             endUnix: endUnix,
             stageSummary: stageSummary,
             restingHeartRate: rhr,
-            rmssdMilli: rmssd,
-            respiratoryRate: respRate,
-            spo2Percentage: spo2,
-            skinTempCelsius: skinTemp
+            rmssdMilli: rmssd
         )
     }
 
@@ -947,56 +938,6 @@ public enum LocalBiometricScorer {
         let sd = standardDeviation(accels)
         let meanDeviationFrom1G = accels.reduce(0.0) { $0 + abs($1 - 1.0) } / Double(accels.count)
         return max(sd, meanDeviationFrom1G * 0.65)
-    }
-
-    private static func estimateRespiratoryRate(from samples: [BleSensorSample], fallbackRhr: Double) -> Double {
-        let raws = samples.compactMap(\.respirationRaw).filter { $0 > 0 }
-        if !raws.isEmpty {
-            let avgRaw = Double(raws.reduce(0, +)) / Double(raws.count)
-            let scaled: Double
-            if (100.0...250.0).contains(avgRaw) {
-                scaled = avgRaw / 10.0
-            } else if (1_000.0...2_500.0).contains(avgRaw) {
-                scaled = avgRaw / 100.0
-            } else if (10.0...25.0).contains(avgRaw) {
-                scaled = avgRaw
-            } else {
-                scaled = 13.8 + (fallbackRhr - 50.0) * 0.08
-            }
-            return roundTo(clamp(scaled, min: 11.0, max: 22.0), places: 1)
-        }
-        return roundTo(clamp(13.8 + (fallbackRhr - 50.0) * 0.08, min: 11.5, max: 20.0), places: 1)
-    }
-
-    private static func estimateSpo2(from samples: [BleSensorSample]) -> Double? {
-        var ratios: [Double] = []
-        for s in samples {
-            if let red = s.spo2RawRed, let ir = s.spo2RawIr, red > 0, ir > 0 {
-                let ratio = Double(red) / Double(ir)
-                if ratio.isFinite && ratio > 0.2 && ratio < 2.5 {
-                    ratios.append(ratio)
-                }
-            }
-        }
-        guard !ratios.isEmpty else { return nil }
-        let avgR = mean(ratios)
-        let spo2 = clamp(110.0 - 13.0 * avgR, min: 91.0, max: 100.0)
-        return roundTo(spo2, places: 1)
-    }
-
-    private static func estimateSkinTemp(from samples: [BleSensorSample]) -> Double? {
-        let raws = samples.compactMap(\.skinTempRaw).filter { $0 > 0 }
-        guard !raws.isEmpty else { return nil }
-        let avgRaw = Double(raws.reduce(0, +)) / Double(raws.count)
-        let celsius: Double
-        if (3_000.0...3_800.0).contains(avgRaw) {
-            celsius = avgRaw / 100.0
-        } else if (300.0...380.0).contains(avgRaw) {
-            celsius = avgRaw / 10.0
-        } else {
-            celsius = 33.4 + (avgRaw - 20_000.0) * 0.0001
-        }
-        return roundTo(clamp(celsius, min: 31.0, max: 37.5), places: 2)
     }
 
     // MARK: - Array, Math & Date Utilities

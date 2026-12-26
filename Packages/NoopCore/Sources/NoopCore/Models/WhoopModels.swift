@@ -266,7 +266,7 @@ public struct WhoopSleepNeeded: Codable, Sendable, Equatable {
 public struct WhoopSleepScore: Codable, Sendable, Equatable {
     public let stageSummary: WhoopSleepStageSummary
     public let sleepNeeded: WhoopSleepNeeded
-    public let respiratoryRate: Double
+    public let respiratoryRate: Double?
     public let sleepPerformancePercentage: Double
     public let sleepConsistencyPercentage: Double?
     public let sleepEfficiencyPercentage: Double
@@ -283,7 +283,7 @@ public struct WhoopSleepScore: Codable, Sendable, Equatable {
     public init(
         stageSummary: WhoopSleepStageSummary,
         sleepNeeded: WhoopSleepNeeded,
-        respiratoryRate: Double,
+        respiratoryRate: Double?,
         sleepPerformancePercentage: Double,
         sleepConsistencyPercentage: Double?,
         sleepEfficiencyPercentage: Double
@@ -1043,6 +1043,8 @@ public struct StrapLiveStatus: Codable, Sendable, Equatable {
     public var totalStoredSamples: Int
     public var lastHistorySyncAt: Date?
     public var lastSampleAt: Date?
+    /// The strap refused to pair: the person has to act before a new try can work.
+    public var pairingRefused: Bool
     public var recentLogs: [String]
 
     public init(
@@ -1058,6 +1060,7 @@ public struct StrapLiveStatus: Codable, Sendable, Equatable {
         totalStoredSamples: Int = 0,
         lastHistorySyncAt: Date? = nil,
         lastSampleAt: Date? = nil,
+        pairingRefused: Bool = false,
         recentLogs: [String] = []
     ) {
         self.state = state
@@ -1072,6 +1075,7 @@ public struct StrapLiveStatus: Codable, Sendable, Equatable {
         self.totalStoredSamples = totalStoredSamples
         self.lastHistorySyncAt = lastHistorySyncAt
         self.lastSampleAt = lastSampleAt
+        self.pairingRefused = pairingRefused
         self.recentLogs = recentLogs
     }
 }

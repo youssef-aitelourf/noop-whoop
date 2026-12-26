@@ -31,6 +31,8 @@ final class Whoop4BLEManager: NSObject {
         static let historyWatchdogSeconds: Double = 20
         static let historySettleSeconds: Double = 1.5
         static let handshakeStepTimeoutSeconds: Double = 5
+        /// The first write can open the iOS pairing window: leave time to answer it.
+        static let pairingTimeoutSeconds: Double = 45
         static let realtimeFlushBatch = 10
         static let realtimeBufferCap = 2_000
         static let maxLogLines = 30
@@ -50,7 +52,7 @@ final class Whoop4BLEManager: NSObject {
     }
 
     private enum HandshakeStep: Int {
-        case battery, hello, stopRaw, realtimeHR, done
+        case battery, hello, clock, clockLegacy, stopRaw, realtimeHR, done
     }
 
     // MARK: State
@@ -84,6 +86,17 @@ final class Whoop4BLEManager: NSObject {
     private var historySyncActive = false
     private var historyWatchdogTask: Task<Void, Never>?
     private var pendingHistoryChunk: [BleSensorSample] = []
+    private var pendingRawFrames: [Data] = []
+    private var syncSchedule = Whoop4SyncSchedule()
+    private var recordsInThisSync = 0
+    private var unreadableVersions: Set<UInt8> = []
+    private var lastPruneAt: Date?
+
+    // Appairage
+    private var pairingRetry = Whoop4PairingRetry()
+    private var reconnectHeld = false
+    private var refusedNotify: [CBCharacteristic] = []
+    private var clockWarned = false
 
     // Temps réel
     private var pendingRealtime: [BleSensorSample] = []
@@ -129,6 +142,7 @@ final class Whoop4BLEManager: NSObject {
     // MARK: - Public controls
 
     func startScanning() {
+        clearPairingRefusal()
         wantsScan = true
         guard central.state == .poweredOn else {
             log("Bluetooth pas encore prêt — recherche en attente")
@@ -146,6 +160,7 @@ final class Whoop4BLEManager: NSObject {
     }
 
     func connect(peripheralId: UUID) {
+        clearPairingRefusal()
         autoReconnect = true
         let target = discoveredPeripherals[peripheralId]
             ?? central.retrievePeripherals(withIdentifiers: [peripheralId]).first
@@ -160,6 +175,7 @@ final class Whoop4BLEManager: NSObject {
     }
 
     func disconnect() {
+        clearPairingRefusal()
         autoReconnect = false
         teardownSession(reason: "Déconnexion manuelle")
         if let peripheral {
@@ -182,6 +198,17 @@ final class Whoop4BLEManager: NSObject {
         log("Bracelet oublié")
     }
 
+    /// The app is back on screen: read what the strap stored meanwhile.
+    func appBecameActive() {
+        syncMemoryIfDue(reopened: true)
+    }
+
+    private func syncMemoryIfDue(reopened: Bool = false) {
+        guard status.state == .connected, handshakeStep == .done, !historySyncActive,
+              syncSchedule.isDue(at: Date(), reopened: reopened) else { return }
+        triggerHistorySync()
+    }
+
     func triggerHistorySync() {
         guard peripheral?.state == .connected, cmdCharacteristic != nil else {
             log("Synchro impossible : bracelet non connecté")
@@ -192,7 +219,8 @@ final class Whoop4BLEManager: NSObject {
             return
         }
         historySyncActive = true
-        status.historyRecordsSyncedThisSession = 0
+        syncSchedule.started(at: Date())
+        recordsInThisSync = 0
         setState(.syncingHistory)
         log("Synchro de la mémoire du bracelet…")
         write(Data(Whoop4Command.sendHistoricalData(seq: nextSeq())))
@@ -274,7 +302,7 @@ final class Whoop4BLEManager: NSObject {
 
     /// Tente de rattacher le bracelet appairé (retrieve → connect), sinon scan silencieux.
     private func attemptReconnectToPaired() {
-        guard central.state == .poweredOn, autoReconnect, let uuid = pairedUUID else { return }
+        guard central.state == .poweredOn, autoReconnect, !reconnectHeld, let uuid = pairedUUID else { return }
         if let current = peripheral, current.identifier == uuid, current.state == .connected {
             if cmdCharacteristic == nil { current.discoverServices([UUIDs.service, UUIDs.standardHRService]) }
             return
@@ -292,7 +320,7 @@ final class Whoop4BLEManager: NSObject {
 
     private func scheduleReconnectCheck() {
         reconnectTask?.cancel()
-        guard autoReconnect, pairedUUID != nil else { return }
+        guard autoReconnect, !reconnectHeld, pairedUUID != nil else { return }
         let backoff = Const.reconnectBackoff
         let delay = backoff[min(reconnectAttempt, backoff.count - 1)]
         reconnectAttempt += 1
@@ -312,8 +340,10 @@ final class Whoop4BLEManager: NSObject {
         flushRealtime()
         // Lot d'historique non acquitté : abandonné, le bracelet le renverra.
         pendingHistoryChunk.removeAll()
+        pendingRawFrames.removeAll()
         historySyncActive = false
         handshakeStep = .done
+        refusedNotify.removeAll()
         cmdCharacteristic = nil
         pendingNotifyUUIDs.removeAll()
         reassemblers.removeAll()
@@ -325,6 +355,47 @@ final class Whoop4BLEManager: NSObject {
     private func setState(_ state: StrapConnectionState) {
         guard status.state != state else { return }
         status.state = state
+    }
+
+    // MARK: - Pairing refused
+
+    private nonisolated static func isPairingRefusal(_ error: Error?) -> Bool {
+        guard let error else { return false }
+        if let code = (error as? CBATTError)?.code {
+            return [.insufficientAuthentication, .insufficientEncryption, .insufficientAuthorization].contains(code)
+        }
+        if let code = (error as? CBError)?.code {
+            return [.peerRemovedPairingInformation, .encryptionTimedOut].contains(code)
+        }
+        return false
+    }
+
+    private func clearPairingRefusal() {
+        pairingRetry.reset()
+        reconnectHeld = false
+        if status.pairingRefused { status.pairingRefused = false }
+    }
+
+    /// Says it on screen, lets go of the strap and tries again later, then stops: insisting every two
+    /// seconds would only drain the strap.
+    private func pairingWasRefused() {
+        guard !reconnectHeld else { return }
+        reconnectHeld = true
+        status.pairingRefused = true
+        teardownSession(reason: "Le bracelet refuse l'appairage")
+        if let peripheral { central.cancelPeripheralConnection(peripheral) }
+        setState(.disconnected)
+        guard let delay = pairingRetry.refused() else {
+            log("Nouveaux essais arrêtés")
+            return
+        }
+        log("Nouvel essai dans \(Int(delay)) s")
+        reconnectTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(delay))
+            guard !Task.isCancelled, let self else { return }
+            self.reconnectHeld = false
+            self.attemptReconnectToPaired()
+        }
     }
 
     // MARK: - Handshake
@@ -344,6 +415,10 @@ final class Whoop4BLEManager: NSObject {
             command = Data(Whoop4Command.getBatteryLevel(seq: nextSeq()))
         case .hello:
             command = Data(Whoop4Command.getHelloHarvard(seq: nextSeq()))
+        case .clock, .clockLegacy:
+            command = Whoop4Command.setClock(
+                unix: UInt32(Date().timeIntervalSince1970), legacy: handshakeStep == .clockLegacy, seq: nextSeq()
+            )
         case .stopRaw:
             command = Data(Whoop4Command.stopRawR10R11(seq: nextSeq()))
         case .realtimeHR:
@@ -353,11 +428,12 @@ final class Whoop4BLEManager: NSObject {
         }
         write(command)
         let expected = handshakeStep
+        let timeout = expected == .battery ? Const.pairingTimeoutSeconds : Const.handshakeStepTimeoutSeconds
         handshakeTimeoutTask?.cancel()
         handshakeTimeoutTask = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(Const.handshakeStepTimeoutSeconds))
+            try? await Task.sleep(for: .seconds(timeout))
             guard !Task.isCancelled, let self, self.handshakeStep == expected else { return }
-            self.log("Délai dépassé à l'étape \(expected.rawValue + 1)/4 — on continue")
+            self.log("Délai dépassé à l'étape \(expected.rawValue + 1)/\(HandshakeStep.done.rawValue) — on continue")
             self.advanceHandshake()
         }
     }
@@ -367,6 +443,8 @@ final class Whoop4BLEManager: NSObject {
         guard let next = HandshakeStep(rawValue: handshakeStep.rawValue + 1) else { return }
         handshakeStep = next
         if next == .done {
+            // The first reading waits for the link to settle, just below.
+            syncSchedule.started(at: Date())
             setState(.connected)
             log("Bracelet prêt — flux temps réel 1 Hz actif")
             settleTask?.cancel()
@@ -401,8 +479,10 @@ final class Whoop4BLEManager: NSObject {
         }
         let frames = reassemblers[uuid, default: Whoop4FrameReassembler()].append(data)
         for frame in frames {
-            if historySyncActive, frame.packetType == Const.historyFrameType {
-                armHistoryWatchdog()
+            if frame.packetType == Const.historyFrameType {
+                // Kept as received, whether or not this version can read it.
+                pendingRawFrames.append(frame.rawFrame)
+                if historySyncActive { armHistoryWatchdog() }
             }
             let packet = Whoop4Decoder.decode(frame: frame)
             handle(packet: packet)
@@ -425,9 +505,16 @@ final class Whoop4BLEManager: NSObject {
 
         case .historicalRecord(let sample):
             pendingHistoryChunk.append(sample)
-            if historySyncActive { armHistoryWatchdog() }
+
+        case .unreadableHistory(let version):
+            if unreadableVersions.insert(version).inserted {
+                log("Mesures au format \(version) non lues, copie brute gardée")
+            }
 
         case .historyStart:
+            // The strap sends again, from the start, all that was not acknowledged.
+            pendingHistoryChunk.removeAll()
+            pendingRawFrames.removeAll()
             if historySyncActive { armHistoryWatchdog() }
             log("Transfert historique démarré")
 
@@ -450,9 +537,8 @@ final class Whoop4BLEManager: NSObject {
             historySyncActive = false
             flushRealtime()
             pendingHistoryChunk.removeAll()
-            status.lastHistorySyncAt = status.lastHistorySyncAt ?? Date()
-            log("Synchro de la mémoire terminée")
-            setState(peripheral?.state == .connected ? .connected : .disconnected)
+            pendingRawFrames.removeAll()
+            finishSync()
 
         case .commandResponse, .event, .unknown:
             break
@@ -470,6 +556,12 @@ final class Whoop4BLEManager: NSObject {
     // MARK: - Realtime
 
     private func ingestRealtime(_ sample: BleSensorSample) {
+        let now = Int64(Date().timeIntervalSince1970)
+        if Whoop4LiveClock.isWrong(strap: sample.timestamp, now: now), !clockWarned {
+            clockWarned = true
+            log("L'heure du bracelet est fausse — heure de l'iPhone utilisée")
+        }
+        let sample = sample.at(Whoop4LiveClock.timestamp(strap: sample.timestamp, now: now))
         status.liveHeartRate = sample.heartRate
         status.liveRrMs = sample.rrIntervalsMs.last
         status.onWrist = sample.skinContact
@@ -480,6 +572,8 @@ final class Whoop4BLEManager: NSObject {
             flushRealtime()
         }
         onRealtimeSample?(sample)
+        // Live measures wake the app even in the background: they set the pace of the regular reading.
+        syncMemoryIfDue()
     }
 
     private func flushRealtime() {
@@ -501,18 +595,20 @@ final class Whoop4BLEManager: NSObject {
 
     private func commitHistoryChunk(trimCursor: UInt32, makeAck: (UInt8) -> Data) {
         let chunk = pendingHistoryChunk
+        let frames = pendingRawFrames
         do {
-            _ = try NoopSQLiteStore.shared.upsertSamples(chunk)
-            try NoopSQLiteStore.shared.recordHistorySyncCursor(trimCursor: trimCursor, recordsCommitted: chunk.count)
+            try NoopSQLiteStore.shared.commitHistoryBatch(samples: chunk, rawFrames: frames, trimCursor: trimCursor)
         } catch {
             // PAS d'ACK : le bracelet conserve ces données et les renverra.
-            log("Écriture SQLite échouée — ACK retenu (\(chunk.count) enreg.)")
+            log("Écriture SQLite échouée — ACK retenu (\(frames.count) enreg.)")
             return
         }
 
         // Commit durable réussi → on peut acquitter.
         write(makeAck(nextSeq()))
         pendingHistoryChunk.removeAll(keepingCapacity: true)
+        pendingRawFrames.removeAll(keepingCapacity: true)
+        recordsInThisSync += frames.count
         status.historyRecordsSyncedThisSession += chunk.count
         status.totalStoredSamples = NoopSQLiteStore.shared.totalSampleCount()
         status.lastHistorySyncAt = Date()
@@ -534,14 +630,22 @@ final class Whoop4BLEManager: NSObject {
         guard historySyncActive else { return }
         historySyncActive = false
         flushRealtime()
-        if !pendingHistoryChunk.isEmpty {
-            log("Synchro inactive — \(pendingHistoryChunk.count) enreg. non acquittés abandonnés")
-            pendingHistoryChunk.removeAll()
-        } else {
-            log("Synchro de la mémoire terminée")
+        if !pendingRawFrames.isEmpty {
+            // Kept: a late end of batch would acknowledge them, so they must still be there to save.
+            log("Synchro inactive — \(pendingRawFrames.count) enreg. en attente")
         }
+        finishSync()
+    }
+
+    private func finishSync() {
+        syncSchedule.finished(records: recordsInThisSync)
         status.lastHistorySyncAt = status.lastHistorySyncAt ?? Date()
+        log("Synchro de la mémoire terminée")
         setState(peripheral?.state == .connected ? .connected : .disconnected)
+        if lastPruneAt.map({ Date().timeIntervalSince($0) > 86_400 }) ?? true {
+            lastPruneAt = Date()
+            Task.detached(priority: .utility) { try? NoopSQLiteStore.shared.pruneRawHistory() }
+        }
     }
 
     // MARK: - Logging
@@ -570,6 +674,8 @@ extension Whoop4BLEManager: CBCentralManagerDelegate {
                 attemptReconnectToPaired()
             case .poweredOff:
                 teardownSession(reason: "Bluetooth désactivé")
+                // The planned try was cancelled with the session: turning Bluetooth on tries again.
+                reconnectHeld = false
                 isScanning = false
                 setState(.bluetoothUnavailable)
             case .unauthorized:
@@ -632,7 +738,7 @@ extension Whoop4BLEManager: CBCentralManagerDelegate {
             registerDiscovered(discoveredPeripheral, rssi: rssiValue, localName: localName)
 
             // Reprise automatique du bracelet appairé.
-            if autoReconnect, discoveredPeripheral.identifier == pairedUUID,
+            if autoReconnect, !reconnectHeld, discoveredPeripheral.identifier == pairedUUID,
                self.peripheral?.state != .connected, self.peripheral?.state != .connecting {
                 if !wantsScan { endScan() }
                 beginConnect(discoveredPeripheral)
@@ -652,6 +758,9 @@ extension Whoop4BLEManager: CBCentralManagerDelegate {
             pendingNotifyUUIDs.removeAll()
             reassemblers.removeAll()
             handshakeStep = .done
+            refusedNotify.removeAll()
+            clockWarned = false
+            status.historyRecordsSyncedThisSession = 0
             status.peripheralId = connectedPeripheral.identifier
             status.peripheralName = connectedPeripheral.name ?? status.peripheralName
             setState(.handshaking)
@@ -665,7 +774,12 @@ extension Whoop4BLEManager: CBCentralManagerDelegate {
         didFailToConnect peripheral: CBPeripheral,
         error: Error?
     ) {
+        let refused = Self.isPairingRefusal(error)
         MainActor.assumeIsolated {
+            if refused {
+                pairingWasRefused()
+                return
+            }
             log("Connexion échouée : \(error?.localizedDescription ?? "inconnue")")
             setState(.disconnected)
             scheduleReconnectCheck()
@@ -679,7 +793,14 @@ extension Whoop4BLEManager: CBCentralManagerDelegate {
     ) {
         nonisolated(unsafe) let disconnectedPeripheral = peripheral
         let errorDescription = error?.localizedDescription
+        let refused = Self.isPairingRefusal(error)
         MainActor.assumeIsolated {
+            // Already let go after a refusal: the next try is planned.
+            guard !reconnectHeld else { return }
+            if refused {
+                pairingWasRefused()
+                return
+            }
             let reason = errorDescription.map { "Déconnecté : \($0)" } ?? "Déconnecté"
             teardownSession(reason: reason)
             setState(.disconnected)
@@ -761,8 +882,12 @@ extension Whoop4BLEManager: CBPeripheralDelegate {
         error: Error?
     ) {
         nonisolated(unsafe) let charUUID = characteristic.uuid
+        nonisolated(unsafe) let target = characteristic
         let errorDescription = error?.localizedDescription
+        let refused = Self.isPairingRefusal(error)
         MainActor.assumeIsolated {
+            // Normal before pairing: asked again once the strap has accepted the first write.
+            if refused { refusedNotify.append(target) }
             if let errorDescription {
                 log("Notifications \(charUUID.uuidString.prefix(8)) : \(errorDescription)")
             }
@@ -789,8 +914,19 @@ extension Whoop4BLEManager: CBPeripheralDelegate {
         error: Error?
     ) {
         nonisolated(unsafe) let charUUID = characteristic.uuid
+        nonisolated(unsafe) let target = peripheral
         let errorDescription = error?.localizedDescription
+        let refused = Self.isPairingRefusal(error)
         MainActor.assumeIsolated {
+            if refused {
+                pairingWasRefused()
+                return
+            }
+            if errorDescription == nil, handshakeStep == .battery {
+                clearPairingRefusal()
+                for characteristic in refusedNotify { target.setNotifyValue(true, for: characteristic) }
+                refusedNotify.removeAll()
+            }
             if let errorDescription {
                 log("Écriture refusée : \(errorDescription)")
             }

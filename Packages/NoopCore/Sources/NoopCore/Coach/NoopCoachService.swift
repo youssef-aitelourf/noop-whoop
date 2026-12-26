@@ -212,7 +212,7 @@ public struct NoopCoachService: Sendable {
             sleepLine = coreText("""
             Sommeil : \(Self.formatHoursMinutes(milli: day.sleepDurationMilli)) dormi sur \(Self.formatHoursMinutes(milli: day.sleepNeededMilli)) requis \
             (Performance \(String(Int(sleepScore.sleepPerformancePercentage.rounded())))%, Efficacité \(String(format: "%.1f%%", sleepScore.sleepEfficiencyPercentage)), \
-            Dette \(Self.formatHoursMinutes(milli: day.sleepDebtMilli)), Resp. \(String(format: "%.1f rpm", sleepScore.respiratoryRate))). \
+            Dette \(Self.formatHoursMinutes(milli: day.sleepDebtMilli)), Resp. \(sleepScore.respiratoryRate.map { String(format: "%.1f rpm", $0) } ?? "N/A")). \
             Stades : SWS profond \(String(swsMin)) min, REM paradoxal \(String(remMin)) min, Léger \(String(lightMin)) min, Éveil \(String(awakeMin)) min (\(String(st.disturbanceCount)) perturbations).
             """)
         } else {

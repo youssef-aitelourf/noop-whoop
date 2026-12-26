@@ -153,6 +153,8 @@ final class AppState {
     private var syntheticSeedCounter: UInt64 = 42
 
     private let bleManager = Whoop4BLEManager()
+    /// The regular reading of the strap stays silent; only the one asked for says it is done.
+    private var syncAskedByHand = false
     private var lastBluetoothRefreshAt: Date = .distantPast
     private let whoopClient = WhoopAPIClient()
     private let coachService = NoopCoachService()
@@ -1299,7 +1301,12 @@ final class AppState {
         showStatus(String(localized: "Bracelet oublié"))
     }
 
-    func triggerHistorySync() { bleManager.triggerHistorySync() }
+    func triggerHistorySync() {
+        syncAskedByHand = true
+        bleManager.triggerHistorySync()
+    }
+
+    func syncStrapIfDue() { bleManager.appBecameActive() }
 
     // MARK: Settings
 
@@ -1492,8 +1499,9 @@ final class AppState {
         bleManager.onRealtimeSample = { [weak self] _ in
             self?.handleRealtimeSample()
         }
+        // A night comes in hundreds of batches: the full refresh waits for the end of the sync.
         bleManager.onHistoryChunkCommitted = { [weak self] _ in
-            self?.refreshBluetoothDataset()
+            self?.handleRealtimeSample()
         }
     }
 
@@ -1502,7 +1510,8 @@ final class AppState {
         strapStatus = status
         if wasSyncing && status.state != .syncingHistory {
             refreshBluetoothDataset()
-            if status.state.isOnline { showStatus(String(localized: "Synchro du bracelet terminée")) }
+            if status.state.isOnline, syncAskedByHand { showStatus(String(localized: "Synchro du bracelet terminée")) }
+            syncAskedByHand = false
         }
     }
 

@@ -161,6 +161,7 @@ struct StrapConnectionCard: View {
             if status.state.isOnline {
                 connectedControls
             } else {
+                if status.pairingRefused { pairingRefusedNote }
                 scanControls
                 if status.state == .bluetoothUnavailable {
                     Text("Vérifie que le Bluetooth est activé et autorisé pour Noop.")
@@ -173,6 +174,25 @@ struct StrapConnectionCard: View {
                 }
             }
         }
+    }
+
+    private var pairingRefusedNote: some View {
+        VStack(alignment: .leading, spacing: NoopTheme.Space.xxs) {
+            Text("Le bracelet refuse l’appairage")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(NoopTheme.textPrimary)
+            Text("Ferme l’app WHOOP et suis le mode d’emploi ci-dessous, puis relance la recherche.")
+                .font(.footnote)
+                .foregroundStyle(NoopTheme.textSecondary)
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(NoopTheme.Space.s)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            NoopTheme.cardElevated,
+            in: RoundedRectangle(cornerRadius: NoopTheme.Radius.inner, style: .continuous)
+        )
+        .accessibilityElement(children: .combine)
     }
 
     private var scanControls: some View {
