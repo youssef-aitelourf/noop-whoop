@@ -3780,6 +3780,36 @@
           }
         }
       }
+    },
+    "- %@ (%@x) : %@%% Recovery" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "- %@ (%@x): %@%% Recovery"
+          }
+        }
+      }
+    },
+    "%@ (%@%% Recovery)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ (%@%% Recovery)"
+          }
+        }
+      }
+    },
+    "Pas de donnée" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No data"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

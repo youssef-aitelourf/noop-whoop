@@ -350,8 +350,8 @@ public enum CoachTelemetryBuilder {
 
     private static func formatHabitSummary(_ impact: HabitImpact) -> String {
         let dRec = impact.deltaRecovery ?? 0.0
-        let dHrv = impact.deltaHrv ?? 0.0
         let recText = formatSigned(dRec)
+        guard let dHrv = impact.deltaHrv else { return coreText("\(impact.label) (\(recText)% Recovery)") }
         let hrvText = formatSigned(dHrv)
         return coreText("\(impact.label) (\(recText)% Recovery, \(hrvText) ms VFC)")
     }

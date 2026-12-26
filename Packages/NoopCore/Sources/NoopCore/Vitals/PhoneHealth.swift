@@ -74,6 +74,8 @@ public enum MissingReason: Equatable, Sendable {
     case notInHealth
     /// WHOOP has not scored it yet or gave nothing.
     case notCalculated
+    /// The strap scored the day without enough beats for this value.
+    case notMeasured
 
     public var label: String {
         switch self {
@@ -81,6 +83,7 @@ public enum MissingReason: Equatable, Sendable {
         case .healthOff: coreText("Apple Santé n'est pas activé")
         case .notInHealth: coreText("Rien dans Apple Santé")
         case .notCalculated: coreText("Pas encore calculé")
+        case .notMeasured: coreText("Pas de donnée")
         }
     }
 }

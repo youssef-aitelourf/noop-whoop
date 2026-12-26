@@ -174,4 +174,56 @@ final class Whoop4LinkTests: XCTestCase {
         retry.reset()
         XCTAssertEqual(retry.refused(), 30)
     }
+
+    // MARK: HRV
+
+    /// Nights from 23:00 to 07:00, one sample a minute.
+    private func nights(_ heartRates: [Int], intervals: Bool) throws -> WhoopDataset {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .current
+        let reference = Date(timeIntervalSince1970: 1_781_200_000)
+        let today = calendar.startOfDay(for: reference)
+        var samples: [BleSensorSample] = []
+        for (index, heartRate) in heartRates.enumerated() {
+            let day = try XCTUnwrap(calendar.date(byAdding: .day, value: index - heartRates.count + 1, to: today))
+            let start = Int64(day.timeIntervalSince1970) - 3_600
+            for minute in 0..<480 {
+                let interval = 60_000 / heartRate
+                samples.append(BleSensorSample(
+                    timestamp: start + Int64(minute * 60), heartRate: heartRate,
+                    rrIntervalsMs: intervals ? [interval - 20, interval + 20] : [],
+                    accelMagnitudeG: 1, source: .historical
+                ))
+            }
+        }
+        return LocalBiometricScorer.buildDataset(
+            from: samples,
+            profile: WhoopProfile(userId: 1, email: "test@example.com", firstName: "A", lastName: "B"),
+            bodyMeasurement: WhoopBodyMeasurement(heightMeter: 1.8, weightKilogram: 75, maxHeartRate: 190),
+            referenceDate: today.addingTimeInterval(12 * 3_600)
+        )
+    }
+
+    func testANightWithoutBeatIntervalsHasNoHRV() throws {
+        let dataset = try nights([55, 55, 55, 55, 65], intervals: false)
+        let scores = dataset.recoveries.compactMap(\.score)
+        XCTAssertEqual(scores.count, 5)
+        XCTAssertTrue(scores.allSatisfy { $0.hrvRmssdMilli == nil })
+        XCTAssertEqual(scores.last?.restingHeartRate, 65)
+        // The resting heart rate still counts.
+        XCTAssertLessThan(scores[4].recoveryScore, scores[3].recoveryScore)
+
+        let snapshot = NoopAnalyticsEngine.buildSnapshot(dataset: dataset, journal: [:], scenario: .balanced)
+        XCTAssertNil(VitalsReader.value(.hrv, in: snapshot.latestDay))
+        XCTAssertFalse(snapshot.healthMonitor.contains { $0.kind == .hrv })
+        XCTAssertEqual(snapshot.baselines.avgHrv, 0)
+
+        let saved = try JSONDecoder().decode(WhoopDataset.self, from: JSONEncoder().encode(dataset))
+        XCTAssertEqual(saved.recoveries, dataset.recoveries)
+    }
+
+    func testANightWithBeatIntervalsHasItsMeasuredHRV() throws {
+        let hrv = try XCTUnwrap(nights([55], intervals: true).recoveries.first?.score?.hrvRmssdMilli)
+        XCTAssertEqual(hrv, 40, accuracy: 0.5)
+    }
 }

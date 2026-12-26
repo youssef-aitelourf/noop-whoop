@@ -643,8 +643,8 @@ final class Whoop4BLEAndScorerTests: XCTestCase {
         // Personalized 21-day z-score recovery: super-recovered Day 4 must score much higher than fatigued Day 5!
         let recDay4 = try XCTUnwrap(dataset.recoveries[4].score)
         let recDay5 = try XCTUnwrap(dataset.recoveries[5].score)
-        XCTAssertGreaterThan(recDay4.hrvRmssdMilli, 95.0)
-        XCTAssertLessThan(recDay5.hrvRmssdMilli, 40.0)
+        XCTAssertGreaterThan(try XCTUnwrap(recDay4.hrvRmssdMilli), 95.0)
+        XCTAssertLessThan(try XCTUnwrap(recDay5.hrvRmssdMilli), 40.0)
         XCTAssertLessThan(recDay4.restingHeartRate, recDay5.restingHeartRate)
         XCTAssertGreaterThan(recDay4.recoveryScore, 75.0, "High HRV + low RHR relative to baseline must score Green")
         XCTAssertLessThan(recDay5.recoveryScore, 40.0, "Suppressed HRV + elevated RHR must score low Yellow/Red")

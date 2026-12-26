@@ -118,7 +118,8 @@ public struct WhoopRecoveryScore: Codable, Sendable, Equatable {
     public let userCalibrating: Bool
     public let recoveryScore: Double
     public let restingHeartRate: Double
-    public let hrvRmssdMilli: Double
+    /// Nil when the strap gave too few beat intervals: never estimated.
+    public let hrvRmssdMilli: Double?
     public let spo2Percentage: Double?
     public let skinTempCelsius: Double?
 
@@ -135,7 +136,7 @@ public struct WhoopRecoveryScore: Codable, Sendable, Equatable {
         userCalibrating: Bool,
         recoveryScore: Double,
         restingHeartRate: Double,
-        hrvRmssdMilli: Double,
+        hrvRmssdMilli: Double?,
         spo2Percentage: Double?,
         skinTempCelsius: Double?
     ) {
