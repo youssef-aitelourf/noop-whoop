@@ -303,7 +303,7 @@ public enum NoopAnalyticsEngine {
         let skinTemps = recScores.compactMap(\.skinTempCelsius)
         let sleepPerfs = sleepScores.map(\.sleepPerformancePercentage)
         let sleepHours = sleepScores.map { Double($0.stageSummary.totalAsleepMilli) / 3_600_000.0 }
-        let respRates = sleepScores.map(\.respiratoryRate)
+        let respRates = sleepScores.compactMap(\.respiratoryRate)
 
         return BaselineMetrics(
             avgRecovery: roundTo(mean(recoveries, fallback: 0.0), places: 1),

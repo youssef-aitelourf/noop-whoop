@@ -119,12 +119,12 @@ final class Whoop4BLEAndScorerTests: XCTestCase {
 
     func testBatteryHelloHarvardPrivacyAndHistoryAckRoundTrip() throws {
         // 4a. GET_BATTERY_LEVEL (cmd 26): u16le / 10.0 clamped 0...100
-        // 845 -> 84.5% (0x034D -> [0x4D, 0x03]), preceded by result byte 0x00
+        // 845 -> 84.5% (0x034D -> [0x4D, 0x03]), after the request sequence and the result
         let batRaw = Whoop4Frame.encode(
             packetType: 0x24,
             seq: 10,
             cmd: 26,
-            payload: Data([0x00, 0x4D, 0x03, 0x01])
+            payload: Data([0x07, 0x01, 0x4D, 0x03, 0x01])
         )
         let batFrame = try XCTUnwrap(Whoop4Frame.validateAndParse(batRaw))
         if case .batteryLevel(let pct) = Whoop4Decoder.decode(frame: batFrame) {
@@ -133,15 +133,15 @@ final class Whoop4BLEAndScorerTests: XCTestCase {
             XCTFail("Expected .batteryLevel")
         }
 
-        // Clamping > 100% (e.g., 1250 -> 100.0%)
+        // An impossible charge (125 %) is never shown
         let overBatRaw = Whoop4Frame.encode(
             packetType: 0x24,
             seq: 11,
             cmd: 26,
-            payload: Data([0x00, 0xE2, 0x04])
+            payload: Data([0x07, 0x01, 0xE2, 0x04])
         )
         let overBatFrame = try XCTUnwrap(Whoop4Frame.validateAndParse(overBatRaw))
-        XCTAssertEqual(Whoop4Decoder.decode(frame: overBatFrame), .batteryLevel(percent: 100.0))
+        if case .batteryLevel = Whoop4Decoder.decode(frame: overBatFrame) { XCTFail("125 % is not a charge") }
 
         // 4b. GET_HELLO_HARVARD (cmd 35): 9-byte ASCII serial at body[14..<23] with NUL at body[23];
         // sensitive bytes 24..78 filled with secret marker bytes MUST NEVER be exposed!
@@ -153,7 +153,7 @@ final class Whoop4BLEAndScorerTests: XCTestCase {
         let secretMarker = Array("SECRET_PRIVATE_STRAP_TAIL_BYTES_24_TO_78".utf8)
         helloBody.replaceSubrange(24..<(24 + secretMarker.count), with: secretMarker)
 
-        var helloPayload = Data([0x00]) // result = 0x00
+        var helloPayload = Data([0x07, 0x01]) // request sequence, result
         helloPayload.append(helloBody)
 
         let helloRaw = Whoop4Frame.encode(packetType: 0x24, seq: 12, cmd: 35, payload: helloPayload)
@@ -165,7 +165,7 @@ final class Whoop4BLEAndScorerTests: XCTestCase {
         // If byte 23 is NOT NUL-terminated, serial must be nil and still NEVER fall back to .commandResponse leaking body
         var nonNulBody = helloBody
         nonNulBody[23] = 0x41 // 'A' instead of 0x00
-        let badHelloRaw = Whoop4Frame.encode(packetType: 0x24, seq: 13, cmd: 35, payload: Data([0x00]) + nonNulBody)
+        let badHelloRaw = Whoop4Frame.encode(packetType: 0x24, seq: 13, cmd: 35, payload: Data([0x07, 0x01]) + nonNulBody)
         let badHelloFrame = try XCTUnwrap(Whoop4Frame.validateAndParse(badHelloRaw))
         let badHelloPacket = Whoop4Decoder.decode(frame: badHelloFrame)
         XCTAssertEqual(badHelloPacket, .helloHarvard(serial: nil))
@@ -308,11 +308,7 @@ final class Whoop4BLEAndScorerTests: XCTestCase {
             payload: Data(fullInner.dropFirst(3))
         )
         let oldHistFrame = try XCTUnwrap(Whoop4Frame.validateAndParse(oldHistRaw))
-        if case .unknown(let pType, _) = Whoop4Decoder.decode(frame: oldHistFrame) {
-            XCTAssertEqual(pType, 0x2F)
-        } else {
-            XCTFail("Implausible historical timestamp must be rejected as .unknown")
-        }
+        XCTAssertEqual(Whoop4Decoder.decode(frame: oldHistFrame), .unreadableHistory(version: 24))
 
         // 5c. Standard Bluetooth SIG 0x2A37 Heart Rate Measurement
         // Flags: 0x16 = 0b0001_0110 -> 8-bit HR, sensor contact supported & detected (0b11), RR present (bit 4)
@@ -625,6 +621,11 @@ final class Whoop4BLEAndScorerTests: XCTestCase {
         XCTAssertGreaterThan(wScore.strain, 10.0)
         XCTAssertEqual(wScore.averageHeartRate, 156)
         XCTAssertGreaterThanOrEqual(wScore.zoneDurations.totalMilli, 40 * 60 * 1_000)
+
+        // Breathing, oxygen and temperature are uncalibrated on this strap: no figure rather than a wrong one.
+        XCTAssertTrue(dataset.sleeps.allSatisfy { $0.score?.respiratoryRate == nil })
+        XCTAssertTrue(dataset.recoveries.allSatisfy { $0.score?.spo2Percentage == nil })
+        XCTAssertTrue(dataset.recoveries.allSatisfy { $0.score?.skinTempCelsius == nil })
 
         // Verify sleep stage durations sum cleanly to totalInBedTimeMilli
         for sleep in dataset.sleeps {

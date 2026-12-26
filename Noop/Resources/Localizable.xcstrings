@@ -11364,6 +11364,26 @@
           }
         }
       }
+    },
+    "Le bracelet refuse l’appairage" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The strap refuses to pair"
+          }
+        }
+      }
+    },
+    "Ferme l’app WHOOP et suis le mode d’emploi ci-dessous, puis relance la recherche." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close the WHOOP app and follow the steps below, then search again."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

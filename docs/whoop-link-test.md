@@ -1,6 +1,8 @@
 # WHOOP 4.0 link — what to keep, what to change, what to export
 
-Planning note for the first real strap. No code change until these captures exist.
+Planning note for the first real strap.
+
+Fixed on 2026-12-26, before the strap arrived, after comparing with the public byte layouts documented by [ryanbr/noop](https://github.com/ryanbr/noop) v12.0.0 (facts only, no code reused): replies start at frame byte 9 (battery, serial), record versions 5, 7, 9 and 25 are read, every history frame is kept raw for 14 days before the batch is acknowledged, the clock is set at each connection, the memory is read again every 15 minutes, a refused pairing is shown and stops insisting, and no oxygen, breathing or temperature figure is made up from raw sensor values. None of it has run on a real strap yet. The session and radio changes below still wait for the captures.
 
 The morning score does not need a live radio. The strap already stores one record per second of wear, with heart rate and beat intervals. `LocalBiometricScorer` computes rMSSD from those intervals. A 1 Hz stream left on all day wakes the phone and does not add that number.
 
@@ -29,7 +31,7 @@ One sitting, strap on, official WHOOP app not connected. Save frames, not only d
 | --- | --- | --- |
 | Hello + battery | Command 35 and 26 responses, bond required or not | Whether the custom service talks before bonding |
 | Raw stream | Byte rate for ~30 s after connect, then after command 63 `[0x00]`, then after a reconnect | Confirm the off command sticks. If the rate stays near 2 packets/s and ~1.9 KB, the stop command missed |
-| History | Packet type, byte at frame[5] (layout version), records per second, bytes per record, the 8-byte ACK token, cursor before and after ACK | Decoder today accepts versions **12 and 24** only (`Whoop4Protocol.decodeHistoricalRecord`). Any other version is dropped and the scorer gets no intervals |
+| History | Packet type, byte at frame[5] (layout version), records per second, bytes per record, the 8-byte ACK token, cursor before and after ACK | The decoder reads versions **5, 7, 9, 12, 24 and 25**. Version 25 has **no heart rate**: if this strap uses it, the 1 Hz stream must stay on at night. Any other version is kept raw in `raw_history` |
 | Intervals | For the same minute: RR list on historical records, on custom realtime `0x28`, and on standard Heart Rate `2A37` | If `0x28` has `rr_count = 0` and `2A37` has intervals, live HRV must use `2A37`. The app currently ignores `2A37` for 3 s after any custom sample |
 | Duty | Phone battery and strap battery over a night with 1 Hz left on, then a night that connects, drains, and disconnects | Confirms the session change is worth shipping |
 | Foreground drain | Wall time for 1 h and for a full night of history, app in front and then locked | How to split a backlog across 10 s wakes |

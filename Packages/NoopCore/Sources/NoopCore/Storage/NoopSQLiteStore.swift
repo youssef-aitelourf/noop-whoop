@@ -60,109 +60,194 @@ public final class NoopSQLiteStore: @unchecked Sendable {
     @discardableResult
     public func upsertSamples(_ samples: [BleSensorSample]) throws -> Int {
         guard !samples.isEmpty else { return 0 }
-
         lock.lock()
         defer { lock.unlock() }
-
         let handle = try requireDatabase()
+        try inTransaction(on: handle) { try writeSamples(samples, on: handle) }
+        return samples.count
+    }
+
+    /// Saves one batch of the strap's memory in a single transaction: the measures, the raw frames and
+    /// the position. Once this returns, the strap can be told to free the batch.
+    public func commitHistoryBatch(
+        samples: [BleSensorSample],
+        rawFrames: [Data],
+        trimCursor: UInt32,
+        at date: Date = Date()
+    ) throws {
+        lock.lock()
+        defer { lock.unlock() }
+        let handle = try requireDatabase()
+        try inTransaction(on: handle) {
+            try writeSamples(samples, on: handle)
+            try writeRawFrames(rawFrames, at: date, on: handle)
+            try writeSyncCursor(trimCursor: trimCursor, recordsCommitted: rawFrames.count, at: date, on: handle)
+        }
+    }
+
+    /// Raw frames kept from the strap's memory, oldest first.
+    public func rawHistoryFrames() -> [Data] {
+        lock.lock()
+        defer { lock.unlock() }
+        guard let handle = try? requireDatabase() else { return [] }
+        var stmt: OpaquePointer?
+        guard sqlite3_prepare_v2(handle, "SELECT frame FROM raw_history ORDER BY id;", -1, &stmt, nil) == SQLITE_OK,
+              let statement = stmt else { return [] }
+        defer { sqlite3_finalize(statement) }
+        var frames: [Data] = []
+        while sqlite3_step(statement) == SQLITE_ROW {
+            guard let bytes = sqlite3_column_blob(statement, 0) else { continue }
+            frames.append(Data(bytes: bytes, count: Int(sqlite3_column_bytes(statement, 0))))
+        }
+        return frames
+    }
+
+    /// Raw frames are kept for two weeks, about 8 MB per day of wear. Rows are in arrival order, so
+    /// only the expired ones are read.
+    public static let rawHistoryDays = 14
+
+    public func pruneRawHistory(now: Date = Date()) throws {
+        lock.lock()
+        defer { lock.unlock() }
+        let handle = try requireDatabase()
+        let cutoff = now.timeIntervalSince1970 - Double(Self.rawHistoryDays) * 86_400
+        try execute(sql: """
+        DELETE FROM raw_history WHERE id < COALESCE(
+            (SELECT id FROM raw_history WHERE received_at >= \(cutoff) ORDER BY id LIMIT 1),
+            (SELECT MAX(id) + 1 FROM raw_history)
+        );
+        """, on: handle)
+    }
+
+    private func inTransaction(on handle: OpaquePointer, _ work: () throws -> Void) throws {
         try execute(sql: "BEGIN IMMEDIATE TRANSACTION;", on: handle)
-
         do {
-            let sql = """
-            INSERT INTO ble_samples (
-                timestamp,
-                heart_rate,
-                rr_json,
-                accel_g,
-                skin_contact,
-                skin_temp_raw,
-                spo2_red,
-                spo2_ir,
-                resp_raw,
-                source
-            ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)
-            ON CONFLICT(timestamp) DO UPDATE SET
-                heart_rate = excluded.heart_rate,
-                rr_json = CASE
-                    WHEN excluded.rr_json != '[]' OR excluded.source = 'historical' THEN excluded.rr_json
-                    ELSE ble_samples.rr_json
-                END,
-                accel_g = COALESCE(excluded.accel_g, ble_samples.accel_g),
-                skin_contact = excluded.skin_contact,
-                skin_temp_raw = COALESCE(excluded.skin_temp_raw, ble_samples.skin_temp_raw),
-                spo2_red = COALESCE(excluded.spo2_red, ble_samples.spo2_red),
-                spo2_ir = COALESCE(excluded.spo2_ir, ble_samples.spo2_ir),
-                resp_raw = COALESCE(excluded.resp_raw, ble_samples.resp_raw),
-                source = CASE
-                    WHEN ble_samples.source = 'historical' AND excluded.source != 'historical' THEN ble_samples.source
-                    ELSE excluded.source
-                END;
-            """
-
-            var stmt: OpaquePointer?
-            let prepCode = sqlite3_prepare_v2(handle, sql, -1, &stmt, nil)
-            guard prepCode == SQLITE_OK, let statement = stmt else {
-                throw NoopSQLiteError.prepareFailed(code: prepCode, message: lastErrorMessage(on: handle))
-            }
-            defer { sqlite3_finalize(statement) }
-
-            var committedCount = 0
-            for sample in samples {
-                sqlite3_reset(statement)
-                sqlite3_clear_bindings(statement)
-
-                sqlite3_bind_int64(statement, 1, sample.timestamp)
-                sqlite3_bind_int64(statement, 2, Int64(sample.heartRate))
-
-                let rrJson = Self.encodeRRArray(sample.rrIntervalsMs)
-                bindText(rrJson, at: 3, in: statement)
-
-                if let accel = sample.accelMagnitudeG, accel.isFinite {
-                    sqlite3_bind_double(statement, 4, accel)
-                } else {
-                    sqlite3_bind_null(statement, 4)
-                }
-
-                sqlite3_bind_int(statement, 5, sample.skinContact ? 1 : 0)
-
-                if let skinTempRaw = sample.skinTempRaw {
-                    sqlite3_bind_int64(statement, 6, Int64(skinTempRaw))
-                } else {
-                    sqlite3_bind_null(statement, 6)
-                }
-
-                if let spo2Red = sample.spo2RawRed {
-                    sqlite3_bind_int64(statement, 7, Int64(spo2Red))
-                } else {
-                    sqlite3_bind_null(statement, 7)
-                }
-
-                if let spo2Ir = sample.spo2RawIr {
-                    sqlite3_bind_int64(statement, 8, Int64(spo2Ir))
-                } else {
-                    sqlite3_bind_null(statement, 8)
-                }
-
-                if let respRaw = sample.respirationRaw {
-                    sqlite3_bind_int64(statement, 9, Int64(respRaw))
-                } else {
-                    sqlite3_bind_null(statement, 9)
-                }
-
-                bindText(sample.source.rawValue, at: 10, in: statement)
-
-                let stepCode = sqlite3_step(statement)
-                guard stepCode == SQLITE_DONE else {
-                    throw NoopSQLiteError.stepFailed(code: stepCode, message: lastErrorMessage(on: handle))
-                }
-                committedCount += 1
-            }
-
+            try work()
             try execute(sql: "COMMIT;", on: handle)
-            return committedCount
         } catch {
             try? execute(sql: "ROLLBACK;", on: handle)
             throw error
+        }
+    }
+
+    private func prepare(_ sql: String, on handle: OpaquePointer) throws -> OpaquePointer {
+        var stmt: OpaquePointer?
+        let code = sqlite3_prepare_v2(handle, sql, -1, &stmt, nil)
+        guard code == SQLITE_OK, let stmt else {
+            throw NoopSQLiteError.prepareFailed(code: code, message: lastErrorMessage(on: handle))
+        }
+        return stmt
+    }
+
+    private func writeRawFrames(_ frames: [Data], at date: Date, on handle: OpaquePointer) throws {
+        guard !frames.isEmpty else { return }
+        let statement = try prepare("INSERT INTO raw_history (received_at, frame) VALUES (?1, ?2);", on: handle)
+        defer { sqlite3_finalize(statement) }
+        for frame in frames {
+            sqlite3_reset(statement)
+            sqlite3_bind_double(statement, 1, date.timeIntervalSince1970)
+            frame.withUnsafeBytes { bytes in
+                _ = sqlite3_bind_blob(statement, 2, bytes.baseAddress, Int32(bytes.count), sqliteTransient)
+            }
+            let code = sqlite3_step(statement)
+            guard code == SQLITE_DONE else {
+                throw NoopSQLiteError.stepFailed(code: code, message: lastErrorMessage(on: handle))
+            }
+        }
+    }
+
+    private func writeSamples(_ samples: [BleSensorSample], on handle: OpaquePointer) throws {
+        guard !samples.isEmpty else { return }
+        let sql = """
+        INSERT INTO ble_samples (
+            timestamp,
+            heart_rate,
+            rr_json,
+            accel_g,
+            skin_contact,
+            skin_temp_raw,
+            spo2_red,
+            spo2_ir,
+            resp_raw,
+            source
+        ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)
+        ON CONFLICT(timestamp) DO UPDATE SET
+            heart_rate = CASE
+                WHEN excluded.heart_rate > 0 THEN excluded.heart_rate
+                ELSE ble_samples.heart_rate
+            END,
+            rr_json = CASE
+                WHEN excluded.rr_json != '[]' OR (excluded.source = 'historical' AND excluded.heart_rate > 0) THEN excluded.rr_json
+                ELSE ble_samples.rr_json
+            END,
+            accel_g = COALESCE(excluded.accel_g, ble_samples.accel_g),
+            skin_contact = excluded.skin_contact,
+            skin_temp_raw = COALESCE(excluded.skin_temp_raw, ble_samples.skin_temp_raw),
+            spo2_red = COALESCE(excluded.spo2_red, ble_samples.spo2_red),
+            spo2_ir = COALESCE(excluded.spo2_ir, ble_samples.spo2_ir),
+            resp_raw = COALESCE(excluded.resp_raw, ble_samples.resp_raw),
+            source = CASE
+                WHEN excluded.heart_rate = 0 AND ble_samples.heart_rate > 0 THEN ble_samples.source
+                WHEN ble_samples.source = 'historical' AND excluded.source != 'historical' THEN ble_samples.source
+                ELSE excluded.source
+            END;
+        """
+
+        var stmt: OpaquePointer?
+        let prepCode = sqlite3_prepare_v2(handle, sql, -1, &stmt, nil)
+        guard prepCode == SQLITE_OK, let statement = stmt else {
+            throw NoopSQLiteError.prepareFailed(code: prepCode, message: lastErrorMessage(on: handle))
+        }
+        defer { sqlite3_finalize(statement) }
+
+        for sample in samples {
+            sqlite3_reset(statement)
+            sqlite3_clear_bindings(statement)
+
+            sqlite3_bind_int64(statement, 1, sample.timestamp)
+            sqlite3_bind_int64(statement, 2, Int64(sample.heartRate))
+
+            let rrJson = Self.encodeRRArray(sample.rrIntervalsMs)
+            bindText(rrJson, at: 3, in: statement)
+
+            if let accel = sample.accelMagnitudeG, accel.isFinite {
+                sqlite3_bind_double(statement, 4, accel)
+            } else {
+                sqlite3_bind_null(statement, 4)
+            }
+
+            sqlite3_bind_int(statement, 5, sample.skinContact ? 1 : 0)
+
+            if let skinTempRaw = sample.skinTempRaw {
+                sqlite3_bind_int64(statement, 6, Int64(skinTempRaw))
+            } else {
+                sqlite3_bind_null(statement, 6)
+            }
+
+            if let spo2Red = sample.spo2RawRed {
+                sqlite3_bind_int64(statement, 7, Int64(spo2Red))
+            } else {
+                sqlite3_bind_null(statement, 7)
+            }
+
+            if let spo2Ir = sample.spo2RawIr {
+                sqlite3_bind_int64(statement, 8, Int64(spo2Ir))
+            } else {
+                sqlite3_bind_null(statement, 8)
+            }
+
+            if let respRaw = sample.respirationRaw {
+                sqlite3_bind_int64(statement, 9, Int64(respRaw))
+            } else {
+                sqlite3_bind_null(statement, 9)
+            }
+
+            bindText(sample.source.rawValue, at: 10, in: statement)
+
+            let stepCode = sqlite3_step(statement)
+            guard stepCode == SQLITE_DONE else {
+                throw NoopSQLiteError.stepFailed(code: stepCode, message: lastErrorMessage(on: handle))
+            }
         }
     }
 
@@ -274,21 +359,20 @@ public final class NoopSQLiteStore: @unchecked Sendable {
     public func recordHistorySyncCursor(trimCursor: UInt32, recordsCommitted: Int) throws {
         lock.lock()
         defer { lock.unlock() }
-
         let handle = try requireDatabase()
-        let sql = """
+        try writeSyncCursor(trimCursor: trimCursor, recordsCommitted: recordsCommitted, at: Date(), on: handle)
+    }
+
+    private func writeSyncCursor(
+        trimCursor: UInt32, recordsCommitted: Int, at date: Date, on handle: OpaquePointer
+    ) throws {
+        let statement = try prepare("""
         INSERT INTO history_sync_log (synced_at, trim_cursor, records_committed)
         VALUES (?1, ?2, ?3);
-        """
-
-        var stmt: OpaquePointer?
-        let prepCode = sqlite3_prepare_v2(handle, sql, -1, &stmt, nil)
-        guard prepCode == SQLITE_OK, let statement = stmt else {
-            throw NoopSQLiteError.prepareFailed(code: prepCode, message: lastErrorMessage(on: handle))
-        }
+        """, on: handle)
         defer { sqlite3_finalize(statement) }
 
-        sqlite3_bind_double(statement, 1, Date().timeIntervalSince1970)
+        sqlite3_bind_double(statement, 1, date.timeIntervalSince1970)
         sqlite3_bind_int64(statement, 2, Int64(trimCursor))
         sqlite3_bind_int64(statement, 3, Int64(recordsCommitted))
 
@@ -444,6 +528,12 @@ public final class NoopSQLiteStore: @unchecked Sendable {
             synced_at REAL NOT NULL,
             trim_cursor INTEGER NOT NULL,
             records_committed INTEGER NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS raw_history (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            received_at REAL NOT NULL,
+            frame BLOB NOT NULL
         );
 
         CREATE TABLE IF NOT EXISTS coach_memory (

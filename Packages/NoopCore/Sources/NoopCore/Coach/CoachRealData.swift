@@ -125,7 +125,9 @@ extension NoopCoachService {
             let stages = sleep.stageSummary
             lines.append(coreText("- Sommeil : \(Self.formatHoursMinutes(milli: day.sleepDurationMilli)) dormi sur \(Self.formatHoursMinutes(milli: day.sleepNeededMilli)) requis (performance \(String(Int(sleep.sleepPerformancePercentage.rounded())))%, efficacité \(String(format: "%.1f", sleep.sleepEfficiencyPercentage))%)"))
             lines.append(coreText("- Stades : profond \(String(stages.totalSlowWaveSleepTimeMilli / 60_000)) min, REM \(String(stages.totalRemSleepTimeMilli / 60_000)) min, léger \(String(stages.totalLightSleepTimeMilli / 60_000)) min, éveil \(String(stages.totalAwakeTimeMilli / 60_000)) min"))
-            lines.append(coreText("- Fréquence respiratoire : \(String(format: "%.1f", sleep.respiratoryRate)) par minute"))
+            if let rate = sleep.respiratoryRate {
+                lines.append(coreText("- Fréquence respiratoire : \(String(format: "%.1f", rate)) par minute"))
+            }
         }
         if let strain = day.cycle?.score?.strain {
             lines.append(coreText("- Strain : \(String(format: "%.1f", strain)) / 21"))
