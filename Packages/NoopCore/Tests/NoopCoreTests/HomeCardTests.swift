@@ -54,8 +54,19 @@ final class HomeCardTests: XCTestCase {
             HomeItem.rows([.sleep, .weight, .steps, .meals], resized: [.sleep, .weight, .steps]),
             [[.card(.sleep), .card(.weight)], [.card(.steps)], [.card(.meals)]]
         )
-        // These only have one width, whatever was saved.
-        XCTAssertEqual(HomeItem.rows([.coach, .night], resized: [.coach, .night]), [[.card(.coach)], [.card(.night)]])
+        // Every card has both: these two go down to half a row.
+        XCTAssertEqual(HomeItem.rows([.coach, .night], resized: [.coach, .night]), [[.card(.coach), .card(.night)]])
+    }
+
+    func testEveryCardTakesBothSizes() {
+        for card in HomeCard.allCases {
+            XCTAssertNotEqual(card.size(resized: []), card.size(resized: [card]), card.rawValue)
+        }
+        XCTAssertEqual(HomeCard.coach.size(resized: []), .large)
+        XCTAssertEqual(HomeCard.steps.size(resized: []), .small)
+        XCTAssertEqual(HomeCard.steps.size(resized: [.steps]), .large)
+        XCTAssertEqual(HomeCardSize.small.days, 3)
+        XCTAssertEqual(HomeCardSize.large.days, 7)
     }
 
     func testWithoutStrapDataOneTileStandsForRecoveryAndStrain() {

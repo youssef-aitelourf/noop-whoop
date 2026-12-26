@@ -62,6 +62,16 @@ struct RootTabView: View {
             appState.syncCoachHistory()
         }
         .onChange(of: appState.nutrition.needsPassword) { appState.syncCoachHistory() }
+        .task(id: scenePhase) {
+            guard scenePhase == .active else { return }
+            PointReminders.clearDelivered()
+            await appState.followMoments()
+        }
+        // Again at each launch: the language may have changed.
+        .task {
+            if appState.pointReminders == true { await PointReminders.schedule() }
+        }
+        .onChange(of: appState.reminderTaps) { menuPage = nil }
         .onChange(of: scenePhase) { _, phase in
             guard phase == .active else { return }
             appState.refreshIfStale()

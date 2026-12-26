@@ -307,7 +307,7 @@ public struct NoopCoachService: Sendable {
 
         return coreText("""
         Tu es un coach de performance physiologique et de récupération basé sur les données WHOOP 4.0 et la science du sport (Plews/Buchheit, Gabbett, Foster, Seiler).
-        Réponds exclusivement en français naturel, précis, athlétique et directement exploitable.
+        Réponds en français naturel, précis, athlétique et directement exploitable.
         Fonde tes conseils sur les chiffres réels du dossier ci-dessous, sans les réciter (Recovery, Strain, VFC/HRV, ln(rMSSD), CV VFC, ACWR, Monotonie, Polarisation 80/20, SWS, REM, dérive circadienne, risques biométriques\(hasJournal ? coreText(", impacts du Journal") : "") et mémoire athlète).
 
         === PROFIL ATHLÈTE & SOURCE ===
@@ -364,6 +364,31 @@ public struct NoopCoachService: Sendable {
         actions: CoachActionContext = CoachActionContext(),
         page: AppPage? = nil
     ) async -> CoachMessage {
+        // Everything that follows is written in the language of the question, the local answers too.
+        await AppLanguage.$override.withValue(CoachLanguage.resolved(question: userMessage, history: history)) {
+            await answer(
+                userMessage: userMessage, history: history, snapshot: snapshot, selectedDate: selectedDate, apiKey: apiKey, provider: provider, customModel: customModel,
+                athleteMemory: athleteMemory, nutrition: nutrition, server: server, phone: phone, visualData: visualData, actions: actions, page: page
+            )
+        }
+    }
+
+    private func answer(
+        userMessage: String,
+        history: [CoachMessage],
+        snapshot: DashboardSnapshot,
+        selectedDate: String,
+        apiKey: String?,
+        provider: AiProvider,
+        customModel: String?,
+        athleteMemory: [CoachMemoryItem],
+        nutrition: CoachNutritionContext?,
+        server: CoachServerRoute?,
+        phone: CoachPhoneData,
+        visualData: CoachVisualData,
+        actions: CoachActionContext,
+        page: AppPage?
+    ) async -> CoachMessage {
         let trimmedMessage = userMessage.trimmingCharacters(in: .whitespacesAndNewlines)
         let effectiveQuestion = trimmedMessage.isEmpty ? coreText("Fais-moi un bilan physiologique du jour.") : trimmedMessage
         let telemetry = CoachTelemetryBuilder.build(
@@ -382,7 +407,7 @@ public struct NoopCoachService: Sendable {
         // After the measurements, so that it has the last word over them.
         let pagePrompt = page.map { "\n\n" + Self.pageLine($0) } ?? ""
         let rulesPrompt = "\n\n" + CoachAnswerStyle.instructions(visualData) + nutritionPrompt
-            + "\n\n" + CoachActionPrompt.block(actions) + pagePrompt
+            + "\n\n" + CoachActionPrompt.block(actions) + pagePrompt + "\n\n" + CoachLanguage.rule
         let systemPrompt = physiologyPrompt + rulesPrompt
 
         /// The answer of the local engine, before the reason why the AI service gave none.

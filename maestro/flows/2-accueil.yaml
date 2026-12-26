@@ -1,12 +1,12 @@
 appId: com.youssefaitelourf.noop
 name: Composer l'accueil
 ---
-- launchApp
-# A long press halves a card, then moves it, then removes it.
+- launchApp: { arguments: { NoopTime: "08:00" } }
+# A long press makes a card small, then moves it, then removes it.
 - longPressOn: "6h 40min"
-- tapOn: "Demi-largeur"
+- tapOn: "Petite taille"
 - longPressOn: "6h 40min"
-- assertVisible: "Pleine largeur"
+- assertVisible: "Grande taille"
 - takeScreenshot: appui-long
 - tapOn: "Monter"
 - longPressOn: "6h 40min"
@@ -22,7 +22,7 @@ name: Composer l'accueil
 - assertVisible: "Aucune carte sélectionnée."
 - takeScreenshot: vide
 # What was chosen survives a restart.
-- launchApp
+- launchApp: { arguments: { NoopTime: "08:00" } }
 - assertVisible: "Aucune carte sélectionnée."
 - tapOn: "Organiser"
 - tapOn: "Plus d'actions"

@@ -58,6 +58,18 @@ enum StepCounter {
         return (try? await walk(from: start, to: end, using: pedometer).steps) ?? 0
     }
 
+    /// Steps from midnight to `end`, to read a moment back. Nil when none were recorded.
+    static func steps(until end: Date) async throws -> Int? {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .current
+        let start = calendar.startOfDay(for: end)
+        guard end > start else { return nil }
+        let pedometer = CMPedometer()
+        defer { withExtendedLifetime(pedometer) {} }
+        let steps = try await walk(from: start, to: end, using: pedometer).steps
+        return steps > 0 ? steps : nil
+    }
+
     private static func walk(
         from start: Date, to end: Date, using pedometer: CMPedometer
     ) async throws -> (steps: Int, meters: Double?) {

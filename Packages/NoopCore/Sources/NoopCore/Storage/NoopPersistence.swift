@@ -35,6 +35,12 @@ public struct PersistedNoopState: Codable, Sendable, Equatable {
     public var homeCards: [String]?
     /// The home cards that do not have their usual width.
     public var resizedCards: [String]?
+    /// Chosen by the user. Nil: the usual steps stand for it.
+    public var stepGoal: Int?
+    /// The points of the day of the last months.
+    public var dayPoints: DayPointHistory?
+    /// Nil: not asked yet.
+    public var pointReminders: Bool?
 
     public init(
         mode: DataMode = .synthetic,
@@ -61,7 +67,10 @@ public struct PersistedNoopState: Codable, Sendable, Equatable {
         dayActivity: String? = nil,
         energyCorrection: EnergyCorrection? = nil,
         homeCards: [String]? = nil,
-        resizedCards: [String]? = nil
+        resizedCards: [String]? = nil,
+        stepGoal: Int? = nil,
+        dayPoints: DayPointHistory? = nil,
+        pointReminders: Bool? = nil
     ) {
         self.mode = mode
         self.scenario = scenario
@@ -88,6 +97,9 @@ public struct PersistedNoopState: Codable, Sendable, Equatable {
         self.energyCorrection = energyCorrection
         self.homeCards = homeCards
         self.resizedCards = resizedCards
+        self.stepGoal = stepGoal
+        self.dayPoints = dayPoints
+        self.pointReminders = pointReminders
     }
 }
 

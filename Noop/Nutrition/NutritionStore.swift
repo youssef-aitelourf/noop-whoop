@@ -20,6 +20,8 @@ final class NutritionStore {
     private(set) var profile: BodyProfile?
     private(set) var goals: [NutritionGoal] = []
     private(set) var days: [String: NutritionDay] = [:]
+    /// The totals of days that were never opened, for the charts of the home cards. Kept in memory only.
+    private(set) var totals: [String: NutritionDayTotals] = [:]
     private(set) var favorites: [Food] = []
 
     /// The session has ended: the password is needed again, nothing is erased.
@@ -112,6 +114,7 @@ final class NutritionStore {
         let newAccount = Account(serverURL: url, email: session.email)
         if newAccount != account {
             days = [:]
+            totals = [:]
             loadingDays = [:]
             onAccountClosed()
         }
@@ -138,6 +141,7 @@ final class NutritionStore {
         profile = nil
         goals = []
         days = [:]
+        totals = [:]
         loadingDays = [:]
         favorites = []
         needsPassword = false
@@ -154,6 +158,18 @@ final class NutritionStore {
     var isSelectedDayKnown: Bool { days[selectedDate] != nil }
 
     func goal(on date: String) -> NutritionGoal? { NutritionGoal.applying(on: date, from: goals) }
+
+    /// The goal a day is shown against: what the account says, else what came with the day.
+    func shownGoal(on date: String) -> NutritionGoal? {
+        goal(on: date) ?? days[date]?.goal ?? totals[date]?.goal
+    }
+
+    /// What was eaten on a day. Nil without an entry, or when the day is not known here.
+    func eaten(on date: String) -> Nutrients? {
+        if let day = days[date] { return day.entries.isEmpty ? nil : day.totals }
+        guard let day = totals[date], day.entryCount > 0 else { return nil }
+        return day.totals
+    }
 
     var canGoToNextDay: Bool { selectedDate < LocalDay.today }
 
@@ -203,6 +219,14 @@ final class NutritionStore {
         loadingDays[date] = request
         defer { if loadingDays[date] == request { loadingDays[date] = nil } }
         try await request.value
+    }
+
+    /// The totals of the `count` days ending at `end`. Without a network, what is known stays.
+    func loadTotals(ending end: String, count: Int) async {
+        guard isConnected, !needsPassword, let first = Self.date(end, movedBy: 1 - count),
+              let loaded = try? await call({ try await $0.days(from: first, to: end) })
+        else { return }
+        for day in loaded { totals[day.date] = day }
     }
 
     /// Totals of the last days for the coach, oldest first.

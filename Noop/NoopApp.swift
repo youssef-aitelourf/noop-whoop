@@ -9,6 +9,7 @@ struct NoopApp: App {
 
     init() {
         LanguagePreference.rememberLaunch()
+        PointReminders.shared.install()
     }
 
     var body: some Scene {
@@ -18,6 +19,7 @@ struct NoopApp: App {
                 .onAppear {
                     accessibility.applyAppearance()
                     KeyboardDismissal.shared.install()
+                    PointReminders.shared.onOpen = { [appState] in appState.openPointFromReminder() }
                 }
                 .environment(appState)
                 .environment(accessibility)

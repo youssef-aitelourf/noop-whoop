@@ -28,9 +28,9 @@ struct SettingsHomeView: View {
                     if appState.nutrition.isConnected {
                         Hairline()
                         link("Âge, taille et sexe", value: profileValue) { ProfileSettingsView() }
-                        Hairline()
-                        link("Objectifs", value: appState.goalValue) { GoalsSettingsView() }
                     }
+                    Hairline()
+                    link("Objectifs", value: appState.goalValue) { GoalsSettingsView() }
                     Hairline()
                     link("Fréquence cardiaque max", value: maxHeartRateValue) { MaxHeartRateSettingsView() }
                     Hairline()
@@ -38,6 +38,8 @@ struct SettingsHomeView: View {
                 }
                 SettingsGroup("Coach") {
                     link("Fournisseur, modèle et clé", value: coachValue) { CoachProviderSettingsView() }
+                    Hairline()
+                    link("Points du jour", value: remindersValue) { DayPointSettingsView() }
                     Hairline()
                     Button {
                         showMemory = true
@@ -132,6 +134,10 @@ struct SettingsHomeView: View {
                 ? String(localized: "Mot de passe à saisir")
                 : String(localized: "Sans clé")
         }
+    }
+
+    private var remindersValue: String {
+        appState.pointReminders == true ? String(localized: "Activé") : String(localized: "Désactivé")
     }
 
     private var memoryValue: String {

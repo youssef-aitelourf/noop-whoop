@@ -13,7 +13,7 @@ extension NoopCoachService {
         var blocks = [
             coreText("""
             Tu es un coach de performance physiologique et de récupération.
-            Réponds exclusivement en français naturel, précis, athlétique et directement exploitable.
+            Réponds en français naturel, précis, athlétique et directement exploitable.
             Seules les données ci-dessous existent. Tout le reste est inconnu : ne le devine pas, ne le remplace pas par une moyenne et dis qu'il manque. La recovery et le strain ne viennent que du bracelet WHOOP. La VFC d'Apple Santé (SDNN) ne se compare jamais à celle de WHOOP (RMSSD).
             """)
         ]

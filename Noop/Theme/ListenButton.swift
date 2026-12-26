@@ -53,7 +53,9 @@ private final class Speaker: NSObject, AVSpeechSynthesizerDelegate {
         try? session.setActive(true)
         holdsSession = true
         let utterance = AVSpeechUtterance(string: text)
-        utterance.voice = AVSpeechSynthesisVoice(language: AppLanguage.current == .english ? "en-US" : "fr-FR")
+        // The coach may have answered in another language than the app's.
+        let language = CoachLanguage.detect(text) ?? .current
+        utterance.voice = AVSpeechSynthesisVoice(language: language == .english ? "en-US" : "fr-FR")
         isSpeaking = true
         synthesizer.speak(utterance)
     }

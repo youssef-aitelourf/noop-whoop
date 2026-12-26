@@ -5,8 +5,16 @@ public enum AppPage: String, CaseIterable, Sendable {
     case home, activity, sleep, nutrition
 }
 
+/// The two sizes every home card exists in. Each has its own data.
+public enum HomeCardSize: String, Codable, Sendable {
+    case small, large
+
+    /// How far back its chart goes.
+    public var days: Int { self == .small ? 3 : 7 }
+}
+
 /// The cards the home page can show. Raw values are saved: do not rename them.
-public enum HomeCard: String, CaseIterable, Identifiable, Hashable, Sendable {
+public enum HomeCard: String, CaseIterable, Identifiable, Hashable, Codable, Sendable {
     case coach, recovery, strain, sleep, sessions, meals
     case calories, steps, skinTemp, weight, hrv, rhr, spo2, respiratory
     case night, macros
@@ -21,12 +29,25 @@ public enum HomeCard: String, CaseIterable, Identifiable, Hashable, Sendable {
         }
     }
 
+    public init(_ tile: VitalsTile) {
+        switch tile {
+        case .calories: self = .calories
+        case .steps: self = .steps
+        case .skinTemp: self = .skinTemp
+        case .weight: self = .weight
+        case .hrv: self = .hrv
+        case .rhr: self = .rhr
+        case .spo2: self = .spo2
+        case .respiratory: self = .respiratory
+        }
+    }
+
     /// The data card this one is, if it is one. Both share their raw values.
     public var tile: VitalsTile? { VitalsTile(rawValue: rawValue) }
 
     public var isScore: Bool { self == .recovery || self == .strain || self == .sleep }
 
-    /// The width it has until the user picks the other one.
+    /// The width it has until the user picks the other size.
     public var isFullWidth: Bool {
         switch self {
         case .coach, .recovery, .sleep, .sessions, .weight, .night, .macros: true
@@ -34,18 +55,27 @@ public enum HomeCard: String, CaseIterable, Identifiable, Hashable, Sendable {
         }
     }
 
-    /// Whether it also reads well at the other width.
-    public var canResize: Bool {
+    /// `resized` holds the cards the user gave their other size.
+    public func isFullWidth(resized: Set<HomeCard>) -> Bool {
+        resized.contains(self) != isFullWidth
+    }
+
+    /// A large card takes the whole row, a small one half of it.
+    public func size(resized: Set<HomeCard>) -> HomeCardSize {
+        isFullWidth(resized: resized) ? .large : .small
+    }
+
+    /// A figure that still grows during the day.
+    var isRunningTotal: Bool {
         switch self {
-        case .coach, .sessions, .night, .macros: false
-        case .recovery, .strain, .sleep, .meals: true
-        case .calories, .steps, .skinTemp, .weight, .hrv, .rhr, .spo2, .respiratory: true
+        case .strain, .meals, .macros, .calories, .steps: true
+        default: false
         }
     }
 
-    /// `resized` holds the cards the user gave their other width.
-    public func isFullWidth(resized: Set<HomeCard>) -> Bool {
-        canResize && resized.contains(self) ? !isFullWidth : isFullWidth
+    /// A day without a session is not a day without data, and weigh-ins are too rare to average over a week.
+    var hasAverage: Bool {
+        self != .coach && self != .sessions && self != .weight
     }
 
     public static let defaults: [HomeCard] = [.coach, .recovery, .sleep, .steps, .meals]

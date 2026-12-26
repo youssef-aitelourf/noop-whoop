@@ -17,6 +17,8 @@ struct TileSettings: Codable, Sendable {
     var calibration: EnergyCorrection?
     var homeCards: [String]?
     var resizedCards: [String]?
+    var stepGoal: Int?
+    var dayPoints: DayPointHistory?
 }
 
 /// What the iPhone owns. Raw strap records, keys and example data are never part of it.

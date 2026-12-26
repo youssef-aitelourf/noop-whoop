@@ -20,8 +20,9 @@ struct HomeBoard: View {
                         switch item {
                         case .strap: StrapTile().homeStrapMenu()
                         case .card(let card):
-                            self.card(card, isLarge: oneColumn)
-                                .homeCardMenu(card, canResize: !oneColumn)
+                            self.card(card, oneColumn: oneColumn)
+                                // Very large text shows a score the same way at both sizes.
+                                .homeCardMenu(card, canResize: !(oneColumn && card.isScore))
                         }
                     }
                 }
@@ -37,32 +38,28 @@ struct HomeBoard: View {
     }
 
     @ViewBuilder
-    private func card(_ card: HomeCard, isLarge: Bool) -> some View {
-        let date = appState.selectedDay.date
-        let isWide = card.isFullWidth(resized: appState.resizedCards)
+    private func card(_ card: HomeCard, oneColumn: Bool) -> some View {
+        let size = card.size(resized: appState.resizedCards)
         switch card {
-        case .coach: CoachCard()
-        case .recovery:
-            score(.recovery, isLarge: isLarge, isWide: isWide, date: date)
-        case .strain:
-            if isLarge { ScoreCard(metric: .strain) } else { ScoreTile(metric: .strain) }
-        case .sleep:
-            score(.sleep, isLarge: isLarge, isWide: isWide, date: date)
-        case .sessions: SessionsCard()
-        case .meals: MealsCard()
-        case .night: NightCard()
-        case .macros: MacrosCard()
+        case .coach: CoachCard(isLarge: size == .large)
+        case .recovery: score(.recovery, size: size, oneColumn: oneColumn)
+        case .strain: score(.strain, size: size, oneColumn: oneColumn)
+        case .sleep: score(.sleep, size: size, oneColumn: oneColumn)
+        case .sessions: SessionsCard(size: size)
+        case .meals: MealsCard(size: size)
+        case .night: NightCard(size: size)
+        case .macros: MacrosCard(size: size)
         case .calories, .steps, .skinTemp, .weight, .hrv, .rhr, .spo2, .respiratory:
-            if let tile = card.tile { DataTile(tile: tile, stepsAuthorized: stepsAuthorized, isWide: isWide) }
+            if let tile = card.tile { DataTile(tile: tile, size: size, stepsAuthorized: stepsAuthorized) }
         }
     }
 
     @ViewBuilder
-    private func score(_ metric: VitalsMetric, isLarge: Bool, isWide: Bool, date: String) -> some View {
-        if isLarge {
+    private func score(_ metric: VitalsMetric, size: HomeCardSize, oneColumn: Bool) -> some View {
+        if oneColumn {
             ScoreCard(metric: metric)
-        } else if isWide {
-            WideScoreTile(metric: metric, date: date)
+        } else if size == .large {
+            LargeScoreTile(metric: metric, date: appState.selectedDay.date)
         } else {
             ScoreTile(metric: metric)
         }

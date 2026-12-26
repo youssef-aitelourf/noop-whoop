@@ -4,7 +4,7 @@ import SwiftUI
 extension View {
     /// A long press on a home card moves it, resizes it or removes it, without opening the editor.
     func homeCardMenu(_ card: HomeCard, canResize: Bool = true) -> some View {
-        modifier(HomeCardMenu(cards: [card], canResize: canResize && card.canResize))
+        modifier(HomeCardMenu(cards: [card], canResize: canResize))
     }
 
     /// The strap tile stands for two cards: they go together.
@@ -36,10 +36,10 @@ private struct HomeCardMenu: ViewModifier {
                     }
                     .disabled(card == appState.homeCards.last)
                     if canResize {
-                        let isFull = card.isFullWidth(resized: appState.resizedCards)
+                        let isLarge = card.size(resized: appState.resizedCards) == .large
                         Button(
-                            isFull ? "Demi-largeur" : "Pleine largeur",
-                            systemImage: isFull ? "rectangle.split.2x1" : "rectangle"
+                            isLarge ? "Petite taille" : "Grande taille",
+                            systemImage: isLarge ? "rectangle.split.2x1" : "rectangle"
                         ) {
                             change { appState.resizeCard(card) }
                         }

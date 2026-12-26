@@ -151,7 +151,7 @@ struct TileSummary {
     var note: String?
     /// Today against the usual range, on the scale of `RangeBar`.
     var range: (value: Double, usual: ClosedRange<Double>)?
-    /// Last days for the small line. Empty when there are not two values.
+    /// The smoothed weigh-ins of the last 30 days, weight only. Empty when there are not two.
     var line: [Double?] = []
     /// Change of the weight over the last 30 days.
     var change: String?
@@ -191,10 +191,7 @@ struct TileSummary {
         if tile == .hrv || tile == .rhr, let value, let usual = appState.usualRange(tile, ending: date) {
             range = UsualPosition.barPositions(value, usual: usual)
             note = UsualPosition(value, in: usual).label
-            return
         }
-        let week = appState.trend(for: tile, days: 7, ending: date).map(\.value)
-        if week.compactMap({ $0 }).count > 1 { line = week }
     }
 
     @MainActor
