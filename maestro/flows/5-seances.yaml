@@ -1,0 +1,23 @@
+appId: com.youssefaitelourf.noop
+name: Ajouter, modifier et supprimer une séance
+---
+- launchApp
+- tapOn: { text: "Activité", childOf: "Barre d.onglets" }
+- tapOn: "Jour précédent"
+- tapOn: "Ajouter une séance"
+- assertVisible: "Nouvelle séance"
+- takeScreenshot: nouvelle
+- tapOn: "Enregistrer"
+- assertVisible: "Séance enregistrée"
+- tapOn: "Séances.*"
+- assertVisible: "Supprimer la séance : Activité.*"
+- tapOn: "Activité, .*1h"
+- assertVisible: "Modifier la séance"
+- tapOn: "5 minutes de plus"
+- tapOn: "Enregistrer"
+- assertVisible: "Activité, .*1h 5min"
+- tapOn: "Supprimer la séance : Activité.*"
+- assertVisible: "Supprimer cette séance.*"
+- tapOn: "Supprimer"
+- assertNotVisible: "Supprimer la séance : Activité.*"
+- assertVisible: "Supprimer la séance : Course à pied.*"

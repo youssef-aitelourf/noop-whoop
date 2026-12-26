@@ -1,0 +1,8 @@
+appId: com.youssefaitelourf.noop
+name: En anglais
+---
+- launchApp:
+    arguments:
+      AppleLanguages: "(en)"
+- assertVisible: "Home"
+- takeScreenshot: home

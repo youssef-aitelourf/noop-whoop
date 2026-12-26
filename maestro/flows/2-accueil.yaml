@@ -1,0 +1,36 @@
+appId: com.youssefaitelourf.noop
+name: Composer l'accueil
+---
+- launchApp
+# A long press halves a card, then moves it, then removes it.
+- longPressOn: "6h 40min"
+- tapOn: "Demi-largeur"
+- longPressOn: "6h 40min"
+- assertVisible: "Pleine largeur"
+- takeScreenshot: appui-long
+- tapOn: "Monter"
+- longPressOn: "6h 40min"
+- tapOn: "Retirer de l'accueil"
+- assertNotVisible: "6h 40min"
+# Everything can go, everything can come back.
+- tapOn: "Organiser"
+- assertVisible: "Ajouter : Sommeil"
+- tapOn: "Plus d'actions"
+- tapOn: "Tout retirer"
+- assertVisible: "Ajouter : Coach"
+- tapOn: "Terminé"
+- assertVisible: "Aucune carte sélectionnée."
+- takeScreenshot: vide
+# What was chosen survives a restart.
+- launchApp
+- assertVisible: "Aucune carte sélectionnée."
+- tapOn: "Organiser"
+- tapOn: "Plus d'actions"
+- tapOn: "Tout afficher"
+- assertNotVisible: "Ajouter : .*"
+- takeScreenshot: organiser
+- tapOn: "Plus d'actions"
+- tapOn: "Remettre l'accueil d'origine"
+- tapOn: "Terminé"
+- assertVisible: "6h 40min"
+- assertVisible: "Pas"

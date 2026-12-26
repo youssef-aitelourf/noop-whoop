@@ -1,0 +1,32 @@
+appId: com.youssefaitelourf.noop
+name: Les quatre pages, le coach et le menu
+---
+- launchApp
+- assertVisible: "Voici ta journée jusqu'ici."
+- assertVisible: "Rien pour l'instant"
+- takeScreenshot: accueil
+# The coach opens above each page, and gives it back when closed.
+- runFlow: { file: ../parts/coach.yaml }
+- tapOn: { text: "Activité", childOf: "Barre d.onglets" }
+- assertVisible: "Ajouter une séance"
+- takeScreenshot: activite
+- runFlow: { file: ../parts/coach.yaml }
+- assertVisible: "Ajouter une séance"
+- tapOn: { text: "Sommeil", childOf: "Barre d.onglets" }
+- assertVisible: "Temps dormi"
+- takeScreenshot: sommeil
+- runFlow: { file: ../parts/coach.yaml }
+- tapOn: { text: "Nutrition", childOf: "Barre d.onglets" }
+- takeScreenshot: nutrition
+- runFlow: { file: ../parts/coach.yaml }
+# The menu, at the end of which the settings are.
+- tapOn: { text: "Accueil", childOf: "Barre d.onglets" }
+- tapOn: "Menu"
+- assertVisible: "Journal.*"
+- assertVisible: "Objectifs.*"
+- assertVisible: "Bracelet.*"
+- assertVisible: "Apple Santé.*"
+- takeScreenshot: menu
+- tapOn: "Réglages"
+- assertVisible: "Compte Noop"
+- takeScreenshot: reglages
