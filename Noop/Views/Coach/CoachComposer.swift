@@ -18,8 +18,6 @@ struct CoachComposer: View {
     }
 
     private var isEmpty: Bool { text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
-    /// A dictation keeps its button, even once words are in the field.
-    private var showsMicrophone: Bool { dictation.isActive || isEmpty }
 
     var body: some View {
         VStack(spacing: NoopTheme.Space.xs) {
@@ -58,10 +56,10 @@ struct CoachComposer: View {
                     KeyboardCloseButton()
                 }
 
-                if showsMicrophone {
-                    VoiceButton(dictation: dictation, action: dictate)
-                        .disabled(appState.isSendingCoach && !dictation.isActive)
-                } else {
+                VoiceButton(dictation: dictation, action: dictate)
+                    .disabled(appState.isSendingCoach && !dictation.isActive)
+                // Not while dictating, even once words are in the field.
+                if !isEmpty, !dictation.isActive {
                     sendButton
                 }
             }

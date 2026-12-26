@@ -32,12 +32,19 @@ final class SentenceProposalModel: Identifiable {
     /// The sentence could not be understood, but searching the base may still work.
     private(set) var offersSearch = false
     var correction = ""
+    private let section: Meal?
 
-    init(sentence: String, date: String, meal: Meal? = nil) {
+    /// `meal` is a suggestion the server can override. `section` is the meal whose + was tapped:
+    /// every food goes there unless the user picks another one.
+    init(sentence: String, date: String, meal: Meal? = nil, section: Meal? = nil) {
         self.sentence = sentence
         self.date = date
-        if let meal { self.meal = meal }
+        self.section = section
+        if let meal = section ?? meal { self.meal = meal }
     }
+
+    /// Where a search opened from the proposal adds. Without a section, the hour decides.
+    var searchMeal: Meal? { section == nil ? nil : meal }
 
     var found: [Row] { rows.filter { $0.item.food != nil } }
     var pendingCount: Int { found.count { !$0.isAdded } }
@@ -108,11 +115,12 @@ final class SentenceProposalModel: Identifiable {
             return item
         }
         rows = items.map { Row(item: $0) }
+        defer { hasProposal = true }
+        guard section == nil else { return }
         // After a correction, a new food without a meal joins the meal already chosen.
         let meals = Set(items.map { hasProposal ? $0.meal ?? meal : $0.meal })
         keepsOwnMeals = meals.count > 1
         if meals.count == 1, let given = meals.first ?? nil { meal = given }
-        hasProposal = true
     }
 
     // MARK: Changing

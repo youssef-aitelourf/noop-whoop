@@ -5,6 +5,7 @@ struct NutritionView: View {
     @Environment(AppState.self) private var appState
     @Environment(AccessibilityOptions.self) private var options
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     /// Last load error of each day, so that a late answer never speaks about another day.
     @State private var failures: [String: String] = [:]
     @State private var favoritesAccount: String?
@@ -17,10 +18,10 @@ struct NutritionView: View {
     @State private var scanner: DayTarget?
     @State private var describing: DayTarget?
     /// Opened once the menu has closed.
-    @State private var chosen: (choice: AddFoodMenu.Choice, date: String)?
+    @State private var chosen: (choice: AddFoodMenu.Choice, target: DayTarget)?
     @State private var choices = 0
     /// Acted on once the scanner has closed.
-    @State private var scanned: (scan: FoodSearchList.Scanned, date: String)?
+    @State private var scanned: (scan: FoodSearchList.Scanned, target: DayTarget)?
     /// The sentence being described, not sent yet.
     @State private var sentence = ""
 
@@ -37,6 +38,8 @@ struct NutritionView: View {
 
     private struct DayTarget: Identifiable {
         let date: String
+        /// The meal whose + was tapped.
+        var meal: Meal?
         var id: String { date }
     }
 
@@ -55,11 +58,16 @@ struct NutritionView: View {
         nutrition.account.map { "\($0.serverURL.absoluteString) \($0.email)" }
     }
 
+    /// From the size at which each macro takes several lines, the summary would fill half the screen.
+    private var pinnedViews: PinnedScrollableViews {
+        dynamicTypeSize >= .xxLarge ? [] : .sectionHeaders
+    }
+
     var body: some View {
         NavigationStack {
             ScrollView {
                 // No spacing of its own: each part pads itself.
-                LazyVStack(spacing: 0) {
+                LazyVStack(spacing: 0, pinnedViews: pinnedViews) {
                     if nutrition.isUnreadable {
                         NutritionSkeleton()
                             .padding(.top, NoopTheme.Space.m)
@@ -95,7 +103,7 @@ struct NutritionView: View {
         }
         .sheet(item: $addMenu, onDismiss: openChoice) { target in
             AddFoodMenu { choice in
-                chosen = (choice, target.date)
+                chosen = (choice, target)
                 choices += 1
                 addMenu = nil
             }
@@ -103,13 +111,13 @@ struct NutritionView: View {
         }
         .fullScreenCover(item: $scanner, onDismiss: openScan) { target in
             BarcodeScannerView(
-                onFound: { scanned = (.found($0), target.date) },
-                onCreate: { scanned = (.unknown($0), target.date) }
+                onFound: { scanned = (.found($0), target) },
+                onCreate: { scanned = (.unknown($0), target) }
             )
             .statusToast()
         }
         .sheet(item: $describing) { target in
-            DescribeMealView(date: target.date, text: $sentence)
+            DescribeMealView(date: target.date, meal: target.meal, text: $sentence)
                 .statusToast()
         }
         .noopFeedback(.selection, trigger: choices)
@@ -141,37 +149,74 @@ struct NutritionView: View {
     @ViewBuilder
     private var connectedContent: some View {
         let date = nutrition.selectedDate
-        DaySwitcher(date: date, canGoForward: nutrition.canGoToNextDay) {
+        DaySwitcher(date: date, canGoForward: nutrition.canGoToNextDay, goToToday: nutrition.goToToday) {
             nutrition.moveSelectedDay(by: $0)
         }
         notice(for: date)
         if let day = nutrition.days[date] {
-            NutritionSummary(
-                totals: day.totals,
-                goal: nutrition.goal(on: date) ?? day.goal,
-                burned: appState.energyBurned(on: date),
-                date: date
-            )
-            .padding(.top, NoopTheme.Space.m)
-            ForEach(Meal.allCases) { meal in
-                MealSection(
-                    meal: meal,
-                    entries: day.entries(of: meal),
-                    canChange: canAdd,
-                    deleting: deletion.deleting,
-                    add: { search = SearchTarget(meal: meal, date: date) },
-                    open: { edited = $0 },
-                    delete: { deletion.delete($0, in: nutrition) }
-                )
-                .padding(.top, meal == Meal.allCases.first ? NoopTheme.Space.m : NoopTheme.Space.s)
+            // With the header's own margin, as far from the day as the meals are from each other.
+            Color.clear.frame(height: NoopTheme.Space.xs)
+            Section {
+                ForEach(Meal.allCases) { meal in
+                    MealSection(
+                        meal: meal,
+                        date: date,
+                        entries: day.entries(of: meal),
+                        canChange: canAdd,
+                        deleting: deletion.deleting,
+                        choose: { choice, date in
+                            chosen = (choice, DayTarget(date: date, meal: meal))
+                            choices += 1
+                        },
+                        menuClosed: openChoice,
+                        open: { edited = $0 },
+                        delete: { deletion.delete($0, in: nutrition) }
+                    )
+                    .padding(.top, meal == Meal.allCases.first ? NoopTheme.Space.xxs : NoopTheme.Space.s)
+                }
+                setup
+            } header: {
+                summary(of: day, on: date)
             }
-        } else if nutrition.needsPassword || (nutrition.isOffline && failures[date] != nil) {
-            EmptyStateView(symbol: "wifi.slash", message: "Ce jour n'est pas gardé sur cet iPhone.")
-                .padding(.top, NoopTheme.Space.xl)
-        } else if failures[date] == nil {
-            NutritionSkeleton()
-                .padding(.top, NoopTheme.Space.m)
+        } else {
+            if nutrition.needsPassword || (nutrition.isOffline && failures[date] != nil) {
+                EmptyStateView(symbol: "wifi.slash", message: "Ce jour n'est pas gardé sur cet iPhone.")
+                    .padding(.top, NoopTheme.Space.xl)
+            } else if failures[date] == nil {
+                NutritionSkeleton()
+                    .padding(.top, NoopTheme.Space.m)
+            }
+            setup
         }
+    }
+
+    /// Stays under the title while the meals scroll. Its backdrop hides them, up to the screen edges.
+    private func summary(of day: NutritionDay, on date: String) -> some View {
+        NutritionSummary(
+            totals: day.totals,
+            goal: nutrition.goal(on: date) ?? day.goal,
+            burned: appState.energyBurned(on: date),
+            date: date
+        )
+        .padding(.top, NoopTheme.Space.xs)
+        .padding(.bottom, NoopTheme.Space.s)
+        .background {
+            VStack(spacing: 0) {
+                NoopTheme.background
+                LinearGradient(
+                    colors: [NoopTheme.background, NoopTheme.background.opacity(0)],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+                .frame(height: NoopTheme.Space.s)
+            }
+            .padding(.horizontal, -NoopTheme.Space.screen)
+            .ignoresSafeArea(edges: .top)
+        }
+    }
+
+    @ViewBuilder
+    private var setup: some View {
         if canAdd, nutrition.nextSetupStep == .profile || nutrition.nextSetupStep == .goals {
             setupRow
                 .padding(.top, NoopTheme.Space.m)
@@ -212,18 +257,18 @@ struct NutritionView: View {
     private func openChoice() {
         guard let chosen else { return }
         self.chosen = nil
-        let date = chosen.date
+        let target = chosen.target
         switch chosen.choice {
-        case .search: search = SearchTarget(meal: nil, date: date)
-        case .scan: scanner = DayTarget(date: date)
-        case .describe: describing = DayTarget(date: date)
+        case .search: search = SearchTarget(meal: target.meal, date: target.date)
+        case .scan: scanner = target
+        case .describe: describing = target
         }
     }
 
     /// The search goes on with what the camera read. Closed without a result, nothing opens.
     private func openScan() {
         if let scanned {
-            search = SearchTarget(meal: nil, date: scanned.date, scan: scanned.scan)
+            search = SearchTarget(meal: scanned.target.meal, date: scanned.target.date, scan: scanned.scan)
         }
         scanned = nil
     }

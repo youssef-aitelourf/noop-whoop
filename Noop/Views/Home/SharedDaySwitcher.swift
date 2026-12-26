@@ -8,7 +8,8 @@ struct SharedDaySwitcher: View {
         DaySwitcher(
             date: appState.selectedDay.date,
             canGoBack: appState.canGoToPreviousDay,
-            canGoForward: appState.canGoToNextDay
+            canGoForward: appState.canGoToNextDay,
+            goToToday: appState.goToToday
         ) { offset in
             if offset < 0 { appState.goToPreviousDay() } else { appState.goToNextDay() }
         }

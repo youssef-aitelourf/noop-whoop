@@ -5,11 +5,12 @@ import SwiftUI
 struct MacroRows: View {
     let totals: Nutrients
     let targets: MacroTargets?
+    var spacing = NoopTheme.Space.s
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        VStack(alignment: .leading, spacing: NoopTheme.Space.s) {
+        VStack(alignment: .leading, spacing: spacing) {
             ForEach(Macro.allCases) { macro in
                 row(macro)
             }

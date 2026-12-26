@@ -9,9 +9,11 @@ struct CoachView: View {
     @State private var confirmsClear = false
     @State private var showHistory = false
     @State private var briefingVisible = true
-    /// When the 24 hours shown are counted from: not moved while reading.
+    /// Tells which day is today: not moved while reading.
     @State private var now = Date()
     @State private var olderDaysShown = 0
+    /// Kept, as merging the whole history is too much for every keystroke.
+    @State private var olderDays: [CoachFeed.Day] = []
     /// Counts the times the page was opened, to scroll on each.
     @State private var openings = 0
     @FocusState private var composerFocused: Bool
@@ -60,7 +62,10 @@ struct CoachView: View {
                         .statusToast()
                 }
                 .alert("Effacer la conversation ?", isPresented: $confirmsClear) {
-                    Button("Effacer la conversation", role: .destructive) { appState.clearCoachHistory() }
+                    Button("Effacer la conversation", role: .destructive) {
+                        appState.clearCoachHistory()
+                        olderDaysShown = 0
+                    }
                     Button("Annuler", role: .cancel) {}
                 } message: {
                     Text("L'écran est vidé. L'historique garde les messages, et la mémoire du coach reste.")
@@ -77,6 +82,7 @@ struct CoachView: View {
             now = Date()
             olderDaysShown = 0
             openings += 1
+            appState.syncCoachHistory()
         }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.willEnterForegroundNotification)) { _ in
             now = Date()
@@ -126,13 +132,39 @@ struct CoachView: View {
         CoachFeed(appState.coachMessages, now: now, timeZone: .current)
     }
 
+    /// What the older days are made of.
+    private struct OlderSources: Equatable {
+        let messages: [CoachMessage]
+        let historyLines: Int
+        let account: String?
+        let showsExamples: Bool
+        let now: Date
+    }
+
+    private var olderSources: OlderSources {
+        OlderSources(
+            messages: appState.coachMessages,
+            historyLines: appState.history.lines.count,
+            account: appState.history.accountKey,
+            showsExamples: appState.showsExamples,
+            now: now
+        )
+    }
+
+    private func mergeOlderDays() {
+        let history = appState.history.visibleLines
+            .filter { appState.showsExamples || $0.isExample != true }
+            .compactMap { $0.event.kind == .message ? $0.event.message : nil }
+        olderDays = CoachFeed(appState.coachMessages, history: history, now: now, timeZone: .current).olderDays
+    }
+
     private var messageFeed: some View {
         let split = feed
         return ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(spacing: NoopTheme.Space.m) {
                     // Above the advice: what a touch reveals then appears under the button, without a jump.
-                    olderMessages(split.olderDays)
+                    olderMessages
                     CoachBriefing(submit: submit)
                         .onAppear { briefingVisible = true }
                         .onDisappear { briefingVisible = false }
@@ -166,6 +198,7 @@ struct CoachView: View {
                 scrollToLatest(proxy: proxy)
             }
             .onChange(of: openings, initial: true) { land(proxy: proxy) }
+            .onChange(of: olderSources, initial: true) { mergeOlderDays() }
             #if DEBUG
             .task { appState.sampleCoachMessages = await appState.coachSamples() }
             #endif
@@ -173,25 +206,31 @@ struct CoachView: View {
     }
 
     @ViewBuilder
-    private func olderMessages(_ days: [CoachFeed.Day]) -> some View {
-        if days.count > olderDaysShown {
+    private var olderMessages: some View {
+        if olderDays.count > olderDaysShown {
             Button("Messages plus anciens") { olderDaysShown += 1 }
                 .buttonStyle(.noopPill)
         }
-        ForEach(days.suffix(olderDaysShown)) { day in
+        let conversation = Set(appState.coachMessages.map(\.id))
+        ForEach(olderDays.suffix(olderDaysShown)) { day in
             Text(verbatim: DayKey.long(day.date))
                 .font(.title3.weight(.semibold))
                 .foregroundStyle(NoopTheme.textPrimary)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityAddTraits(.isHeader)
             ForEach(day.messages) { message in
-                CoachMessageView(message: message)
-                    .id(message.id)
+                // What is only in the history can be read, not acted on.
+                if conversation.contains(message.id) {
+                    CoachMessageView(message: message)
+                        .id(message.id)
+                } else {
+                    CoachHistoryMessageRow(message: message)
+                }
             }
         }
     }
 
-    /// The end of the conversation when something was said in the last 24 hours, else the advice.
+    /// The end of the conversation when something was said today, else the advice.
     private func land(proxy: ScrollViewProxy) {
         let showsEnd = appState.isSendingCoach
             || !CoachFeed(appState.coachMessages, now: Date(), timeZone: .current).recent.isEmpty
