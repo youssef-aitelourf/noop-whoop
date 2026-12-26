@@ -1,6 +1,6 @@
 import Foundation
 
-/// What the Coach page shows of the conversation: the last 24 hours, and the days before, kept aside.
+/// What the coach panel shows of the conversation: the last 24 hours, and the days before, kept aside.
 public struct CoachFeed: Equatable, Sendable {
     public struct Day: Equatable, Sendable, Identifiable {
         /// Local day, `yyyy-MM-dd`.

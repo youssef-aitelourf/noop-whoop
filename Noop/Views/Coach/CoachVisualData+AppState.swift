@@ -2,7 +2,7 @@ import Foundation
 import NoopCore
 
 extension AppState {
-    /// What the coach can draw: the figures of the Vitals and Nutrition pages, up to the day it talks about.
+    /// What the coach can draw: the figures of the measure cards and of Nutrition, up to the day it talks about.
     func coachVisualData(nutrition context: CoachNutritionContext?) -> CoachVisualData {
         let date = coachDay.date
         var meals: [String: Nutrients] = [:]

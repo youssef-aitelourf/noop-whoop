@@ -91,6 +91,26 @@
         }
       }
     },
+    "%@ kcal au-dessus" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ kcal over"
+          }
+        }
+      }
+    },
+    "%@ kcal restantes" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ kcal left"
+          }
+        }
+      }
+    },
     "%@ par jour" : {
       "localizations" : {
         "en" : {
@@ -831,6 +851,26 @@
         }
       }
     },
+    "À quel point tes heures de coucher et de lever se ressemblent." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How alike your bedtimes and wake-up times are."
+          }
+        }
+      }
+    },
+    "Accueil" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Home"
+          }
+        }
+      }
+    },
     "Aucune mesure sur %@." : {
       "localizations" : {
         "en" : {
@@ -877,6 +917,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "on average"
+          }
+        }
+      }
+    },
+    "Fermer le menu" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close menu"
           }
         }
       }
@@ -961,6 +1011,16 @@
         }
       }
     },
+    "Le compte Noop garde tes repas sur ton serveur, avec une copie des données de cet iPhone. L'accueil et le coach marchent sans compte." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The Noop account keeps your meals on your server, with a copy of this iPhone's data. Home and the coach work without an account."
+          }
+        }
+      }
+    },
     "Le fichier dépasse 1 Mo." : {
       "localizations" : {
         "en" : {
@@ -977,6 +1037,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The file could not be opened."
+          }
+        }
+      }
+    },
+    "Menu" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menu"
           }
         }
       }
@@ -1071,6 +1141,46 @@
         }
       }
     },
+    "Nuit du %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Night of %@"
+          }
+        }
+      }
+    },
+    "Ouvre la page Nutrition" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opens the Nutrition page"
+          }
+        }
+      }
+    },
+    "Ouvre le coach" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opens the coach"
+          }
+        }
+      }
+    },
+    "Ouvrir le coach" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open the coach"
+          }
+        }
+      }
+    },
     "Par mois, de %@ à %@." : {
       "localizations" : {
         "en" : {
@@ -1087,6 +1197,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "By week, from %@ to %@."
+          }
+        }
+      }
+    },
+    "Paradoxal" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "REM"
           }
         }
       }
@@ -1131,6 +1251,36 @@
         }
       }
     },
+    "Récupération, avec le bracelet" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recovery, with the strap"
+          }
+        }
+      }
+    },
+    "Régularité" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Consistency"
+          }
+        }
+      }
+    },
+    "Régularité des horaires" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schedule consistency"
+          }
+        }
+      }
+    },
     "Rien à ajouter" : {
       "localizations" : {
         "en" : {
@@ -1167,6 +1317,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Weeks without a measurement: %lld."
+          }
+        }
+      }
+    },
+    "Strain, avec le bracelet" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Strain, with the strap"
           }
         }
       }
@@ -3111,16 +3271,6 @@
         }
       }
     },
-    "Durée et besoin" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Duration and need"
-          }
-        }
-      }
-    },
     "Début" : {
       "localizations" : {
         "en" : {
@@ -4301,16 +4451,6 @@
         }
       }
     },
-    "La part de ton besoin de sommeil que tu as couverte." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The share of your sleep need that you covered."
-          }
-        }
-      }
-    },
     "La part des entraînements dans le total du bracelet ou de WHOOP." : {
       "localizations" : {
         "en" : {
@@ -4387,16 +4527,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The coach is typing…"
-          }
-        }
-      }
-    },
-    "Le compte Noop garde tes repas sur ton serveur, avec une copie des données de cet iPhone. Vitals et Coach marchent sans compte." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The Noop account keeps your meals on your server, with a copy of this iPhone's data. Vitals and Coach work without an account."
           }
         }
       }
@@ -5321,16 +5451,6 @@
         }
       }
     },
-    "Paradoxal (rêves)" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "REM (dreams)"
-          }
-        }
-      }
-    },
     "Pas" : {
       "localizations" : {
         "en" : {
@@ -5457,16 +5577,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Breakfast"
-          }
-        }
-      }
-    },
-    "Phases" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Stages"
           }
         }
       }
@@ -7311,16 +7421,6 @@
         }
       }
     },
-    "Tu as dormi %@ sur les %@ dont tu avais besoin." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "You slept %@ of the %@ you needed."
-          }
-        }
-      }
-    },
     "Tu as dépassé la cible du jour : pense à récupérer." : {
       "localizations" : {
         "en" : {
@@ -7527,16 +7627,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Visuals: %@."
-          }
-        }
-      }
-    },
-    "Vitals" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vitals"
           }
         }
       }

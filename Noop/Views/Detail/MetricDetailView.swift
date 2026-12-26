@@ -1,53 +1,32 @@
 import NoopCore
 import SwiftUI
 
+/// The page of the recovery or of the strain.
 struct MetricDetailView: View {
     let metric: VitalsMetric
 
     @Environment(AppState.self) private var appState
-    @State private var browsed: TrendBrowse?
 
-    private var opening: String { appState.selectedDay.date }
-
-    private var browse: Binding<TrendBrowse> {
-        Binding(
-            get: { browsed ?? TrendBrowse(opening: opening, today: LocalDay.today) },
-            set: { browsed = $0 }
-        )
-    }
-
-    /// The sleep page follows the night touched; the others stay on the day of Vitals.
-    private var day: DaySummary {
-        let shown = browse.wrappedValue
-        return appState.daySummary(on: metric == .sleep && shown.period.grouping == .day ? shown.selected : opening)
-    }
+    private var day: DaySummary { appState.selectedDay }
 
     var body: some View {
         let summary = ScoreSummary(metric, appState: appState, date: day.date)
         DetailPage(
             title: metric.title,
             date: day.date,
-            figure: figure(summary),
+            figure: summary.figure,
             missing: summary.missing,
             state: summary.state,
             sentence: sentence,
-            series: series,
-            browse: browse
+            series: .score(metric, days: appState.snapshot.days) { appState.scoreHistory(metric) }
         ) {
             switch metric {
             case .recovery: RecoveryDetail(date: day.date)
             case .strain: StrainDetail(day: day, context: appState.telemetryContext, historyDays: historyDays)
-            case .sleep: SleepDetail(day: day)
+            // The sleep is a tab of its own.
+            case .sleep: EmptyView()
             }
         }
-    }
-
-    /// The chart of the sleep is in share of the need: so is the figure above it, when there is a score.
-    private func figure(_ summary: ScoreSummary) -> Figure? {
-        guard metric == .sleep, case .value(let percent) = VitalsReader.reading(metric, in: day) else {
-            return summary.figure
-        }
-        return Figure(number: percent.appFormatted(decimals: 0), unit: "%")
     }
 
     /// Days of history up to the displayed one.
@@ -55,37 +34,15 @@ struct MetricDetailView: View {
         appState.snapshot.days.count { $0.date <= day.date }
     }
 
-    private var series: TrendSeriesStyle {
-        // Without any sleep score, the chart shows the time slept.
-        if metric == .sleep && appState.trend(for: .sleep, days: 30, ending: opening).allSatisfy({ $0.value == nil }) {
-            return asleepSeries
-        }
-        var series = TrendSeriesStyle.score(metric, days: appState.snapshot.days) { appState.scoreHistory(metric) }
-        // Every night can be touched, to see what is known of it.
-        series.keepsEmptyDays = metric == .sleep
-        return series
-    }
-
-    private var asleepSeries: TrendSeriesStyle {
-        TrendSeriesStyle(
-            title: String(localized: "Temps dormi"),
-            color: metric.tint,
-            format: { NoopTheme.formatDuration(milli: Int($0 * 60_000)) },
-            startsAtZero: true,
-            keepsEmptyDays: true,
-            history: { TrendHistory(appState.asleepMinutesByNight()) }
-        )
-    }
-
     private var sentence: String? {
         switch VitalsReader.reading(metric, in: day) {
         case .pending: String(localized: "Le score de ce jour n'est pas encore calculé.")
-        case .missing: metric == .sleep ? nil : String(localized: "Aucun score pour ce jour.")
+        case .missing: String(localized: "Aucun score pour ce jour.")
         case .value(let value):
             switch metric {
             case .recovery: recoverySentence
             case .strain: strainSentence(value)
-            case .sleep: sleepSentence
+            case .sleep: nil
             }
         }
     }
@@ -117,14 +74,5 @@ struct MetricDetailView: View {
         } else {
             String(localized: "Ton effort est dans la cible du jour.")
         }
-    }
-
-    private var sleepSentence: String {
-        guard day.sleepNeededMilli > 0 else {
-            return String(localized: "La part de ton besoin de sommeil que tu as couverte.")
-        }
-        let slept = NoopTheme.formatDuration(milli: day.sleepDurationMilli)
-        let needed = NoopTheme.formatDuration(milli: day.sleepNeededMilli)
-        return String(localized: "Tu as dormi \(slept) sur les \(needed) dont tu avais besoin.")
     }
 }

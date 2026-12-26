@@ -6,9 +6,10 @@ extension View {
         filledCard(NoopTheme.card, padding: padding)
     }
 
-    /// Card in the color of what it is about.
+    /// Card in the color of what it is about. The empty part of its bars is the page's background.
     func noopTintedCard(_ tint: Tint, padding: CGFloat = NoopTheme.Space.m) -> some View {
-        filledCard(tint.fill, padding: padding)
+        environment(\.barTrack, NoopTheme.background)
+            .filledCard(tint.fill, padding: padding)
     }
 
     private func filledCard(_ fill: Color, padding: CGFloat) -> some View {

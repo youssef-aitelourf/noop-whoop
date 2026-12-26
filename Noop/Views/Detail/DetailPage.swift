@@ -32,7 +32,7 @@ struct DetailPage<Detail: View>: View {
                 if browsing.wrappedValue.period.grouping == .day {
                     header
                 } else {
-                    periodHeader
+                    PeriodHeader(series: series, browse: browsing.wrappedValue, note: averageNote)
                 }
                 TrendSection(series: series, date: date, missing: missing, browse: browsing)
                 // The detail of a day gives way to the summary of a bar.
@@ -69,28 +69,6 @@ struct DetailPage<Detail: View>: View {
                 Text(verbatim: sentence)
                     .font(.body)
                     .foregroundStyle(NoopTheme.textSecondary)
-            }
-        }
-        .accessibilityElement(children: .combine)
-    }
-
-    /// Over weeks or months, a single day would contradict the chart: the average of the period instead.
-    private var periodHeader: some View {
-        let shown = browsing.wrappedValue
-        let average = TrendWindow(shown, series: series, history: series.history()).average
-        return VStack(alignment: .leading, spacing: NoopTheme.Space.xs) {
-            Text(verbatim: DayKey.range(shown.span))
-                .font(.subheadline)
-                .foregroundStyle(NoopTheme.textSecondary)
-            if let average {
-                HeroFigure(text: series.format(average))
-                Text(verbatim: averageNote ?? String(localized: "en moyenne"))
-                    .font(.body)
-                    .foregroundStyle(NoopTheme.textSecondary)
-            } else {
-                Text("Aucune donnée sur cette période.")
-                    .font(.title2.weight(.semibold))
-                    .foregroundStyle(NoopTheme.textPrimary)
             }
         }
         .accessibilityElement(children: .combine)

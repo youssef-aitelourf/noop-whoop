@@ -84,26 +84,3 @@ public enum UsualPosition: Equatable, Sendable {
         return (position(value), position(usual.lowerBound)...position(usual.upperBound))
     }
 }
-
-extension VitalsTile {
-    /// Rows of the Vitals page: two tiles each, weight alone on its own. One each with very large text.
-    public static func rows(_ tiles: [VitalsTile], oneColumn: Bool = false) -> [[VitalsTile]] {
-        var rows: [[VitalsTile]] = []
-        var open: [VitalsTile] = []
-        for tile in tiles {
-            if oneColumn || tile == .weight {
-                if !open.isEmpty { rows.append(open) }
-                rows.append([tile])
-                open = []
-            } else {
-                open.append(tile)
-                if open.count == 2 {
-                    rows.append(open)
-                    open = []
-                }
-            }
-        }
-        if !open.isEmpty { rows.append(open) }
-        return rows
-    }
-}

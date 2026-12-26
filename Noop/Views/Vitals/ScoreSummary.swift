@@ -41,6 +41,17 @@ extension VitalsMetric {
     }
 }
 
+extension VitalsTile {
+    /// Of the cards of this data.
+    var tint: Tint {
+        switch self {
+        case .calories, .steps: NoopTheme.Tints.activity
+        case .skinTemp, .hrv, .rhr, .spo2, .respiratory: NoopTheme.Tints.recoveryHigh
+        case .weight: NoopTheme.Tints.body
+        }
+    }
+}
+
 extension UsualPosition {
     var label: String {
         switch self {
@@ -66,14 +77,21 @@ struct ScoreSummary {
     /// Why there is no figure.
     var missing: String?
     var state: VitalsState?
+    private var zone: RecoveryZone?
     /// Target of the strain, share of the sleep need.
     var note: String?
     /// Filled share of the bar. Nil without a bar to draw.
     var fraction: Double?
     var target: ClosedRange<Double>?
 
-    var color: Color {
-        metric == .recovery ? state?.color ?? metric.tint : metric.tint
+    /// Of the cards: the recovery takes the color of its zone.
+    var tint: Tint {
+        guard figure != nil else { return NoopTheme.Tints.empty }
+        return switch metric {
+        case .recovery: zone.map(NoopTheme.Tints.recovery) ?? NoopTheme.Tints.empty
+        case .strain: NoopTheme.Tints.activity
+        case .sleep: NoopTheme.Tints.sleep
+        }
     }
 
     /// Value, state and target, for VoiceOver.
@@ -91,7 +109,8 @@ struct ScoreSummary {
         case .recovery:
             guard let score else { break }
             figure = Figure(number: score.appFormatted(decimals: 0), unit: "%")
-            state = .recovery(NoopAnalyticsEngine.recoveryZone(for: score))
+            zone = NoopAnalyticsEngine.recoveryZone(for: score)
+            state = zone.map(VitalsState.recovery)
             fraction = VitalsReader.fraction(metric, value: score)
         case .strain:
             guard let score else { break }

@@ -8,6 +8,7 @@ struct DayBars: View {
     var spacing = NoopTheme.Space.xs
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.barTrack) private var track
 
     private static let height: CGFloat = 56
 
@@ -28,7 +29,7 @@ struct DayBars: View {
                                     .frame(height: max(6, Self.height * CGFloat(value / top)))
                             } else {
                                 Capsule()
-                                    .fill(NoopTheme.track)
+                                    .fill(track)
                                     .frame(height: 4)
                             }
                         }

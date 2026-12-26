@@ -11,12 +11,13 @@ struct SessionsCard: View {
     var body: some View {
         let selected = appState.selectedDay.date
         let week = SessionHistory.week(containing: selected, in: appState.sessionEntries, today: LocalDay.today)
+        let tint = week.entries.isEmpty ? NoopTheme.Tints.empty : NoopTheme.Tints.activity
         NavigationLink {
             SessionsHistoryView()
         } label: {
             VStack(alignment: .leading, spacing: NoopTheme.Space.s) {
                 HStack {
-                    TileName(title: String(localized: "Séances"), symbol: "figure.run", color: NoopTheme.strainCyan)
+                    CardHeader(title: String(localized: "Séances"), symbol: "figure.run", tint: tint)
                     Spacer(minLength: NoopTheme.Space.s)
                     Image(systemName: "chevron.right")
                         .font(.footnote.weight(.semibold))
@@ -35,7 +36,7 @@ struct SessionsCard: View {
                     if showsChart && !dynamicTypeSize.isAccessibilitySize {
                         DayBars(
                             days: week.days.map { ($0.date, $0.minutes > 0 ? Double($0.minutes) : nil) },
-                            selected: selected, color: NoopTheme.strainCyan
+                            selected: selected, color: tint.ink
                         )
                     }
                     if let latest = week.entries.first {
@@ -48,7 +49,7 @@ struct SessionsCard: View {
             }
             .multilineTextAlignment(.leading)
             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-            .noopTile()
+            .noopTintedCard(tint)
         }
         .buttonStyle(.pressable)
         .accessibilityElement(children: .ignore)

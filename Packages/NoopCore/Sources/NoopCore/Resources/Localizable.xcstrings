@@ -111,6 +111,26 @@
         }
       }
     },
+    "Accueil" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Home"
+          }
+        }
+      }
+    },
+    "Activité" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activity"
+          }
+        }
+      }
+    },
     "API Cloud" : {
       "localizations" : {
         "en" : {
@@ -781,6 +801,16 @@
         }
       }
     },
+    "La question est posée depuis la page « %@ » de l'app : si elle est vague, elle porte sur cette page." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The question is asked from the “%@” page of the app: if it is vague, it is about that page."
+          }
+        }
+      }
+    },
     "La saisie en phrase n'est pas activée sur ton serveur. Cherche l'aliment dans la base." : {
       "localizations" : {
         "en" : {
@@ -957,6 +987,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Note"
+          }
+        }
+      }
+    },
+    "Nutrition" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nutrition"
           }
         }
       }
@@ -1187,6 +1227,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Invalid network answer from the WHOOP server."
+          }
+        }
+      }
+    },
+    "Sommeil" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sleep"
           }
         }
       }

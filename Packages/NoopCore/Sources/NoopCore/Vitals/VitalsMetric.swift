@@ -1,6 +1,6 @@
 import Foundation
 
-/// The three scores shown at the top of the Vitals page.
+/// The three scores of a day.
 public enum VitalsMetric: String, CaseIterable, Identifiable, Hashable, Sendable {
     case recovery, strain, sleep
 
@@ -13,7 +13,7 @@ public enum MetricReading: Equatable, Sendable {
     case missing
 }
 
-/// The cards the user can show under "Données". Raw values are saved: do not rename them.
+/// The data cards. Raw values are saved: do not rename them.
 public enum VitalsTile: String, CaseIterable, Identifiable, Hashable, Sendable {
     case calories, steps, skinTemp, weight, hrv, rhr, spo2, respiratory
 
@@ -26,14 +26,5 @@ public enum VitalsTile: String, CaseIterable, Identifiable, Hashable, Sendable {
         guard let saved else { return defaults }
         var seen = Set<VitalsTile>()
         return saved.compactMap(VitalsTile.init(rawValue:)).filter { seen.insert($0).inserted }
-    }
-
-    /// `tile` moved by `offset` places, as far as the ends.
-    public static func moved(_ tile: VitalsTile, by offset: Int, in tiles: [VitalsTile]) -> [VitalsTile] {
-        guard let index = tiles.firstIndex(of: tile) else { return tiles }
-        var result = tiles
-        result.remove(at: index)
-        result.insert(tile, at: min(result.count, max(0, index + offset)))
-        return result
     }
 }

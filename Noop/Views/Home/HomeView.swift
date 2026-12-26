@@ -1,7 +1,8 @@
 import NoopCore
 import SwiftUI
 
-struct VitalsView: View {
+/// The composable first page.
+struct HomeView: View {
     @Environment(AppState.self) private var appState
     @Environment(AccessibilityOptions.self) private var options
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -11,19 +12,13 @@ struct VitalsView: View {
             ScrollView {
                 VStack(spacing: NoopTheme.Space.m) {
                     VStack(spacing: 0) {
-                        DaySwitcher(
-                            date: appState.selectedDay.date,
-                            canGoBack: appState.canGoToPreviousDay,
-                            canGoForward: appState.canGoToNextDay
-                        ) { offset in
-                            if offset < 0 { appState.goToPreviousDay() } else { appState.goToNextDay() }
-                        }
+                        SharedDaySwitcher()
                         VitalsSourceLine()
                     }
                     if options.simplifiedHome {
                         SimplifiedHome()
                     } else {
-                        VitalsBoard()
+                        HomeBoard()
                     }
                 }
                 .padding(.horizontal, NoopTheme.Space.screen)
@@ -34,9 +29,12 @@ struct VitalsView: View {
             .scrollBounceBehavior(.basedOnSize)
             .refreshable { await appState.refreshAll() }
             .background(NoopTheme.background.ignoresSafeArea())
-            .navigationTitle("Vitals")
+            .navigationTitle("Accueil")
             .toolbarTitleDisplayMode(.inlineLarge)
-            .toolbar { SettingsToolbarItem() }
+            .toolbar {
+                SideMenuToolbarItem()
+                CoachToolbarItem()
+            }
         }
     }
 }
@@ -95,67 +93,5 @@ private struct VitalsSourceLine: View {
         case .connected: String(localized: "Bracelet connecté")
         case .syncingHistory: String(localized: "Synchronisation du bracelet…")
         }
-    }
-}
-
-/// The scores, then the chosen data tiles.
-private struct VitalsBoard: View {
-    @Environment(AppState.self) private var appState
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-
-    var body: some View {
-        let oneColumn = dynamicTypeSize.isAccessibilitySize
-        // Without WHOOP data, recovery and strain cannot exist: the phone's data moves up.
-        let scores = appState.showsExamples || appState.hasWhoopData
-        VStack(spacing: NoopTheme.Space.m) {
-            if oneColumn {
-                if scores {
-                    ScoreCard(metric: .recovery)
-                    ScoreCard(metric: .strain)
-                    ScoreCard(metric: .sleep)
-                } else {
-                    StrapTile()
-                    ScoreCard(metric: .sleep)
-                }
-            } else if scores {
-                RecoveryTile()
-                HStack(spacing: NoopTheme.Space.m) {
-                    ScoreTile(metric: .strain)
-                    ScoreTile(metric: .sleep)
-                }
-                .fixedSize(horizontal: false, vertical: true)
-            } else {
-                StrapTile()
-                ScoreTile(metric: .sleep)
-            }
-            SessionsCard()
-            VitalsTileSection(oneColumn: oneColumn)
-        }
-    }
-}
-
-private struct VitalsTileSection: View {
-    let oneColumn: Bool
-
-    @Environment(AppState.self) private var appState
-    @State private var stepsAuthorized = StepCounter.isAuthorized
-
-    var body: some View {
-        VStack(spacing: NoopTheme.Space.m) {
-            ForEach(VitalsTile.rows(appState.vitalsTiles, oneColumn: oneColumn), id: \.self) { row in
-                HStack(spacing: NoopTheme.Space.m) {
-                    ForEach(row) { tile in
-                        DataTile(tile: tile, stepsAuthorized: stepsAuthorized)
-                    }
-                }
-                .fixedSize(horizontal: false, vertical: true)
-            }
-            if appState.vitalsTiles.isEmpty {
-                EmptyStateView(symbol: "square.grid.2x2", message: "Aucune carte sélectionnée.")
-            }
-            OrganizeButton()
-        }
-        // Permission is not observable: read it again when coming back from the steps page.
-        .onAppear { stepsAuthorized = StepCounter.isAuthorized }
     }
 }

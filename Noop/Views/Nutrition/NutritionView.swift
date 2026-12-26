@@ -80,7 +80,7 @@ struct NutritionView: View {
             .background(NoopTheme.background.ignoresSafeArea())
             .navigationTitle("Nutrition")
             .toolbarTitleDisplayMode(.inlineLarge)
-            .toolbar { SettingsToolbarItem() }
+            .toolbar { CoachToolbarItem() }
         }
         .task(id: loadKey) { await load() }
         .task(id: loadKey) { await loadFavorites() }
