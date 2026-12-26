@@ -61,6 +61,8 @@ if [ -z "${NO_BUILD:-}" ]; then
         -derivedDataPath build/SimDerivedData CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- \
         build >"$out/build.log" 2>&1 || { grep -E "error:" "$out/build.log"; exit 1; }
 fi
+# From scratch: a language chosen by hand in this simulator would stay.
+xcrun simctl uninstall "$device" "$app_id" 2>/dev/null || true
 xcrun simctl install "$device" build/SimDerivedData/Build/Products/Debug-iphonesimulator/Noop.app
 xcrun simctl status_bar "$device" override --time 09:41 --batteryState charged --batteryLevel 100
 /usr/bin/python3 maestro/seed_server.py "http://localhost:$port" "$password"

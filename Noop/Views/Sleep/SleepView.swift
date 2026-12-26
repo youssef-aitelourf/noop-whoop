@@ -86,7 +86,7 @@ struct SleepView: View {
     @ViewBuilder
     private func recovery(on date: String) -> some View {
         if appState.showsExamples || appState.hasWhoopData {
-            WideScoreTile(metric: .recovery, date: date)
+            LargeScoreTile(metric: .recovery, date: date)
         } else {
             StrapTile(title: "Récupération, avec le bracelet")
         }

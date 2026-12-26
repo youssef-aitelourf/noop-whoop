@@ -1,7 +1,8 @@
 appId: com.youssefaitelourf.noop
 name: Les quatre pages, le coach et le menu
 ---
-- launchApp
+# Before the first point of the day, whatever the time on the Mac.
+- launchApp: { arguments: { NoopTime: "08:00" } }
 - assertVisible: "Voici ta journée jusqu'ici."
 - assertVisible: "Rien pour l'instant"
 - takeScreenshot: accueil
@@ -26,6 +27,7 @@ name: Les quatre pages, le coach et le menu
 - assertVisible: "Objectifs.*"
 - assertVisible: "Bracelet.*"
 - assertVisible: "Apple Santé.*"
+- assertVisible: "Langue.*"
 - takeScreenshot: menu
 - tapOn: "Réglages"
 - assertVisible: "Compte Noop"

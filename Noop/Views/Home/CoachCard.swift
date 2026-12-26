@@ -1,8 +1,33 @@
 import NoopCore
 import SwiftUI
 
-/// The advice of the day. Opens the coach.
+/// The point of the day, or its advice while there is none. Opens the coach.
 struct CoachCard: View {
+    var isLarge = true
+
+    @Environment(AppState.self) private var appState
+
+    var body: some View {
+        Group {
+            if let board = DayPointBoard(appState) {
+                if isLarge {
+                    DayPointCard(board: board)
+                } else {
+                    DayPointTile(board: board)
+                }
+            } else {
+                CoachAdviceCard(isLarge: isLarge)
+            }
+        }
+        // The live figures count the meals, even when no meal card is on the page.
+        .loadsMeals(on: appState.selectedDay.date, from: appState.nutrition)
+    }
+}
+
+/// The advice of the day. Half a row only has room for its title.
+private struct CoachAdviceCard: View {
+    let isLarge: Bool
+
     @Environment(AppState.self) private var appState
 
     var body: some View {
@@ -16,14 +41,16 @@ struct CoachCard: View {
             VStack(alignment: .leading, spacing: NoopTheme.Space.xs) {
                 CardHeader(title: String(localized: "Coach"), symbol: CoachLogo.symbol, tint: NoopTheme.Tints.neutral)
                 Text(verbatim: wording.title)
-                    .font(.title3.weight(.semibold))
+                    .font(isLarge ? .title3.weight(.semibold) : .headline)
                     .foregroundStyle(NoopTheme.textPrimary)
-                Text(verbatim: wording.reason)
-                    .font(.footnote)
-                    .foregroundStyle(NoopTheme.textSecondary)
+                if isLarge {
+                    Text(verbatim: wording.reason)
+                        .font(.footnote)
+                        .foregroundStyle(NoopTheme.textSecondary)
+                }
             }
             .multilineTextAlignment(.leading)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(maxWidth: .infinity, maxHeight: isLarge ? nil : .infinity, alignment: .topLeading)
             .noopCard()
         }
         .buttonStyle(.pressable)

@@ -4,6 +4,8 @@ import SwiftUI
 /// The night that ended on the day: time asleep and its phases, or why there is none.
 struct SleepNightCard: View {
     let day: DaySummary
+    /// Over the last nights, on the home card only.
+    var average: String?
 
     @Environment(AppState.self) private var appState
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -20,6 +22,10 @@ struct SleepNightCard: View {
                 DetailNote("Aucune nuit analysée pour ce jour.")
             } else {
                 noNight
+            }
+            if let average {
+                Hairline()
+                CardNote(average)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

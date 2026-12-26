@@ -1,14 +1,60 @@
 import NoopCore
 import SwiftUI
 
-/// The week of the selected day. Opens the history.
+/// Small: the time of the last 3 days. Large: the week of the selected day. Opens the history.
 struct SessionsCard: View {
+    var size = HomeCardSize.large
     var showsChart = true
 
     @Environment(AppState.self) private var appState
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
+        if size == .small {
+            small
+        } else {
+            week
+        }
+    }
+
+    private var small: some View {
+        let content = HomeCardContent(.sessions, .small, appState.selectedDay.date, appState)
+        let tint = content.figure == nil ? NoopTheme.Tints.empty : NoopTheme.Tints.activity
+        let empty = String(localized: "Aucune séance en 3 jours.")
+        return NavigationLink {
+            SessionsHistoryView()
+        } label: {
+            VStack(alignment: .leading, spacing: NoopTheme.Space.s) {
+                CardHeader(title: String(localized: "Séances"), symbol: "figure.run", tint: tint)
+                TileFigure(figure: content.figure.map { Figure(number: duration($0)) }, missing: empty)
+                if content.hasDays {
+                    DayBars(days: content.days, selected: content.date, color: tint.ink, spacing: NoopTheme.Space.xxs)
+                        .smallChart(.small)
+                    CardNote(String(localized: "en 3 jours"))
+                }
+            }
+            .multilineTextAlignment(.leading)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .noopTintedCard(tint)
+        }
+        .buttonStyle(.pressable)
+        .accessibilityElement(children: .ignore)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityLabel("Séances")
+        .accessibilityValue(
+            content.figure.map {
+                ["\(duration($0)) \(String(localized: "en 3 jours"))", content.spokenDays(duration)]
+                    .compactMap { $0 }.joined(separator: ". ")
+            } ?? empty
+        )
+    }
+
+    private func duration(_ minutes: Double) -> String {
+        SessionTime.duration(Int(minutes.rounded()))
+    }
+
+    @ViewBuilder
+    private var week: some View {
         let selected = appState.selectedDay.date
         let week = SessionHistory.week(containing: selected, in: appState.sessionEntries, today: LocalDay.today)
         let tint = week.entries.isEmpty ? NoopTheme.Tints.empty : NoopTheme.Tints.activity
@@ -35,7 +81,7 @@ struct SessionsCard: View {
                         .contentTransition(.numericText())
                     if showsChart && !dynamicTypeSize.isAccessibilitySize {
                         DayBars(
-                            days: week.days.map { ($0.date, $0.minutes > 0 ? Double($0.minutes) : nil) },
+                            days: week.days.map { TrendPoint(date: $0.date, value: $0.minutes > 0 ? Double($0.minutes) : nil) },
                             selected: selected, color: tint.ink
                         )
                     }
@@ -48,7 +94,7 @@ struct SessionsCard: View {
                 }
             }
             .multilineTextAlignment(.leading)
-            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            .frame(maxWidth: .infinity, minHeight: 44, maxHeight: .infinity, alignment: .topLeading)
             .noopTintedCard(tint)
         }
         .buttonStyle(.pressable)

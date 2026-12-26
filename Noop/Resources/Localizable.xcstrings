@@ -441,6 +441,26 @@
         }
       }
     },
+    "%lld derniers jours : %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last %lld days: %@"
+          }
+        }
+      }
+    },
+    "%lld dernières nuits : %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last %lld nights: %@"
+          }
+        }
+      }
+    },
     "%lld j" : {
       "localizations" : {
         "en" : {
@@ -841,12 +861,132 @@
         }
       }
     },
-    "Demi-largeur" : {
+    "Ajouter 500 pas" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Half width"
+            "value" : "Add 500 steps"
+          }
+        }
+      }
+    },
+    "au-dessus" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "over"
+          }
+        }
+      }
+    },
+    "Aucun repas noté aujourd'hui." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No meal logged today."
+          }
+        }
+      }
+    },
+    "Aucun repas noté pour l'instant." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No meal logged so far."
+          }
+        }
+      }
+    },
+    "Aucune séance en 3 jours." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No session in 3 days."
+          }
+        }
+      }
+    },
+    "Calories brûlées" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Calories burned"
+          }
+        }
+      }
+    },
+    "Calories mangées" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Calories eaten"
+          }
+        }
+      }
+    },
+    "Calories restantes" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Calories left"
+          }
+        }
+      }
+    },
+    "Choisis entre 1 000 et 50 000 pas." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose between 1,000 and 50,000 steps."
+          }
+        }
+      }
+    },
+    "Côté calories, tu es à ton objectif." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On calories, you are at your goal."
+          }
+        }
+      }
+    },
+    "de protéines" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "of protein"
+          }
+        }
+      }
+    },
+    "de quoi bien manger" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "room to eat well"
+          }
+        }
+      }
+    },
+    "de sommeil" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "of sleep"
           }
         }
       }
@@ -861,12 +1001,212 @@
         }
       }
     },
+    "en 3 jours" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "over 3 days"
+          }
+        }
+      }
+    },
+    "environ %@ de marche" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "about %@ of walking"
+          }
+        }
+      }
+    },
+    "Grande taille" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Large size"
+          }
+        }
+      }
+    },
+    "Grande taille : %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Large size: %@"
+          }
+        }
+      }
+    },
+    "Il te reste %@ et %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You still have %1$@ and %2$@."
+          }
+        }
+      }
+    },
+    "Il te reste %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You still have %@."
+          }
+        }
+      }
+    },
+    "L'objectif de pas, ce sont tes pas habituels." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The step goal is your usual steps."
+          }
+        }
+      }
+    },
+    "La carte Coach de l'accueil montre le dernier point. La notification dit seulement qu'il est prêt, sans chiffre." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The Coach card on the home page shows the latest check-in. The notification only says it is ready, without figures."
+          }
+        }
+      }
+    },
+    "La journée commence. Voici ce qui t'attend." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The day is starting. Here is what it holds."
+          }
+        }
+      }
+    },
+    "Le bilan de la journée." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The summary of the day."
+          }
+        }
+      }
+    },
+    "Le coach répond dans la langue de ton message." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The coach answers in the language of your message."
+          }
+        }
+      }
+    },
+    "Le point de %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ check-in"
+          }
+        }
+      }
+    },
+    "Les chiffres sont calculés sur l'iPhone. Connecté à ton serveur, la phrase vient de lui : les chiffres du jour lui sont alors envoyés." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The figures are worked out on the iPhone. When you are connected to your server, the sentence comes from it: the figures of the day are then sent to it."
+          }
+        }
+      }
+    },
+    "Les notifications de Noop sont refusées. Autorise-les dans les réglages d'iOS." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noop notifications are turned off. Allow them in the iOS settings."
+          }
+        }
+      }
+    },
+    "Les objectifs de calories et de macros sont gardés dans ton compte Noop." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Calorie and macro goals are kept in your Noop account."
+          }
+        }
+      }
+    },
+    "Les pas, calories et protéines qu'il te reste." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The steps, calories and protein you have left."
+          }
+        }
+      }
+    },
+    "Les quatre points" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The four check-ins"
+          }
+        }
+      }
+    },
+    "Les quatre points de ce jour" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The four check-ins of that day"
+          }
+        }
+      }
+    },
+    "Les quatre points du jour" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Today's four check-ins"
+          }
+        }
+      }
+    },
     "Macros" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Macros"
+          }
+        }
+      }
+    },
+    "Me prévenir" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notify me"
           }
         }
       }
@@ -881,12 +1221,212 @@
         }
       }
     },
-    "Pleine largeur" : {
+    "Moyenne sur %lld jours notés" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Full width"
+            "value" : "Average over %lld logged days"
+          }
+        }
+      }
+    },
+    "Moyenne sur %lld jours notés : %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Average over %lld logged days: %@"
+          }
+        }
+      }
+    },
+    "Moyenne sur %lld nuits : %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Average over %lld nights: %@"
+          }
+        }
+      }
+    },
+    "Non merci" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No thanks"
+          }
+        }
+      }
+    },
+    "Objectif atteint" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Goal reached"
+          }
+        }
+      }
+    },
+    "Objectif par jour" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Daily goal"
+          }
+        }
+      }
+    },
+    "Oui" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yes"
+          }
+        }
+      }
+    },
+    "pas" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "steps"
+          }
+        }
+      }
+    },
+    "Pas encore l'heure" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not time yet"
+          }
+        }
+      }
+    },
+    "Pas par jour" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Steps a day"
+          }
+        }
+      }
+    },
+    "Pas restants" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Steps left"
+          }
+        }
+      }
+    },
+    "pas restants" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "steps left"
+          }
+        }
+      }
+    },
+    "pas sur %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "steps of %@"
+          }
+        }
+      }
+    },
+    "Pesé le %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weighed on %@"
+          }
+        }
+      }
+    },
+    "Petite taille" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Small size"
+          }
+        }
+      }
+    },
+    "Petite taille : %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Small size: %@"
+          }
+        }
+      }
+    },
+    "Point manqué" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Missed check-in"
+          }
+        }
+      }
+    },
+    "Points du jour" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Daily check-ins"
+          }
+        }
+      }
+    },
+    "Protéines mangées" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Protein eaten"
+          }
+        }
+      }
+    },
+    "Protéines restantes" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Protein left"
+          }
+        }
+      }
+    },
+    "Rappels" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reminders"
           }
         }
       }
@@ -901,6 +1441,26 @@
         }
       }
     },
+    "restantes" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "left"
+          }
+        }
+      }
+    },
+    "Retirer 500 pas" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove 500 steps"
+          }
+        }
+      }
+    },
     "Retirer de l'accueil" : {
       "localizations" : {
         "en" : {
@@ -911,12 +1471,182 @@
         }
       }
     },
+    "Revenir à mes pas habituels" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Back to my usual steps"
+          }
+        }
+      }
+    },
+    "sur %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "of %@"
+          }
+        }
+      }
+    },
+    "sur %@ g de protéines" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "of %@ g of protein"
+          }
+        }
+      }
+    },
     "Sur l'accueil, appuie longuement sur une carte pour la déplacer, changer sa taille ou la retirer." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "On Home, press and hold a card to move it, resize it or remove it."
+          }
+        }
+      }
+    },
+    "Ta nuit a été courte : vas-y à ton rythme aujourd'hui." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It was a short night: go at your own pace today."
+          }
+        }
+      }
+    },
+    "Ta nuit, et ce qui t'attend dans la journée." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your night, and what the day holds."
+          }
+        }
+      }
+    },
+    "Te prévenir à chaque point ?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notify you at each check-in?"
+          }
+        }
+      }
+    },
+    "Tes calories dépassent l'objectif." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your calories are over the goal."
+          }
+        }
+      }
+    },
+    "Tes calories sont restées sous l'objectif." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your calories stayed under the goal."
+          }
+        }
+      }
+    },
+    "Tes calories sont à l'objectif." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your calories are at the goal."
+          }
+        }
+      }
+    },
+    "Tes pas habituels" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your usual steps"
+          }
+        }
+      }
+    },
+    "Tes pas habituels : %@ par jour." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your usual steps: %@ a day."
+          }
+        }
+      }
+    },
+    "Tes pas habituels seront connus après une semaine de mesures." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your usual steps will be known after a week of readings."
+          }
+        }
+      }
+    },
+    "Tes pas sont faits." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your steps are done."
+          }
+        }
+      }
+    },
+    "Tes pas sont faits. Il te reste %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your steps are done. You still have %@."
+          }
+        }
+      }
+    },
+    "Ton objectif de pas est atteint." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You reached your step goal."
+          }
+        }
+      }
+    },
+    "Ton objectif de pas n'est pas atteint aujourd'hui." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your step goal is not reached today."
+          }
+        }
+      }
+    },
+    "Ton point est prêt." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your check-in is ready."
           }
         }
       }
@@ -937,6 +1667,86 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Remove all"
+          }
+        }
+      }
+    },
+    "Tu es au-dessus de ton objectif calorique." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You are over your calorie goal."
+          }
+        }
+      }
+    },
+    "un dîner léger" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "a light dinner"
+          }
+        }
+      }
+    },
+    "un repas léger" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "a light meal"
+          }
+        }
+      }
+    },
+    "un vrai dîner" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "a proper dinner"
+          }
+        }
+      }
+    },
+    "une marche de %lld minutes" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "a %lld-minute walk"
+          }
+        }
+      }
+    },
+    "Voici le bilan de ta journée." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Here is the summary of your day."
+          }
+        }
+      }
+    },
+    "Voici où tu en es." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Here is where you are."
+          }
+        }
+      }
+    },
+    "À %@, tu as d'habitude %@ pas. Tu en avais %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "By %1$@ you usually have %2$@ steps. You had %3$@."
           }
         }
       }
@@ -4391,22 +5201,22 @@
         }
       }
     },
-    "L'app et le coach en anglais." : {
+    "L'app en anglais." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The app and the coach in English."
+            "value" : "The app in English."
           }
         }
       }
     },
-    "L'app et le coach en français." : {
+    "L'app en français." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The app and the coach in French."
+            "value" : "The app in French."
           }
         }
       }

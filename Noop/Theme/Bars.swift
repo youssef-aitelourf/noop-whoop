@@ -119,67 +119,13 @@ struct RangeBar: View {
     }
 }
 
-/// A few days as small bars in a tile. A day without data stays empty.
-struct MiniBars: View {
-    let values: [Double?]
-    /// One per value; the last one repeats if there are fewer.
-    let colors: [Color]
-    /// The last day filled, the others outlined.
-    var highlightsLast = true
-    /// Full height. The highest value when nil.
-    var maximum: Double?
-    /// Under each bar, such as the initial of the day.
-    var labels: [String] = []
-    var height: CGFloat = 56
-
-
-    var body: some View {
-        let top = maximum ?? values.compactMap { $0 }.max() ?? 0
-        HStack(alignment: .bottom, spacing: NoopTheme.Space.xs) {
-            ForEach(Array(values.enumerated()), id: \.offset) { index, value in
-                let isLast = index == values.count - 1
-                VStack(spacing: NoopTheme.Space.xxs) {
-                    bar(value, of: top, color: color(at: index), isFilled: !highlightsLast || isLast)
-                    if labels.indices.contains(index) {
-                        Text(verbatim: labels[index])
-                            .font(.footnote.weight(highlightsLast && isLast ? .bold : .regular))
-                            .foregroundStyle(isLast ? NoopTheme.textPrimary : NoopTheme.textSecondary)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.5)
-                    }
-                }
-                .frame(maxWidth: .infinity)
-            }
-        }
-        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
-        .accessibilityHidden(true)
-    }
-
-    private func color(at index: Int) -> Color {
-        colors.indices.contains(index) ? colors[index] : colors.last ?? NoopTheme.textPrimary
-    }
-
-    private func bar(_ value: Double?, of top: Double, color: Color, isFilled: Bool) -> some View {
-        let shape = RoundedRectangle(cornerRadius: NoopTheme.Radius.bar, style: .continuous)
-        return Color.clear
-            .frame(height: height)
-            .overlay(alignment: .bottom) {
-                if let value, top > 0 {
-                    shape
-                        .fill(isFilled ? color : .clear)
-                        .overlay { shape.strokeBorder(color, lineWidth: NoopTheme.outlineWidth) }
-                        .frame(height: max(6, height * clamped(value / top)))
-                }
-            }
-            .frame(maxWidth: 14)
-    }
-}
-
 /// A short trend in a tile, broken where a day has no data, today as a dot.
 struct MiniLine: View {
     let values: [Double?]
     var color: Color = NoopTheme.textPrimary
     var height: CGFloat = 36
+    /// Each point in the middle of an equal column, over the letter of its day.
+    var isInColumns = false
 
     private nonisolated static let dot: CGFloat = 8
 
@@ -193,7 +139,9 @@ struct MiniLine: View {
                 // A flat series runs through the middle.
                 let y = high > low ? (value - low) / (high - low) : 0.5
                 return CGPoint(
-                    x: inset + x * (size.width - Self.dot),
+                    x: isInColumns
+                        ? (Double(index) + 0.5) / Double(values.count) * size.width
+                        : inset + x * (size.width - Self.dot),
                     y: size.height - inset - y * (size.height - Self.dot)
                 )
             }

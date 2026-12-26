@@ -133,8 +133,9 @@ final class CoachServerTests: XCTestCase {
             "\n\n_Note : Limite de messages au coach atteinte pour aujourd'hui. Reviens demain. Réponse générée"
         ), message.content)
 
-        let english = await AppLanguage.$override.withValue(.english) {
-            await reply { _, _ in throw NoopServerError.refused(status: 503, message: "Le coach n'est pas activé sur ton serveur.") }
+        // An English question, in the app in French.
+        let english = await reply("How did I sleep?") { _, _ in
+            throw NoopServerError.refused(status: 503, message: "Le coach n'est pas activé sur ton serveur.")
         }
         XCTAssertTrue(english.content.contains("\n\n_Note: The coach is not enabled on your server."), english.content)
     }

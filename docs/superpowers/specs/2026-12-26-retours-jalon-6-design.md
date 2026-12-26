@@ -1,6 +1,6 @@
 # Feedback after 0.1.60, then insights
 
-Status: approved by Youssef on 2026-12-26. Lot A is built, not released yet; lots B and C wait. Replaces the "Insights" part of `2026-12-26-couleurs-design.md`.
+Status: approved by Youssef on 2026-12-26. Lot A is released (0.1.62). Lots B and C are built together, on his request, not released yet. Replaces the "Insights" part of `2026-12-26-couleurs-design.md`.
 
 ## What he asked
 
@@ -28,6 +28,8 @@ Also in lot A, asked on 2026-12-26: `NutritionSummary` gets shorter on the Nutri
 **B. Two sizes.** Every home card has a small and a large size with its own data: small is one figure and at most 3 days, large is 7 days and the detail. Content is built in `NoopCore`, apart from the views, so that a widget can reuse it. `resizedCards` keeps working. No widget yet: it needs an app extension and shared storage, to be tried with SideStore first.
 
 **C. The four moments.** One card on Accueil: a sentence, then the figures (steps, kcal and protein left; at 9:30 the night; at 22:00 the summary of the day). The iPhone computes, the AI only words, once per moment, when the app is opened after it. Without AI, a sentence computed on the iPhone. Steps need a goal: added to Objectifs, else his usual steps. A local notification at each moment, which can be turned off; iOS does not let the app compute in the background at a set time, so it says the summary is ready, without figures. Each moment saves its steps and kcal: the base for learning the routine.
+
+How C was built (2026-12-26): the Coach card of Accueil becomes the point; before 9:30, or without a figure, it keeps the advice of the day. The figures of the current moment stay live. So the AI writes no digit, and its sentence gives way to a computed one as soon as the situation it was written for changes. Moments missed in the last 7 days only get their steps, read back from the pedometer. The points are part of the backup, 180 days. The four times are 9:30, 12:30, 17:00 and 22:00, on the iPhone's clock. The large weight card keeps its 30-day line: weigh-ins are too rare for 7 days.
 
 ## Not now
 

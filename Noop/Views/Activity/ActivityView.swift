@@ -14,14 +14,14 @@ struct ActivityView: View {
             ScrollView {
                 VStack(spacing: NoopTheme.Space.m) {
                     SharedDaySwitcher()
-                    DataTile(tile: .calories, stepsAuthorized: stepsAuthorized, showsWeek: true)
+                    DataTile(tile: .calories, size: .large, stepsAuthorized: stepsAuthorized)
                     SessionsCard()
                     Button("Ajouter une séance") {
                         editing = SessionEditing(date: appState.selectedDay.date, session: nil)
                     }
                     .buttonStyle(.noopSecondary)
                     stepsAndStrain
-                    DataTile(tile: .weight, stepsAuthorized: stepsAuthorized)
+                    DataTile(tile: .weight, size: .large, stepsAuthorized: stepsAuthorized)
                 }
                 .padding(.horizontal, NoopTheme.Space.screen)
                 .padding(.bottom, NoopTheme.Space.m)

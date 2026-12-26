@@ -105,6 +105,10 @@ private struct StepsSummary: View {
             }
             .accessibilityElement(children: .combine)
 
+            if let goal = appState.stepGoalInUse {
+                StepGoalRow(goal: goal)
+            }
+
             TrendSection(
                 series: .tile(.steps, title: VitalsTile.steps.title, startsAtZero: true) {
                     appState.tileHistory(.steps, shown: date)
@@ -118,6 +122,44 @@ private struct StepsSummary: View {
             )
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// The goal the days are measured against.
+private struct StepGoalRow: View {
+    let goal: StepGoal
+
+    var body: some View {
+        let title = goal.isUsual ? String(localized: "Tes pas habituels") : String(localized: "Objectif par jour")
+        let value = VitalsTile.steps.format(Double(goal.steps))
+        VStack(spacing: 0) {
+            Hairline()
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: NoopTheme.Space.s) {
+                    Text(verbatim: title).fixedSize()
+                    Spacer(minLength: 0)
+                    figure(value)
+                }
+                VStack(alignment: .leading, spacing: NoopTheme.Space.xxs) {
+                    Text(verbatim: title)
+                    figure(value)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .font(.subheadline)
+            .foregroundStyle(NoopTheme.textPrimary)
+            .padding(.vertical, NoopTheme.Space.s)
+            Hairline()
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(title)
+        .accessibilityValue(value)
+    }
+
+    private func figure(_ value: String) -> some View {
+        Text(verbatim: value)
+            .fontWeight(.semibold)
+            .monospacedDigit()
     }
 }
 

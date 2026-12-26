@@ -1,0 +1,33 @@
+appId: com.youssefaitelourf.noop
+name: Les quatre points du jour
+---
+# Before the first one, the advice of the day.
+- launchApp: { arguments: { NoopTime: "08:00" } }
+- assertNotVisible: "Le point de.*"
+# In the afternoon: the live figures, the usual steps, and the earlier points.
+- launchApp: { arguments: { NoopTime: "17:04" } }
+- assertVisible: "Le point de.17.h"
+- assertVisible: "Les quatre points du jour"
+- takeScreenshot: point-17h
+- tapOn: "9.h.30"
+- assertVisible: "Le point de.9.h.30"
+- tapOn: "17.h"
+- assertVisible: "Le point de.17.h"
+# The reminders are offered once.
+- assertVisible: "Te prévenir à chaque point ?"
+- tapOn: "Non merci"
+- assertNotVisible: "Te prévenir à chaque point ?"
+# The coach opens from the card.
+- tapOn: "Le point de.17.h"
+- tapOn: "Fermer"
+# A step goal of one's own, which survives a restart.
+- tapOn: "Menu"
+- tapOn: "Objectifs.*"
+- tapOn: "Ajouter 500 pas"
+- takeScreenshot: objectif
+- tapOn: "Enregistrer"
+- assertVisible: "Revenir à mes pas habituels"
+- launchApp: { arguments: { NoopTime: "22:10" } }
+- assertVisible: "Le point de.22.h"
+- assertNotVisible: "Te prévenir à chaque point ?"
+- takeScreenshot: point-22h

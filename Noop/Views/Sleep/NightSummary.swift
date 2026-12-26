@@ -4,6 +4,7 @@ import SwiftUI
 /// What is known of one night: from a WHOOP score, else from the durations of Apple Health.
 struct NightSummary {
     struct Phase: Identifiable {
+        let kind: HomeCardContent.Part.Kind
         let name: String
         let milli: Int
         let color: Color
@@ -37,11 +38,11 @@ struct NightSummary {
             return nil
         }
         phases = [
-            deep.map { Phase(name: String(localized: "Profond"), milli: $0, color: NoopTheme.sleepLavender) },
-            rem.map { Phase(name: String(localized: "Paradoxal"), milli: $0, color: NoopTheme.strainCyan) },
-            light.map { Phase(name: String(localized: "Léger"), milli: $0, color: NoopTheme.sleepLavender.opacity(0.45)) },
+            deep.map { Phase(kind: .deep, name: String(localized: "Profond"), milli: $0, color: NoopTheme.sleepLavender) },
+            rem.map { Phase(kind: .rem, name: String(localized: "Paradoxal"), milli: $0, color: NoopTheme.strainCyan) },
+            light.map { Phase(kind: .light, name: String(localized: "Léger"), milli: $0, color: NoopTheme.sleepLavender.opacity(0.45)) },
         ].compactMap { $0 }
-        awake = awakeMilli.map { Phase(name: String(localized: "Éveillé"), milli: $0, color: NoopTheme.textMuted) }
+        awake = awakeMilli.map { Phase(kind: .awake, name: String(localized: "Éveillé"), milli: $0, color: NoopTheme.textMuted) }
     }
 
     private static func milli(_ minutes: Double) -> Int { Int(minutes * 60_000) }

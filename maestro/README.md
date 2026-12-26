@@ -1,6 +1,6 @@
 # UI flows
 
-Eight flows that [Maestro](https://maestro.dev) plays in the iOS simulator, before a release.
+Nine flows that [Maestro](https://maestro.dev) plays in the iOS simulator, before a release.
 
 ```bash
 brew install openjdk@17 mobile-dev-inc/tap/maestro uv xcodegen
@@ -17,6 +17,10 @@ maestro/run.sh
 | 6-repas | Signing in, searching a food, adding it and deleting it; the + of a meal adds into that meal |
 | 7-grand-texte | Dark with the largest text |
 | 8-anglais | The app in English |
+| 9-points | The points of the day at 17:00 and 22:00, an earlier one, the reminders declined, a step goal kept |
+
+`-NoopTime 17:04` starts a Debug build at that time, for the points of the day only.
+
 
 - `run.sh` creates its own simulator, "Noop Tests", and its own local server. Every flow starts from the same made-up
   data (`seed.py`). Never put real data here: this repository is public.

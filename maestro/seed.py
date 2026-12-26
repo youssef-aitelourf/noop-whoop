@@ -38,6 +38,13 @@ def session(ago, sport, minutes):
     }
 
 
+def points(ago):
+    """What the points of a past day kept: the steps at each moment, and one sentence never asked."""
+    steps = [1200, 3100, 5600, 8200]
+    moments = ["morning", "midday", "afternoon", "evening"]
+    return [{"moment": m, "steps": n + ago * 10, "stepGoal": 8000, "takenAt": stamp(ago, 20)} for m, n in zip(moments, steps)]
+
+
 state = {
     "mode": "phone", "scenario": "balanced", "aiProvider": "auto", "aiModel": "",
     "whoopRedirectUri": "noop://callback", "journal": {}, "coachMessages": [], "journalEnabled": False,
@@ -46,6 +53,8 @@ state = {
     "weights": [{"date": day(ago), "kilograms": round(74 + ago / 70, 1)} for ago in range(112, -1, -7)],
     # Running yesterday, weights before: today starts empty.
     "sessions": [session(8, 45, 50), session(3, 45, 60), session(1, 0, 40)],
+    # Yesterday and before; today's morning too, midday was missed.
+    "dayPoints": {**{day(ago): points(ago) for ago in range(1, 7)}, day(0): points(0)[:1]},
     "realDataSince": stamp(130, 8),
 }
 goal = {"startDate": day(100), "kcal": 2150, "protein": 140, "netCarbs": 240, "fat": 70}

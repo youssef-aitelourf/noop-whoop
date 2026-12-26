@@ -62,11 +62,11 @@ final class LocalizationTests: XCTestCase {
         let snapshot = snapshot
 
         let french = service.buildSystemPrompt(snapshot: snapshot, selectedDate: snapshot.latestDay.date)
-        XCTAssertTrue(french.contains("Réponds exclusivement en français"))
+        XCTAssertTrue(french.contains("Réponds en français"))
 
         inEnglish {
             let english = service.buildSystemPrompt(snapshot: snapshot, selectedDate: snapshot.latestDay.date)
-            XCTAssertTrue(english.contains("Answer only in English"))
+            XCTAssertTrue(english.contains("Answer in English"))
             XCTAssertTrue(english.contains("=== SELECTED DAY (\(snapshot.latestDay.date)) ==="))
             XCTAssertFalse(english.contains("français"))
             XCTAssertFalse(english.contains("Séance"))

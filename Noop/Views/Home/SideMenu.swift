@@ -30,7 +30,7 @@ struct SideMenuToolbarItem: ToolbarContent {
 
 /// A page the menu opens.
 enum MenuPage: Identifiable {
-    case journal, goals, strap, health
+    case journal, goals, strap, health, language
 
     var id: Self { self }
 }
@@ -85,6 +85,8 @@ private struct SideMenuPanel: View {
                     row("Bracelet", symbol: "applewatch", value: appState.strapStatus.state.label) { open(.strap) }
                     Hairline()
                     row("Apple Santé", symbol: "heart.text.square", value: appState.healthKitValue) { open(.health) }
+                    Hairline()
+                    row("Langue", symbol: "globe", value: LanguagePreference.stored.title) { open(.language) }
                     Spacer(minLength: NoopTheme.Space.xl)
                     row("Réglages", symbol: "slider.horizontal.3", value: "") { appState.showSettings = true }
                 }
@@ -185,10 +187,10 @@ struct MenuPageView: View {
     private var content: some View {
         switch page {
         case .journal: JournalSettingsView()
-        case .goals:
-            if appState.nutrition.isConnected { GoalsSettingsView() } else { NoopAccountSettingsView() }
+        case .goals: GoalsSettingsView()
         case .strap: StrapSettingsView()
         case .health: HealthKitSettingsView()
+        case .language: LanguageSettingsView()
         }
     }
 }

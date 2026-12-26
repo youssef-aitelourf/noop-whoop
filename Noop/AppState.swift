@@ -78,6 +78,18 @@ final class AppState {
     private(set) var homeCards: [HomeCard] = HomeCard.defaults
     /// The ones the user gave their other width.
     private(set) var resizedCards: Set<HomeCard> = []
+    /// Steps a day, chosen by the user.
+    private(set) var stepGoal: Int?
+    /// The points of the day, saved as they are taken. Written by `AppState+Points`.
+    var dayPoints: DayPointHistory = [:]
+    /// Nil: not asked yet.
+    var pointReminders: Bool?
+    /// Moves when a moment passes, so that the card follows while the app stays open.
+    var pointClock = Date()
+    /// Counts the reminders touched, so that the screens over the home page close.
+    var reminderTaps = 0
+    /// One reading of a point at a time.
+    @ObservationIgnored var pointTask: Task<Void, Never>?
     private(set) var journalEnabled = false
     private(set) var metersByDay: [String: Double] = [:]
     /// Entered by the user. Nil: estimated with the age.
@@ -274,6 +286,9 @@ final class AppState {
         self.stepsByDay = persisted.stepsByDay ?? [:]
         self.homeCards = HomeCard.visible(saved: persisted.homeCards, tiles: persisted.vitalsTiles)
         self.resizedCards = Set((persisted.resizedCards ?? []).compactMap(HomeCard.init))
+        self.stepGoal = persisted.stepGoal
+        self.dayPoints = (persisted.dayPoints ?? [:]).pruned(today: LocalDay.today)
+        self.pointReminders = persisted.pointReminders
         self.journalEnabled = persisted.journalEnabled ?? false
         self.metersByDay = persisted.metersByDay ?? [:]
         self.maxHeartRate = persisted.maxHeartRate
@@ -815,6 +830,12 @@ final class AppState {
         StrapBody(profile: nutrition.profile, kilograms: weights.last?.kilograms, maxHeartRate: maxHeartRate)
     }
 
+    /// Nil goes back to the usual steps.
+    func setStepGoal(_ steps: Int?) {
+        stepGoal = steps
+        persist()
+    }
+
     /// Nil goes back to the estimate.
     func setMaxHeartRate(_ beats: Int?) {
         if let beats, !MaxHeartRate.validRange.contains(beats) { return }
@@ -1169,6 +1190,7 @@ final class AppState {
         coachDraft = ""
         proposalFailures = [:]
         attemptedDeletions = []
+        dayPoints = dayPoints.withoutAccountData()
         persist()
     }
 
@@ -1581,7 +1603,10 @@ final class AppState {
             dayActivity: dayActivity?.rawValue,
             energyCorrection: energyCorrection,
             homeCards: homeCards.map(\.rawValue),
-            resizedCards: savedResizedCards
+            resizedCards: savedResizedCards,
+            stepGoal: stepGoal,
+            dayPoints: dayPoints,
+            pointReminders: pointReminders
         )
     }
 
@@ -1604,7 +1629,7 @@ final class AppState {
                 // With a calibration, the answer it was computed with goes along, even the default one.
                 dayActivity: (dayActivity ?? (energyCorrection == nil ? nil : .seated))?.rawValue,
                 maxHeartRate: maxHeartRate, calibration: energyCorrection, homeCards: homeCards.map(\.rawValue),
-                resizedCards: savedResizedCards
+                resizedCards: savedResizedCards, stepGoal: stepGoal, dayPoints: dayPoints
             ),
             whoopDays: hasWhoopData ? snapshot.days : nil
         )
@@ -1624,6 +1649,11 @@ final class AppState {
         if let tiles = data.tiles {
             homeCards = HomeCard.visible(saved: tiles.homeCards, tiles: tiles.tiles)
             if let resized = tiles.resizedCards { resizedCards = Set(resized.compactMap(HomeCard.init)) }
+            if let goal = tiles.stepGoal { stepGoal = goal }
+            // Taking the whole copy replaces the points; otherwise the two are put together.
+            if let points = tiles.dayPoints {
+                dayPoints = (replacingSteps ? points : dayPoints.merging(restored: points)).pruned(today: LocalDay.today)
+            }
             journalEnabled = tiles.journalEnabled
             // Older copies do not have these: the iPhone's own values stay.
             if let activity = tiles.dayActivity.flatMap(DayActivity.init) {

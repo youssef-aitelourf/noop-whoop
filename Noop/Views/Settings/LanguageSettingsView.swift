@@ -23,8 +23,8 @@ extension LanguagePreference {
     var detail: String {
         switch self {
         case .system: String(localized: "Suit la langue de ton iPhone.")
-        case .french: String(localized: "L'app et le coach en français.")
-        case .english: String(localized: "L'app et le coach en anglais.")
+        case .french: String(localized: "L'app en français.")
+        case .english: String(localized: "L'app en anglais.")
         }
     }
 }
@@ -44,6 +44,7 @@ struct LanguageSettingsView: View {
                     selection = preference
                 }
             }
+            SettingsNote("Le coach répond dans la langue de ton message.")
             if selection != LanguagePreference.atLaunch {
                 SettingsNote("Ferme puis rouvre Noop pour changer de langue.")
             }

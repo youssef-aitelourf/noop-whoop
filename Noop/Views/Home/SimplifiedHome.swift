@@ -37,9 +37,9 @@ struct SimplifiedHome: View {
                 case .coach: CoachCard().homeCardMenu(card, canResize: false)
                 // Large and without the week chart, like the rest of this screen.
                 case .sessions: SessionsCard(showsChart: false).homeCardMenu(card, canResize: false)
-                case .meals: MealsCard().homeCardMenu(card, canResize: false)
-                case .night: NightCard().homeCardMenu(card, canResize: false)
-                case .macros: MacrosCard().homeCardMenu(card, canResize: false)
+                case .meals: MealsCard(size: .large, showsHistory: false).homeCardMenu(card, canResize: false)
+                case .night: NightCard(showsAverage: false).homeCardMenu(card, canResize: false)
+                case .macros: MacrosCard(showsHistory: false).homeCardMenu(card, canResize: false)
                 default: EmptyView()
                 }
             }

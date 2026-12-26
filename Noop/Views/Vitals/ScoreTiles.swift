@@ -46,8 +46,8 @@ struct ScoreLink<Label: View>: View {
     }
 }
 
-/// Recovery or sleep over the whole width, with the 7 days up to `date`.
-struct WideScoreTile: View {
+/// A score over the whole row: its state, the 7 days up to `date` and their average.
+struct LargeScoreTile: View {
     let metric: VitalsMetric
     let date: String
 
@@ -55,37 +55,27 @@ struct WideScoreTile: View {
 
     var body: some View {
         let summary = ScoreSummary(metric, appState: appState, date: date)
-        let nights = metric == .sleep ? LastNights(appState, ending: date) : nil
-        let week = metric == .recovery ? appState.trend(for: .recovery, days: 7, ending: date) : []
+        let content = HomeCardContent(HomeCard(metric), .large, date, appState)
+        let average = content.averageText(metric.dayText)
         ScoreLink(metric: metric) {
-            HStack(alignment: .bottom, spacing: NoopTheme.Space.m) {
-                VStack(alignment: .leading, spacing: NoopTheme.Space.xs) {
-                    CardHeader(title: metric.title, symbol: metric.symbol, tint: summary.tint)
-                    TileFigure(figure: summary.figure, missing: summary.missing, size: .hero)
-                    if let state = summary.state {
-                        StateMark(state)
-                            .font(.subheadline.weight(.semibold))
+            VStack(alignment: .leading, spacing: NoopTheme.Space.s) {
+                CardHeader(title: metric.title, symbol: metric.symbol, tint: summary.tint)
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .lastTextBaseline, spacing: NoopTheme.Space.m) {
+                        TileFigure(figure: summary.figure, missing: summary.missing, size: .hero)
+                        Spacer(minLength: 0)
+                        detail(summary, alignment: .trailing)
                     }
-                    if let note = summary.note {
-                        Text(verbatim: note)
-                            .font(.footnote)
-                            .foregroundStyle(NoopTheme.textSecondary)
+                    VStack(alignment: .leading, spacing: NoopTheme.Space.xs) {
+                        TileFigure(figure: summary.figure, missing: summary.missing, size: .hero)
+                        detail(summary, alignment: .leading)
                     }
                 }
-                .layoutPriority(1)
-                Spacer(minLength: 0)
-                if let nights {
-                    nights.bars(spacing: NoopTheme.Space.xxs)
-                        .frame(maxWidth: 170)
-                } else if week.contains(where: { $0.value != nil }) {
-                    MiniBars(
-                        values: week.map(\.value),
-                        colors: week.map { $0.value.map { NoopTheme.recoveryColor(for: $0) } ?? NoopTheme.background },
-                        maximum: 100,
-                        labels: week.map { DayKey.format($0.date, .dateTime.weekday(.narrow)) },
-                        height: 84
-                    )
-                    .frame(maxWidth: 170)
+                if content.hasDays {
+                    ScoreBars(content: content)
+                }
+                if let average {
+                    CardNote(average)
                 }
             }
             .multilineTextAlignment(.leading)
@@ -93,56 +83,111 @@ struct WideScoreTile: View {
             .noopTintedCard(summary.tint)
         }
         .accessibilityLabel(metric.title)
-        .accessibilityValue([summary.spoken, nights?.spoken].compactMap { $0 }.joined(separator: ". "))
+        .accessibilityValue(
+            [summary.spoken, content.spokenDays(metric.dayText), average].compactMap { $0 }.joined(separator: ". ")
+        )
+    }
+
+    private func detail(_ summary: ScoreSummary, alignment: HorizontalAlignment) -> some View {
+        VStack(alignment: alignment, spacing: NoopTheme.Space.xxs) {
+            if let state = summary.state {
+                StateMark(state)
+                    .font(.subheadline.weight(.semibold))
+            }
+            if let note = summary.note {
+                CardNote(note)
+            }
+        }
     }
 }
 
-/// A score on half a row.
+/// A score on half a row: the figure and 3 days.
 struct ScoreTile: View {
     let metric: VitalsMetric
 
     @Environment(AppState.self) private var appState
 
     var body: some View {
-        let summary = ScoreSummary(metric, appState: appState, date: appState.selectedDay.date)
-        let nights = metric == .sleep ? LastNights(appState, ending: appState.selectedDay.date) : nil
+        let date = appState.selectedDay.date
+        let summary = ScoreSummary(metric, appState: appState, date: date)
+        let content = HomeCardContent(HomeCard(metric), .small, date, appState)
+        // Only the recovery says its state: the strain and the night have their figure.
+        let state = metric == .recovery ? summary.state : nil
         ScoreLink(metric: metric) {
             VStack(alignment: .leading, spacing: NoopTheme.Space.s) {
                 CardHeader(title: metric.title, symbol: metric.symbol, tint: summary.tint)
                 TileFigure(figure: summary.figure, missing: summary.missing)
-                if let nights {
-                    nights.bars(spacing: NoopTheme.Space.xxs)
-                } else if let fraction = summary.fraction {
-                    NotchBar(fraction: fraction, color: summary.tint.ink, target: summary.target)
+                if let state {
+                    StateMark(state)
+                        .font(.footnote.weight(.semibold))
                 }
-                if let note = summary.note {
-                    Text(verbatim: note)
-                        .font(.footnote)
-                        .foregroundStyle(NoopTheme.textSecondary)
+                if content.hasDays {
+                    ScoreBars(content: content)
+                        .smallChart(.small)
                 }
             }
+            .multilineTextAlignment(.leading)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .noopTintedCard(summary.tint)
         }
         .accessibilityLabel(metric.title)
-        .accessibilityValue([summary.spoken, nights?.spoken].compactMap { $0 }.joined(separator: ". "))
+        .accessibilityValue(
+            [summary.figure?.text ?? summary.missing, state?.word, content.spokenDays(metric.dayText)]
+                .compactMap { $0 }.joined(separator: ". ")
+        )
+    }
+}
+
+/// The days of a score: recovery in the colors of its zones, strain over 21, sleep in time slept.
+private struct ScoreBars: View {
+    let content: HomeCardContent
+
+    var body: some View {
+        DayBars(
+            days: content.days, selected: content.date, color: color,
+            valueColor: content.card == .recovery ? { NoopTheme.recoveryColor(for: $0) } : nil,
+            maximum: maximum, spacing: content.size == .large ? NoopTheme.Space.xs : NoopTheme.Space.xxs
+        )
+    }
+
+    private var color: Color {
+        switch content.card {
+        case .recovery: NoopTheme.recoveryGreen
+        case .strain: NoopTheme.Tints.activity.ink
+        default: NoopTheme.Tints.sleep.ink
+        }
+    }
+
+    private var maximum: Double? {
+        switch content.card {
+        case .recovery: 100
+        case .strain: 21
+        default: nil
+        }
+    }
+}
+
+extension VitalsMetric {
+    /// One day of the chart: the sleep is charted in time slept, the others in their score.
+    func dayText(_ value: Double) -> String {
+        self == .sleep ? NoopTheme.formatDuration(milli: Int(value * 60_000)) : format(value)
     }
 }
 
 /// The time slept of the 7 nights up to a day.
 private struct LastNights {
-    let days: [(date: String, value: Double?)]
+    let days: [TrendPoint]
     let selected: String
 
     /// Nil when none of them is known.
     @MainActor
     init?(_ appState: AppState, ending date: String) {
         selected = date
-        let minutes = appState.asleepMinutesByNight()
-        days = TrendSeries.points(ending: selected, count: 7) { minutes[$0] }.map { ($0.date, $0.value) }
+        days = appState.cardDays(.sleep, count: HomeCardSize.large.days, ending: date)
         if days.allSatisfy({ $0.value == nil }) { return nil }
     }
 
+    @MainActor
     func bars(spacing: CGFloat) -> DayBars {
         DayBars(days: days, selected: selected, color: VitalsMetric.sleep.tint, spacing: spacing)
     }
