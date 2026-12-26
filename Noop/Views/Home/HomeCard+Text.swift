@@ -8,7 +8,7 @@ extension HomeCard {
         case .strain: VitalsMetric.strain.title
         case .sleep: VitalsMetric.sleep.title
         case .sessions: String(localized: "Séances")
-        case .meals: String(localized: "Repas")
+        case .meals: String(localized: "Repas (carte)", defaultValue: "Repas")
         case .calories, .steps, .skinTemp, .weight, .hrv, .rhr, .spo2, .respiratory: tile?.title ?? ""
         }
     }

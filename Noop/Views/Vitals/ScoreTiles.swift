@@ -90,7 +90,7 @@ struct WideScoreTile: View {
             }
             .multilineTextAlignment(.leading)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .noopTintedCard(summary.tint, padding: NoopTheme.Space.screen)
+            .noopTintedCard(summary.tint)
         }
         .accessibilityLabel(metric.title)
         .accessibilityValue([summary.spoken, nights?.spoken].compactMap { $0 }.joined(separator: ". "))
@@ -187,7 +187,7 @@ struct ScoreCard: View {
             }
             .multilineTextAlignment(.leading)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .noopTintedCard(summary.tint, padding: NoopTheme.Space.screen)
+            .noopTintedCard(summary.tint)
         }
         .accessibilityLabel(metric.title)
         .accessibilityValue([summary.spoken, nights?.spoken].compactMap { $0 }.joined(separator: ". "))
@@ -221,7 +221,7 @@ struct StrapTile: View {
                     .foregroundStyle(NoopTheme.textMuted)
                     .accessibilityHidden(true)
             }
-            .frame(minHeight: 44)
+            .frame(minHeight: 44, maxHeight: .infinity)
             .noopCard()
         }
         .buttonStyle(.pressable)

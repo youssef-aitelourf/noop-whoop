@@ -68,7 +68,7 @@ struct DataTile: View {
         } else {
             VStack(alignment: .leading, spacing: NoopTheme.Space.s) {
                 name(summary)
-                TileFigure(figure: summary.figure, missing: summary.missing)
+                TileFigure(figure: figure(summary), missing: summary.missing)
                 if showsWeek {
                     week
                 } else if let range = summary.range {
@@ -85,6 +85,13 @@ struct DataTile: View {
         }
     }
 
+    /// Under its long title, the calories need the unit that is otherwise in the short one.
+    private func figure(_ summary: TileSummary) -> Figure? {
+        guard showsWeek, tile == .calories, let figure = summary.figure else { return summary.figure }
+        let isEstimated = summary.title != tile.title
+        return Figure(number: figure.number, unit: isEstimated ? summary.title : "kcal")
+    }
+
     private var shownDate: String { date ?? appState.selectedDay.date }
 
     private var week: some View {
@@ -94,7 +101,10 @@ struct DataTile: View {
     }
 
     private func name(_ summary: TileSummary) -> some View {
-        CardHeader(title: summary.title, symbol: tile.symbol, tint: tint(summary))
+        CardHeader(
+            title: showsWeek && tile == .calories ? String(localized: "Calories dépensées") : summary.title,
+            symbol: tile.symbol, tint: tint(summary)
+        )
     }
 
     private func tint(_ summary: TileSummary) -> Tint {

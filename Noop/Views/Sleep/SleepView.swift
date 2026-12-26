@@ -29,8 +29,8 @@ struct SleepView: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: NoopTheme.Space.m) {
-                    SharedDaySwitcher()
                     if isDay {
+                        SharedDaySwitcher()
                         SleepNightCard(day: day)
                         recovery(on: day.date)
                         if let score = day.sleep?.score {
@@ -39,7 +39,7 @@ struct SleepView: View {
                     } else {
                         PeriodHeader(series: series, browse: shown)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                            .noopTintedCard(NoopTheme.Tints.sleep, padding: NoopTheme.Space.screen)
+                            .noopTintedCard(NoopTheme.Tints.sleep)
                     }
                     TrendSection(
                         series: series, date: day.date,

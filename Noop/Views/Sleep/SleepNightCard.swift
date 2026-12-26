@@ -23,7 +23,7 @@ struct SleepNightCard: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .noopTintedCard(tint, padding: NoopTheme.Space.screen)
+        .noopTintedCard(tint)
     }
 
     /// With its date when the day above is another one.

@@ -30,12 +30,35 @@ struct HomeView: View {
             .refreshable { await appState.refreshAll() }
             .background(NoopTheme.background.ignoresSafeArea())
             .navigationTitle("Accueil")
-            .toolbarTitleDisplayMode(.inlineLarge)
+            .toolbarTitleDisplayMode(.inline)
             .toolbar {
                 SideMenuToolbarItem()
+                HomeTitleToolbarItem()
                 CoachToolbarItem()
             }
         }
+    }
+}
+
+/// The large title beside the menu button: the system one would push that button to the right.
+private struct HomeTitleToolbarItem: ToolbarContent {
+    var body: some ToolbarContent {
+        if #available(iOS 26, *) {
+            ToolbarItem(placement: .topBarLeading) { title }
+                .sharedBackgroundVisibility(.hidden)
+        } else {
+            ToolbarItem(placement: .topBarLeading) { title }
+        }
+        // Stands for the small title in the middle.
+        ToolbarItem(placement: .principal) { Text(verbatim: "").accessibilityHidden(true) }
+    }
+
+    private var title: some View {
+        Text("Accueil")
+            .font(.largeTitle.weight(.bold))
+            .foregroundStyle(NoopTheme.textPrimary)
+            .fixedSize()
+            .accessibilityAddTraits(.isHeader)
     }
 }
 

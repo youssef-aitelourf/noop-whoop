@@ -6051,6 +6051,23 @@
         }
       }
     },
+    "Repas (carte)" : {
+      "comment" : "Title of the Home card with all the meals of the day",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meals"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repas"
+          }
+        }
+      }
+    },
     "Repas des autres aliments" : {
       "localizations" : {
         "en" : {

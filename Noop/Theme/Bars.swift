@@ -209,8 +209,13 @@ struct MiniLine: View {
                     line.addLine(to: next)
                 } else {
                     line.move(to: next)
-                    // A day alone between two gaps would not show otherwise.
-                    line.addLine(to: next)
+                    // A day alone between two gaps has no line: a dot, large enough to be seen.
+                    if index + 1 >= values.count || values[index + 1] == nil {
+                        context.fill(
+                            Path(ellipseIn: CGRect(x: next.x - 2.5, y: next.y - 2.5, width: 5, height: 5)),
+                            with: .color(color)
+                        )
+                    }
                 }
                 isDrawing = true
             }

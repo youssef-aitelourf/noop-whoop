@@ -26,8 +26,11 @@ struct SettingsRow: View {
                 if !isStacked {
                     Spacer(minLength: 0)
                 }
-                Text(value)
-                    .foregroundStyle(NoopTheme.textSecondary)
+                // An empty line under the title would push it up.
+                if !value.isEmpty {
+                    Text(value)
+                        .foregroundStyle(NoopTheme.textSecondary)
+                }
             }
             .multilineTextAlignment(.leading)
             .frame(maxWidth: .infinity, alignment: .leading)

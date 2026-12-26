@@ -10,15 +10,18 @@ struct SideMenuToolbarItem: ToolbarContent {
             Button {
                 appState.showMenu = true
             } label: {
-                Group {
-                    if let initial = appState.nutrition.account?.email.first {
-                        Text(verbatim: String(initial).uppercased())
-                            .font(.body.weight(.bold))
-                    } else {
-                        Image(systemName: "person.fill")
+                // Always an image: a bar button made of text is drawn as a wide capsule.
+                let initial = appState.nutrition.account?.email.first
+                Image(systemName: "person.fill")
+                    .opacity(initial == nil ? 1 : 0)
+                    .overlay {
+                        if let initial {
+                            Text(verbatim: String(initial).uppercased())
+                                .font(.body.weight(.bold))
+                                .fixedSize()
+                        }
                     }
-                }
-                .noopToolbarCircle()
+                    .noopToolbarCircle()
             }
             .accessibilityLabel("Menu")
         }

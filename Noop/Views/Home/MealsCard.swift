@@ -17,7 +17,7 @@ struct MealsCard: View {
             appState.selectedTab = .nutrition
         } label: {
             VStack(alignment: .leading, spacing: NoopTheme.Space.s) {
-                CardHeader(title: String(localized: "Repas"), symbol: "fork.knife", tint: tint)
+                CardHeader(title: String(localized: "Repas (carte)", defaultValue: "Repas"), symbol: "fork.knife", tint: tint)
                 if let eaten {
                     figures(eaten, goal: (nutrition.goal(on: date) ?? day?.goal)?.kcal)
                 } else {
