@@ -1,115 +1,87 @@
-# AGENTS.md — Orchestration & Engineering Guide for Noop (iOS)
+# AGENTS.md: Noop, the published app and its server
 
-**Noop** is a native iOS 17+ SwiftUI **WHOOP 4.0** companion app and **AI Performance Coach**, built with Swift 6, XcodeGen, a local SwiftPM core package (`Packages/NoopCore`), and automated **SideStore** IPA publishing via GitHub Actions (TalkFlow deployment architecture).
+This repository holds two things:
 
-It adheres 1:1 to the official **WHOOP Developer API v2** schemas so it works immediately with physiologically realistic 30-day synthetic data and transitions seamlessly to live WHOOP 4.0 OAuth2 sync on Day 1.
+- **The server** (`server/`), still actively developed: accounts, foods, meals, coach, backups.
+- **The published iPhone app** (`Noop/`, `Packages/NoopCore/`), version 0.1.x in SideStore. It stays in service until the
+  new app replaces it, and only gets urgent fixes.
 
----
+**The new app is in the private repository `noop-base`**, a fork of NOOP 12. Clone it next to this one. Its
+`docs-noop/` folder holds the state of the project, the full plan and Youssef's instructions. Read
+`../noop-base/docs-noop/LISEZ-MOI.md` before any work. The nutrition and coach code here is the source for steps 2 and 3.
 
-## 1. Multi-Agent Orchestration Model Hierarchy
+## How to work
 
-This repository uses a strict **Orchestrator → Implementer + Swarm** workflow via T3 Code (`delegate_task`):
+1. Say what you will touch before changing anything. New screens need sketches, a plan and Youssef's agreement.
+2. One new branch per piece of work, from `main`: `feat/<short-name>` or `fix/<short-name>`. Never commit to `main`.
+3. Write the tests with the code. After a fix, replay only what was fixed.
+4. Open a PR against `main` and wait for the CI to be green.
+5. **Ask before merging, deploying the server or changing Caddy.** A merge publishes the app in SideStore by itself.
+   Once Youssef agrees to a release, finish it: merge, deploy the matching server, check both.
 
-| Role | Model | Provider (`providerInstanceId`) | Effort / Mode | Responsibilities |
-| :--- | :--- | :--- | :--- | :--- |
-| **Orchestrator (Lead)** | **Gemini 4 Neon** (`gemini-4-neon`) | `antigravity` | `thought_level: "high"` | Architecture, frozen Swift 6 models & protocols (`WhoopModels.swift`, `WhoopSports.swift`), task decomposition, file ownership boundaries, integration, `swift test`, IPA build verification & GitHub release. |
-| **Primary Implementer (Core / SwiftPM / APIs)** | **Gemini 4 Carbon** (`gemini-4-carbon`) | `antigravity` | `thought_level: "high"` | `Packages/NoopCore`: WHOOP API v2 OAuth2 client, 30-day synthetic physiological simulator, analytics/baselines/impacts engine, multi-provider AI Coach service (Anthropic / OpenAI / Gemini + local engine), Keychain/persistence, and `swift test` unit tests. |
-| **UI / Design System Implementer** | **Claude Sonnet 5.5** (`claude-sonnet-5-5`) | `antigravity` (Gemini subscription — **do NOT use `claudeAgent`**) | `thought_level: "high"` | Obsidian Performance SwiftUI design system (`NoopTheme.swift`), precision animated `RadialGaugeView.swift`, `@Observable` `AppState.swift`, `NoopApp.swift`, `RootTabView.swift`, and OAuth `ASWebAuthenticationSession` coordinator. |
-| **Swarm Implementers (Parallel Views / Modules)** | **Composer 2.5** (`composer-2.5`) | `cursor` | `fastMode: true` | High-throughput parallel swarms for independent SwiftUI screens (`OverviewView`, `TrendsView`, `JournalView`, `CoachView`, `SettingsView`), charts, refactors, and test suites under strict disjoint file ownership. |
-| **Alternative Implementer (Fallback / Fast Gemini 4)** | **Gemini 4 Hydrogen** (`gemini-4-hydrogen`) | `antigravity` | `thought_level: "high"` | Optional alternative Gemini 4 implementer for isolated Swift modules or fast iterations when Carbon or Sonnet 5.5 is unavailable. |
+Talk to Youssef in simple French, with "tu". Say plainly what was not tested. Code and commits are in English.
+Two agents never edit the same file.
 
-### Delegation & Provider Rules
-1. **Provider Quota Policy**: Always route `claude-sonnet-5-5` through `providerInstanceId: "antigravity"` (Gemini subscription), NOT `claudeAgent`. Use `providerInstanceId: "cursor"` with `model: "composer-2.5"` (`fastMode: true`) for parallel swarms.
-2. **Frozen Contracts First**: The Orchestrator owns and freezes `Packages/NoopCore/Sources/NoopCore/Models/WhoopModels.swift`, `WhoopSports.swift`, and `Noop/AppState.swift` signatures before fanning out parallel tracks.
-3. **Disjoint File Ownership**: Parallel workers MUST NEVER edit the same files.
-4. **No Nested Delegation**: Implementers do the work directly and never spawn subagents.
-5. **Security (Keychain Only)**: Never commit API keys, WHOOP Client Secrets, or OAuth tokens into Git or the `.ipa`. All secrets MUST be stored exclusively in the iOS **Keychain**.
+## This repository is public
 
----
+- No secret, password, server address, e-mail, health data, personal capture or food database. Use `noop.example.com`.
+- Add files one by one. No `git add -A`, no force push, no history rewriting.
+- Never delete `server/build/`: it holds the food database and its sources, which are not in Git.
+- App keys go in the Keychain through Settings, never in the code, `UserDefaults` or the IPA. Mac keys go in `.env`.
+- Never log strap frames, serial numbers, tokens or keys.
 
-## 2. Project Architecture & Ownership Map
+## Map
 
-```text
-noop-whoop/
-├── AGENTS.md                                      # Orchestration & engineering contract
-├── docs/ios-sidestore-setup.md                    # iOS + SideStore deployment reference
-├── docs/whoop-link-test.md                        # WHOOP 4.0 link: keep, change after capture, raw export
-├── project.yml                                    # XcodeGen specification (Noop / com.youssefaitelourf.noop)
-├── scripts/
-│   ├── build-ipa.sh                               # Unsigned Release build + fakesign + IPA packaging
-│   └── generate-source.py                         # SideStore / AltStore source.json generator
-├── .github/workflows/build-ipa.yml                # CI: swift test → XcodeGen → IPA → rolling "latest" Release
-├── Packages/NoopCore/                             # Swift 6 local package (testable via `swift test` on macOS)
-│   ├── Package.swift
-│   ├── Sources/NoopCore/
-│   │   ├── Models/WhoopModels.swift               # Frozen WHOOP API v2 + Noop domain models (Orchestrator)
-│   │   ├── Sports/WhoopSports.swift               # WHOOP sport_id & Habit catalogs (Orchestrator)
-│   │   ├── Synthetic/SyntheticWhoopGenerator.swift # 30-day biologically coherent data engine (Carbon)
-│   │   ├── Analytics/NoopAnalyticsEngine.swift    # Baselines, Strain Target, Health Monitor, Impacts (Carbon)
-│   │   ├── WHOOP/WhoopAPIClient.swift             # Official WHOOP API v2 OAuth2 + paginated sync (Carbon)
-│   │   ├── Coach/NoopCoachService.swift           # AI Coach (Anthropic / OpenAI / Gemini + Local) (Carbon)
-│   │   └── Storage/
-│   │       ├── KeychainStore.swift                # Security.framework Keychain wrapper (Carbon)
-│   │       └── NoopPersistence.swift              # Local JSON persistence in Application Support (Carbon)
-│   └── Tests/NoopCoreTests/
-│       └── NoopCoreTests.swift                    # Unit tests for models, synthetic, analytics & coach (Carbon)
-└── Noop/                                          # Native iOS 17+ SwiftUI application
-    ├── NoopApp.swift                              # App entry point (Sonnet 5.5 via Antigravity)
-    ├── AppState.swift                             # @Observable @MainActor app state + OAuth helper (Sonnet 5.5)
-    ├── Theme/NoopTheme.swift                      # Obsidian Performance palette & card styles (Sonnet 5.5)
-    ├── Components/RadialGaugeView.swift           # WHOOP-style animated arc gauges (Sonnet 5.5)
-    ├── Views/
-    │   ├── RootTabView.swift                      # 5-tab dark navigation shell (Sonnet 5.5)
-    │   ├── OverviewView.swift                     # Aujourd'hui: Gauges, Health Monitor, Sleep, Workouts (Composer 2.5)
-    │   ├── TrendsView.swift                       # Swift Charts 7j/14j/30j trends (Composer 2.5)
-    │   ├── JournalView.swift                      # Daily check-in + diverging Impact Analysis (Composer 2.5)
-    │   ├── CoachView.swift                        # Noop AI Coach chat workspace (Composer 2.5)
-    │   └── SettingsView.swift                     # Simulator, Keychain API Key & WHOOP 4.0 OAuth2 (Composer 2.5)
-    └── Resources/
-        ├── Info.plist                             # Custom URL scheme `noop://` + dark UI config
-        └── Assets.xcassets/AppIcon.appiconset/AppIcon.png # 1024×1024 app icon
+| Path | Role |
+| --- | --- |
+| `server/app/` | FastAPI and SQLite. Routes in `routers/`, database and migrations in `store.py` |
+| `server/scripts/` | `dev.sh` (local server), `deploy.sh` (VPS), `build_foods.py`, `restore_check.py` |
+| `Packages/NoopCore/` | Swift 6 logic: nutrition, energy, coach, strap decoding, scores. Tested on the Mac |
+| `Noop/` | SwiftUI app, iOS 17. State in `AppState.swift`, tokens and shared components in `Theme/` |
+| `Noop/BLE/` | The only Bluetooth central. Read `docs/whoop-link-test.md` before touching it |
+| `maestro/` | UI flows with made-up data |
+| `scripts/` | IPA, SideStore source, Apple Health activation |
+| `docs/superpowers/specs/` | Design notes of each lot |
+
+## Commands
+
+```bash
+(cd server && uv run --no-project --python 3.12 --with-requirements requirements-dev.txt pytest -q)
+(cd server && ./scripts/dev.sh)
+swift test --package-path Packages/NoopCore
+./scripts/build-ipa.sh
+maestro/run.sh
 ```
 
----
+- The server runs on Linux or Mac. The app needs a Mac with Xcode 26.
+- `build-ipa.sh` deletes the root `build/` folder first.
+- One Xcode build at a time, never during Maestro. Turn the simulator off after the tests. Long output goes to `logs/`.
+- Deploy, with agreement: `cd server && NOOP_HOST=<ssh alias> ./scripts/deploy.sh`. It backs up first and rolls back if
+  the new server does not answer. Details, backups and restoring: `server/README.md`.
 
-## 3. WHOOP API v2 & SideStore Standards
+## Rules
 
-- **Bundle ID**: `com.youssefaitelourf.noop`
-- **OAuth Redirect URI (iOS Custom Scheme)**: `noop://callback` (also editable in Settings if needed)
-- **WHOOP Base URL**: `https://api.prod.whoop.com/developer/v2`
-- **OAuth2 Auth URL**: `https://api.prod.whoop.com/oauth/oauth2/auth`
-- **OAuth2 Token URL**: `https://api.prod.whoop.com/oauth/oauth2/token`
-- **Required Scopes**: `read:recovery read:cycles read:sleep read:workout read:profile read:body_measurement offline`
-- **SideStore Source URL**: `https://github.com/youssef-aitelourf/noop-whoop/releases/download/latest/source.json`
-- **Repository Visibility**: Public (required so SideStore can download `source.json` and `Noop.ipa` without authentication).
+**Server**
+- Every request checks who owns the data. A test proves that one account cannot read another's.
+- Migrations only add. Existing accounts and their data are always kept, and a test proves it.
+- Public routes are rate limited. Passwords, tokens and codes are stored as hashes only.
+- Deploy a server that still works with the published app.
 
----
+**Data**
+- Never invent a value: missing data is shown as missing. Food values come from Ciqual or Open Food Facts, never from the model.
+- Calories burned are computed by the app. Apple Health calories are never used.
+- The coach proposes, Youssef accepts, edits or refuses.
+- New fields in `PersistedNoopState` are optional: a missing required one resets the whole saved state.
+- If the coach receives a new field, change `docs/coach-variables-spec.md` and `CoachTelemetryBuilder` together.
 
-## 4. Visual & UX Standards (Obsidian Performance)
+**App**
+- French and English. Figures use `.monospacedDigit()`. Light, dark, high contrast and the largest text are all checked.
+- Keep the bundle id `com.youssefaitelourf.noop` and the scheme `noop://`: SideStore updates and Apple Health depend on them.
+- Strap: acknowledge a history batch only after it is saved. The link has never run on a real strap.
+- CI uses Xcode 26.6: a local variable must not be named like a method called in its own initial value.
 
-- **Target Device**: **iPhone 17 Pro** (6.3" OLED ProMotion 120 Hz, Dynamic Island, Portrait primary). Optimize safe areas, Dynamic Island clearance, crisp true-black OLED contrast, and 120 Hz spring animations.
-- **Language**: Primary UI and Coach responses in **French** (natural athletic French; standard terms like Recovery, Strain, HRV/VFC, RHR, SpO2, REM, SWS kept crisp).
-- **Palette**:
-  - Canvas background: `#090A0D`
-  - Card surface: `#111319` with 1px border `#1D212B`
-  - Recovery Green (`>= 67%`): `#16E065`
-  - Recovery Yellow (`34–66%`): `#F5B700`
-  - Recovery Red (`<= 33%`): `#FF2E4C`
-  - Strain Cyan: `#00A8FF`
-  - Sleep Lavender: `#8B7CFF`
-- **Typography**: SF Pro Rounded / Default with `.monospacedDigit()` on every physiological figure.
+## Releases
 
----
-
-## 5. Git, PR & CI/CD Workflow (Mandatory)
-
-- **Never push feature changes directly to `main`** (except initial repository bootstrap).
-- For every change:
-  1. Create a feature branch: `git switch -c feat/<short-name>` (or `fix/...`).
-  2. Validate locally before pushing:
-     - `swift test --package-path Packages/NoopCore` — all tests green with 0 Swift 6 concurrency errors.
-     - `./scripts/build-ipa.sh` — XcodeGen + Release iOS build + fakesign + `build/Noop.ipa` succeeds cleanly.
-     - `python3 scripts/generate-source.py ...` — generates valid `source.json` matching SideStore schema.
-  3. Push the branch and open a Pull Request targeting `main` (`gh pr create`).
-  4. Wait for the GitHub Actions CI job (`Test, Build & Publish SideStore Source` → `build-ipa`) to pass green.
-  5. Merge the PR into `main` once CI passes — the `publish-release` job then automatically updates the rolling `latest` GitHub Release (`Noop.ipa`, `source.json`, `AppIcon.png`) for SideStore.
+`build-ipa.yml` runs the server tests, the Swift tests and the IPA on each PR. On `main` it also publishes `Noop.ipa` and
+`source.json` to the `latest` release, which SideStore reads. That is why this repository must stay public.
+Apple Health with SideStore: `docs/healthkit-sidestore.md`.
