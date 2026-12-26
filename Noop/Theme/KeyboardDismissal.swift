@@ -4,14 +4,37 @@ import UIKit
 extension View {
     /// Every screen with a text field: "OK" above the keyboard, and scrolling down closes it.
     /// Once per screen, on its scroll view: a second one would show a second "OK".
-    func noopKeyboard() -> some View {
+    /// Without `showsDone`, the field carries its own `KeyboardCloseButton`.
+    func noopKeyboard(showsDone: Bool = true) -> some View {
         scrollDismissesKeyboard(.interactively)
             .toolbar {
-                ToolbarItemGroup(placement: .keyboard) {
-                    Spacer()
-                    Button("OK") { KeyboardDismissal.close() }
+                if showsDone {
+                    ToolbarItemGroup(placement: .keyboard) {
+                        Spacer()
+                        Button("OK") { KeyboardDismissal.close() }
+                    }
                 }
             }
+    }
+}
+
+/// Inside a field that sits above the keyboard, where "OK" would cover it.
+struct KeyboardCloseButton: View {
+    var body: some View {
+        Button {
+            KeyboardDismissal.close()
+        } label: {
+            Image(systemName: "keyboard.chevron.compact.down")
+                .font(.body)
+                .foregroundStyle(NoopTheme.textSecondary)
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.pressable)
+        .accessibilityLabel("Fermer le clavier")
+        .accessibilityShowsLargeContentViewer {
+            Label("Fermer le clavier", systemImage: "keyboard.chevron.compact.down")
+        }
     }
 }
 

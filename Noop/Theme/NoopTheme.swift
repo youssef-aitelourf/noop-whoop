@@ -34,6 +34,12 @@ extension Color {
 
 // MARK: - Design tokens
 
+/// The colors of a tinted card: text and icons in `ink` on `fill`.
+struct Tint {
+    let ink: Color
+    let fill: Color
+}
+
 enum NoopTheme {
     // Increased contrast (`high`): text and data at 7:1 on cards, with soft grays and muted colors rather than
     // pure black and bright ones.
@@ -70,6 +76,26 @@ enum NoopTheme {
     static let fat = Color(0x007893, 0x3FB6C9, high: (0x1F5866, 0x8CCFDB))
     /// Amber bars and chart marks.
     static let amberFill = recoveryYellow
+
+    enum Tints {
+        static let breakfast = tint(ink: (0xA8480F, 0xFFA36B), fill: (0xFCEFE6, 0x2A1A10), highInk: (0x7A3208, 0xFFC19B))
+        static let lunch = tint(ink: (0x2C6E43, 0x7FD09A), fill: (0xE9F4EC, 0x11241A), highInk: (0x1F5230, 0xA6E0B9))
+        static let dinner = tint(ink: (0x3A4FAE, 0x9DB0FF), fill: (0xF0F2FD, 0x161B33), highInk: (0x2C3C8A, 0xC0CCFF))
+        static let snack = tint(ink: (0x87418F, 0xE0A3E8), fill: (0xF9F0FA, 0x28172B), highInk: (0x66306D, 0xEDC4F2))
+        static let sleep = tint(ink: (0x5A35C0, 0xC3B2FF), fill: (0xF0ECFB, 0x1E1833), highInk: (0x4B3A8C, 0xC9BCF2))
+
+        /// With increased contrast the fill is the one of `card`, so that the ink reaches 7:1.
+        private static func tint(
+            ink: (light: UInt32, dark: UInt32),
+            fill: (light: UInt32, dark: UInt32),
+            highInk: (light: UInt32, dark: UInt32)
+        ) -> Tint {
+            Tint(
+                ink: Color(ink.light, ink.dark, high: highInk),
+                fill: Color(fill.light, fill.dark, high: (0xFFFFFF, 0x1D1D22))
+            )
+        }
+    }
 
     enum Space {
         static let xxs: CGFloat = 4

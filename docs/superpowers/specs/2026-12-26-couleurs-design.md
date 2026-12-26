@@ -19,8 +19,8 @@ Non-goals: no change to scores, stored data, BLE or the server. Actions stay ink
 |---|---|---|---|---|
 | Breakfast | A8480F | FCEFE6 | FFA36B | 2A1A10 |
 | Lunch | 2C6E43 | E9F4EC | 7FD09A | 11241A |
-| Dinner | 3A4FAE | EBEEFB | 9DB0FF | 161B33 |
-| Snacks | 87418F | F7ECF8 | E0A3E8 | 28172B |
+| Dinner | 3A4FAE | F0F2FD | 9DB0FF | 161B33 |
+| Snacks | 87418F | F9F0FA | E0A3E8 | 28172B |
 | Activity | 2558D8 | E9F0FE | 5C98FF | 101C33 |
 | Recovery high | 0A7F48 | E8F6EF | 3ECF8E | 0D2419 |
 | Recovery medium | 8A5A00 | FBF1DC | FFC233 | 2A2008 |

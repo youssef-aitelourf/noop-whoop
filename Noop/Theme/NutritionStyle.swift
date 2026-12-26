@@ -10,6 +10,24 @@ extension Meal {
         case .snack: String(localized: "Snacks")
         }
     }
+
+    var tint: Tint {
+        switch self {
+        case .breakfast: NoopTheme.Tints.breakfast
+        case .lunch: NoopTheme.Tints.lunch
+        case .dinner: NoopTheme.Tints.dinner
+        case .snack: NoopTheme.Tints.snack
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .breakfast: "sunrise.fill"
+        case .lunch: "sun.max.fill"
+        case .dinner: "moon.fill"
+        case .snack: "carrot.fill"
+        }
+    }
 }
 
 /// The three macros, always in this order and in these colors.

@@ -13,14 +13,31 @@ struct NutritionView: View {
     // A sheet belongs to the day it was opened from.
     @State private var search: SearchTarget?
     @State private var edited: NutritionEntry?
+    @State private var addMenu: DayTarget?
+    @State private var scanner: DayTarget?
+    @State private var describing: DayTarget?
+    /// Opened once the menu has closed.
+    @State private var chosen: (choice: AddFoodMenu.Choice, date: String)?
+    @State private var choices = 0
+    /// Acted on once the scanner has closed.
+    @State private var scanned: (scan: FoodSearchList.Scanned, date: String)?
+    /// The sentence being described, not sent yet.
+    @State private var sentence = ""
 
     private var nutrition: NutritionStore { appState.nutrition }
     private var canAdd: Bool { nutrition.isConnected && !nutrition.needsPassword }
 
     private struct SearchTarget: Identifiable {
-        let meal: Meal
+        /// Without one, the hour decides.
+        let meal: Meal?
         let date: String
-        var id: String { "\(date) \(meal.rawValue)" }
+        var scan: FoodSearchList.Scanned?
+        var id: String { "\(date) \(meal?.rawValue ?? "")" }
+    }
+
+    private struct DayTarget: Identifiable {
+        let date: String
+        var id: String { date }
     }
 
     /// Signing in, or entering the password again, loads the open day without changing it.
@@ -41,7 +58,7 @@ struct NutritionView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                // No spacing of its own: meal rows touch, the rest pads itself.
+                // No spacing of its own: each part pads itself.
                 LazyVStack(spacing: 0) {
                     if nutrition.isUnreadable {
                         NutritionSkeleton()
@@ -55,7 +72,6 @@ struct NutritionView: View {
                 .padding(.horizontal, NoopTheme.Space.screen)
                 .padding(.bottom, NoopTheme.Space.m)
             }
-            .noopKeyboard()
             .refreshable {
                 await appState.refreshAll(loadsDay: false)
                 await load()
@@ -68,12 +84,35 @@ struct NutritionView: View {
         }
         .task(id: loadKey) { await load() }
         .task(id: loadKey) { await loadFavorites() }
-        .onChange(of: accountKey) { deletion.reset() }
+        .onChange(of: accountKey) {
+            deletion.reset()
+            sentence = ""
+        }
         .onChange(of: nutrition.selectedDate) { deletion.error = nil }
         .sheet(item: $search) { target in
-            FoodSearchView(meal: target.meal, date: target.date)
+            FoodSearchView(meal: target.meal, date: target.date, scan: target.scan)
                 .statusToast()
         }
+        .sheet(item: $addMenu, onDismiss: openChoice) { target in
+            AddFoodMenu { choice in
+                chosen = (choice, target.date)
+                choices += 1
+                addMenu = nil
+            }
+            .statusToast()
+        }
+        .fullScreenCover(item: $scanner, onDismiss: openScan) { target in
+            BarcodeScannerView(
+                onFound: { scanned = (.found($0), target.date) },
+                onCreate: { scanned = (.unknown($0), target.date) }
+            )
+            .statusToast()
+        }
+        .sheet(item: $describing) { target in
+            DescribeMealView(date: target.date, text: $sentence)
+                .statusToast()
+        }
+        .noopFeedback(.selection, trigger: choices)
         .sheet(item: $edited) { entry in
             FoodSheet(mode: .edit(entry))
                 .statusToast()
@@ -124,6 +163,7 @@ struct NutritionView: View {
                     open: { edited = $0 },
                     delete: { deletion.delete($0, in: nutrition) }
                 )
+                .padding(.top, meal == Meal.allCases.first ? NoopTheme.Space.m : NoopTheme.Space.s)
             }
         } else if nutrition.needsPassword || (nutrition.isOffline && failures[date] != nil) {
             EmptyStateView(symbol: "wifi.slash", message: "Ce jour n'est pas gardé sur cet iPhone.")
@@ -167,36 +207,79 @@ struct NutritionView: View {
         .buttonStyle(.pressable)
     }
 
+    // MARK: Adding
+
+    private func openChoice() {
+        guard let chosen else { return }
+        self.chosen = nil
+        let date = chosen.date
+        switch chosen.choice {
+        case .search: search = SearchTarget(meal: nil, date: date)
+        case .scan: scanner = DayTarget(date: date)
+        case .describe: describing = DayTarget(date: date)
+        }
+    }
+
+    /// The search goes on with what the camera read. Closed without a result, nothing opens.
+    private func openScan() {
+        if let scanned {
+            search = SearchTarget(meal: nil, date: scanned.date, scan: scanned.scan)
+        }
+        scanned = nil
+    }
+
     // MARK: Bottom bar
 
-    /// Undo and errors of deletions, above the sentence field.
+    /// Undo and errors of deletions, above the + button. No backdrop: the list shows around them.
     private var bottomBar: some View {
-        VStack(spacing: 0) {
-            VStack(spacing: NoopTheme.Space.xs) {
-                if let error = deletion.error {
-                    Text(verbatim: error)
-                        .font(.footnote)
-                        .foregroundStyle(NoopTheme.textPrimary)
-                        .multilineTextAlignment(.center)
-                        .frame(maxWidth: .infinity)
-                        .padding(NoopTheme.Space.s)
-                        .noopGlass(in: RoundedRectangle(cornerRadius: NoopTheme.Radius.card, style: .continuous))
-                }
-                if let deleted = deletion.deleted {
-                    UndoDeleteBar(
-                        deleted: deleted,
-                        restore: { deletion.restore(in: nutrition) },
-                        // After a failure the bar stays: it must be possible to close it.
-                        close: options.messagesStay || deleted.error != nil ? { deletion.deleted = nil } : nil
-                    )
-                    .task(id: deleted.id) { await expire(deleted.id) }
-                }
+        VStack(spacing: NoopTheme.Space.xs) {
+            if let error = deletion.error {
+                Text(verbatim: error)
+                    .font(.footnote)
+                    .foregroundStyle(NoopTheme.textPrimary)
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: .infinity)
+                    .padding(NoopTheme.Space.s)
+                    .noopGlass(in: RoundedRectangle(cornerRadius: NoopTheme.Radius.card, style: .continuous))
+                    .padding(.horizontal, NoopTheme.Space.m)
             }
-            .padding(.horizontal, NoopTheme.Space.m)
-            .padding(.bottom, deletion.error == nil && deletion.deleted == nil ? 0 : NoopTheme.Space.xs)
+            if let deleted = deletion.deleted {
+                UndoDeleteBar(
+                    deleted: deleted,
+                    restore: { deletion.restore(in: nutrition) },
+                    // After a failure the bar stays: it must be possible to close it.
+                    close: options.messagesStay || deleted.error != nil ? { deletion.deleted = nil } : nil
+                )
+                .task(id: deleted.id) { await expire(deleted.id) }
+                .padding(.horizontal, NoopTheme.Space.m)
+            }
             if canAdd {
-                SentenceBar(date: nutrition.selectedDate)
+                addButton
+                    .frame(maxWidth: .infinity, alignment: options.leftHanded ? .leading : .trailing)
+                    .padding(.horizontal, NoopTheme.Space.screen)
             }
+        }
+        .padding(.bottom, NoopTheme.Space.xs)
+    }
+
+    private var addButton: some View {
+        Button {
+            addMenu = DayTarget(date: nutrition.selectedDate)
+        } label: {
+            Image(systemName: "plus")
+                .font(.title2.weight(.semibold))
+                // Larger symbols would spill out of the circle.
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                .foregroundStyle(NoopTheme.onAccent)
+                .frame(width: 56, height: 56)
+                .background(NoopTheme.accent, in: Circle())
+                .noopContrastOutline(Circle())
+                .contentShape(Circle())
+        }
+        .buttonStyle(.pressable)
+        .accessibilityLabel("Ajouter un repas")
+        .accessibilityShowsLargeContentViewer {
+            Label("Ajouter un repas", systemImage: "plus")
         }
     }
 

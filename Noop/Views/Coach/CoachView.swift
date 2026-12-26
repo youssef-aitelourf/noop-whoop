@@ -152,7 +152,7 @@ struct CoachView: View {
                 .padding(.vertical, NoopTheme.Space.s)
                 .id("feed")
             }
-            .noopKeyboard()
+            .noopKeyboard(showsDone: false)
             .onTapGesture {
                 if composerFocused { composerFocused = false }
             }
