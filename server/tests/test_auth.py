@@ -60,7 +60,7 @@ def test_every_route_needs_a_session(app, anonymous):
         (method, path)
         for path, methods in paths.items()
         for method in methods
-        if path not in {"/health", "/v1/auth/login"}
+        if path not in {"/health", "/v1/auth/login", "/v1/auth/register", "/v1/auth/recover"}
     ]
     assert ("post", "/v1/auth/logout") in protected
     for method, path in protected:

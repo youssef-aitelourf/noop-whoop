@@ -28,9 +28,9 @@ def ready(settings, identity):
     with store.write() as db:
         user_id = db.execute("SELECT id FROM users").fetchone()[0]
         db.execute("INSERT INTO goals VALUES (?, '2026-03-01', 150, 200, 70)", (user_id,))
-        db.execute("INSERT INTO sessions VALUES ('live-token-hash', ?, 'a', 'b')", (user_id,))
+        db.execute("INSERT INTO sessions (token_hash, user_id, created_at, expires_at) VALUES ('live-token-hash', ?, 'a', 'b')", (user_id,))
         # Deleted before the backup: must not survive in the free space of the copy.
-        db.execute("INSERT INTO sessions VALUES ('gone-token-hash', ?, 'a', 'b')", (user_id,))
+        db.execute("INSERT INTO sessions (token_hash, user_id, created_at, expires_at) VALUES ('gone-token-hash', ?, 'a', 'b')", (user_id,))
         db.execute("DELETE FROM sessions WHERE token_hash = 'gone-token-hash'")
         db.execute("INSERT INTO rate_limits VALUES ('login:ip:203.0.113.9', 1)")
     yield settings

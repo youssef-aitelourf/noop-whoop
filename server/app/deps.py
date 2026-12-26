@@ -1,6 +1,7 @@
 import ipaddress
 import time
 from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
 from typing import Annotated
 
 from fastapi import Depends, HTTPException, Request
@@ -9,7 +10,10 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from app.config import Settings
 from app.custom_foods import AccountFoods
 from app.security import hash_token
-from app.store import Store, utc_now
+from app.store import Store, to_utc_text, utc_now
+
+# The last use of a device is written once an hour at most.
+SEEN_EVERY = timedelta(hours=1)
 
 
 @dataclass(frozen=True)
@@ -17,6 +21,7 @@ class User:
     id: str
     email: str
     token_hash: str
+    owner: bool = False
 
 
 def get_store(request: Request) -> Store:
@@ -40,16 +45,28 @@ def current_user(
     token_hash = hash_token(credentials.credentials)
     with store.read() as db:
         row = db.execute(
-            """SELECT users.id, users.email FROM sessions JOIN users ON users.id = sessions.user_id
+            """SELECT users.id, users.email, users.owner, sessions.last_seen_at FROM sessions JOIN users ON users.id = sessions.user_id
                WHERE sessions.token_hash = ? AND sessions.expires_at > ? AND users.disabled = 0""",
             (token_hash, utc_now()),
         ).fetchone()
     if row is None:
         raise HTTPException(401, "Session expirée. Reconnecte-toi.")
-    return User(id=row["id"], email=row["email"], token_hash=token_hash)
+    if (row["last_seen_at"] or "") < to_utc_text(datetime.now(UTC) - SEEN_EVERY):
+        with store.write() as db:
+            db.execute("UPDATE sessions SET last_seen_at = ? WHERE token_hash = ?", (utc_now(), token_hash))
+    return User(id=row["id"], email=row["email"], token_hash=token_hash, owner=bool(row["owner"]))
 
 
 UserDep = Annotated[User, Depends(current_user)]
+
+
+def current_owner(user: UserDep) -> User:
+    if not user.owner:
+        raise HTTPException(403, "Réservé à la personne qui gère le serveur.")
+    return user
+
+
+OwnerDep = Annotated[User, Depends(current_owner)]
 
 
 def get_foods(request: Request, user: UserDep, store: StoreDep) -> AccountFoods:

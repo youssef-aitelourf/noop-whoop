@@ -63,6 +63,14 @@ docker compose exec noop-api python -m app.admin create-user --email someone@exa
 
 Aussi : `reset-password`, `disable-user`, `enable-user`.
 
+Une seule personne gère le serveur. Elle peut inviter, couper un accès et donner un nouveau code de secours :
+
+```bash
+docker compose exec noop-api python -m app.admin make-owner --email someone@example.com
+```
+
+Les autres comptes se créent dans l'app avec un code d'invitation (une personne, 7 jours). Chacun reçoit un code de secours, affiché une seule fois : le serveur n'en garde qu'une empreinte. S'en servir change le mot de passe, déconnecte tous les appareils et donne un nouveau code. Supprimer un compte efface tout de suite ses données ; elles restent dans les sauvegardes chiffrées jusqu'à 14 jours.
+
 ## Saisie en phrase
 
 `/v1/parse` renvoie pour chaque aliment un champ `time` (`"HH:MM"`, sur 24 h) quand la phrase donne une heure, sinon `null`. L'app peut le renvoyer dans `current` pour qu'une correction le garde.

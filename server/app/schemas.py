@@ -16,15 +16,80 @@ class Input(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
+Password = Annotated[str, Field(min_length=1, max_length=1024)]
+Email = Annotated[str, Field(min_length=3, max_length=254)]
+Code = Annotated[str, Field(min_length=1, max_length=40)]
+DeviceName = Annotated[str, Field(max_length=60)]
+
+
 class Credentials(Input):
-    email: Annotated[str, Field(min_length=3, max_length=254)]
-    password: Annotated[str, Field(min_length=1, max_length=1024)]
+    email: Email
+    password: Password
+    device: DeviceName | None = None
+
+
+class Registration(Credentials):
+    invitation: Code
+
+
+class Recovery(Credentials):
+    """`password` is the new one."""
+
+    recovery_code: Code
 
 
 class Session(BaseModel):
     token: str
     expires_at: str
     email: str
+
+
+class NewSession(Session):
+    """Shown once: the server keeps a fingerprint only."""
+
+    recovery_code: str
+
+
+class RecoveryCode(BaseModel):
+    recovery_code: str
+
+
+class PasswordCheck(Input):
+    password: Password
+
+
+class PasswordChange(Input):
+    current_password: Password
+    password: Password
+
+
+class Device(BaseModel):
+    id: str
+    name: str | None
+    created_at: str
+    last_seen_at: str | None
+    current: bool
+
+
+class Account(BaseModel):
+    email: str
+    created_at: str
+    owner: bool
+    has_recovery_code: bool
+    devices: list[Device]
+
+
+class Invitation(BaseModel):
+    code: str
+    created_at: str
+    expires_at: str
+
+
+class Person(BaseModel):
+    id: str
+    email: str
+    created_at: str
+    disabled: bool
 
 
 class Portion(BaseModel):

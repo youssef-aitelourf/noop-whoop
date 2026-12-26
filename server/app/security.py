@@ -35,3 +35,18 @@ def new_token() -> str:
 
 def hash_token(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
+
+
+# Without the characters that are mistaken for one another when copied by hand.
+CODE_ALPHABET = "23456789ABCDEFGHJKMNPQRSTVWXYZ"
+
+
+def new_code(groups: int) -> str:
+    """Groups of four characters: two for an invitation, four for a recovery code."""
+    return "-".join("".join(secrets.choice(CODE_ALPHABET) for _ in range(4)) for _ in range(groups))
+
+
+def normalize_code(typed: str) -> str:
+    """What was typed, written as `new_code` writes it: the case, spaces and dashes do not matter."""
+    letters = "".join(char for char in typed.upper() if char.isascii() and char.isalnum())
+    return "-".join(letters[start : start + 4] for start in range(0, len(letters), 4))

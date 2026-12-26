@@ -48,6 +48,14 @@ def update_user(store: Store, email: str, assignment: str, values: tuple[object,
         db.execute("DELETE FROM sessions WHERE user_id = ?", (row["id"],))
 
 
+def make_owner(store: Store, email: str) -> None:
+    """The one account that invites people: the previous one loses the role."""
+    with store.write() as db:
+        if db.execute("SELECT 1 FROM users WHERE email = ?", (email,)).fetchone() is None:
+            sys.exit("Aucun compte avec cet e-mail.")
+        db.execute("UPDATE users SET owner = (email = ?)", (email,))
+
+
 def _printable(text: str) -> str:
     """Stored text must not drive the terminal."""
     return "".join(char if char.isprintable() or char in "\n\t" else "\ufffd" for char in text)
@@ -88,7 +96,7 @@ def print_coach_log(store: Store, email: str, limit: int) -> None:
 def main(arguments: list[str] | None = None, store: Store | None = None) -> None:
     parser = argparse.ArgumentParser(prog="app.admin")
     parser.add_argument(
-        "command", choices=["create-user", "reset-password", "disable-user", "enable-user", "coach-log"]
+        "command", choices=["create-user", "reset-password", "disable-user", "enable-user", "make-owner", "coach-log"]
     )
     parser.add_argument("--email", required=True)
     parser.add_argument("--limit", type=int, default=50, help="coach-log : nombre de lignes")
@@ -113,6 +121,9 @@ def main(arguments: list[str] | None = None, store: Store | None = None) -> None
         case "enable-user":
             update_user(store, email, "disabled = 0", ())
             print("Compte réactivé.")
+        case "make-owner":
+            make_owner(store, email)
+            print("Ce compte peut maintenant inviter des personnes et gérer leur accès.")
         case "coach-log":
             print_coach_log(store, email, options.limit)
 

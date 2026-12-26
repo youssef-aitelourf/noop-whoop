@@ -128,6 +128,21 @@ MIGRATIONS = [
     );
     CREATE INDEX coach_log_newest ON coach_log(user_id, at, seq);
     """,
+    """
+    ALTER TABLE users ADD COLUMN owner INTEGER NOT NULL DEFAULT 0;
+    ALTER TABLE users ADD COLUMN recovery_hash TEXT;
+    ALTER TABLE sessions ADD COLUMN id TEXT;
+    ALTER TABLE sessions ADD COLUMN device TEXT;
+    ALTER TABLE sessions ADD COLUMN last_seen_at TEXT;
+    UPDATE sessions SET id = lower(hex(randomblob(16)));
+    CREATE UNIQUE INDEX sessions_id ON sessions(id);
+    CREATE TABLE invitations (
+        code TEXT PRIMARY KEY,
+        created_by TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        created_at TEXT NOT NULL,
+        expires_at TEXT NOT NULL
+    );
+    """,
 ]
 
 

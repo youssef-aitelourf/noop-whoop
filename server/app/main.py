@@ -11,7 +11,7 @@ from app.config import Settings, get_settings
 from app.deps import current_user
 from app.foods import FoodSource, open_food_source
 from app.language_model import LanguageModel, open_language_model
-from app.routers import auth, backup, coach, custom_foods, foods, goals, meals, sentences, voice
+from app.routers import account, auth, backup, coach, custom_foods, foods, goals, meals, sentences, voice
 from app.store import Store
 
 MAX_BODY_BYTES = 64 * 1024
@@ -119,6 +119,6 @@ def create_app(
 
     app.include_router(auth.router)
     # `meals` comes before `foods`: /v1/foods/recent must not be read as a food identifier.
-    for module in (meals, goals, custom_foods, foods, backup, sentences, coach, voice):
+    for module in (account, meals, goals, custom_foods, foods, backup, sentences, coach, voice):
         app.include_router(module.router, dependencies=[Depends(current_user)])
     return app
