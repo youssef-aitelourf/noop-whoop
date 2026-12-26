@@ -1,0 +1,32 @@
+appId: com.youssefaitelourf.noop
+name: Se connecter, ajouter un aliment et le supprimer
+---
+- launchApp
+- tapOn: { text: "Nutrition", childOf: "Barre d.onglets" }
+- tapOn: "Ouvrir les réglages"
+- tapOn: "Connexion et copie.*"
+# The local test account, of the local server only.
+- tapOn: { text: "Mot de passe", index: 0 }
+- inputText: ${PASSWORD}
+- tapOn: "Se connecter"
+- tapOn: { text: "Plus tard|Pas maintenant", optional: true }
+- assertVisible: "Se déconnecter"
+- tapOn: { id: "BackButton" }
+- tapOn: "Fermer"
+- assertVisible: "Ajouter un aliment, Déjeuner"
+- takeScreenshot: vide
+- tapOn: "Ajouter un repas"
+- assertVisible: "Scanner"
+- assertVisible: "Décrire"
+- takeScreenshot: ajouter
+- tapOn: "Chercher"
+- assertVisible: "Nom de l'aliment"
+- inputText: "banane"
+- tapOn: "Banane, chair sans peau, crue.*"
+- takeScreenshot: fiche
+- tapOn: { text: "Ajouter", below: "Quantité" }
+- assertVisible: "Banane, chair sans peau, crue.*kcal.*"
+- takeScreenshot: repas
+- longPressOn: "Banane, chair sans peau, crue.*kcal.*"
+- tapOn: "Supprimer"
+- assertVisible: "Supprimé : Banane.*"

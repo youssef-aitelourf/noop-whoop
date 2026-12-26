@@ -1,0 +1,12 @@
+appId: com.youssefaitelourf.noop
+name: Sombre et très grand texte
+---
+- launchApp:
+    arguments:
+      appearance: dark
+      UIPreferredContentSizeCategoryName: UICTContentSizeCategoryAccessibilityXXXL
+- assertVisible: "Accueil"
+- takeScreenshot: accueil
+- tapOn: { text: "Sommeil", childOf: "Barre d.onglets" }
+- waitForAnimationToEnd
+- takeScreenshot: sommeil

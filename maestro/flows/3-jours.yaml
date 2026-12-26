@@ -1,0 +1,13 @@
+appId: com.youssefaitelourf.noop
+name: Changer de jour
+---
+- launchApp
+- assertVisible: "6h 40min"
+- tapOn: "Jour précédent"
+- assertNotVisible: "6h 40min"
+- assertVisible: "7h 11min"
+# The day is shared by the pages.
+- tapOn: { text: "Sommeil", childOf: "Barre d.onglets" }
+- assertVisible: "7h 11min"
+- tapOn: "Jour suivant"
+- assertVisible: "6h 40min"

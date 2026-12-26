@@ -1,0 +1,15 @@
+appId: com.youssefaitelourf.noop
+name: La nuit et les longues périodes
+---
+- launchApp
+- tapOn: { text: "Sommeil", childOf: "Barre d.onglets" }
+- assertVisible: "Temps dormi"
+- waitForAnimationToEnd
+- takeScreenshot: nuit
+- scrollUntilVisible: { element: "3 mois", centerElement: true }
+- tapOn: "3 mois"
+- waitForAnimationToEnd
+- takeScreenshot: trois-mois
+- assertVisible: "Moyenne sur 3 mois.*"
+- tapOn: "7 jours"
+- scrollUntilVisible: { element: "Temps dormi", direction: UP }

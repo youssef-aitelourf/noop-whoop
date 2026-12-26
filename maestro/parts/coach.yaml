@@ -1,0 +1,6 @@
+appId: com.youssefaitelourf.noop
+---
+- tapOn: "Ouvrir le coach"
+- assertVisible: "Fermer"
+- tapOn: "Fermer"
+- assertVisible: "Ouvrir le coach"
