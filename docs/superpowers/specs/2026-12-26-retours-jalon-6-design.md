@@ -21,7 +21,7 @@ Status: proposed to Youssef on 2026-12-26, not approved yet. Replaces the "Insig
 
 ## Lots, one branch and one release each
 
-**A. Quick fixes.** `AddFoodMenu` opens from each meal and carries it through search, scan and describe. Date of `DaySwitcher` becomes a button back to today when another day is shown, without moving the page. Microphone always beside the send button. `CoachFeed` starts at local midnight; older messages load by day, then continue into the server history. Nothing is erased.
+**A. Quick fixes.** The + of a meal opens a small floating menu beside it (his choice, 2026-12-26, from a screenshot of another app): Chercher, Scanner, Décrire, one per row with a colored round icon. The meal is carried through search, scan and describe. The + at the bottom keeps its tiles. Date of `DaySwitcher` becomes a button back to today when another day is shown, without moving the page. Microphone always beside the send button. `CoachFeed` starts at local midnight; older messages load by day, then continue into the server history. Nothing is erased.
 
 **B. Two sizes.** Every home card has a small and a large size with its own data: small is one figure and at most 3 days, large is 7 days and the detail. Content is built in `NoopCore`, apart from the views, so that a widget can reuse it. `resizedCards` keeps working. No widget yet: it needs an app extension and shared storage, to be tried with SideStore first.
 
