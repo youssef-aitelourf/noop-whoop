@@ -43,8 +43,12 @@ extension NoopCoachService {
             let note = entry.notes.isEmpty ? "" : coreText(" | Note : \"\(entry.notes)\"")
             blocks.append(coreText("Journal du jour : \(list + note)"))
         }
-        let impacts = snapshot.habitImpacts.filter { $0.deltaRecovery != nil }.prefix(6).map { impact in
-            coreText("- \(impact.label) (\(String(impact.occurrences))x) : \(String(format: "%+.1f", impact.deltaRecovery ?? 0))% Recovery, \(String(format: "%+.1f", impact.deltaHrv ?? 0)) ms VFC")
+        let impacts = snapshot.habitImpacts.filter { $0.deltaRecovery != nil }.prefix(6).map { impact -> String in
+            let recovery = String(format: "%+.1f", impact.deltaRecovery ?? 0)
+            guard let hrv = impact.deltaHrv else {
+                return coreText("- \(impact.label) (\(String(impact.occurrences))x) : \(recovery)% Recovery")
+            }
+            return coreText("- \(impact.label) (\(String(impact.occurrences))x) : \(recovery)% Recovery, \(String(format: "%+.1f", hrv)) ms VFC")
         }
         append(&blocks, coreText("=== IMPACTS MESURÉS DU JOURNAL (CORRÉLATIONS J+1) ==="), Array(impacts))
 
@@ -114,7 +118,9 @@ extension NoopCoachService {
         var lines: [String] = []
         if let recovery = day.recovery?.score {
             lines.append(coreText("- Recovery : \(String(Int(recovery.recoveryScore.rounded())))% (\(day.recoveryZone.label))"))
-            lines.append(coreText("- VFC (RMSSD) : \(String(format: "%.1f", recovery.hrvRmssdMilli)) ms"))
+            if let hrv = recovery.hrvRmssdMilli {
+                lines.append(coreText("- VFC (RMSSD) : \(String(format: "%.1f", hrv)) ms"))
+            }
             lines.append(coreText("- FC repos : \(String(Int(recovery.restingHeartRate.rounded()))) bpm"))
             if let spo2 = recovery.spo2Percentage { lines.append(coreText("- SpO2 : \(String(format: "%.1f", spo2)) %")) }
             if let temperature = recovery.skinTempCelsius {

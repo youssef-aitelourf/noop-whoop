@@ -297,7 +297,7 @@ public enum NoopAnalyticsEngine {
 
         let recoveries = recScores.map(\.recoveryScore)
         let strains = cycleScores.map(\.strain)
-        let hrvs = recScores.map(\.hrvRmssdMilli)
+        let hrvs = recScores.compactMap(\.hrvRmssdMilli)
         let rhrs = recScores.map(\.restingHeartRate)
         let spo2s = recScores.compactMap(\.spo2Percentage)
         let skinTemps = recScores.compactMap(\.skinTempCelsius)
@@ -521,10 +521,10 @@ public enum NoopAnalyticsEngine {
 
                 if didHabit {
                     withRec.append(nextScore.recoveryScore)
-                    withHrv.append(nextScore.hrvRmssdMilli)
+                    if let hrv = nextScore.hrvRmssdMilli { withHrv.append(hrv) }
                 } else {
                     withoutRec.append(nextScore.recoveryScore)
-                    withoutHrv.append(nextScore.hrvRmssdMilli)
+                    if let hrv = nextScore.hrvRmssdMilli { withoutHrv.append(hrv) }
                 }
             }
 
@@ -535,7 +535,9 @@ public enum NoopAnalyticsEngine {
             let deltaHrvVal: Double?
             if let avgWith, let avgWithout {
                 deltaRec = roundTo(avgWith - avgWithout, places: 1)
-                deltaHrvVal = roundTo(mean(withHrv, fallback: 0) - mean(withoutHrv, fallback: 0), places: 1)
+                deltaHrvVal = withHrv.count >= 2 && !withoutHrv.isEmpty
+                    ? roundTo(mean(withHrv, fallback: 0) - mean(withoutHrv, fallback: 0), places: 1)
+                    : nil
             } else {
                 deltaRec = nil
                 deltaHrvVal = nil

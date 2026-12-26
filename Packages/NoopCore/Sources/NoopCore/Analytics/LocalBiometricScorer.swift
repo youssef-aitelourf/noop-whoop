@@ -201,7 +201,7 @@ public enum LocalBiometricScorer {
 
         // Rolling history for 21-day personalized ln(rMSSD) & RHR z-score calibration and sleep debt
         struct PriorAutonomicPoint {
-            let lnRmssd: Double
+            let lnRmssd: Double?
             let rhr: Double
         }
         var autonomicHistory: [PriorAutonomicPoint] = []
@@ -287,7 +287,7 @@ public enum LocalBiometricScorer {
                 // 2. Overnight Recovery (Personalized 21-day rolling ln(rMSSD) + RHR z-score)
                 let prior21 = Array(autonomicHistory.suffix(21))
                 let isCalibrating = prior21.count < 4
-                let lnToday = log(max(5.0, detected.rmssdMilli))
+                let lnToday = detected.rmssdMilli.map { log(max(5.0, $0)) }
 
                 let recoveryPct = computePersonalizedRecovery(
                     lnRmssdToday: lnToday,
@@ -312,7 +312,7 @@ public enum LocalBiometricScorer {
                         userCalibrating: isCalibrating,
                         recoveryScore: recoveryPct,
                         restingHeartRate: roundTo(detected.restingHeartRate, places: 0),
-                        hrvRmssdMilli: roundTo(detected.rmssdMilli, places: 1),
+                        hrvRmssdMilli: detected.rmssdMilli.map { roundTo($0, places: 1) },
                         spo2Percentage: nil,
                         skinTempCelsius: nil
                     )
@@ -457,7 +457,7 @@ public enum LocalBiometricScorer {
         let endUnix: Int64
         let stageSummary: WhoopSleepStageSummary
         let restingHeartRate: Double
-        let rmssdMilli: Double
+        let rmssdMilli: Double?
     }
 
     private struct SleepEpoch {
@@ -579,7 +579,6 @@ public enum LocalBiometricScorer {
         let quiescentSamples = sleepEpochs.filter(\.isQuiescent).flatMap(\.samples)
         let allRRs = quiescentSamples.flatMap(\.rrIntervalsMs)
         let rmssd = computeRMSSD(rrIntervalsMs: allRRs)
-            ?? clamp(112.0 - 1.05 * rhr, min: 22.0, max: 96.0)
 
         // Sleep staging across epochs (Awake, SWS, REM, Light)
         var awakeSec = 0.0
@@ -611,7 +610,7 @@ public enum LocalBiometricScorer {
             wasAwake = false
 
             let epRmssd = computeRMSSD(rrIntervalsMs: ep.samples.flatMap(\.rrIntervalsMs))
-            let highParasympathetic = (epRmssd ?? rmssd) >= rmssd * 1.03
+            let highParasympathetic = epRmssd.flatMap { epoch in rmssd.map { epoch >= $0 * 1.03 } } ?? false
 
             // SWS: low HR near nadir, deep stillness, concentrated in earlier cycles & first half of 90-min cycle
             let swsEligible = hrAboveNadir <= 4.2
@@ -667,37 +666,38 @@ public enum LocalBiometricScorer {
 
     // MARK: - Personalized Rolling 21-Day Recovery Scoring
 
+    /// Without HRV, the resting heart rate and the sleep alone give the score.
     private static func computePersonalizedRecovery(
-        lnRmssdToday: Double,
+        lnRmssdToday: Double?,
         rhrToday: Double,
         sleepPerformancePct: Double,
-        priorHistory: [(lnRmssd: Double, rhr: Double)]
+        priorHistory: [(lnRmssd: Double?, rhr: Double)]
     ) -> Double {
         let lnMean: Double
         let lnSD: Double
         let rhrMean: Double
         let rhrSD: Double
 
-        if priorHistory.count >= 3 {
-            let lnVals = priorHistory.map(\.lnRmssd)
-            let rhrVals = priorHistory.map(\.rhr)
+        // Early calibration window (<3 prior days): blend available history with physiological adult athletic prior
+        let lnVals = priorHistory.compactMap(\.lnRmssd)
+        if lnVals.count >= 3 {
             lnMean = mean(lnVals)
             lnSD = max(0.08, standardDeviation(lnVals))
+        } else {
+            lnMean = mean([log(65.0)] + lnVals)
+            lnSD = 0.24
+        }
+        let rhrVals = priorHistory.map(\.rhr)
+        if rhrVals.count >= 3 {
             rhrMean = mean(rhrVals)
             rhrSD = max(1.5, standardDeviation(rhrVals))
         } else {
-            // Early calibration window (<3 prior days): blend available history with physiological adult athletic prior
-            let priorLn = [log(65.0)] + priorHistory.map(\.lnRmssd)
-            let priorRhr = [56.0] + priorHistory.map(\.rhr)
-            lnMean = mean(priorLn)
-            lnSD = 0.24
-            rhrMean = mean(priorRhr)
+            rhrMean = mean([56.0] + rhrVals)
             rhrSD = 4.0
         }
 
-        let zHrv = (lnRmssdToday - lnMean) / lnSD
         let zRhr = (rhrMean - rhrToday) / rhrSD
-        let zAutonomic = 0.65 * zHrv + 0.35 * zRhr
+        let zAutonomic = lnRmssdToday.map { 0.65 * ($0 - lnMean) / lnSD + 0.35 * zRhr } ?? zRhr
 
         // Smooth logistic mapping onto 0..100% centered so baseline ANS + solid sleep lands at ~67-70% (Green threshold)
         let autonomicBase = 100.0 / (1.0 + exp(-0.85 * (zAutonomic + 0.65)))

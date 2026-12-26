@@ -197,7 +197,7 @@ extension NoopCoachService {
         }
         let baselines = snapshot.baselines
         let week = snapshot.days.suffix(7).compactMap { $0.recovery?.score }
-        let hrvDrop = Self.mean(week.map(\.hrvRmssdMilli), fallback: baselines.avgHrv) - baselines.avgHrv
+        let hrvDrop = Self.mean(week.compactMap(\.hrvRmssdMilli), fallback: baselines.avgHrv) - baselines.avgHrv
         let rhrRise = Self.mean(week.map(\.restingHeartRate), fallback: baselines.avgRhr) - baselines.avgRhr
         let tired = (hrvDrop < -5 && rhrRise > 2) || (telemetry.hrvCV7dPct ?? 0) > 8 || Self.isOverloaded(telemetry)
 

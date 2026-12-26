@@ -186,7 +186,7 @@ public struct NoopCoachService: Sendable {
         }
 
         let recScoreText = day.recovery?.score.map { "\(Int($0.recoveryScore.rounded()))%" } ?? coreText("En attente")
-        let hrvText = day.recovery?.score.map { String(format: "%.1f ms", $0.hrvRmssdMilli) } ?? "N/A"
+        let hrvText = day.recovery?.score?.hrvRmssdMilli.map { String(format: "%.1f ms", $0) } ?? "N/A"
         let rhrText = day.recovery?.score.map { "\(Int($0.restingHeartRate.rounded())) bpm" } ?? "N/A"
         let spo2Text = day.recovery?.score?.spo2Percentage.map { String(format: "%.1f%%", $0) } ?? "N/A"
         let skinText = day.recovery?.score?.skinTempCelsius.map { String(format: "%.2f °C", $0) } ?? "N/A"
@@ -196,7 +196,9 @@ public struct NoopCoachService: Sendable {
         let recent7 = Array(snapshot.days.suffix(7))
         let rec7Scores = recent7.compactMap { $0.recovery?.score }
         let avgRec7 = Self.mean(rec7Scores.map(\.recoveryScore), fallback: b.avgRecovery)
-        let avgHrv7 = Self.mean(rec7Scores.map(\.hrvRmssdMilli), fallback: b.avgHrv)
+        let avgHrv7 = Self.mean(rec7Scores.compactMap(\.hrvRmssdMilli), fallback: b.avgHrv)
+        // Zero stands for no measure.
+        let hrvMeanText = { (value: Double) in value > 0 ? String(format: "%.1f ms", value) : "N/A" }
         let avgRhr7 = Self.mean(rec7Scores.map(\.restingHeartRate), fallback: b.avgRhr)
         let avgStrain7 = Self.mean(recent7.compactMap { $0.cycle?.score?.strain }, fallback: b.avgStrain)
         let avgDebt7Min = Int((Self.mean(recent7.map { Double($0.sleepDebtMilli) }, fallback: 0.0) / 60_000.0).rounded())
@@ -261,8 +263,10 @@ public struct NoopCoachService: Sendable {
             .prefix(6)
             .map { imp -> String in
                 let dRec = imp.deltaRecovery ?? 0
-                let dHrv = imp.deltaHrv ?? 0
                 let recSign = dRec >= 0 ? "+" : ""
+                guard let dHrv = imp.deltaHrv else {
+                    return coreText("- \(imp.label) (\(String(imp.occurrences))x) : \(recSign + String(format: "%.1f", dRec))% Recovery")
+                }
                 let hrvSign = dHrv >= 0 ? "+" : ""
                 return coreText("- \(imp.label) (\(String(imp.occurrences))x) : \(recSign)\(String(format: "%.1f", dRec))% Recovery, \(hrvSign)\(String(format: "%.1f", dHrv)) ms VFC")
             }
@@ -339,7 +343,7 @@ public struct NoopCoachService: Sendable {
 
         === TENDANCES 7 JOURS VS BASELINE 30 JOURS ===
         - Recovery moyenne : 7j \(String(format: "%.0f%%", avgRec7)) vs 30j \(String(format: "%.0f%%", b.avgRecovery))
-        - VFC (HRV) moyenne : 7j \(String(format: "%.1f ms", avgHrv7)) vs 30j \(String(format: "%.1f ms", b.avgHrv)) (±\(String(format: "%.1f", b.hrvStdDev)) ms)
+        - VFC (HRV) moyenne : 7j \(hrvMeanText(avgHrv7)) vs 30j \(hrvMeanText(b.avgHrv)) (±\(String(format: "%.1f", b.hrvStdDev)) ms)
         - FC repos (RHR) moyenne : 7j \(String(format: "%.1f bpm", avgRhr7)) vs 30j \(String(format: "%.1f bpm", b.avgRhr)) (±\(String(format: "%.1f", b.rhrStdDev)) bpm)
         - Strain moyen : 7j \(String(format: "%.1f", avgStrain7)) vs 30j \(String(format: "%.1f", b.avgStrain))
         - Sommeil moyen 30j : \(String(format: "%.2f h", b.avgSleepHours)) (Perf. \(String(format: "%.0f%%", b.avgSleepPerformance))) | Dette moyenne 7j : \(String(avgDebt7Min)) min\(impactsBlock)

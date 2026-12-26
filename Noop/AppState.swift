@@ -559,6 +559,7 @@ final class AppState {
         case .calories: return .notCalculated
         case .skinTemp, .hrv, .rhr, .spo2, .respiratory:
             let day = whoopDay(on: date)
+            if tile == .hrv, day?.recovery?.score != nil { return .notMeasured }
             let isPending = day?.recovery?.scoreState == .pendingScore || day?.sleep?.scoreState == .pendingScore
             return showsExamples || isPending ? .notCalculated : healthReason(healthKit.readsVitals)
         }
