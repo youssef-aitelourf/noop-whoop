@@ -49,6 +49,15 @@ final class HomeCardTests: XCTestCase {
         XCTAssertEqual(HomeItem.rows([]), [])
     }
 
+    func testAResizedCardTakesItsOtherWidth() {
+        XCTAssertEqual(
+            HomeItem.rows([.sleep, .weight, .steps, .meals], resized: [.sleep, .weight, .steps]),
+            [[.card(.sleep), .card(.weight)], [.card(.steps)], [.card(.meals)]]
+        )
+        // These only have one width, whatever was saved.
+        XCTAssertEqual(HomeItem.rows([.coach, .night], resized: [.coach, .night]), [[.card(.coach)], [.card(.night)]])
+    }
+
     func testWithoutStrapDataOneTileStandsForRecoveryAndStrain() {
         XCTAssertEqual(
             HomeItem.rows([.sleep, .strain, .steps, .recovery], hasStrapData: false),
@@ -61,8 +70,10 @@ final class HomeCardTests: XCTestCase {
         let state = PersistedNoopState(vitalsTiles: ["weight"], homeCards: ["coach"])
         var json = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(state)) as? [String: Any])
         json.removeValue(forKey: "homeCards")
+        json.removeValue(forKey: "resizedCards")
         let old = try JSONDecoder().decode(PersistedNoopState.self, from: JSONSerialization.data(withJSONObject: json))
         XCTAssertNil(old.homeCards)
+        XCTAssertNil(old.resizedCards)
         XCTAssertEqual(old.vitalsTiles, ["weight"])
     }
 

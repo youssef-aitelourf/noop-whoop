@@ -33,6 +33,8 @@ public struct PersistedNoopState: Codable, Sendable, Equatable {
     public var energyCorrection: EnergyCorrection?
     /// The cards of the home page, as `HomeCard` names. `vitalsTiles` keeps the data ones for older versions.
     public var homeCards: [String]?
+    /// The home cards that do not have their usual width.
+    public var resizedCards: [String]?
 
     public init(
         mode: DataMode = .synthetic,
@@ -58,7 +60,8 @@ public struct PersistedNoopState: Codable, Sendable, Equatable {
         maxHeartRate: Int? = nil,
         dayActivity: String? = nil,
         energyCorrection: EnergyCorrection? = nil,
-        homeCards: [String]? = nil
+        homeCards: [String]? = nil,
+        resizedCards: [String]? = nil
     ) {
         self.mode = mode
         self.scenario = scenario
@@ -84,6 +87,7 @@ public struct PersistedNoopState: Codable, Sendable, Equatable {
         self.dayActivity = dayActivity
         self.energyCorrection = energyCorrection
         self.homeCards = homeCards
+        self.resizedCards = resizedCards
     }
 }
 

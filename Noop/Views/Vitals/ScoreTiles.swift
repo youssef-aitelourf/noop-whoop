@@ -105,11 +105,14 @@ struct ScoreTile: View {
 
     var body: some View {
         let summary = ScoreSummary(metric, appState: appState, date: appState.selectedDay.date)
+        let nights = metric == .sleep ? LastNights(appState, ending: appState.selectedDay.date) : nil
         ScoreLink(metric: metric) {
             VStack(alignment: .leading, spacing: NoopTheme.Space.s) {
                 CardHeader(title: metric.title, symbol: metric.symbol, tint: summary.tint)
                 TileFigure(figure: summary.figure, missing: summary.missing)
-                if let fraction = summary.fraction {
+                if let nights {
+                    nights.bars(spacing: NoopTheme.Space.xxs)
+                } else if let fraction = summary.fraction {
                     NotchBar(fraction: fraction, color: summary.tint.ink, target: summary.target)
                 }
                 if let note = summary.note {
@@ -122,7 +125,7 @@ struct ScoreTile: View {
             .noopTintedCard(summary.tint)
         }
         .accessibilityLabel(metric.title)
-        .accessibilityValue(summary.spoken)
+        .accessibilityValue([summary.spoken, nights?.spoken].compactMap { $0 }.joined(separator: ". "))
     }
 }
 

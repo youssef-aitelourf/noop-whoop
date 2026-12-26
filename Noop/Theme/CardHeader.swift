@@ -9,11 +9,18 @@ struct CardIcon: View {
 
     var body: some View {
         let side = min(scaledSide, 52)
-        Image(systemName: symbol)
-            .resizable()
-            .scaledToFit()
-            .frame(width: side * 0.55, height: side * 0.55)
-            .foregroundStyle(tint.ink)
+        Group {
+            if symbol == CoachLogo.symbol {
+                CoachLogo()
+                    .frame(width: side * 0.66, height: side * 0.66)
+            } else {
+                Image(systemName: symbol)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: side * 0.55, height: side * 0.55)
+                    .foregroundStyle(tint.ink)
+            }
+        }
             .frame(width: side, height: side)
             .background(NoopTheme.background, in: RoundedRectangle(cornerRadius: NoopTheme.Radius.small, style: .continuous))
             .accessibilityHidden(true)

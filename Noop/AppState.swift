@@ -76,6 +76,8 @@ final class AppState {
     private(set) var weights: [WeightEntry] = []
     private(set) var stepsByDay: [String: Int] = [:]
     private(set) var homeCards: [HomeCard] = HomeCard.defaults
+    /// The ones the user gave their other width.
+    private(set) var resizedCards: Set<HomeCard> = []
     private(set) var journalEnabled = false
     private(set) var metersByDay: [String: Double] = [:]
     /// Entered by the user. Nil: estimated with the age.
@@ -271,6 +273,7 @@ final class AppState {
         self.weights = persisted.weights ?? []
         self.stepsByDay = persisted.stepsByDay ?? [:]
         self.homeCards = HomeCard.visible(saved: persisted.homeCards, tiles: persisted.vitalsTiles)
+        self.resizedCards = Set((persisted.resizedCards ?? []).compactMap(HomeCard.init))
         self.journalEnabled = persisted.journalEnabled ?? false
         self.metersByDay = persisted.metersByDay ?? [:]
         self.maxHeartRate = persisted.maxHeartRate
@@ -727,6 +730,32 @@ final class AppState {
         homeCards = HomeCard.moved(card, by: offset, in: homeCards)
         persist()
     }
+
+    /// Between half a row and a whole one.
+    func resizeCard(_ card: HomeCard) {
+        resizedCards.formSymmetricDifference([card])
+        persist()
+    }
+
+    /// Adds the missing cards after the ones already there.
+    func showAllCards() {
+        homeCards += HomeCard.allCases.filter { !homeCards.contains($0) }
+        persist()
+    }
+
+    func removeAllCards() {
+        homeCards = []
+        persist()
+    }
+
+    func resetCards() {
+        homeCards = HomeCard.defaults
+        resizedCards = []
+        persist()
+    }
+
+    /// Sorted, so that the same choice is always written the same way.
+    private var savedResizedCards: [String] { resizedCards.map(\.rawValue).sorted() }
 
     /// The data cards as versions without a composable home read them.
     private var savedTiles: [String] { homeCards.compactMap(\.tile).map(\.rawValue) }
@@ -1545,7 +1574,8 @@ final class AppState {
             maxHeartRate: maxHeartRate,
             dayActivity: dayActivity?.rawValue,
             energyCorrection: energyCorrection,
-            homeCards: homeCards.map(\.rawValue)
+            homeCards: homeCards.map(\.rawValue),
+            resizedCards: savedResizedCards
         )
     }
 
@@ -1567,7 +1597,8 @@ final class AppState {
                 tiles: savedTiles, journalEnabled: journalEnabled,
                 // With a calibration, the answer it was computed with goes along, even the default one.
                 dayActivity: (dayActivity ?? (energyCorrection == nil ? nil : .seated))?.rawValue,
-                maxHeartRate: maxHeartRate, calibration: energyCorrection, homeCards: homeCards.map(\.rawValue)
+                maxHeartRate: maxHeartRate, calibration: energyCorrection, homeCards: homeCards.map(\.rawValue),
+                resizedCards: savedResizedCards
             ),
             whoopDays: hasWhoopData ? snapshot.days : nil
         )
@@ -1586,6 +1617,7 @@ final class AppState {
         if let journal = data.journal { journalEntries = journal }
         if let tiles = data.tiles {
             homeCards = HomeCard.visible(saved: tiles.homeCards, tiles: tiles.tiles)
+            if let resized = tiles.resizedCards { resizedCards = Set(resized.compactMap(HomeCard.init)) }
             journalEnabled = tiles.journalEnabled
             // Older copies do not have these: the iPhone's own values stay.
             if let activity = tiles.dayActivity.flatMap(DayActivity.init) {

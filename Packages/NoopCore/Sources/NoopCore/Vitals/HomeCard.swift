@@ -9,19 +9,43 @@ public enum AppPage: String, CaseIterable, Sendable {
 public enum HomeCard: String, CaseIterable, Identifiable, Hashable, Sendable {
     case coach, recovery, strain, sleep, sessions, meals
     case calories, steps, skinTemp, weight, hrv, rhr, spo2, respiratory
+    case night, macros
 
     public var id: String { rawValue }
+
+    public init(_ metric: VitalsMetric) {
+        switch metric {
+        case .recovery: self = .recovery
+        case .strain: self = .strain
+        case .sleep: self = .sleep
+        }
+    }
 
     /// The data card this one is, if it is one. Both share their raw values.
     public var tile: VitalsTile? { VitalsTile(rawValue: rawValue) }
 
     public var isScore: Bool { self == .recovery || self == .strain || self == .sleep }
 
+    /// The width it has until the user picks the other one.
     public var isFullWidth: Bool {
         switch self {
-        case .coach, .recovery, .sleep, .sessions, .weight: true
+        case .coach, .recovery, .sleep, .sessions, .weight, .night, .macros: true
         case .strain, .meals, .calories, .steps, .skinTemp, .hrv, .rhr, .spo2, .respiratory: false
         }
+    }
+
+    /// Whether it also reads well at the other width.
+    public var canResize: Bool {
+        switch self {
+        case .coach, .sessions, .night, .macros: false
+        case .recovery, .strain, .sleep, .meals: true
+        case .calories, .steps, .skinTemp, .weight, .hrv, .rhr, .spo2, .respiratory: true
+        }
+    }
+
+    /// `resized` holds the cards the user gave their other width.
+    public func isFullWidth(resized: Set<HomeCard>) -> Bool {
+        canResize && resized.contains(self) ? !isFullWidth : isFullWidth
     }
 
     public static let defaults: [HomeCard] = [.coach, .recovery, .sleep, .steps, .meals]
@@ -60,15 +84,17 @@ public enum HomeItem: Hashable, Identifiable, Sendable {
 
     public var id: Self { self }
 
-    private var isFullWidth: Bool {
+    private func isFullWidth(resized: Set<HomeCard>) -> Bool {
         switch self {
-        case .card(let card): card.isFullWidth
+        case .card(let card): card.isFullWidth(resized: resized)
         case .strap: true
         }
     }
 
     /// Full cards take a row. The others go two per row in order; one left alone takes its row.
-    public static func rows(_ cards: [HomeCard], oneColumn: Bool = false, hasStrapData: Bool = true) -> [[HomeItem]] {
+    public static func rows(
+        _ cards: [HomeCard], resized: Set<HomeCard> = [], oneColumn: Bool = false, hasStrapData: Bool = true
+    ) -> [[HomeItem]] {
         var items: [HomeItem] = []
         for card in cards {
             if hasStrapData || (card != .recovery && card != .strain) {
@@ -80,7 +106,7 @@ public enum HomeItem: Hashable, Identifiable, Sendable {
         var rows: [[HomeItem]] = []
         var open: [HomeItem] = []
         for item in items {
-            if oneColumn || item.isFullWidth {
+            if oneColumn || item.isFullWidth(resized: resized) {
                 if !open.isEmpty { rows.append(open) }
                 rows.append([item])
                 open = []

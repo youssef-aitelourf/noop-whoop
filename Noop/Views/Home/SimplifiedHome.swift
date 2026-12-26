@@ -20,10 +20,11 @@ struct SimplifiedHome: View {
         let metrics = metrics
         let cards = appState.homeCards
         VStack(spacing: NoopTheme.Space.m) {
-            if !hasStrapData, cards.contains(.recovery) || cards.contains(.strain) { StrapTile() }
+            if !hasStrapData, cards.contains(.recovery) || cards.contains(.strain) { StrapTile().homeStrapMenu() }
             if !metrics.isEmpty {
                 let shown = min(index, metrics.count - 1)
                 ScoreCard(metric: metrics[shown])
+                    .homeCardMenu(HomeCard(metrics[shown]), canResize: false)
                 if metrics.count > 1 {
                     HStack(spacing: NoopTheme.Space.m) {
                         arrow("chevron.left", "Score précédent", to: (shown + metrics.count - 1) % metrics.count)
@@ -33,10 +34,12 @@ struct SimplifiedHome: View {
             }
             ForEach(cards) { card in
                 switch card {
-                case .coach: CoachCard()
+                case .coach: CoachCard().homeCardMenu(card, canResize: false)
                 // Large and without the week chart, like the rest of this screen.
-                case .sessions: SessionsCard(showsChart: false)
-                case .meals: MealsCard()
+                case .sessions: SessionsCard(showsChart: false).homeCardMenu(card, canResize: false)
+                case .meals: MealsCard().homeCardMenu(card, canResize: false)
+                case .night: NightCard().homeCardMenu(card, canResize: false)
+                case .macros: MacrosCard().homeCardMenu(card, canResize: false)
                 default: EmptyView()
                 }
             }

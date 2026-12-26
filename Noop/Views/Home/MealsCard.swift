@@ -21,7 +21,7 @@ struct MealsCard: View {
                 if let eaten {
                     figures(eaten, goal: (nutrition.goal(on: date) ?? day?.goal)?.kcal)
                 } else {
-                    Text(emptyText)
+                    Text(nutrition.emptyDayText)
                         .font(.body)
                         .foregroundStyle(NoopTheme.textSecondary)
                 }
@@ -33,15 +33,7 @@ struct MealsCard: View {
         .buttonStyle(.pressable)
         .accessibilityElement(children: .combine)
         .accessibilityHint("Ouvre la page Nutrition")
-        // The meals of the day may not have been opened yet.
-        .task(id: "\(date) \(nutrition.account?.email ?? "")") {
-            guard nutrition.isConnected, !nutrition.needsPassword else { return }
-            try? await nutrition.loadDay(date)
-        }
-    }
-
-    private var emptyText: LocalizedStringKey {
-        nutrition.isConnected ? "Rien pour l'instant" : "Note ce que tu manges et suis tes objectifs."
+        .loadsMeals(on: date, from: nutrition)
     }
 
     @ViewBuilder

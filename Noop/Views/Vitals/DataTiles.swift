@@ -22,6 +22,8 @@ struct DataTile: View {
     let stepsAuthorized: Bool
     /// The bars of the last 7 days, instead of the small line.
     var showsWeek = false
+    /// Over the whole row. Only changes the weight, which then puts its line beside its figure.
+    var isWide = true
     /// The day shown. The shared one when nil.
     var date: String?
 
@@ -47,7 +49,7 @@ struct DataTile: View {
 
     @ViewBuilder
     private func content(_ summary: TileSummary) -> some View {
-        if tile == .weight && !dynamicTypeSize.isAccessibilitySize {
+        if tile == .weight && isWide && !dynamicTypeSize.isAccessibilitySize {
             HStack(spacing: NoopTheme.Space.m) {
                 VStack(alignment: .leading, spacing: NoopTheme.Space.xs) {
                     name(summary)

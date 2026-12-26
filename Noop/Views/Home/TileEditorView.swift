@@ -36,6 +36,9 @@ struct TileEditorView: View {
                     .onMove { appState.moveCard(from: $0, to: $1) }
                 } header: {
                     header("Affichées")
+                } footer: {
+                    Text("Sur l'accueil, appuie longuement sur une carte pour la déplacer, changer sa taille ou la retirer.")
+                        .foregroundStyle(NoopTheme.textSecondary)
                 }
                 .listRowBackground(NoopTheme.card)
                 .listRowSeparatorTint(NoopTheme.separator)
@@ -60,6 +63,17 @@ struct TileEditorView: View {
             .navigationTitle("Organiser")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Menu("Plus d'actions", systemImage: "ellipsis") {
+                        Button("Tout afficher", systemImage: "plus.square.on.square") { appState.showAllCards() }
+                            .disabled(hidden.isEmpty)
+                        Button("Tout retirer", systemImage: "minus.square") { appState.removeAllCards() }
+                            .disabled(appState.homeCards.isEmpty)
+                        Button("Remettre l'accueil d'origine", systemImage: "arrow.counterclockwise") {
+                            appState.resetCards()
+                        }
+                    }
+                }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Terminé") { dismiss() }
                 }

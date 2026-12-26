@@ -9,8 +9,15 @@ struct CoachToolbarItem: ToolbarContent {
             Button {
                 appState.showCoach = true
             } label: {
-                Image(systemName: "sparkles")
-                    .noopToolbarCircle()
+                HStack(spacing: 6) {
+                    CoachLogo()
+                        .frame(width: 22, height: 22)
+                    Text("Coach")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(NoopTheme.textPrimary)
+                        .fixedSize()
+                }
+                .noopToolbarCapsule()
             }
             .accessibilityLabel("Ouvrir le coach")
         }
@@ -18,6 +25,19 @@ struct CoachToolbarItem: ToolbarContent {
 }
 
 extension View {
+    /// A toolbar button with a word. iOS 26 draws the capsule itself.
+    @ViewBuilder
+    fileprivate func noopToolbarCapsule() -> some View {
+        if #available(iOS 26, *) {
+            padding(.horizontal, NoopTheme.Space.xxs)
+        } else {
+            padding(.horizontal, NoopTheme.Space.s)
+                .frame(height: 44)
+                .background(NoopTheme.card, in: Capsule())
+                .noopContrastOutline(Capsule())
+        }
+    }
+
     /// A round toolbar button. iOS 26 draws the circle itself.
     @ViewBuilder
     func noopToolbarCircle() -> some View {

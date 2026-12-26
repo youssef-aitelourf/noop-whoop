@@ -14,7 +14,7 @@ struct CoachCard: View {
             appState.showCoach = true
         } label: {
             VStack(alignment: .leading, spacing: NoopTheme.Space.xs) {
-                CardHeader(title: String(localized: "Coach"), symbol: "sparkles", tint: NoopTheme.Tints.neutral)
+                CardHeader(title: String(localized: "Coach"), symbol: CoachLogo.symbol, tint: NoopTheme.Tints.neutral)
                 Text(verbatim: wording.title)
                     .font(.title3.weight(.semibold))
                     .foregroundStyle(NoopTheme.textPrimary)
