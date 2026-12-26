@@ -8,11 +8,21 @@ struct MealMenu: View {
         Menu {
             Picker("Repas", selection: $meal) {
                 ForEach(Meal.allCases) { meal in
-                    Text(verbatim: meal.title).tag(meal)
+                    Label(meal.title, systemImage: meal.symbol).tag(meal)
                 }
             }
         } label: {
-            FieldMenuLabel(text: meal.title)
+            HStack(spacing: NoopTheme.Space.xs) {
+                Image(systemName: meal.symbol)
+                    .accessibilityHidden(true)
+                Text(verbatim: meal.title)
+                    .multilineTextAlignment(.leading)
+                Image(systemName: "chevron.up.chevron.down")
+                    .font(.footnote.weight(.semibold))
+                    .accessibilityHidden(true)
+            }
+            .foregroundStyle(meal.tint.ink)
+            .noopField(fill: meal.tint.fill)
         }
         .accessibilityLabel(Text("Repas"))
         .accessibilityValue(Text(verbatim: meal.title))

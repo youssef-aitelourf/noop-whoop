@@ -5,15 +5,18 @@ struct FoodRowsSkeleton: View {
     var body: some View {
         VStack(spacing: 0) {
             ForEach(0..<4, id: \.self) { _ in
-                HStack {
-                    VStack(alignment: .leading, spacing: NoopTheme.Space.xxs) {
+                VStack(alignment: .leading, spacing: NoopTheme.Space.xxs) {
+                    HStack(alignment: .firstTextBaseline) {
                         Text(verbatim: "Nom de cet aliment")
-                        Text(verbatim: "Marque")
-                            .font(.footnote)
+                        Spacer(minLength: NoopTheme.Space.s)
+                        Text(verbatim: "000,0 kcal")
                     }
-                    Spacer(minLength: NoopTheme.Space.s)
-                    Text(verbatim: "000,0 kcal")
+                    Text(verbatim: "Marque")
+                        .font(.footnote)
+                    Text(verbatim: "100 g   P 00   G 00   L 00")
+                        .font(.subheadline)
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.vertical, NoopTheme.Space.s)
             }
         }

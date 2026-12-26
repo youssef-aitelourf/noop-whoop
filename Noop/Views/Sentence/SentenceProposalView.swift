@@ -31,7 +31,7 @@ struct SentenceProposalView: View {
                             Text("Je cherche les aliments…")
                                 .font(.subheadline)
                                 .foregroundStyle(NoopTheme.textSecondary)
-                            FoodRowsSkeleton()
+                            SentenceRowsSkeleton()
                         } else {
                             failure
                         }
@@ -96,7 +96,7 @@ struct SentenceProposalView: View {
                 SentenceRowView(model: model, row: row)
             }
             if model.offersMealChoice { mealPicker }
-            if !model.found.isEmpty { totals }
+            if model.pendingCount > 0 { totals }
         }
 
         if let message = model.errorMessage {
@@ -163,10 +163,7 @@ struct SentenceProposalView: View {
             Text("Total : \(model.totals.kcal.kcalText)")
                 .font(.headline)
                 .foregroundStyle(NoopTheme.textPrimary)
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: NoopTheme.Space.m) { macros }
-                VStack(alignment: .leading, spacing: NoopTheme.Space.xxs) { macros }
-            }
+            MacroBoxes(nutrients: model.totals)
         }
         .monospacedDigit()
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -174,19 +171,6 @@ struct SentenceProposalView: View {
         .animation(reduceMotion ? nil : .snappy, value: model.totals.kcal)
         .noopCard()
         .accessibilityElement(children: .combine)
-    }
-
-    private var macros: some View {
-        ForEach(Macro.allCases) { macro in
-            VStack(alignment: .leading, spacing: NoopTheme.Space.xxs) {
-                Text(macro.title)
-                    .font(.footnote)
-                    .foregroundStyle(NoopTheme.textSecondary)
-                Text(macro.grams(in: model.totals).gramsText)
-                    .foregroundStyle(macro.color)
-            }
-            .fixedSize()
-        }
     }
 
     private var correctionField: some View {
