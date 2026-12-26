@@ -19,7 +19,7 @@ struct MacrosCard: View {
         Button {
             appState.selectedTab = .nutrition
         } label: {
-            VStack(alignment: .leading, spacing: NoopTheme.Space.s) {
+            VStack(alignment: .leading, spacing: size == .small ? NoopTheme.Space.xs : NoopTheme.Space.s) {
                 CardHeader(title: HomeCard.macros.title, symbol: HomeCard.macros.symbol, tint: tint)
                 if let eaten {
                     if size == .large {
@@ -29,7 +29,7 @@ struct MacrosCard: View {
                     }
                 } else {
                     Text(nutrition.emptyDayText)
-                        .font(.body)
+                        .font(size == .small ? .subheadline : .body)
                         .foregroundStyle(NoopTheme.textSecondary)
                 }
                 if !averages.isEmpty {
@@ -40,7 +40,9 @@ struct MacrosCard: View {
             }
             .multilineTextAlignment(.leading)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .noopTintedCard(tint)
+            .padding(.horizontal, NoopTheme.Space.m)
+            .padding(.vertical, size == .small ? NoopTheme.Space.s : NoopTheme.Space.m)
+            .noopTintedCard(tint, padding: 0)
         }
         .buttonStyle(.pressable)
         .accessibilityElement(children: .ignore)
@@ -57,7 +59,7 @@ struct MacrosCard: View {
         if let goal = content.goal, goal > 0 {
             NotchBar(fraction: eaten.protein / goal, color: Macro.protein.fillColor)
         }
-        CardNote(proteinNote(content))
+        CardNote(proteinNote(content)).smallNote()
     }
 
     private func proteinNote(_ content: HomeCardContent) -> String {

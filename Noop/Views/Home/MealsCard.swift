@@ -21,13 +21,13 @@ struct MealsCard: View {
         Button {
             appState.selectedTab = .nutrition
         } label: {
-            VStack(alignment: .leading, spacing: NoopTheme.Space.s) {
+            VStack(alignment: .leading, spacing: size == .small ? NoopTheme.Space.xs : NoopTheme.Space.s) {
                 CardHeader(title: HomeCard.meals.title, symbol: HomeCard.meals.symbol, tint: tint)
                 if let eaten {
                     figures(eaten, goal: content.goal)
                 } else {
                     Text(nutrition.emptyDayText)
-                        .font(.body)
+                        .font(size == .small ? .subheadline : .body)
                         .foregroundStyle(NoopTheme.textSecondary)
                 }
                 if showsWeek {
@@ -39,7 +39,9 @@ struct MealsCard: View {
             }
             .multilineTextAlignment(.leading)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .noopTintedCard(tint)
+            .padding(.horizontal, NoopTheme.Space.m)
+            .padding(.vertical, size == .small ? NoopTheme.Space.s : NoopTheme.Space.m)
+            .noopTintedCard(tint, padding: 0)
         }
         .buttonStyle(.pressable)
         .accessibilityElement(children: .ignore)
@@ -57,7 +59,7 @@ struct MealsCard: View {
             NotchBar(fraction: totals.kcal / goal, color: HomeCard.meals.tint.ink)
         }
         if let left = leftText(totals, goal: goal) {
-            CardNote(left)
+            if size == .small { CardNote(left).smallNote() } else { CardNote(left) }
         }
         if size == .large {
             MacroChips(grams: Macro.allCases.map { ($0, $0.grams(in: totals)) })

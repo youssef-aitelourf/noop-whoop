@@ -1,9 +1,17 @@
+import NoopCore
 import SwiftUI
 
 struct RootTabView: View {
     @Environment(AppState.self) private var appState
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var showSetup = false
+    /// The menu of the + is open.
+    @State private var showsAdd = false
+    @State private var isTyping = false
+    /// The margin at the bottom of the screen.
+    @State private var homeIndicator: CGFloat = 0
+    @State private var editing: SessionEditing?
     /// The page chosen in the side menu.
     @State private var menuPage: MenuPage?
 
@@ -11,21 +19,24 @@ struct RootTabView: View {
         @Bindable var bindableState = appState
 
         TabView(selection: $bindableState.selectedTab) {
-            HomeView()
-                .tabItem { Label("Accueil", systemImage: "house.fill") }
-                .tag(NoopTab.home)
-
-            ActivityView()
-                .tabItem { Label("Activité", systemImage: "figure.run") }
-                .tag(NoopTab.activity)
-
-            SleepView()
-                .tabItem { Label("Sommeil", systemImage: "bed.double.fill") }
-                .tag(NoopTab.sleep)
-
-            NutritionView()
-                .tabItem { Label("Nutrition", systemImage: "fork.knife") }
-                .tag(NoopTab.nutrition)
+            HomeView().barPage(.home, clearance: clearance)
+            ActivityView().barPage(.activity, clearance: clearance)
+            SleepView().barPage(.sleep, clearance: clearance)
+            NutritionView().barPage(.nutrition, clearance: clearance)
+        }
+        // Behind its menu, only the bar itself is read.
+        .accessibilityHidden(showsAdd)
+        .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom } action: { inset in
+            if !isTyping { homeIndicator = inset }
+        }
+        .overlay(alignment: .bottom) { barBackdrop }
+        .overlay { addBackdrop }
+        .overlay(alignment: .bottom) { bar }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
+            isTyping = true
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
+            isTyping = false
         }
         // The page behind the menu is not read.
         .accessibilityHidden(appState.showMenu)
@@ -43,6 +54,8 @@ struct RootTabView: View {
                 .presentationDetents([.medium, .large])
                 .presentationDragIndicator(.visible)
         }
+        .foodAddFlow()
+        .sessionEditorSheet($editing)
         .fullScreenCover(item: $menuPage) { page in
             MenuPageView(page: page)
                 .statusToast()
@@ -62,16 +75,12 @@ struct RootTabView: View {
             appState.syncCoachHistory()
         }
         .onChange(of: appState.nutrition.needsPassword) { appState.syncCoachHistory() }
-        .task(id: scenePhase) {
+        // Again each time something happens: a meal, a session, the step goal.
+        .task(id: [scenePhase == .active ? "active" : ""] + appState.checkInKey) {
             guard scenePhase == .active else { return }
-            PointReminders.clearDelivered()
             await appState.followMoments()
         }
-        // Again at each launch: the language may have changed.
-        .task {
-            if appState.pointReminders == true { await PointReminders.schedule() }
-        }
-        .onChange(of: appState.reminderTaps) { menuPage = nil }
+        .onChange(of: appState.selectedTab) { showsAdd = false }
         .onChange(of: scenePhase) { _, phase in
             guard phase == .active else { return }
             appState.refreshIfStale()
@@ -81,6 +90,103 @@ struct RootTabView: View {
             refreshSteps()
             if appState.healthKit.isEnabled {
                 Task { await appState.syncHealthKit(silent: true) }
+            }
+        }
+    }
+
+    // MARK: Bar
+
+    /// Hidden under the keyboard rather than carried above it.
+    private var bar: some View {
+        VStack(spacing: NoopTheme.Space.s) {
+            if showsAdd {
+                AddMenuPanel(pastDay: pastDay, choose: add, close: closeAdd)
+                    .frame(maxWidth: 520)
+                    .padding(.horizontal, NoopTabBar.sideMargin)
+                    // Above the button, which stands out of the bar.
+                    .padding(.bottom, NoopTabBar.buttonSide / 2)
+                    .transition(
+                        reduceMotion ? .opacity : .scale(scale: 0.9, anchor: .bottom).combined(with: .opacity)
+                    )
+            }
+            NoopTabBar(showsAdd: $showsAdd)
+                .padding(.bottom, barMargin)
+        }
+        .ignoresSafeArea(.keyboard, edges: .bottom)
+        .opacity(isTyping ? 0 : 1)
+        .accessibilityHidden(isTyping || appState.showMenu)
+        .allowsHitTesting(!isTyping)
+    }
+
+    /// Without a home indicator there is no margin to sink into.
+    private var barMargin: CGFloat { homeIndicator > 0 ? -NoopTabBar.sink : NoopTheme.Space.xs }
+
+    /// The bar and the part of its button that stands out. Nothing under the keyboard, where the bar is hidden.
+    private var clearance: CGFloat { isTyping ? 0 : NoopTabBar.height + barMargin + NoopTabBar.overhang }
+
+    /// The page ends in its own color at the top of the bar, so that nothing shows through the notch.
+    private var barBackdrop: some View {
+        VStack(spacing: 0) {
+            LinearGradient(
+                colors: [NoopTheme.background.opacity(0), NoopTheme.background], startPoint: .top, endPoint: .bottom
+            )
+            .frame(height: NoopTheme.Space.l)
+            // From just above the bar, whose corners turn down into the notch.
+            Color.clear
+                .frame(height: NoopTabBar.height + barMargin + 6)
+                .background(NoopTheme.background, ignoresSafeAreaEdges: .bottom)
+                .overlay(alignment: .top) {
+                    let side = NoopTabBar.buttonSide + 2 * NoopTabBar.gap
+                    Circle()
+                        .fill(NoopTheme.background)
+                        .frame(width: side, height: side)
+                        .offset(y: 6 - side / 2)
+                }
+        }
+        .ignoresSafeArea(.keyboard, edges: .bottom)
+        .opacity(isTyping ? 0 : 1)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+
+    @ViewBuilder
+    private var addBackdrop: some View {
+        if showsAdd {
+            Color.black.opacity(0.55)
+                .ignoresSafeArea()
+                .onTapGesture(perform: closeAdd)
+                .accessibilityHidden(true)
+                .transition(.opacity)
+        }
+    }
+
+    private func closeAdd() {
+        withAnimation(reduceMotion ? nil : .snappy) { showsAdd = false }
+    }
+
+    /// The day on screen: what is added goes there.
+    private var shownDay: String {
+        appState.selectedTab == .nutrition ? appState.nutrition.selectedDate : appState.selectedDay.date
+    }
+
+    private var pastDay: String? {
+        shownDay == LocalDay.today ? nil : DayKey.format(shownDay, .dateTime.weekday(.wide).day().month(.wide))
+    }
+
+    private func add(_ choice: AddMenuPanel.Choice) {
+        closeAdd()
+        switch choice {
+        case .coach:
+            appState.showCoach = true
+        case .session:
+            editing = SessionEditing(date: shownDay, session: nil)
+        case .food(let way):
+            if !appState.nutrition.isConnected {
+                showSetup = true
+            } else if appState.nutrition.needsPassword {
+                appState.showSettings = true
+            } else {
+                appState.foodRequest = FoodAddRequest(choice: way, date: shownDay)
             }
         }
     }
@@ -102,6 +208,13 @@ struct RootTabView: View {
 }
 
 extension View {
+    /// A page of the bar: the one of iOS is hidden, and its place left free for ours.
+    fileprivate func barPage(_ tab: NoopTab, clearance: CGFloat) -> some View {
+        background(BarRoom(height: clearance).accessibilityHidden(true))
+        .toolbar(.hidden, for: .tabBar)
+        .tag(tab)
+    }
+
     /// Shows `AppState` messages above this view. Full-screen covers need their own.
     func statusToast() -> some View { modifier(StatusToast()) }
 }
@@ -160,7 +273,9 @@ private struct StatusToast: ViewModifier {
         }
         .padding(.horizontal, NoopTheme.Space.m)
         .padding(.vertical, NoopTheme.Space.s)
-        .noopGlass(in: RoundedRectangle(cornerRadius: NoopTheme.Radius.inner, style: .continuous))
+        // Solid: the title under it must not show through.
+        .background(NoopTheme.cardElevated, in: RoundedRectangle(cornerRadius: NoopTheme.Radius.inner, style: .continuous))
+        .noopContrastOutline(RoundedRectangle(cornerRadius: NoopTheme.Radius.inner, style: .continuous))
         .padding(.horizontal, NoopTheme.Space.m)
         .padding(.top, NoopTheme.Space.xs)
         .transition(reduceMotion ? .opacity : .move(edge: .top).combined(with: .opacity))

@@ -8,6 +8,9 @@ public struct PhoneHealthDay: Codable, Equatable, Sendable {
     public var remMinutes: Double?
     public var coreMinutes: Double?
     public var awakeMinutes: Double?
+    /// The bounds of the longest sleep. Nil in what an older version kept.
+    public var asleepAt: Date?
+    public var wokeAt: Date?
     public var restingHeartRate: Double?
     /// SDNN, which is not the RMSSD of WHOOP: the two are never mixed.
     public var hrvSdnn: Double?
@@ -18,7 +21,8 @@ public struct PhoneHealthDay: Codable, Equatable, Sendable {
 
     public init(
         date: String, asleepMinutes: Double? = nil, deepMinutes: Double? = nil, remMinutes: Double? = nil,
-        coreMinutes: Double? = nil, awakeMinutes: Double? = nil, restingHeartRate: Double? = nil,
+        coreMinutes: Double? = nil, awakeMinutes: Double? = nil, asleepAt: Date? = nil, wokeAt: Date? = nil,
+        restingHeartRate: Double? = nil,
         hrvSdnn: Double? = nil, spo2: Double? = nil, respiratoryRate: Double? = nil, wristTemperature: Double? = nil
     ) {
         self.date = date
@@ -27,6 +31,8 @@ public struct PhoneHealthDay: Codable, Equatable, Sendable {
         self.remMinutes = remMinutes
         self.coreMinutes = coreMinutes
         self.awakeMinutes = awakeMinutes
+        self.asleepAt = asleepAt
+        self.wokeAt = wokeAt
         self.restingHeartRate = restingHeartRate
         self.hrvSdnn = hrvSdnn
         self.spo2 = spo2
@@ -43,6 +49,7 @@ public struct PhoneHealthDay: Codable, Equatable, Sendable {
             if whoop.sleep != nil, whoop.sleepDurationMilli > 0 {
                 (rest.asleepMinutes, rest.deepMinutes, rest.remMinutes) = (nil, nil, nil)
                 (rest.coreMinutes, rest.awakeMinutes) = (nil, nil)
+                (rest.asleepAt, rest.wokeAt) = (nil, nil)
             }
             if VitalsReader.value(.rhr, in: whoop) != nil { rest.restingHeartRate = nil }
             if VitalsReader.value(.hrv, in: whoop) != nil { rest.hrvSdnn = nil }
@@ -160,6 +167,9 @@ public struct SleepNight: Equatable, Sendable {
     public var remMinutes: Double?
     public var coreMinutes: Double?
     public var awakeMinutes: Double?
+    /// The bounds of the longest sleep: a nap does not move them.
+    public var asleepAt: Date?
+    public var wokeAt: Date?
 }
 
 public enum PhoneSleep {
@@ -192,6 +202,7 @@ public enum PhoneSleep {
             // In bed or awake alone is not sleep.
             guard let wake = session.filter({ $0.stage != .inBed && $0.stage != .awake }).map(\.end).max() else { continue }
             var minutes: [SleepStage: Double] = [:]
+            let asleepAt = session.filter { $0.stage != .inBed && $0.stage != .awake }.map(\.start).min() ?? wake
             let bounds = Set(session.flatMap { [$0.start, $0.end] }).sorted()
             for (start, end) in zip(bounds, bounds.dropFirst()) {
                 let covering = session.filter { $0.start <= start && $0.end >= end }
@@ -209,6 +220,10 @@ public enum PhoneSleep {
                 night.deepMinutes = (night.deepMinutes ?? 0) + (minutes[.deep] ?? 0)
             }
             if let awake = minutes[.awake] { night.awakeMinutes = (night.awakeMinutes ?? 0) + awake }
+            let longest = night.wokeAt?.timeIntervalSince(night.asleepAt ?? wake) ?? 0
+            if wake.timeIntervalSince(asleepAt) > longest {
+                (night.asleepAt, night.wokeAt) = (asleepAt, wake)
+            }
             nights[day] = night
         }
         return nights

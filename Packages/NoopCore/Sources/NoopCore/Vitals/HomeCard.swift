@@ -114,7 +114,7 @@ public enum HomeItem: Hashable, Identifiable, Sendable {
 
     public var id: Self { self }
 
-    private func isFullWidth(resized: Set<HomeCard>) -> Bool {
+    public func isFullWidth(resized: Set<HomeCard>) -> Bool {
         switch self {
         case .card(let card): card.isFullWidth(resized: resized)
         case .strap: true

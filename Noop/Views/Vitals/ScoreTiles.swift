@@ -12,7 +12,7 @@ struct TileFigure: View {
             HeroFigure(text: figure.number, unit: figure.unit, size: size)
         } else {
             Text(verbatim: missing ?? "")
-                .font(.body)
+                .font(size == .tile ? .subheadline : .body)
                 .foregroundStyle(NoopTheme.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -101,7 +101,7 @@ struct LargeScoreTile: View {
     }
 }
 
-/// A score on half a row: the figure and 3 days.
+/// A score on half a row: the figure, then 3 days, or the state and the bar of a recovery.
 struct ScoreTile: View {
     let metric: VitalsMetric
 
@@ -114,25 +114,27 @@ struct ScoreTile: View {
         // Only the recovery says its state: the strain and the night have their figure.
         let state = metric == .recovery ? summary.state : nil
         ScoreLink(metric: metric) {
-            VStack(alignment: .leading, spacing: NoopTheme.Space.s) {
+            VStack(alignment: .leading, spacing: NoopTheme.Space.xs) {
                 CardHeader(title: metric.title, symbol: metric.symbol, tint: summary.tint)
                 TileFigure(figure: summary.figure, missing: summary.missing)
                 if let state {
                     StateMark(state)
                         .font(.footnote.weight(.semibold))
-                }
-                if content.hasDays {
+                    if let fraction = summary.fraction {
+                        NotchBar(fraction: fraction, color: summary.tint.ink)
+                    }
+                } else if content.hasDays {
                     ScoreBars(content: content)
                         .smallChart(.small)
                 }
             }
             .multilineTextAlignment(.leading)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .noopTintedCard(summary.tint)
+            .noopSmallCard(summary.tint)
         }
         .accessibilityLabel(metric.title)
         .accessibilityValue(
-            [summary.figure?.text ?? summary.missing, state?.word, content.spokenDays(metric.dayText)]
+            [summary.figure?.text ?? summary.missing, state?.word, state == nil ? content.spokenDays(metric.dayText) : nil]
                 .compactMap { $0 }.joined(separator: ". ")
         )
     }
@@ -146,7 +148,8 @@ private struct ScoreBars: View {
         DayBars(
             days: content.days, selected: content.date, color: color,
             valueColor: content.card == .recovery ? { NoopTheme.recoveryColor(for: $0) } : nil,
-            maximum: maximum, spacing: content.size == .large ? NoopTheme.Space.xs : NoopTheme.Space.xxs
+            maximum: maximum, spacing: content.size == .large ? NoopTheme.Space.xs : NoopTheme.Space.xxs,
+            minHeight: content.size == .large ? 56 : 18
         )
     }
 

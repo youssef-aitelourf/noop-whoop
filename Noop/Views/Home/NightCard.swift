@@ -41,20 +41,20 @@ struct NightCard: View {
         return Button {
             appState.selectedTab = .sleep
         } label: {
-            VStack(alignment: .leading, spacing: NoopTheme.Space.s) {
+            VStack(alignment: .leading, spacing: NoopTheme.Space.xs) {
                 CardHeader(title: HomeCard.night.title, symbol: VitalsMetric.sleep.symbol, tint: tint)
                 TileFigure(
                     figure: content.figure.map { Figure(number: duration($0)) }, missing: missing
                 )
                 if !phases.isEmpty {
                     VStack(alignment: .leading, spacing: NoopTheme.Space.xxs) {
-                        ForEach(phases, id: \.self) { CardNote($0) }
+                        ForEach(phases, id: \.self) { CardNote($0).smallNote() }
                     }
                 }
             }
             .multilineTextAlignment(.leading)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .noopTintedCard(tint)
+            .noopSmallCard(tint)
         }
         .buttonStyle(.pressable)
         .accessibilityElement(children: .ignore)

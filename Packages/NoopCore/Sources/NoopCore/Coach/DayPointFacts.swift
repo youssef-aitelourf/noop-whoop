@@ -35,9 +35,9 @@ public struct DayPointFacts: Equatable, Sendable {
         sessionMinutes = point.sessionMinutes
     }
 
-    public func point(takenAt: Date?) -> DayPoint {
+    public func point(happenedAt: Date? = nil, takenAt: Date?) -> DayPoint {
         DayPoint(
-            moment: moment, takenAt: takenAt, steps: steps, stepGoal: stepGoal, eatenKcal: eatenKcal,
+            moment: moment, happenedAt: happenedAt, takenAt: takenAt, steps: steps, stepGoal: stepGoal, eatenKcal: eatenKcal,
             goalKcal: goalKcal, protein: protein, proteinGoal: proteinGoal, burnedKcal: burnedKcal,
             asleepMinutes: asleepMinutes, sleepPercent: sleepPercent, sessionMinutes: sessionMinutes
         )
@@ -72,13 +72,19 @@ public struct DayPointFacts: Equatable, Sendable {
 
     public var rows: [Row] {
         let rows: [Row?] = switch moment {
-        case .morning:
+        case .wake, .morning:
             [asleepMinutes.map { Row(kind: .night, value: $0) }, stepsLeft, kcalLeft, proteinLeft]
         case .midday, .afternoon:
             [stepsLeft, kcalLeft, proteinLeft]
-        case .evening:
+        case .breakfast, .lunch, .snack, .dinner:
+            [kcalLeft, proteinLeft, stepsLeft]
+        case .session:
+            [done(.sessions, sessionMinutes, of: nil), stepsLeft, kcalLeft, proteinLeft]
+        case .steps:
+            [stepsDone, kcalLeft, proteinLeft]
+        case .end, .evening:
             [
-                steps.map { Row(kind: .steps, value: $0, total: stepGoal, isDone: stepGoal.map { $0 <= (steps ?? 0) } ?? false) },
+                stepsDone,
                 done(.kcalEaten, eatenKcal, of: goalKcal),
                 done(.proteinEaten, protein, of: proteinGoal),
                 done(.kcalBurned, burnedKcal, of: nil),
@@ -86,6 +92,10 @@ public struct DayPointFacts: Equatable, Sendable {
             ]
         }
         return rows.compactMap { $0 }
+    }
+
+    private var stepsDone: Row? {
+        steps.map { Row(kind: .steps, value: $0, total: stepGoal, isDone: stepGoal.map { $0 <= (steps ?? 0) } ?? false) }
     }
 
     /// Something eaten, burned or done: nothing is nothing to show.
@@ -99,9 +109,9 @@ public struct DayPointFacts: Equatable, Sendable {
         return Row(kind: .stepsLeft, value: max(0, stepGoal - steps), total: stepGoal, isDone: steps >= stepGoal)
     }
 
-    /// Before noon nothing logged is the whole goal left; later it more likely means meals not logged.
+    /// In the morning nothing logged is the whole goal left; later it more likely means meals not logged.
     private func isFoodKnown(_ eaten: Int) -> Bool {
-        eaten > 0 || moment == .morning
+        eaten > 0 || moment.isMorning
     }
 
     private var kcalLeft: Row? {
@@ -158,7 +168,7 @@ public struct DayPointFacts: Equatable, Sendable {
     }
 
     private var nightVerdict: Night {
-        guard moment == .morning, let asleepMinutes else { return .unknown }
+        guard moment.isMorning, let asleepMinutes else { return .unknown }
         var input = CoachAdvice.Input()
         input.asleepMinutes = Double(asleepMinutes)
         input.sleepPercent = sleepPercent.map(Double.init)

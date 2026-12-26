@@ -31,7 +31,8 @@ struct UndoDeleteBar: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(NoopTheme.Space.s)
-        .noopGlass(in: RoundedRectangle(cornerRadius: NoopTheme.Radius.card, style: .continuous))
+        .background(NoopTheme.cardElevated, in: RoundedRectangle(cornerRadius: NoopTheme.Radius.card, style: .continuous))
+        .noopContrastOutline(RoundedRectangle(cornerRadius: NoopTheme.Radius.card, style: .continuous))
     }
 
     private var message: some View {

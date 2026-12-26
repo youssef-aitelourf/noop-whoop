@@ -43,6 +43,14 @@ public struct DayPointPrompt: Equatable, Sendable {
     private static func describe(_ facts: DayPointFacts, french: Bool) -> String {
         func say(_ fr: String, _ en: String) -> String { french ? fr : en }
         let moment = switch facts.moment {
+        case .wake: say("au réveil", "waking up")
+        case .breakfast: say("juste après le petit-déjeuner", "just after breakfast")
+        case .lunch: say("juste après le déjeuner", "just after lunch")
+        case .snack: say("juste après un en-cas", "just after a snack")
+        case .dinner: say("juste après le dîner", "just after dinner")
+        case .session: say("juste après une séance de sport", "just after a workout")
+        case .steps: say("l'objectif de pas vient d'être atteint", "the step goal was just reached")
+        case .end: say("la fin de la journée, avant de dormir : un bilan", "the end of the day, before sleeping: a summary")
         case .morning: say("le matin", "morning")
         case .midday: say("la mi-journée", "midday")
         case .afternoon: say("la fin d'après-midi", "late afternoon")
@@ -77,7 +85,7 @@ public struct DayPointPrompt: Equatable, Sendable {
         switch verdict.steps {
         case .done: lines.append(say("L'objectif de pas est atteint.", "The step goal is reached."))
         // The day is over: nothing is left to walk.
-        case .left where facts.moment == .evening: lines.append(say(
+        case .left where facts.moment.isEnd: lines.append(say(
             "L'objectif de pas n'est pas atteint aujourd'hui.", "The step goal was not reached today."
         ))
         case .left(let minutes): lines.append(say(

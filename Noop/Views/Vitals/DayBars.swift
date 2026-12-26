@@ -11,6 +11,9 @@ struct DayBars: View {
     /// Full height. The highest value when nil.
     var maximum: Double?
     var spacing = NoopTheme.Space.xs
+    /// Lower than the full height, the bars take what the card leaves them.
+    var minHeight: CGFloat = 56
+    var showsLetters = true
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.barTrack) private var track
@@ -26,23 +29,28 @@ struct DayBars: View {
             ForEach(days) { day in
                 let isSelected = day.date == selected
                 VStack(spacing: NoopTheme.Space.xxs) {
-                    Color.clear
-                        .frame(height: Self.height)
-                        .overlay(alignment: .bottom) {
+                    GeometryReader { geometry in
+                        let full = geometry.size.height
+                        Group {
                             if let value = day.value, value > 0 {
                                 let ink = valueColor?(value) ?? color
                                 shape
                                     .fill(isSelected ? ink : .clear)
                                     .overlay { shape.strokeBorder(ink, lineWidth: NoopTheme.outlineWidth) }
-                                    .frame(height: max(6, Self.height * CGFloat(min(1, value / top))))
+                                    .frame(height: max(6, full * CGFloat(min(1, value / top))))
                             } else {
                                 Capsule()
                                     .fill(track)
                                     .frame(height: 4)
                             }
                         }
-                        .frame(maxWidth: width)
-                    DayLetter(date: day.date, isSelected: isSelected)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+                    }
+                    .frame(minHeight: minHeight, idealHeight: Self.height, maxHeight: Self.height)
+                    .frame(maxWidth: width)
+                    if showsLetters {
+                        DayLetter(date: day.date, isSelected: isSelected)
+                    }
                 }
                 .frame(maxWidth: .infinity)
             }

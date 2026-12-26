@@ -1,6 +1,7 @@
 appId: com.youssefaitelourf.noop
 ---
+- tapOn: { text: "Ajouter", childOf: "Barre d.onglets" }
 - tapOn: "Ouvrir le coach"
 - assertVisible: "Fermer"
 - tapOn: "Fermer"
-- assertVisible: "Ouvrir le coach"
+- assertVisible: { text: "Ajouter", childOf: "Barre d.onglets" }

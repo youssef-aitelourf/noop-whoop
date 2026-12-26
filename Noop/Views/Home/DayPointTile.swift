@@ -11,19 +11,23 @@ struct DayPointTile: View {
         let page = board.page(board.standard, appState)
         let title = DayPointText.title(page.facts.moment)
         let row = Self.main(page.facts)
+        let tint = DayPointText.tint(page.facts.moment)
         Button {
             appState.showCoach = true
         } label: {
-            VStack(alignment: .leading, spacing: NoopTheme.Space.s) {
-                // The time alone: the whole title would leave the icon and break the line with the next card.
-                CardHeader(title: DayPointText.time(page.facts.moment), symbol: CoachLogo.symbol, tint: NoopTheme.Tints.neutral)
+            VStack(alignment: .leading, spacing: NoopTheme.Space.xs) {
+                // One word: the whole title would not fit half a row.
+                CardHeader(
+                    title: DayPointText.name(page.facts.moment) ?? page.time,
+                    symbol: DayPointText.symbol(page.facts.moment), tint: tint
+                )
                 if let row {
                     figure(row)
                 }
             }
             .multilineTextAlignment(.leading)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .noopCard()
+            .noopSmallCard(tint)
         }
         .buttonStyle(.pressable)
         .accessibilityElement(children: .ignore)
@@ -36,9 +40,10 @@ struct DayPointTile: View {
 
     private static func main(_ facts: DayPointFacts) -> DayPointFacts.Row? {
         let wanted: [DayPointFacts.Row.Kind] = switch facts.moment {
-        case .morning: [.night, .kcalLeft, .stepsLeft]
-        case .midday, .afternoon: [.kcalLeft, .stepsLeft]
-        case .evening: [.steps]
+        case .wake, .morning: [.night, .kcalLeft, .stepsLeft]
+        case .breakfast, .lunch, .snack, .dinner, .midday, .afternoon: [.kcalLeft, .stepsLeft]
+        case .session: [.sessions]
+        case .steps, .end, .evening: [.steps]
         }
         let rows = facts.rows
         return wanted.lazy.compactMap { kind in rows.first { $0.kind == kind } }.first ?? rows.first
@@ -55,7 +60,7 @@ struct DayPointTile: View {
                 HeroFigure(text: text(row), unit: unit(row), size: .tile)
             }
             Text(verbatim: caption(row))
-                .font(.subheadline)
+                .font(.footnote)
                 .monospacedDigit()
                 .foregroundStyle(NoopTheme.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)

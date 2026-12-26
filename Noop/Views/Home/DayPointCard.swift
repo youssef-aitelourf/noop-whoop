@@ -1,30 +1,23 @@
 import NoopCore
 import SwiftUI
 
-/// The point of a moment, and under it the four of the day.
+/// The check-in of a moment, and under it the other ones of the day.
 struct DayPointCard: View {
     let board: DayPointBoard
 
     @Environment(AppState.self) private var appState
-    /// Nil: the default one.
+    /// Nil: the last one.
     @State private var chosen: DayMoment?
 
     var body: some View {
-        let moment = chosen.flatMap { board.available.contains($0) ? $0 : nil } ?? board.standard
+        let moment = chosen.flatMap { board.moments.contains($0) ? $0 : nil } ?? board.standard
         VStack(alignment: .leading, spacing: NoopTheme.Space.s) {
             DayPointSheet(page: board.page(moment, appState))
-            VStack(alignment: .leading, spacing: NoopTheme.Space.xs) {
-                Text(board.isToday ? "Les quatre points du jour" : "Les quatre points de ce jour")
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(NoopTheme.textSecondary)
-                    .accessibilityAddTraits(.isHeader)
+            if board.moments.count > 1 {
                 DayPointChips(board: board, shown: moment) { chosen = $0 }
             }
-            if board.isToday, appState.pointReminders == nil {
-                DayPointReminderOffer()
-            }
         }
-        // Another day, or the next moment: back to the default one.
+        // Another day, or something new: back to the last one.
         .onChange(of: "\(board.date) \(board.standard.rawValue)") { chosen = nil }
     }
 }
@@ -37,20 +30,21 @@ private struct DayPointSheet: View {
 
     var body: some View {
         let title = DayPointText.title(page.facts.moment)
+        let tint = DayPointText.tint(page.facts.moment)
         Button {
             appState.showCoach = true
         } label: {
             VStack(alignment: .leading, spacing: NoopTheme.Space.s) {
                 RowOrStack {
-                    HStack(alignment: .firstTextBaseline, spacing: NoopTheme.Space.xs) {
-                        heading(title).fixedSize()
+                    HStack(spacing: NoopTheme.Space.xs) {
+                        heading(title, tint).fixedSize()
                         Spacer(minLength: 0)
-                        takenTime
+                        time
                     }
                 } stack: {
                     VStack(alignment: .leading, spacing: NoopTheme.Space.xxs) {
-                        heading(title)
-                        takenTime
+                        heading(title, tint)
+                        time
                     }
                 }
                 Text(verbatim: page.sentence)
@@ -78,7 +72,7 @@ private struct DayPointSheet: View {
             }
             .multilineTextAlignment(.leading)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .noopCard()
+            .noopTintedCard(tint)
         }
         .buttonStyle(.pressable)
         .accessibilityElement(children: .ignore)
@@ -89,17 +83,15 @@ private struct DayPointSheet: View {
         .accessibilityAction { appState.showCoach = true }
     }
 
-    private func heading(_ title: String) -> some View {
-        Text(verbatim: title)
-            .font(.headline)
-            .foregroundStyle(NoopTheme.textPrimary)
-            .fixedSize(horizontal: false, vertical: true)
+    private func heading(_ title: String, _ tint: Tint) -> some View {
+        CardHeader(title: title, symbol: DayPointText.symbol(page.facts.moment), tint: tint)
     }
 
+    /// When it happened. The title of a fixed hour says it already.
     @ViewBuilder
-    private var takenTime: some View {
-        if let taken = page.takenText {
-            Text(verbatim: taken)
+    private var time: some View {
+        if page.facts.moment.fixedMinutes == nil {
+            Text(verbatim: page.time)
                 .font(.footnote)
                 .monospacedDigit()
                 .foregroundStyle(NoopTheme.textSecondary)
@@ -166,41 +158,5 @@ private struct DayPointRow: View {
             .fontWeight(.semibold)
             .monospacedDigit()
             .contentTransition(.numericText())
-    }
-}
-
-/// Offered once, under the card.
-private struct DayPointReminderOffer: View {
-    @Environment(AppState.self) private var appState
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: NoopTheme.Space.s) {
-            Text("Te prévenir à chaque point ?")
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(NoopTheme.textPrimary)
-            RowOrStack {
-                HStack(spacing: NoopTheme.Space.xs) { buttons }
-            } stack: {
-                VStack(alignment: .leading, spacing: NoopTheme.Space.xs) { buttons }
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .noopCard()
-    }
-
-    @ViewBuilder
-    private var buttons: some View {
-        Button("Oui") {
-            Task {
-                await appState.setPointReminders(true)
-                // The offer is gone: say why nothing will come.
-                if appState.pointReminders == false {
-                    appState.showError(String(localized: "Les notifications de Noop sont refusées. Autorise-les dans les réglages d'iOS."))
-                }
-            }
-        }
-        .buttonStyle(.noopPill)
-        Button("Non merci") { Task { await appState.setPointReminders(false) } }
-            .buttonStyle(.noopPill)
     }
 }

@@ -423,6 +423,8 @@ actor HealthKitService {
                 value.remMinutes = night.remMinutes
                 value.coreMinutes = night.coreMinutes
                 value.awakeMinutes = night.awakeMinutes
+                value.asleepAt = night.asleepAt
+                value.wokeAt = night.wokeAt
                 days[day] = value
             }
         } catch {

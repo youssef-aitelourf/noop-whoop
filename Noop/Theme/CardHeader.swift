@@ -35,8 +35,23 @@ struct CardHeader: View {
     var font = Font.subheadline
 
     @Environment(AccessibilityOptions.self) private var options
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
+        if typeSize.isAccessibilitySize {
+            stacking
+        } else {
+            HStack(spacing: NoopTheme.Space.xs) {
+                CardIcon(symbol: symbol, tint: tint)
+                // A long title gets smaller: on a second line it would push the figure down.
+                name
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+            }
+        }
+    }
+
+    private var stacking: some View {
         ViewThatFits(in: .horizontal) {
             HStack(spacing: NoopTheme.Space.xs) {
                 CardIcon(symbol: symbol, tint: tint)
@@ -44,7 +59,7 @@ struct CardHeader: View {
             }
             VStack(alignment: .leading, spacing: NoopTheme.Space.xs) {
                 CardIcon(symbol: symbol, tint: tint)
-                name
+                name.fixedSize(horizontal: false, vertical: true)
             }
         }
     }

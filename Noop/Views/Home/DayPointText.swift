@@ -3,10 +3,11 @@ import SwiftUI
 
 /// The words and figures of a point of the day.
 enum DayPointText {
-    /// "17 h" and "9 h 30" in French, "5 PM" and "9:30 AM" in English.
-    static func time(_ moment: DayMoment) -> String {
-        let hour = moment.minutes / 60
-        let minute = moment.minutes % 60
+    /// The hour of the first version's moments: "17 h" and "9 h 30" in French, "5 PM" and "9:30 AM" in English.
+    static func fixedTime(_ moment: DayMoment) -> String {
+        guard let minutes = moment.fixedMinutes else { return "" }
+        let hour = minutes / 60
+        let minute = minutes % 60
         if AppLanguage.current == .french {
             return minute == 0 ? "\(hour)\u{00A0}h" : "\(hour)\u{00A0}h\u{00A0}\(minute)"
         }
@@ -16,9 +17,55 @@ enum DayPointText {
         return date.formatted(style.locale(AppLocale.current))
     }
 
-    /// The nonbreaking space keeps the time with its word, and tells this text from the coach's "as of".
     static func title(_ moment: DayMoment) -> String {
-        String(localized: "Le point de\u{00A0}\(time(moment))")
+        switch moment {
+        case .wake: String(localized: "Au réveil")
+        case .breakfast: String(localized: "Après le petit-déjeuner")
+        case .lunch: String(localized: "Après le déjeuner")
+        case .snack: String(localized: "Après l'en-cas")
+        case .dinner: String(localized: "Après le dîner")
+        case .session: String(localized: "Après ta séance")
+        case .steps: String(localized: "Objectif de pas atteint")
+        case .end: String(localized: "Fin de journée")
+        // The nonbreaking space keeps the time with its word.
+        case .morning, .midday, .afternoon, .evening: String(localized: "Le point de\u{00A0}\(fixedTime(moment))")
+        }
+    }
+
+    /// One word, for the row under the card. Nil: its hour is enough.
+    static func name(_ moment: DayMoment) -> String? {
+        switch moment {
+        case .wake: String(localized: "Réveil")
+        case .breakfast, .lunch, .snack, .dinner: moment.meal?.title
+        case .session: String(localized: "Séance")
+        case .steps: String(localized: "Pas")
+        case .end: String(localized: "Soir")
+        case .morning, .midday, .afternoon, .evening: nil
+        }
+    }
+
+    static func tint(_ moment: DayMoment) -> Tint {
+        switch moment {
+        case .wake: NoopTheme.Tints.sleep
+        case .breakfast, .lunch, .snack, .dinner: moment.meal?.tint ?? NoopTheme.Tints.neutral
+        case .session, .steps: NoopTheme.Tints.activity
+        case .end: NoopTheme.Tints.dinner
+        case .morning: NoopTheme.Tints.sleep
+        case .midday: NoopTheme.Tints.lunch
+        case .afternoon: NoopTheme.Tints.activity
+        case .evening: NoopTheme.Tints.dinner
+        }
+    }
+
+    static func symbol(_ moment: DayMoment) -> String {
+        switch moment {
+        case .wake: "bed.double.fill"
+        case .breakfast, .lunch, .snack, .dinner: moment.meal?.symbol ?? "fork.knife"
+        case .session: "figure.run"
+        case .steps: "figure.walk"
+        case .end: "moon.stars.fill"
+        case .morning, .midday, .afternoon, .evening: "clock"
+        }
     }
 
     static func count(_ value: Int) -> String {
@@ -73,9 +120,17 @@ enum DayPointText {
     static func sentence(_ facts: DayPointFacts) -> String {
         let verdict = facts.verdict
         switch facts.moment {
-        case .morning: return morning(verdict)
-        case .midday, .afternoon: return daytime(verdict, isLunch: facts.moment == .midday)
-        case .evening: return evening(verdict)
+        case .wake, .morning: return morning(verdict)
+        case .breakfast, .midday: return daytime(verdict, isLunch: true)
+        case .lunch, .afternoon: return daytime(verdict, isLunch: false)
+        case .snack: return daytime(verdict, isLunch: nil)
+        case .dinner: return dinner(verdict)
+        case .session: return String(localized: "Séance faite.") + " " + daytime(verdict, isLunch: nil)
+        case .steps:
+            // The title says it already.
+            let food = food(verdict)
+            return food.isEmpty ? String(localized: "Tes pas du jour sont faits.") : food
+        case .end, .evening: return evening(verdict)
         }
     }
 
@@ -86,10 +141,11 @@ enum DayPointText {
         }
     }
 
-    private static func daytime(_ verdict: DayPointFacts.Verdict, isLunch: Bool) -> String {
+    /// What comes next. Nil for `isLunch`: whichever meal it is.
+    private static func daytime(_ verdict: DayPointFacts.Verdict, isLunch: Bool?) -> String {
         let meal: String? = switch verdict.food {
-        case .meal: isLunch ? String(localized: "de quoi bien manger") : String(localized: "un vrai dîner")
-        case .light: isLunch ? String(localized: "un repas léger") : String(localized: "un dîner léger")
+        case .meal: isLunch == false ? String(localized: "un vrai dîner") : String(localized: "de quoi bien manger")
+        case .light: isLunch == false ? String(localized: "un dîner léger") : String(localized: "un repas léger")
         case .unknown, .nothingLogged, .none, .over: nil
         }
         var steps: String?
@@ -104,13 +160,35 @@ enum DayPointText {
         case .unknown:
             if let meal { return String(localized: "Il te reste \(meal).") }
         }
-        let food: String? = switch verdict.food {
+        let parts = [steps ?? "", food(verdict)].filter { !$0.isEmpty }
+        return parts.isEmpty ? String(localized: "Voici où tu en es.") : parts.joined(separator: " ")
+    }
+
+    private static func food(_ verdict: DayPointFacts.Verdict) -> String {
+        switch verdict.food {
         case .nothingLogged: String(localized: "Aucun repas noté pour l'instant.")
         case .none: String(localized: "Côté calories, tu es à ton objectif.")
         case .over: String(localized: "Tu es au-dessus de ton objectif calorique.")
-        case .unknown, .meal, .light: nil
+        case .meal: String(localized: "Il te reste \(String(localized: "de quoi bien manger")).")
+        case .light: String(localized: "Il te reste \(String(localized: "un repas léger")).")
+        case .unknown: ""
         }
-        let parts = [steps, food].compactMap { $0 }
+    }
+
+    /// The last meal: nothing more to eat, but still time for a walk.
+    private static func dinner(_ verdict: DayPointFacts.Verdict) -> String {
+        let food: String? = switch verdict.food {
+        case .meal, .light: String(localized: "Tes repas du jour restent sous l'objectif.")
+        case .none: String(localized: "Côté calories, tu es à ton objectif.")
+        case .over: String(localized: "Tu es au-dessus de ton objectif calorique.")
+        case .unknown, .nothingLogged: nil
+        }
+        let steps: String? = switch verdict.steps {
+        case .done: String(localized: "Tes pas sont faits.")
+        case .left(let minutes) where minutes <= 45: String(localized: "Il te reste \(walk(minutes)).")
+        case .left, .unknown: nil
+        }
+        let parts = [food, steps].compactMap { $0 }
         return parts.isEmpty ? String(localized: "Voici où tu en es.") : parts.joined(separator: " ")
     }
 

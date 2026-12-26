@@ -34,7 +34,6 @@ struct HomeView: View {
             .toolbar {
                 SideMenuToolbarItem()
                 HomeTitleToolbarItem()
-                CoachToolbarItem()
             }
         }
     }
