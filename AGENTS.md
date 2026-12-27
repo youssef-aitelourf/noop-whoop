@@ -6,6 +6,16 @@ It adheres 1:1 to the official **WHOOP Developer API v2** schemas so it works im
 
 ---
 
+## Noop 1: do not touch
+
+This app and its server are **Noop 1**. They record all the raw data of the strap, which exists nowhere else.
+
+- Never delete, move or empty `/opt/noop/data`. `server/scripts/deploy.sh` needs `NOOP_CONFIRM=noop-1`, and Youssef's agreement each time.
+- The new app has its own server, container, folder and database (Noop 2). It reads a copy of Noop 1 and never writes into it.
+- Never change the format of `docs/raw-format.md`, and never acknowledge the strap's memory before `RawJournal.sync` returned.
+
+---
+
 ## 1. Multi-Agent Orchestration Model Hierarchy
 
 This repository uses a strict **Orchestrator → Implementer + Swarm** workflow via T3 Code (`delegate_task`):

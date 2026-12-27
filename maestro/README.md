@@ -1,6 +1,6 @@
 # UI flows
 
-Nine flows that [Maestro](https://maestro.dev) plays in the iOS simulator, before a release.
+Ten flows that [Maestro](https://maestro.dev) plays in the iOS simulator, before a release.
 
 ```bash
 brew install openjdk@17 mobile-dev-inc/tap/maestro uv xcodegen
@@ -18,6 +18,7 @@ maestro/run.sh
 | 7-grand-texte | Dark with the largest text |
 | 8-anglais | The app in English |
 | 9-check-in | The check-in at waking up, after a session added from the +, in the evening, on earlier days; a step goal kept |
+| 10-donnees-brutes | Made-up packets left open by a stopped app are found again, sent, and read back from the server byte for byte |
 
 `-NoopTime 17:04` starts a Debug build at that time, for the check-in only.
 

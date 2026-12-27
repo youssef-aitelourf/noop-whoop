@@ -10,6 +10,8 @@ import pathlib
 import sys
 import uuid
 
+from raw_packets import HEAVY, MEMORY, raw_file
+
 folder, server = pathlib.Path(sys.argv[1]), sys.argv[2]
 today = datetime.date.today()
 
@@ -86,3 +88,8 @@ nutrition = {
 folder.mkdir(parents=True, exist_ok=True)
 (folder / "state.json").write_text(json.dumps(state))
 (folder / "nutrition.json").write_text(json.dumps(nutrition))
+# What the strap sent before the app was killed, not yet in a closed file.
+raw = folder / "raw" / "local" / "open"
+raw.mkdir(parents=True)
+(raw / "strap.raw").write_bytes(raw_file(MEMORY, 1))
+(raw / "stream.raw").write_bytes(raw_file(HEAVY, 1_000_000))

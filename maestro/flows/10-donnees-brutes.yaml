@@ -1,0 +1,39 @@
+appId: com.youssefaitelourf.noop
+name: Les données brutes du bracelet partent sur le serveur
+---
+# Two files left open by "the last run" hold made-up packets: see seed.py. check_raw.py then reads
+# back what the server received.
+- launchApp
+- tapOn: "Menu"
+- tapOn: "Réglages"
+- tapOn: "Données brutes.*"
+- assertVisible: "État.*Mot de passe à saisir"
+- assertVisible: "Dernier envoi.*Jamais"
+- takeScreenshot: avant
+- tapOn: { id: "BackButton" }
+- tapOn: "Connexion et copie.*"
+- tapOn: { text: "Mot de passe", index: 0 }
+- inputText: ${PASSWORD}
+- tapOn: "Se connecter"
+- tapOn: { text: "Plus tard|Pas maintenant", optional: true }
+- assertVisible: "Se déconnecter"
+- tapOn: { id: "BackButton" }
+- tapOn: "Données brutes.*"
+- tapOn: "Envoyer maintenant"
+- extendedWaitUntil: { visible: "État.*À jour", timeout: 20000 }
+- assertVisible: "Mesures en attente.*Rien"
+- assertVisible: "Signal complet en attente.*Rien"
+- takeScreenshot: apres
+- scrollUntilVisible: { element: "Envoyer aussi en 4G et 5G" }
+- tapOn: "Enregistrer le signal complet"
+- takeScreenshot: signal
+# Kept after a restart.
+- stopApp
+- launchApp
+- tapOn: "Menu"
+- tapOn: "Réglages"
+- tapOn: "Données brutes.*"
+- scrollUntilVisible: { element: "Envoyer aussi en 4G et 5G" }
+- assertVisible: { text: "Enregistrer le signal complet", checked: false }
+- tapOn: "Enregistrer le signal complet"
+- assertVisible: { text: "Enregistrer le signal complet", checked: true }

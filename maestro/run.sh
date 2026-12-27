@@ -5,19 +5,21 @@
 #   NO_BUILD=1 maestro/run.sh …    with the app already built
 #   UPDATE=1 maestro/run.sh …      draws the reference images again
 #   KEEP=1 maestro/run.sh …        leaves the simulator on
+# Two halves at once, once the app is built: another DEVICE_NAME, PORT and OUT for the second one.
+#   NO_BUILD=1 DEVICE_NAME="Noop Tests 2" PORT=8767 OUT=build/maestro-2 maestro/run.sh …
 # Needs: brew install openjdk@17 mobile-dev-inc/tap/maestro uv xcodegen
 # Reports and captures go to build/maestro, which is not in Git.
 set -eu
 cd "$(dirname "$0")/.."
 
 app_id=com.youssefaitelourf.noop
-device_name="Noop Tests"
-port=8766
+device_name=${DEVICE_NAME:-Noop Tests}
+port=${PORT:-8766}
 password=mot-de-passe-de-test # The local test account of server/scripts/dev.sh.
-out=build/maestro
+out=${OUT:-build/maestro}
 foods=${FOODS_PATH:-$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")/server/build/foods.db}
 export JAVA_HOME="${JAVA_HOME:-/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home}"
-export MAESTRO_CLI_NO_ANALYTICS=1 MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED=true
+export PYTHONDONTWRITEBYTECODE=1 MAESTRO_CLI_NO_ANALYTICS=1 MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED=true
 [ -f "$foods" ] || { echo "Food database missing: $foods (see server/README.md)"; exit 1; }
 rm -rf "$out"
 mkdir -p "$out"
@@ -43,7 +45,7 @@ trap finish EXIT
 trap 'exit 1' INT TERM
 
 # The local server, without any AI key: nothing leaves this Mac.
-export DATABASE_PATH="$PWD/$out/server.db" FOODS_PATH="$foods" BACKUPS_DIR="$PWD/$out/backups"
+export DATABASE_PATH="$PWD/$out/server.db" FOODS_PATH="$foods" BACKUPS_DIR="$PWD/$out/backups" RAW_DIR="$PWD/$out/raw"
 unset OPENROUTER_API_KEY || true
 (
     cd server
@@ -87,6 +89,9 @@ for flow in maestro/flows/*.yaml; do
         failed="$failed $name"
     elif ! uv run -q --no-project --with pillow python maestro/compare.py "$out/$name" "$name" ${UPDATE:+--update}; then
         echo "FAILED  $name: a card no longer looks the same"
+        failed="$failed $name"
+    elif [ "$name" = 10-donnees-brutes ] && ! /usr/bin/env python3 maestro/check_raw.py "$out/raw"; then
+        echo "FAILED  $name: the server did not get the same data"
         failed="$failed $name"
     else
         echo "ok      $name"

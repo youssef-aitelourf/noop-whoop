@@ -4,6 +4,8 @@ Planning note for the first real strap.
 
 Fixed on 2026-12-26, before the strap arrived, after comparing with the public byte layouts documented by [ryanbr/noop](https://github.com/ryanbr/noop) v12.0.0 (facts only, no code reused): replies start at frame byte 9 (battery, serial), record versions 5, 7, 9 and 25 are read, every history frame is kept raw for 14 days before the batch is acknowledged, the clock is set at each connection, the memory is read again every 15 minutes, a refused pairing is shown and stops insisting, and no oxygen, breathing or temperature figure is made up from raw sensor values. None of it has run on a real strap yet. The session and radio changes below still wait for the captures.
 
+**Changed on 2026-12-27:** Noop 1 now records everything the strap sends, see `raw-format.md`. The raw stream is still stopped at connection, then started again once the memory is read, if « Signal complet » is on and a Noop account is connected. The app stays connected all day, and the captures asked for below come from the raw files. This replaces the advice below to leave the raw stream off, to read the battery once, and to disconnect.
+
 The morning score does not need a live radio. The strap already stores one record per second of wear, with heart rate and beat intervals. `LocalBiometricScorer` computes rMSSD from those intervals. A 1 Hz stream left on all day wakes the phone and does not add that number.
 
 ## Already correct
