@@ -152,7 +152,9 @@ final class AppState {
     private(set) var journalEntries: [String: JournalEntry]
     private var syntheticSeedCounter: UInt64 = 42
 
-    private let bleManager = Whoop4BLEManager()
+    /// All that the strap sends, as received, on its way to the server.
+    let rawData: RawDataSync
+    private let bleManager: Whoop4BLEManager
     /// The regular reading of the strap stays silent; only the one asked for says it is done.
     private var syncAskedByHand = false
     private var lastBluetoothRefreshAt: Date = .distantPast
@@ -172,6 +174,9 @@ final class AppState {
         self.nutrition = nutrition
         self.backup = BackupSync(nutrition: nutrition)
         self.history = CoachHistory(nutrition: nutrition)
+        let rawData = RawDataSync(nutrition: nutrition)
+        self.rawData = rawData
+        self.bleManager = Whoop4BLEManager(journal: rawData.journal)
 
         // Empty values, replaced by what is saved: `adopt` also runs again after an unreadable start.
         let placeholder = PersistedNoopState()
@@ -194,6 +199,7 @@ final class AppState {
         adopt(NoopPersistence.shared.load())
 
         configureBluetoothCallbacks()
+        rawData.start()
         configureHealthKitCallbacks()
         backup.source = self
         refreshExampleData()
@@ -1292,12 +1298,16 @@ final class AppState {
 
     func stopBluetoothScan() { bleManager.stopScanning() }
 
-    func connectStrap(_ id: UUID) { bleManager.connect(peripheralId: id) }
+    func connectStrap(_ id: UUID) {
+        bleManager.connect(peripheralId: id)
+        rawData.askForReminders()
+    }
 
     func disconnectStrap() { bleManager.disconnect() }
 
     func forgetStrap() {
         bleManager.forgetPairedStrap()
+        rawData.cancelReminder()
         discoveredStraps = []
         showStatus(String(localized: "Bracelet oublié"))
     }
@@ -1491,6 +1501,9 @@ final class AppState {
     // MARK: - Private: snapshot & persistence
 
     private func configureBluetoothCallbacks() {
+        bleManager.wantsFullSignal = { [weak self] in self?.rawData.wantsFullSignal ?? false }
+        bleManager.onRawReceived = { [weak self] lane in self?.rawData.received(lane) }
+        rawData.onFullSignalChanged = { [weak self] in self?.bleManager.updateFullSignal() }
         bleManager.onStatusChanged = { [weak self] status in
             self?.handleStrapStatus(status)
         }

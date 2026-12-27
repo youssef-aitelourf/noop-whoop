@@ -871,6 +871,16 @@
         }
       }
     },
+    "Attend le Wi-Fi" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waiting for Wi-Fi"
+          }
+        }
+      }
+    },
     "au-dessus" : {
       "localizations" : {
         "en" : {
@@ -951,6 +961,36 @@
         }
       }
     },
+    "Compte à connecter" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Account to connect"
+          }
+        }
+      }
+    },
+    "Connecte ton compte Noop pour que ces données partent sur ton serveur." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connect your Noop account to send this data to your server."
+          }
+        }
+      }
+    },
+    "Copie" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy"
+          }
+        }
+      }
+    },
     "Côté calories, tu es à ton objectif." : {
       "localizations" : {
         "en" : {
@@ -991,12 +1031,52 @@
         }
       }
     },
+    "Dernier envoi" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last sent"
+          }
+        }
+      }
+    },
+    "Dernière erreur : %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last error: %@"
+          }
+        }
+      }
+    },
     "Descendre" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Move down"
+          }
+        }
+      }
+    },
+    "Données brutes" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Raw data"
+          }
+        }
+      }
+    },
+    "Données du bracelet" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Strap data"
           }
         }
       }
@@ -1011,12 +1091,72 @@
         }
       }
     },
+    "En attente" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waiting"
+          }
+        }
+      }
+    },
+    "Enregistrer le signal complet" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Record the full signal"
+          }
+        }
+      }
+    },
     "environ %@ de marche" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "about %@ of walking"
+          }
+        }
+      }
+    },
+    "Envoi en cours" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sending"
+          }
+        }
+      }
+    },
+    "Envoyer aussi en 4G et 5G" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Also send over 4G and 5G"
+          }
+        }
+      }
+    },
+    "Envoyer maintenant" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Send now"
+          }
+        }
+      }
+    },
+    "Fichiers refusés, gardés ici" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Refused files, kept here"
           }
         }
       }
@@ -1061,6 +1201,16 @@
         }
       }
     },
+    "L'iPhone a moins de 3 Go libres : le signal complet est en pause. Les autres mesures continuent." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The iPhone has less than 3 GB free: the full signal is paused. The other measures go on."
+          }
+        }
+      }
+    },
     "L'objectif de pas, ce sont tes pas habituels." : {
       "localizations" : {
         "en" : {
@@ -1101,6 +1251,16 @@
         }
       }
     },
+    "Le signal optique et le mouvement, environ 100 fois par seconde. Il n'existe qu'en direct : garde l'iPhone près de toi et ne ferme pas Noop. Il use plus la batterie du bracelet et prend environ 330 Mo par jour." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The optical signal and the movement, about 100 times a second. It only exists live: keep the iPhone near you and do not close Noop. It uses more of the strap's battery and takes about 330 MB a day."
+          }
+        }
+      }
+    },
     "Les objectifs de calories et de macros sont gardés dans ton compte Noop." : {
       "localizations" : {
         "en" : {
@@ -1117,6 +1277,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Macros"
+          }
+        }
+      }
+    },
+    "Mesures en attente" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Measures waiting"
           }
         }
       }
@@ -1157,6 +1327,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Average over %lld nights: %@"
+          }
+        }
+      }
+    },
+    "Noop garde tout ce que ton bracelet envoie, sans rien trier, puis le copie sur ton serveur." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noop keeps everything your strap sends, without sorting it, then copies it to your server."
           }
         }
       }
@@ -1331,6 +1511,66 @@
         }
       }
     },
+    "Reçu du bracelet" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Received from the strap"
+          }
+        }
+      }
+    },
+    "Rien" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing"
+          }
+        }
+      }
+    },
+    "Rien n'a été envoyé à ton serveur depuis 24 heures. Ouvre Noop près de ton bracelet." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing has been sent to your server for 24 hours. Open Noop near your strap."
+          }
+        }
+      }
+    },
+    "Rien à envoyer" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing to send"
+          }
+        }
+      }
+    },
+    "Signal complet" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Full signal"
+          }
+        }
+      }
+    },
+    "Signal complet en attente" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Full signal waiting"
+          }
+        }
+      }
+    },
     "sur %@" : {
       "localizations" : {
         "en" : {
@@ -1481,6 +1721,16 @@
         }
       }
     },
+    "Ton serveur ne connaît pas encore les données brutes. Mets-le à jour." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your server does not know raw data yet. Update it."
+          }
+        }
+      }
+    },
     "Tout afficher" : {
       "localizations" : {
         "en" : {
@@ -1567,6 +1817,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Here is where you are."
+          }
+        }
+      }
+    },
+    "À jour" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Up to date"
           }
         }
       }
@@ -8644,6 +8904,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Step %lld of %lld"
+          }
+        }
+      }
+    },
+    "État" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Status"
           }
         }
       }

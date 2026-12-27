@@ -17,6 +17,8 @@ struct SettingsHomeView: View {
                 SettingsGroup("Bracelet et données") {
                     link("Bracelet", value: appState.strapStatus.state.label) { StrapSettingsView() }
                     Hairline()
+                    link("Données brutes", value: rawDataValue) { RawDataSettingsView() }
+                    Hairline()
                     link("Source des données", value: dataSourceValue) { DataSourceSettingsView() }
                     Hairline()
                     link("Compte WHOOP", value: whoopValue) { WhoopAccountSettingsView() }
@@ -96,6 +98,11 @@ struct SettingsHomeView: View {
         let nutrition = appState.nutrition
         if !nutrition.isConnected { return String(localized: "Non connecté") }
         return nutrition.needsPassword ? String(localized: "Mot de passe à saisir") : String(localized: "Connecté")
+    }
+
+    private var rawDataValue: String {
+        guard let date = appState.rawData.lastSentAt else { return "" }
+        return date.formatted(.relative(presentation: .named).locale(AppLocale.current))
     }
 
     private var profileValue: String {

@@ -681,6 +681,26 @@
         }
       }
     },
+    "Fichier abîmé pendant l'envoi." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The file was damaged on the way."
+          }
+        }
+      }
+    },
+    "Fichier vide." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The file is empty."
+          }
+        }
+      }
+    },
     "Fréquence cardiaque au repos" : {
       "localizations" : {
         "en" : {
@@ -1077,6 +1097,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Peak training"
+          }
+        }
+      }
+    },
+    "Plus assez de place sur le serveur." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The server is out of space."
           }
         }
       }

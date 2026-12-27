@@ -183,6 +183,8 @@ public struct Whoop4FrameReassembler: Sendable {
     public static let maxBufferCapacity = 65_536
 
     private var buffer = Data()
+    /// Bytes that belonged to no whole frame: something was damaged or lost on the way.
+    public private(set) var skippedBytes = 0
 
     public init() {}
 
@@ -197,6 +199,7 @@ public struct Whoop4FrameReassembler: Sendable {
         if buffer.count > Self.maxBufferCapacity {
             let overflow = buffer.count - Self.maxBufferCapacity
             buffer.removeFirst(overflow)
+            skippedBytes += overflow
         }
 
         var emitted: [Whoop4Frame] = []
@@ -206,9 +209,11 @@ public struct Whoop4FrameReassembler: Sendable {
         while cursor < end {
             // 1. Scan forward to next SOF (0xAA)
             guard let sofIndex = buffer[cursor..<end].firstIndex(of: Whoop4Frame.sof) else {
+                skippedBytes += end - cursor
                 cursor = end
                 break
             }
+            skippedBytes += sofIndex - cursor
             cursor = sofIndex
 
             // 2. Need at least 4 header bytes [0xAA, lenLo, lenHi, crc8]
@@ -228,6 +233,7 @@ public struct Whoop4FrameReassembler: Sendable {
                 || length > Whoop4Frame.maxLengthField
                 || Whoop4Frame.crc8([lenLo, lenHi]) != headerCrc {
                 cursor += 1
+                skippedBytes += 1
                 continue
             }
 
@@ -245,6 +251,7 @@ public struct Whoop4FrameReassembler: Sendable {
             } else {
                 // Corrupted payload/CRC-32: advance 1 byte past SOF so any valid frame inside can resync
                 cursor += 1
+                skippedBytes += 1
             }
         }
 
@@ -305,6 +312,19 @@ public enum Whoop4Command {
             cmd: 63,
             payload: Data([0x00])
         )
+    }
+
+    /// The optical signal and the movement at 100 Hz. Turning it on is `stopRawR10R11` with a one.
+    public static func startRawR10R11(seq: UInt8) -> Data {
+        Whoop4Frame.encode(packetType: commandPacketType, seq: seq, cmd: 63, payload: Data([0x01]))
+    }
+
+    /// Commands that only read: versions, stored range, position, battery details.
+    public static let readOnlyCommands: [UInt8] = [7, 34, 84, 98]
+
+    public static func readOnly(_ command: UInt8, seq: UInt8) -> Data? {
+        guard readOnlyCommands.contains(command) else { return nil }
+        return Whoop4Frame.encode(packetType: commandPacketType, seq: seq, cmd: command, payload: Data([0x00]))
     }
 
     public static func getDataRange(seq: UInt8) -> Data {

@@ -50,6 +50,7 @@ def settings(tmp_path) -> Settings:
         database_path=str(tmp_path / "noop.db"),
         foods_path=str(tmp_path / "foods.db"),
         backups_dir=str(tmp_path / "backups"),
+        raw_dir=str(tmp_path / "raw"),
     )
 
 

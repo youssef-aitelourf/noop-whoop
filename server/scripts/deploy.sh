@@ -3,6 +3,7 @@
 # A running server is backed up first, and comes back if the new one does not start.
 # Never touches the shared Caddy.
 #
+# Needs NOOP_CONFIRM=noop-1 as well: this server is Noop 1, which the new app must never touch.
 #   NOOP_HOST=noop-vps ./scripts/deploy.sh            # code only
 #   NOOP_HOST=noop-vps ./scripts/deploy.sh --foods    # code and build/foods.db
 #   NOOP_HOST=noop-vps ./scripts/deploy.sh --skip-backup  # only when the backup itself cannot work
@@ -26,6 +27,13 @@ for argument in "$@"; do
 done
 HOST="${NOOP_HOST:-}"
 [[ -n "${HOST}" ]] || usage
+
+# This server is "Noop 1": it holds the raw data of the strap. The new app has its own server.
+if [[ "${NOOP_CONFIRM:-}" != noop-1 ]]; then
+  echo "Ce serveur est Noop 1, à ne pas toucher : il garde les données brutes du bracelet." >&2
+  echo "Avec l'accord de Youssef seulement : NOOP_CONFIRM=noop-1 NOOP_HOST=${HOST} $0" >&2
+  exit 1
+fi
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 REMOTE_DIR="/opt/noop/app"

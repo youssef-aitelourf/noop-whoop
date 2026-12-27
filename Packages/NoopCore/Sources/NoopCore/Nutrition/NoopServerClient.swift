@@ -104,6 +104,19 @@ public struct NoopServerClient: Sendable {
         try await sendIgnoringAnswer("POST", ["auth", "logout"])
     }
 
+    // MARK: Raw data
+
+    /// Returns once the server has the whole file on its disk. Sending it twice changes nothing.
+    public func sendRaw(_ file: RawFile, content: Data) async throws {
+        let query = [
+            "lane": file.lane.rawValue, "started_ms": String(file.startedMs), "ended_ms": String(file.endedMs),
+            "records": String(file.records),
+        ]
+        _ = try await data(
+            "PUT", ["raw", file.sha256], query: query, body: content, timeout: 120, contentType: "application/octet-stream"
+        )
+    }
+
     // MARK: Profile and goals
 
     /// Nil until the profile has been filled in.
@@ -329,7 +342,8 @@ public struct NoopServerClient: Sendable {
     }
 
     private func data(
-        _ method: String, _ path: [String], query: [String: String], body: Data?, timeout: TimeInterval
+        _ method: String, _ path: [String], query: [String: String], body: Data?, timeout: TimeInterval,
+        contentType: String = "application/json"
     ) async throws -> Data {
         var url = baseURL.appending(path: "v1")
         for part in path { url.append(component: part) }
@@ -341,7 +355,7 @@ public struct NoopServerClient: Sendable {
         if let token { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
         if let body {
             request.httpBody = body
-            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            request.setValue(contentType, forHTTPHeaderField: "Content-Type")
         }
 
         let answer: (data: Data, response: URLResponse)

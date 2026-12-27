@@ -21,12 +21,17 @@ final class Whoop4BLEManager: NSObject {
     var onDiscoveredChanged: (([DiscoveredStrap]) -> Void)?
     var onRealtimeSample: ((BleSensorSample) -> Void)?
     var onHistoryChunkCommitted: ((Int) -> Void)?
+    /// Something was written in the raw journal.
+    var onRawReceived: ((RawLane) -> Void)?
+    /// Whether the optical signal and the movement at 100 Hz are recorded now.
+    var wantsFullSignal: () -> Bool = { false }
+
+    static let pairedDefaultsKey = "whoop4.pairedPeripheralUUID"
 
     // MARK: Constants
 
     private enum Const {
         static let restoreIdentifier = "com.youssefaitelourf.noop.ble.central"
-        static let pairedDefaultsKey = "whoop4.pairedPeripheralUUID"
         static let reconnectBackoff: [Double] = [2, 5, 15]
         static let historyWatchdogSeconds: Double = 20
         static let historySettleSeconds: Double = 1.5
@@ -37,6 +42,11 @@ final class Whoop4BLEManager: NSObject {
         static let realtimeBufferCap = 2_000
         static let maxLogLines = 30
         static let historyFrameType: UInt8 = 0x2F
+        /// A damaged batch is asked for again after this.
+        static let batchRetrySeconds: Double = 3
+        /// Without any heavy packet for this long, it is asked for again.
+        static let fullSignalSilence: TimeInterval = 60
+        static let detailsInterval: TimeInterval = 3_600
     }
 
     /// UUIDs WHOOP 4.0 (service `6108 0001`, caractéristiques `0002`–`0005`).
@@ -49,6 +59,10 @@ final class Whoop4BLEManager: NSObject {
         static let standardHRService = CBUUID(string: "180D")
         static let standardHRMeasurement = CBUUID(string: "2A37")
         static let notifying: [CBUUID] = [cmdResponse, events, data]
+        static let deviceInformation = CBUUID(string: "180A")
+        static let batteryService = CBUUID(string: "180F")
+        static let batteryLevel = CBUUID(string: "2A19")
+        static let discovered: [CBUUID] = [service, standardHRService, deviceInformation, batteryService]
     }
 
     private enum HandshakeStep: Int {
@@ -98,6 +112,16 @@ final class Whoop4BLEManager: NSObject {
     private var refusedNotify: [CBCharacteristic] = []
     private var clockWarned = false
 
+    // Raw journal
+    private let journal: RawJournal
+    private var tap = Whoop4RawTap()
+    private var batchGuard = Whoop4BatchGuard()
+    private var skippedBeforeBatch = 0
+    private var fullSignalAsked = false
+    private var lastFullSignalAt: Date?
+    private var detailsAskedAt: Date?
+    private var hasReadStandardServices = false
+
     // Temps réel
     private var pendingRealtime: [BleSensorSample] = []
     private var lastProprietarySampleAt: Date?
@@ -111,7 +135,8 @@ final class Whoop4BLEManager: NSObject {
 
     // MARK: Init
 
-    override init() {
+    init(journal: RawJournal) {
+        self.journal = journal
         super.init()
         status.totalStoredSamples = NoopSQLiteStore.shared.totalSampleCount()
         central = CBCentralManager(
@@ -128,13 +153,13 @@ final class Whoop4BLEManager: NSObject {
 
     private var pairedUUID: UUID? {
         get {
-            UserDefaults.standard.string(forKey: Const.pairedDefaultsKey).flatMap(UUID.init(uuidString:))
+            UserDefaults.standard.string(forKey: Self.pairedDefaultsKey).flatMap(UUID.init(uuidString:))
         }
         set {
             if let newValue {
-                UserDefaults.standard.set(newValue.uuidString, forKey: Const.pairedDefaultsKey)
+                UserDefaults.standard.set(newValue.uuidString, forKey: Self.pairedDefaultsKey)
             } else {
-                UserDefaults.standard.removeObject(forKey: Const.pairedDefaultsKey)
+                UserDefaults.standard.removeObject(forKey: Self.pairedDefaultsKey)
             }
         }
     }
@@ -304,7 +329,7 @@ final class Whoop4BLEManager: NSObject {
     private func attemptReconnectToPaired() {
         guard central.state == .poweredOn, autoReconnect, !reconnectHeld, let uuid = pairedUUID else { return }
         if let current = peripheral, current.identifier == uuid, current.state == .connected {
-            if cmdCharacteristic == nil { current.discoverServices([UUIDs.service, UUIDs.standardHRService]) }
+            if cmdCharacteristic == nil { current.discoverServices(UUIDs.discovered) }
             return
         }
         let known = central.retrievePeripherals(withIdentifiers: [uuid]).first
@@ -338,6 +363,7 @@ final class Whoop4BLEManager: NSObject {
         settleTask?.cancel()
         historyWatchdogTask?.cancel()
         flushRealtime()
+        journal.note("link-closed", ["reason": reason ?? ""])
         // Lot d'historique non acquitté : abandonné, le bracelet le renverra.
         pendingHistoryChunk.removeAll()
         pendingRawFrames.removeAll()
@@ -458,6 +484,21 @@ final class Whoop4BLEManager: NSObject {
         }
     }
 
+    /// Everything about the last connection is forgotten: the strap stops its heavy signal by itself.
+    private func startRawSession(_ note: String, _ peripheral: CBPeripheral) {
+        tap.reset()
+        skippedBeforeBatch = 0
+        fullSignalAsked = false
+        lastFullSignalAt = nil
+        detailsAskedAt = nil
+        hasReadStandardServices = false
+        journal.note(note, [
+            "strap": peripheral.identifier.uuidString,
+            "timeZone": TimeZone.current.identifier,
+            "secondsFromUTC": String(TimeZone.current.secondsFromGMT()),
+        ])
+    }
+
     // MARK: - Writes
 
     private func nextSeq() -> UInt8 {
@@ -467,12 +508,33 @@ final class Whoop4BLEManager: NSObject {
 
     private func write(_ data: Data) {
         guard let peripheral, let cmdCharacteristic else { return }
+        journal.append(.sent, channel: 2, payload: data)
         peripheral.writeValue(data, for: cmdCharacteristic, type: .withResponse)
     }
 
     // MARK: - Incoming frames
 
+    /// Kept before anything tries to understand it: a mistake further on cannot lose a measure.
+    private func keepRaw(characteristic uuid: CBUUID, data: Data) {
+        let channel = Self.channel(of: uuid)
+        let tapped = tap.tap(channel: channel, data)
+        let isAnswer = uuid != UUIDs.standardHRMeasurement && uuid != UUIDs.batteryLevel && !UUIDs.notifying.contains(uuid)
+        journal.append(isAnswer ? .read : tapped.kind, channel: channel, lane: tapped.lane, payload: tapped.payload)
+        if tapped.lane == .stream { lastFullSignalAt = Date() }
+        onRawReceived?(tapped.lane)
+    }
+
+    /// `6108000N` gives N, a standard characteristic its 16-bit number.
+    private static func channel(of uuid: CBUUID) -> UInt16 {
+        let bytes = [UInt8](uuid.data)
+        let last = bytes.count >= 4 ? 2 : 0
+        guard bytes.count >= last + 2 else { return 0 }
+        return UInt16(bytes[last]) << 8 | UInt16(bytes[last + 1])
+    }
+
     private func handleNotification(characteristic uuid: CBUUID, data: Data) {
+        keepRaw(characteristic: uuid, data: data)
+        guard uuid == UUIDs.standardHRMeasurement || UUIDs.notifying.contains(uuid) else { return }
         if uuid == UUIDs.standardHRMeasurement {
             handleStandardHR(data)
             return
@@ -515,6 +577,7 @@ final class Whoop4BLEManager: NSObject {
             // The strap sends again, from the start, all that was not acknowledged.
             pendingHistoryChunk.removeAll()
             pendingRawFrames.removeAll()
+            skippedBeforeBatch = reassemblers[UUIDs.data]?.skippedBytes ?? 0
             if historySyncActive { armHistoryWatchdog() }
             log("Transfert historique démarré")
 
@@ -596,7 +659,16 @@ final class Whoop4BLEManager: NSObject {
     private func commitHistoryChunk(trimCursor: UInt32, makeAck: (UInt8) -> Data) {
         let chunk = pendingHistoryChunk
         let frames = pendingRawFrames
+        let skipped = reassemblers[UUIDs.data]?.skippedBytes ?? 0
+        let isDamaged = skipped > skippedBeforeBatch
+        skippedBeforeBatch = skipped
+        if batchGuard.shouldHold(damaged: isDamaged, cursor: trimCursor) {
+            askForBatchAgain()
+            return
+        }
         do {
+            // The raw journal first: once acknowledged, the strap erases its own copy.
+            try journal.sync(.strap)
             try NoopSQLiteStore.shared.commitHistoryBatch(samples: chunk, rawFrames: frames, trimCursor: trimCursor)
         } catch {
             // PAS d'ACK : le bracelet conserve ces données et les renverra.
@@ -615,6 +687,60 @@ final class Whoop4BLEManager: NSObject {
         log("Lot historique enregistré : \(chunk.count) enreg.")
         onHistoryChunkCommitted?(chunk.count)
         if historySyncActive { armHistoryWatchdog() }
+    }
+
+    /// Without an acknowledgement the strap keeps the batch and sends it again.
+    private func askForBatchAgain() {
+        log("Lot abîmé — redemandé au bracelet")
+        journal.note("batch-held")
+        historyWatchdogTask?.cancel()
+        historySyncActive = false
+        pendingHistoryChunk.removeAll()
+        pendingRawFrames.removeAll()
+        settleTask?.cancel()
+        settleTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(Const.batchRetrySeconds))
+            guard !Task.isCancelled, let self, self.peripheral?.state == .connected else { return }
+            self.triggerHistorySync()
+        }
+    }
+
+    // MARK: - Full signal and details
+
+    /// Turns the heavy signal on or off, as wanted now. Left alone while the memory is being read: the
+    /// strap needs the whole link for it.
+    func updateFullSignal() {
+        guard peripheral?.state == .connected, cmdCharacteristic != nil, handshakeStep == .done,
+              status.state == .connected else { return }
+        if wantsFullSignal() {
+            let isFlowing = lastFullSignalAt.map { Date().timeIntervalSince($0) < Const.fullSignalSilence } ?? false
+            guard !fullSignalAsked || !isFlowing else { return }
+            fullSignalAsked = true
+            write(Whoop4Command.startRawR10R11(seq: nextSeq()))
+            log("Signal complet demandé")
+        } else if fullSignalAsked {
+            fullSignalAsked = false
+            write(Whoop4Command.stopRawR10R11(seq: nextSeq()))
+            log("Signal complet arrêté")
+        }
+    }
+
+    /// Versions, stored range, position and battery: only reads, once an hour. The answers go to the journal.
+    private func askForDetails() {
+        guard peripheral?.state == .connected, handshakeStep == .done else { return }
+        if !hasReadStandardServices {
+            hasReadStandardServices = true
+            for service in peripheral?.services ?? []
+            where [UUIDs.deviceInformation, UUIDs.batteryService].contains(service.uuid) {
+                peripheral?.discoverCharacteristics(nil, for: service)
+            }
+        }
+        guard detailsAskedAt.map({ abs(Date().timeIntervalSince($0)) > Const.detailsInterval }) ?? true else { return }
+        detailsAskedAt = Date()
+        for command in Whoop4Command.readOnlyCommands {
+            if let frame = Whoop4Command.readOnly(command, seq: nextSeq()) { write(frame) }
+        }
+        write(Whoop4Command.getBatteryLevel(seq: nextSeq()))
     }
 
     private func armHistoryWatchdog() {
@@ -642,6 +768,8 @@ final class Whoop4BLEManager: NSObject {
         status.lastHistorySyncAt = status.lastHistorySyncAt ?? Date()
         log("Synchro de la mémoire terminée")
         setState(peripheral?.state == .connected ? .connected : .disconnected)
+        askForDetails()
+        updateFullSignal()
         if lastPruneAt.map({ Date().timeIntervalSince($0) > 86_400 }) ?? true {
             lastPruneAt = Date()
             Task.detached(priority: .utility) { try? NoopSQLiteStore.shared.pruneRawHistory() }
@@ -710,9 +838,10 @@ extension Whoop4BLEManager: CBCentralManagerDelegate {
 
             switch target.state {
             case .connected:
+                startRawSession("restored", target)
                 setState(.handshaking)
                 // Redécouvre les services puis ré-abonne les notifications.
-                target.discoverServices([UUIDs.service, UUIDs.standardHRService])
+                target.discoverServices(UUIDs.discovered)
             case .connecting:
                 setState(.connecting)
             default:
@@ -760,12 +889,13 @@ extension Whoop4BLEManager: CBCentralManagerDelegate {
             handshakeStep = .done
             refusedNotify.removeAll()
             clockWarned = false
+            startRawSession("connected", connectedPeripheral)
             status.historyRecordsSyncedThisSession = 0
             status.peripheralId = connectedPeripheral.identifier
             status.peripheralName = connectedPeripheral.name ?? status.peripheralName
             setState(.handshaking)
             log("Connecté — découverte des services")
-            connectedPeripheral.discoverServices([UUIDs.service, UUIDs.standardHRService])
+            connectedPeripheral.discoverServices(UUIDs.discovered)
         }
     }
 
@@ -855,6 +985,15 @@ extension Whoop4BLEManager: CBPeripheralDelegate {
             if targetService.uuid == UUIDs.standardHRService {
                 if let hr = characteristics.first(where: { $0.uuid == UUIDs.standardHRMeasurement }) {
                     targetPeripheral.setNotifyValue(true, for: hr)
+                }
+                return
+            }
+            if [UUIDs.deviceInformation, UUIDs.batteryService].contains(targetService.uuid) {
+                for characteristic in characteristics {
+                    if characteristic.properties.contains(.read) { targetPeripheral.readValue(for: characteristic) }
+                    if characteristic.uuid == UUIDs.batteryLevel, characteristic.properties.contains(.notify) {
+                        targetPeripheral.setNotifyValue(true, for: characteristic)
+                    }
                 }
                 return
             }
