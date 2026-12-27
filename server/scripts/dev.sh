@@ -5,7 +5,7 @@
 set -eu
 cd "$(dirname "$0")/.."
 
-export DATABASE_PATH=build/dev.db FOODS_PATH=build/foods.db BACKUPS_DIR=build/backups
+export DATABASE_PATH=build/dev.db FOODS_PATH=build/foods.db BACKUPS_DIR=build/backups RAW_DIR=build/raw
 if [ -f ../.env ]; then
     OPENROUTER_API_KEY=$(sed -n 's/^OPENROUTER_API_KEY=\(sk-or-.*\)$/\1/p' ../.env)
     export OPENROUTER_API_KEY

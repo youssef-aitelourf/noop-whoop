@@ -12,6 +12,7 @@ class Settings(BaseSettings):
 
     database_path: str = Field(default="/data/noop.db", alias="DATABASE_PATH")
     foods_path: str = Field(default="/data/foods.db", alias="FOODS_PATH")
+    raw_dir: str = Field(default="/data/raw", alias="RAW_DIR")
     backups_dir: str = Field(default="/data/backups", alias="BACKUPS_DIR")
     backup_age_recipient: str = Field(default="", alias="BACKUP_AGE_RECIPIENT")
     session_ttl_days: int = Field(default=90, alias="SESSION_TTL_DAYS")

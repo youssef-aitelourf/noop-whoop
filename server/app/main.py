@@ -11,7 +11,8 @@ from app.config import Settings, get_settings
 from app.deps import current_user
 from app.foods import FoodSource, open_food_source
 from app.language_model import LanguageModel, open_language_model
-from app.routers import auth, backup, coach, custom_foods, foods, goals, meals, sentences, voice
+from app.raw_archive import RawArchive
+from app.routers import auth, backup, coach, custom_foods, foods, goals, meals, raw, sentences, voice
 from app.store import Store
 
 MAX_BODY_BYTES = 64 * 1024
@@ -22,6 +23,8 @@ MAX_COACH_BYTES = 512 * 1024
 MAX_COACH_LOG_BYTES = 5 * 1024 * 1024
 # Three megabytes of audio in base64, and the few fields around it.
 MAX_VOICE_BYTES = 4 * 1024 * 1024 + 4 * 1024
+# The app closes its raw files at one megabyte.
+MAX_RAW_BYTES = 5 * 1024 * 1024
 
 
 class BodyLimit:
@@ -43,6 +46,8 @@ class BodyLimit:
             limit = MAX_COACH_LOG_BYTES
         elif path == "/v1/voice":
             limit = MAX_VOICE_BYTES
+        elif path.startswith("/v1/raw/"):
+            limit = MAX_RAW_BYTES
         else:
             limit = MAX_BODY_BYTES
         for header_name, header_value in scope.get("headers", ()):
@@ -95,10 +100,12 @@ def create_app(
         if client is not None and hasattr(client, "close"):
             client.close()
         app.state.store.close()
+        app.state.raw.close()
 
     app = FastAPI(title="Noop", docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
     app.state.settings = settings
     app.state.store = Store(settings.database_path)
+    app.state.raw = RawArchive(settings.raw_dir)
     app.state.foods = food_source or open_food_source(settings.foods_path)
     app.state.language_model = language_model or open_language_model(settings)
     app.add_middleware(BodyLimit)
@@ -119,6 +126,6 @@ def create_app(
 
     app.include_router(auth.router)
     # `meals` comes before `foods`: /v1/foods/recent must not be read as a food identifier.
-    for module in (meals, goals, custom_foods, foods, backup, sentences, coach, voice):
+    for module in (meals, goals, custom_foods, foods, backup, sentences, coach, voice, raw):
         app.include_router(module.router, dependencies=[Depends(current_user)])
     return app

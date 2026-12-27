@@ -4,6 +4,13 @@ FastAPI et SQLite : comptes, aliments, repas, objectifs, historique du coach, co
 
 Dépôt public : ni secret, ni vraie adresse, ni vrai e-mail ici. `foods.db` et les fichiers sources ne sont jamais commités ni publiés (ODbL).
 
+## Noop 1 : ne pas toucher
+
+Ce serveur est **Noop 1**, celui de l'app publiée dans SideStore. Il garde les données brutes du bracelet, qui n'existent nulle part ailleurs. La nouvelle app a son propre serveur (Noop 2), avec un autre conteneur, un autre dossier et une autre base. Elle lit une copie de Noop 1 et n'écrit jamais dedans.
+
+- Ne jamais effacer, déplacer ni vider `/opt/noop/data`.
+- `deploy.sh` refuse de partir sans `NOOP_CONFIRM=noop-1`, à n'utiliser qu'avec l'accord de Youssef.
+
 Les commandes partent du dossier `server/`, sauf mention contraire.
 
 ## Tests et serveur local
@@ -37,8 +44,8 @@ Remplir `/opt/noop/.env` à partir de `.env.example` : `DOMAIN`, `BACKUP_AGE_REC
 Depuis le Mac, avec `noop-vps` défini dans `~/.ssh/config` :
 
 ```bash
-NOOP_HOST=noop-vps ./scripts/deploy.sh --foods   # la première fois, et après chaque nouvelle base
-NOOP_HOST=noop-vps ./scripts/deploy.sh           # code seul
+NOOP_CONFIRM=noop-1 NOOP_HOST=noop-vps ./scripts/deploy.sh --foods   # la première fois, et après chaque nouvelle base
+NOOP_CONFIRM=noop-1 NOOP_HOST=noop-vps ./scripts/deploy.sh           # code seul
 ```
 
 ## Déployer
@@ -66,6 +73,25 @@ Aussi : `reset-password`, `disable-user`, `enable-user`.
 ## Saisie en phrase
 
 `/v1/parse` renvoie pour chaque aliment un champ `time` (`"HH:MM"`, sur 24 h) quand la phrase donne une heure, sinon `null`. L'app peut le renvoyer dans `current` pour qu'une correction le garde.
+
+## Données brutes
+
+L'iPhone envoie des fichiers à `PUT /v1/raw/{sha256}` avec `lane`, `started_ms`, `ended_ms` et `records`. Le serveur vérifie l'empreinte, écrit le fichier dans `/data/raw/<compte>/<jour de réception>/`, puis répond : l'iPhone peut alors effacer sa copie. Aucune route ne modifie ni n'efface. `GET /v1/raw` donne la liste par pages (`after`, `limit`, `lane`), `GET /v1/raw/{sha256}` un fichier.
+
+- `strap` : mémoire du bracelet, pouls, événements, réponses. `stream` : signal optique et mouvement. `app` : copie des données de l'app.
+- Format des fichiers : `docs/raw-format.md`. `scripts/read_raw.py` les relit.
+- `raw.db` n'est qu'un index, refait à partir des noms de fichiers par `raw-summary`.
+- Sous 20 Go libres, `stream` est refusé ; sous 2 Go, tout est refusé et l'iPhone garde ses fichiers.
+
+```bash
+docker compose exec noop-api python -m app.admin raw-summary --email someone@example.com
+```
+
+La sauvegarde de nuit ne contient pas ces fichiers. Deuxième copie, en clair, à garder hors du dépôt :
+
+```bash
+NOOP_HOST=noop-vps ./scripts/copy_raw.sh ~/Noop-donnees-brutes
+```
 
 ## Voix
 

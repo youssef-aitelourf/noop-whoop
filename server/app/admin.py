@@ -1,6 +1,7 @@
 """Account management, run on the server: python -m app.admin create-user --email someone@example.com
 
 `coach-log` prints the latest lines of an account's coach history.
+`raw-summary` counts the raw files of an account.
 """
 
 import argparse
@@ -8,10 +9,12 @@ import getpass
 import json
 import sys
 import uuid
+from datetime import UTC, datetime
 from typing import Any
 
 from app import coach_log
 from app.config import get_settings
+from app.raw_archive import RawArchive
 from app.security import MIN_PASSWORD_LENGTH, hash_password, normalize_email
 from app.store import Store, utc_now
 
@@ -85,10 +88,33 @@ def print_coach_log(store: Store, email: str, limit: int) -> None:
         print(describe_line(event))
 
 
+def print_raw_summary(store: Store, email: str, archive: RawArchive | None = None) -> None:
+    """What the raw archive holds for an account: counts and dates, never the content."""
+    with store.read() as db:
+        row = db.execute("SELECT id FROM users WHERE email = ?", (email,)).fetchone()
+    if row is None:
+        sys.exit("Aucun compte avec cet e-mail.")
+    archive = archive or RawArchive(get_settings().raw_dir)
+    recovered = archive.rebuild()
+    if recovered:
+        print(f"{recovered} fichiers remis dans l'index.")
+    lanes = archive.summary(row["id"])
+    if not lanes:
+        print("Aucune donnée brute.")
+    for lane in lanes:
+        first, last = (
+            datetime.fromtimestamp(lane[key] / 1000, UTC).strftime("%Y-%m-%d %H:%M") for key in ("started_ms", "ended_ms")
+        )
+        print(
+            f"{lane['lane']} : {lane['files']} fichiers, {lane['bytes'] / 1e6:.1f} Mo, {lane['records']} paquets,"
+            f" du {first} au {last} (UTC), dernier reçu {lane['received_at'][:16]}"
+        )
+
+
 def main(arguments: list[str] | None = None, store: Store | None = None) -> None:
     parser = argparse.ArgumentParser(prog="app.admin")
     parser.add_argument(
-        "command", choices=["create-user", "reset-password", "disable-user", "enable-user", "coach-log"]
+        "command", choices=["create-user", "reset-password", "disable-user", "enable-user", "coach-log", "raw-summary"]
     )
     parser.add_argument("--email", required=True)
     parser.add_argument("--limit", type=int, default=50, help="coach-log : nombre de lignes")
@@ -115,6 +141,8 @@ def main(arguments: list[str] | None = None, store: Store | None = None) -> None
             print("Compte réactivé.")
         case "coach-log":
             print_coach_log(store, email, options.limit)
+        case "raw-summary":
+            print_raw_summary(store, email)
 
 
 if __name__ == "__main__":
