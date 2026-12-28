@@ -394,6 +394,57 @@ public enum Whoop4Command {
             payload: Data([0x00])
         )
     }
+
+    /// Arms the WHOOP 4.0 firmware alarm for a UTC Unix timestamp (cmd 66 = SET_ALARM_TIME).
+    /// Confirmed 9-byte payload: `[0x01] + epochSec (UInt32 LE) + [0x00, 0x00] (subseconds) + [0x00, 0x00] (haptic mode).
+    /// Always send `setClock` immediately before this so the strap RTC is UTC-accurate.
+    public static func setAlarmTime(unix: UInt32, seq: UInt8) -> Data {
+        let payload = Data([
+            0x01,
+            UInt8(unix & 0xFF),
+            UInt8((unix >> 8) & 0xFF),
+            UInt8((unix >> 16) & 0xFF),
+            UInt8((unix >> 24) & 0xFF),
+            0x00, 0x00,
+            0x00, 0x00,
+        ])
+        return Whoop4Frame.encode(
+            packetType: commandPacketType,
+            seq: seq,
+            cmd: 66,
+            payload: payload
+        )
+    }
+
+    /// Reads the currently armed firmware alarm epoch from WHOOP 4.0 (cmd 67 = GET_ALARM_TIME).
+    public static func getAlarmTime(seq: UInt8) -> Data {
+        Whoop4Frame.encode(
+            packetType: commandPacketType,
+            seq: seq,
+            cmd: 67,
+            payload: Data([0x01])
+        )
+    }
+
+    /// Triggers an immediate alarm vibration on WHOOP 4.0 (cmd 68 = RUN_ALARM).
+    public static func runAlarm(seq: UInt8) -> Data {
+        Whoop4Frame.encode(
+            packetType: commandPacketType,
+            seq: seq,
+            cmd: 68,
+            payload: Data([0x01])
+        )
+    }
+
+    /// Disarms the currently armed firmware alarm on WHOOP 4.0 (cmd 69 = DISABLE_ALARM).
+    public static func disableAlarm(seq: UInt8) -> Data {
+        Whoop4Frame.encode(
+            packetType: commandPacketType,
+            seq: seq,
+            cmd: 69,
+            payload: Data([0x01])
+        )
+    }
 }
 
 // MARK: - Decoded WHOOP 4.0 Packets

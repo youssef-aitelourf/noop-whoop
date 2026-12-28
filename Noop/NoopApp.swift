@@ -44,6 +44,7 @@ struct NoopApp: App {
             if phase == .active {
                 appState.reloadIfBlocked()
                 appState.syncStrapIfDue()
+                appState.syncStrapAlarms(force: false)
                 appState.refreshIntraday24h()
             } else {
                 // Saves are written in the background: they are on disk before the app can be suspended.

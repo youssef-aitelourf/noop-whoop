@@ -36,6 +36,7 @@ struct SleepView: View {
                         if isDay {
                             SharedDaySwitcher()
                             SleepNightCard(day: day)
+                            SleepAlarmsCard()
                             recovery(on: day.date)
                             if let score = day.sleep?.score {
                                 SleepFigures(score: score, debtMilli: day.sleepDebtMilli, neededMilli: day.sleepNeededMilli)

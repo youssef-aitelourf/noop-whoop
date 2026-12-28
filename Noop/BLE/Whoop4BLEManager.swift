@@ -247,6 +247,45 @@ final class Whoop4BLEManager: NSObject {
         return true
     }
 
+    /// Stops any active haptic vibration on the WHOOP 4.0 (`cmd 122 = STOP_HAPTICS`).
+    @discardableResult
+    func stopHaptics() -> Bool {
+        guard peripheral?.state == .connected, cmdCharacteristic != nil else {
+            log("Arrêt vibration impossible : bracelet non connecté")
+            return false
+        }
+        write(Whoop4Command.stopHaptics(seq: nextSeq()))
+        log("Vibration WHOOP arrêtée")
+        return true
+    }
+
+    /// Resyncs the WHOOP 4.0 RTC (`cmd 10`) and arms the firmware alarm (`cmd 66`, 9-byte payload).
+    @discardableResult
+    func setAlarm(fireDate: Date) -> Bool {
+        guard peripheral?.state == .connected, cmdCharacteristic != nil else {
+            log("Alarme en attente : bracelet non connecté")
+            return false
+        }
+        let nowUnix = UInt32(max(0, Int64(Date().timeIntervalSince1970)))
+        let fireUnix = UInt32(max(0, Int64(fireDate.timeIntervalSince1970)))
+        write(Whoop4Command.setClock(unix: nowUnix, legacy: false, seq: nextSeq()))
+        write(Whoop4Command.setClock(unix: nowUnix, legacy: true, seq: nextSeq()))
+        write(Whoop4Command.setAlarmTime(unix: fireUnix, seq: nextSeq()))
+        log("Alarme WHOOP armée pour \(logFormatter.string(from: fireDate))")
+        return true
+    }
+
+    /// Disarms the currently armed firmware alarm on the WHOOP 4.0 (`cmd 69 = DISABLE_ALARM`).
+    @discardableResult
+    func disableAlarm() -> Bool {
+        guard peripheral?.state == .connected, cmdCharacteristic != nil else {
+            return false
+        }
+        write(Whoop4Command.disableAlarm(seq: nextSeq()))
+        log("Alarme WHOOP désarmée")
+        return true
+    }
+
     private func syncMemoryIfDue(reopened: Bool = false) {
         guard status.state == .connected, handshakeStep == .done, !historySyncActive,
               syncSchedule.isDue(at: Date(), reopened: reopened) else { return }

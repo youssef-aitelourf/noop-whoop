@@ -157,6 +157,7 @@ final class AppState {
     let rawData: RawDataSync
     let stepCalibration: StepCalibrationStore
     let liveWorkout = LiveWorkoutStore()
+    let strapAlarms = StrapAlarmStore()
     private let bleManager: Whoop4BLEManager
     /// The regular reading of the strap stays silent; only the one asked for says it is done.
     private var syncAskedByHand = false
@@ -1030,6 +1031,37 @@ final class AppState {
         return ok
     }
 
+    // MARK: - WHOOP 4.0 firmware alarms
+
+    var isStrapOnline: Bool { strapStatus.state.isOnline }
+
+    func saveStrapAlarm(_ alarm: StrapAlarm) {
+        strapAlarms.save(alarm, strapConnected: isStrapOnline)
+    }
+
+    func toggleStrapAlarm(id: UUID) {
+        strapAlarms.toggle(id: id, strapConnected: isStrapOnline)
+    }
+
+    func deleteStrapAlarm(id: UUID) {
+        strapAlarms.delete(id: id, strapConnected: isStrapOnline)
+    }
+
+    func syncStrapAlarms(force: Bool = false) {
+        strapAlarms.syncToStrap(strapConnected: isStrapOnline, force: force)
+    }
+
+    @discardableResult
+    func stopStrapVibration() -> Bool {
+        let ok = bleManager.stopHaptics()
+        if ok {
+            showStatus(String(localized: "Vibration arrêtée"))
+        } else {
+            showError(String(localized: "Bracelet non connecté"))
+        }
+        return ok
+    }
+
     func startStepCalibration() {
         stepCalibration.startCalibration()
     }
@@ -1675,6 +1707,12 @@ final class AppState {
         liveWorkout.onBuzzRequested = { [weak self] loops in
             self?.bleManager.buzzStrap(loops: loops) ?? false
         }
+        strapAlarms.onSetStrapAlarm = { [weak self] fireDate in
+            self?.bleManager.setAlarm(fireDate: fireDate) ?? false
+        }
+        strapAlarms.onDisableStrapAlarm = { [weak self] in
+            self?.bleManager.disableAlarm() ?? false
+        }
         stepCalibration.onRecordNote = { [weak self] event, fields in
             self?.bleManager.recordCalibrationNote(event, fields: fields)
         }
@@ -1689,6 +1727,7 @@ final class AppState {
         }
         bleManager.onRealtimeSample = { [weak self] sample in
             self?.liveWorkout.ingestRealtime(sample: sample)
+            self?.strapAlarms.handleRealtimeTick(strapConnected: self?.isStrapOnline ?? false)
             self?.handleRealtimeSample()
         }
         // A night comes in hundreds of batches: the full refresh waits for the end of the sync.
@@ -1699,7 +1738,11 @@ final class AppState {
 
     private func handleStrapStatus(_ status: StrapLiveStatus) {
         let wasSyncing = strapStatus.state == .syncingHistory
+        let wasOnline = strapStatus.state.isOnline
         strapStatus = status
+        if !wasOnline && status.state.isOnline {
+            strapAlarms.syncToStrap(strapConnected: true, force: true)
+        }
         if wasSyncing && status.state != .syncingHistory {
             refreshBluetoothDataset()
             if status.state.isOnline, syncAskedByHand { showStatus(String(localized: "Synchro du bracelet terminée")) }
