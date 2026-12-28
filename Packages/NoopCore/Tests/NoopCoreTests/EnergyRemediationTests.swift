@@ -169,4 +169,22 @@ final class EnergyRemediationTests: XCTestCase {
         let merged = HealthKitSyncLogic.mergeWorkouts(local: [typed], imported: [warmUp])
         XCTAssertEqual(merged.count, 1)
     }
+
+    func testEstimatedReturnsNilForNonPositiveHeightOrWeight() {
+        let zeroHeight = BodyProfile(birthDate: "2002-11-03", heightCm: 0, sex: .male)
+        let negativeHeight = BodyProfile(birthDate: "2002-11-03", heightCm: -175, sex: .male)
+
+        XCTAssertNil(EnergyExpenditure.estimated(
+            profile: zeroHeight, kilograms: 80, date: date, steps: 5_000, meters: nil, sessions: []
+        ))
+        XCTAssertNil(EnergyExpenditure.estimated(
+            profile: negativeHeight, kilograms: 80, date: date, steps: 5_000, meters: nil, sessions: []
+        ))
+        XCTAssertNil(EnergyExpenditure.estimated(
+            profile: profile, kilograms: 0, date: date, steps: 5_000, meters: nil, sessions: []
+        ))
+        XCTAssertNil(EnergyExpenditure.estimated(
+            profile: profile, kilograms: -70, date: date, steps: 5_000, meters: nil, sessions: []
+        ))
+    }
 }

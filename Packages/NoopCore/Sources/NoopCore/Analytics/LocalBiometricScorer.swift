@@ -7,19 +7,25 @@ public enum LocalBiometricScorer {
     // MARK: - 1. HRV rMSSD (Task Force 1996 / Malik / Kubios Artifact Rejection)
 
     /// Computes heart rate variability rMSSD (ms) from raw beat-to-beat RR intervals:
-    /// 1. Keeps physiologically plausible RR intervals within `300...2000` ms (30–200 bpm).
+    /// 1. Requires both adjacent RR intervals to be physiologically plausible (`300...2000` ms, 30–200 bpm);
+    ///    an out-of-range RR breaks the pair instead of bridging non-consecutive beats.
     /// 2. Rejects ectopic/artifact beat transitions where `|RR[i] - RR[i-1]| > 0.20 * RR[i-1]`.
     /// 3. Requires at least 10 valid normal-to-normal (NN) successive differences.
     public static func computeRMSSD(rrIntervalsMs: [Int]) -> Double? {
-        let plausible = rrIntervalsMs.filter { (300...2_000).contains($0) }
-        guard plausible.count >= 11 else { return nil }
+        guard rrIntervalsMs.count >= 11 else { return nil }
 
+        let plausibleRange = 300...2_000
         var validSquaredDiffs: [Double] = []
-        validSquaredDiffs.reserveCapacity(plausible.count - 1)
+        validSquaredDiffs.reserveCapacity(rrIntervalsMs.count - 1)
 
-        for i in 1..<plausible.count {
-            let prev = Double(plausible[i - 1])
-            let curr = Double(plausible[i])
+        for i in 1..<rrIntervalsMs.count {
+            let prevRaw = rrIntervalsMs[i - 1]
+            let currRaw = rrIntervalsMs[i]
+            guard plausibleRange.contains(prevRaw), plausibleRange.contains(currRaw) else {
+                continue
+            }
+            let prev = Double(prevRaw)
+            let curr = Double(currRaw)
             let diff = curr - prev
             if abs(diff) <= 0.20 * prev {
                 validSquaredDiffs.append(diff * diff)
@@ -275,7 +281,8 @@ public enum LocalBiometricScorer {
                 sleeps.append(builtSleep)
                 mainSleep = builtSleep
 
-                let shortfall = sleepNeeded.totalNeededMilli - totalAsleepMilli
+                let baseNeedMilli = baselineSleepMilli + needFromStrainMilli
+                let shortfall = baseNeedMilli - totalAsleepMilli
                 rollingSleepDebtMilli = Int(
                     clamp(
                         Double(rollingSleepDebtMilli) * 0.55 + Double(max(0, shortfall)) * 0.75,
@@ -349,7 +356,7 @@ public enum LocalBiometricScorer {
                         sleepPerformancePct: 85.0,
                         priorHistory: prior21.map { ($0.lnRmssd, $0.rhr) }
                     )
-                    autonomicHistory.append(PriorAutonomicPoint(lnRmssd: lnToday, rhr: rhrEst))
+                    // Daytime fallback reads the 21-day nocturnal baseline without polluting it.
 
                     let recTimestamp = Date(timeIntervalSince1970: TimeInterval(restingSamples.last!.timestamp))
                     recoveries.append(
@@ -610,16 +617,16 @@ public enum LocalBiometricScorer {
             wasAwake = false
 
             let epRmssd = computeRMSSD(rrIntervalsMs: ep.samples.flatMap(\.rrIntervalsMs))
-            let highParasympathetic = epRmssd.flatMap { epoch in rmssd.map { epoch >= $0 * 1.03 } } ?? false
+            let parasympatheticWithdrawal = epRmssd.flatMap { epoch in rmssd.map { epoch <= $0 * 0.97 } } ?? false
 
             // SWS: low HR near nadir, deep stillness, concentrated in earlier cycles & first half of 90-min cycle
             let swsEligible = hrAboveNadir <= 4.2
                 && ep.movementIndex < 0.03
                 && ((progress < 0.62 && ultradianPhase < 0.42) || (hrAboveNadir <= 1.8 && ultradianPhase < 0.30))
 
-            // REM: muscle atonia (low movement) with autonomic fluctuation in latter phase of 90-min ultradian cycle
+            // REM: muscle atonia (low movement) with autonomic fluctuation / parasympathetic withdrawal in latter phase of 90-min ultradian cycle
             let remEligible = ep.movementIndex < 0.04
-                && ((ultradianPhase >= 0.62 && progress >= 0.18) || (highParasympathetic && hrAboveNadir >= 3.2 && ultradianPhase >= 0.50))
+                && ((ultradianPhase >= 0.62 && progress >= 0.18) || (parasympatheticWithdrawal && hrAboveNadir >= 3.2 && ultradianPhase >= 0.50))
 
             if swsEligible {
                 swsSec += ep.durationSec

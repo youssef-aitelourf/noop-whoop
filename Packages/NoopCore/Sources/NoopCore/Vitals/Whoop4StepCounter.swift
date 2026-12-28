@@ -208,7 +208,8 @@ public struct Whoop4StepCounter: Sendable {
         return true
     }
 
-    /// Flushes the pending sample and the open run of peaks.
+    /// Flushes the pending sample and the open run of peaks, and clears the raw overlap buffer
+    /// so a later stream resume starts without mixing samples across a BLE gap.
     public mutating func finish() {
         if finalizedThrough < totalSamples {
             let tailStart = totalSamples - rawTail.count
@@ -223,6 +224,9 @@ public struct Whoop4StepCounter: Sendable {
             finalizedThrough = totalSamples
         }
         finalizeCurrentRun()
+        rawTail.removeAll(keepingCapacity: true)
+        tailTimes.removeAll(keepingCapacity: true)
+        lastAcceptedPeak = nil
     }
 
     /// Steps per local day (`YYYY-MM-DD`), aggregated from the minute table.

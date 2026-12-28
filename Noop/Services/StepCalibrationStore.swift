@@ -167,13 +167,14 @@ final class StepCalibrationStore {
 
         let duration = Double(magnitudes.count) / Whoop4StepConfig.sampleRateHz
         let approxStart = receivedAt.timeIntervalSince1970 - duration
+        var absorbedAny = false
         let startTimestamp: TimeInterval
         if let expected = nextExpectedImuTimestamp, abs(approxStart - expected) <= 2.5 {
             startTimestamp = expected
         } else {
             if nextExpectedImuTimestamp != nil {
                 dayCounter.finish()
-                _ = absorbDayCounterDeltas()
+                absorbedAny = absorbDayCounterDeltas()
             }
             startTimestamp = max(approxStart, nextExpectedImuTimestamp ?? 0)
         }
@@ -181,7 +182,7 @@ final class StepCalibrationStore {
         lastImuReceivedAt = receivedAt
 
         dayCounter.ingest(magnitudes: magnitudes, at: startTimestamp)
-        if absorbDayCounterDeltas() {
+        if absorbDayCounterDeltas() || absorbedAny {
             saveThrottled(at: receivedAt)
             scheduleTodayMergeRefresh()
         }

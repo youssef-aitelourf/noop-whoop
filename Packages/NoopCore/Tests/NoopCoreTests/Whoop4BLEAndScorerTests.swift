@@ -432,6 +432,78 @@ final class Whoop4BLEAndScorerTests: XCTestCase {
         XCTAssertEqual(rmssd, 40.0, accuracy: 0.01)
     }
 
+    func testRMSSDOutOfRangeRRBreaksBeatContiguity() throws {
+        // Out-of-range RR (> 2000 ms) between every beat breaks every pair -> must return nil, never bridge.
+        let brokenPairs = [
+            1_000, 2_500, 1_040, 2_500, 1_000, 2_500, 1_040, 2_500,
+            1_000, 2_500, 1_040, 2_500, 1_000, 2_500, 1_040, 2_500,
+            1_000, 2_500, 1_040, 2_500, 1_000, 2_500, 1_040
+        ]
+        XCTAssertNil(LocalBiometricScorer.computeRMSSD(rrIntervalsMs: brokenPairs))
+
+        // 10 valid consecutive diffs of 20 ms, then an out-of-range 2_500 ms before 1_150 ms.
+        // Without contiguity, (1_000, 1_150) would pass the 20% check and pull rMSSD up from 20 ms to ~49 ms.
+        let bridgedTrap = [
+            1_000, 1_020, 1_000, 1_020, 1_000, 1_020, 1_000, 1_020, 1_000, 1_020, 1_000,
+            2_500,
+            1_150
+        ]
+        let rmssd = try XCTUnwrap(LocalBiometricScorer.computeRMSSD(rrIntervalsMs: bridgedTrap))
+        XCTAssertEqual(rmssd, 20.0, accuracy: 0.01)
+    }
+
+    func testSleepDebtDecaysAfterShortNightFollowedByBaselineNights() throws {
+        let profile = WhoopProfile(userId: 77, email: "ble@local", firstName: "Youssef", lastName: "BLE")
+        let body = WhoopBodyMeasurement(heightMeter: 1.79, weightKilogram: 75.0, maxHeartRate: 190)
+
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone.current
+        let refDayStart = calendar.date(from: DateComponents(year: 2026, month: 12, day: 20, hour: 0, minute: 0, second: 0))!
+        let refDate = refDayStart.addingTimeInterval(20 * 3_600)
+
+        var samples: [BleSensorSample] = []
+        // Day -3: short 5h night (01:00 -> 06:00). Days -2, -1, 0: normal 7h40 baseline nights (23:00 -> 06:40).
+        for dayOffset in -3...0 {
+            let dayStart = calendar.date(byAdding: .day, value: dayOffset, to: refDayStart)!
+            let dayUnix = Int64(dayStart.timeIntervalSince1970)
+            let onsetOffset: Int64 = (dayOffset == -3) ? 1 * 3_600 : -1 * 3_600
+            let wakeOffset: Int64 = (dayOffset == -3) ? 6 * 3_600 : 6 * 3_600 + 40 * 60
+
+            var t = dayUnix + onsetOffset
+            while t < dayUnix + wakeOffset {
+                samples.append(
+                    BleSensorSample(
+                        timestamp: t,
+                        heartRate: 52,
+                        rrIntervalsMs: [1_120, 1_190],
+                        accelMagnitudeG: 1.00,
+                        skinContact: true,
+                        source: .historical
+                    )
+                )
+                t += 60
+            }
+        }
+
+        let dataset = LocalBiometricScorer.buildDataset(
+            from: samples,
+            profile: profile,
+            bodyMeasurement: body,
+            referenceDate: refDate
+        )
+
+        XCTAssertEqual(dataset.sleeps.count, 4)
+        let debtDay0 = try XCTUnwrap(dataset.sleeps[0].score?.sleepNeeded.needFromSleepDebtMilli)
+        let debtDay1 = try XCTUnwrap(dataset.sleeps[1].score?.sleepNeeded.needFromSleepDebtMilli)
+        let debtDay2 = try XCTUnwrap(dataset.sleeps[2].score?.sleepNeeded.needFromSleepDebtMilli)
+        let debtDay3 = try XCTUnwrap(dataset.sleeps[3].score?.sleepNeeded.needFromSleepDebtMilli)
+
+        XCTAssertEqual(debtDay0, 0)
+        XCTAssertGreaterThan(debtDay1, 3_600_000, "Short night must create substantial sleep debt")
+        XCTAssertLessThan(debtDay2, Int(Double(debtDay1) * 0.60), "Baseline sleep must decay debt (~0.55x), never runaway")
+        XCTAssertLessThan(debtDay3, Int(Double(debtDay2) * 0.60), "Subsequent baseline sleep must keep decaying debt")
+    }
+
     func testLogarithmicStrainAndZoneDurations() {
         let maxHR = 200
 

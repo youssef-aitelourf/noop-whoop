@@ -152,6 +152,7 @@ public enum EnergyExpenditure {
         steps: Int, meters: Double?, sessions: [ManualSession], timeZone: TimeZone = .current,
         activity: DayActivity = .seated, correction: Double = 0
     ) -> EnergyBurned? {
+        guard kilograms.isFinite, kilograms > 0, profile.heightCm.isFinite, profile.heightCm > 0 else { return nil }
         guard let years = age(birthDate: profile.birthDate, on: date) else { return nil }
         let restingDay = restingPerDay(kilograms: kilograms, heightCm: profile.heightCm, age: years, sex: profile.sex)
         let elapsed = elapsedShare(of: date, now: now, timeZone: timeZone)

@@ -408,4 +408,35 @@ final class Whoop4StepTests: XCTestCase {
             accuracy: 1e-12
         )
     }
+
+    func testFinishClearsRawTailBeforeResumingStreamAfterGap() {
+        let walkA = walkingMagnitudes(duration: 10, frequency: 1.6, amplitude: 0.3, baseline: 1.0)
+        let walkB = walkingMagnitudes(duration: 10, frequency: 1.6, amplitude: 0.3, baseline: 1.0)
+
+        // Independent batch counts for each segment.
+        let startA = minuteAlignedStart
+        let startB = minuteAlignedStart + 60 // 50 s gap after walkA
+        let expectedA = Whoop4StepCounter.countSteps(in: walkA, startTimestamp: startA)
+        let expectedB = Whoop4StepCounter.countSteps(in: walkB, startTimestamp: startB)
+
+        // Streaming with a finish() at the BLE gap must isolate walkB from walkA's rawTail.
+        var counter = Whoop4StepCounter()
+        stream(walkA, start: startA, counter: &counter)
+        XCTAssertEqual(counter.totalSteps, expectedA.totalSteps)
+
+        stream(walkB, start: startB, counter: &counter)
+        XCTAssertEqual(counter.totalSteps, expectedA.totalSteps + expectedB.totalSteps)
+        XCTAssertEqual(counter.stepsByMinute[Int(startA / 60.0)], expectedA.totalSteps)
+        XCTAssertEqual(counter.stepsByMinute[Int(startB / 60.0)], expectedB.totalSteps)
+
+        // Resuming with a flat 1.0 g signal after a high-baseline segment + finish() must count 0 spurious steps.
+        var gapCounter = Whoop4StepCounter(minimumConsecutivePeaks: 1)
+        gapCounter.ingest(magnitudes: [Double](repeating: 3.0, count: 200), at: startA)
+        gapCounter.finish()
+        XCTAssertEqual(gapCounter.totalSteps, 0)
+
+        gapCounter.ingest(magnitudes: [Double](repeating: 1.0, count: 500), at: startA + 10)
+        gapCounter.finish()
+        XCTAssertEqual(gapCounter.totalSteps, 0)
+    }
 }
