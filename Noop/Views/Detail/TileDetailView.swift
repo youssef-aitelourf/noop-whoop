@@ -20,9 +20,24 @@ struct TileDetailView: View {
             sentence: value.flatMap { value in
                 appState.usualRange(tile, ending: date).map { UsualPosition(value, in: $0).label }
             },
-            series: .tile(tile, title: title) { appState.tileHistory(tile, shown: date) }
+            series: .tile(tile, title: title) { appState.tileHistory(tile, shown: date) },
+            aboveTrend: {
+                switch tile {
+                case .rhr:
+                    Intraday24hHRSection()
+                case .hrv:
+                    Intraday24hHRVSection()
+                default:
+                    EmptyView()
+                }
+            }
         ) {
             EmptyView()
+        }
+        .onAppear {
+            if tile == .rhr || tile == .hrv {
+                appState.refreshIntraday24h()
+            }
         }
     }
 }

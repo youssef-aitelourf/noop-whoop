@@ -24,6 +24,7 @@ struct RecoveryDetail: View {
             row(.respiratory, name: String(localized: "Respirations par minute"))
             row(.skinTemp, name: String(localized: "Température de la peau"))
         }
+        Intraday24hHRVSection()
     }
 
     private var hrvName: String {

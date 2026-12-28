@@ -27,6 +27,11 @@ struct MetricDetailView: View {
             case .sleep: EmptyView()
             }
         }
+        .onAppear {
+            if metric == .strain || metric == .recovery {
+                appState.refreshIntraday24h()
+            }
+        }
     }
 
     /// Days of history up to the displayed one.
