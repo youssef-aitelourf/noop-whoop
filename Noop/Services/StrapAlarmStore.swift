@@ -2,7 +2,7 @@ import Foundation
 import NoopCore
 import Observation
 
-private struct PersistedStrapAlarms: Codable, Sendable {
+private struct PersistedStrapAlarms: Codable, Equatable, Sendable {
     var alarms: [StrapAlarm]
     var armedAlarmId: UUID?
     var armedFireDate: Date?
@@ -29,6 +29,9 @@ final class StrapAlarmStore {
     @ObservationIgnored private var armedAlarmId: UUID?
     @ObservationIgnored private var armedFireDate: Date?
     @ObservationIgnored private var lastSentEpoch: Int64?
+    @ObservationIgnored private var lastPersistedState: PersistedStrapAlarms?
+    @ObservationIgnored private var lastRetryAt: Date = .distantPast
+    @ObservationIgnored private var lastTimeZoneId: String = TimeZone.current.identifier
 
     init(folder: URL = NoopPersistence.shared.fileURL.deletingLastPathComponent()) {
         self.fileURL = folder.appending(path: "strap-alarms.json")
@@ -45,6 +48,7 @@ final class StrapAlarmStore {
         alarms = Self.sorted(saved.alarms)
         armedAlarmId = saved.armedAlarmId
         armedFireDate = saved.armedFireDate
+        lastPersistedState = saved
         refreshSyncState(strapConnected: false, now: Date())
     }
 
@@ -67,17 +71,28 @@ final class StrapAlarmStore {
     }
 
     /// Called on live BLE ticks (even in background) so multiple alarms in the same day
-    /// automatically roll forward to the next alarm seconds after the previous one fires.
+    /// automatically roll forward to the next alarm seconds after the previous one fires,
+    /// and timezone changes re-arm the strap for the new local wall-clock time.
     func handleRealtimeTick(strapConnected: Bool, now: Date = Date()) {
         guard strapConnected else { return }
+        let currentTZ = TimeZone.current.identifier
+        if currentTZ != lastTimeZoneId {
+            lastTimeZoneId = currentTZ
+            syncToStrap(strapConnected: true, force: true, now: now)
+            return
+        }
         if let fire = armedFireDate, now >= fire.addingTimeInterval(2) {
             syncToStrap(strapConnected: true, force: true, now: now)
-        } else if case .pendingConnection = syncState {
+            return
+        }
+        if case .pendingConnection = syncState, now.timeIntervalSince(lastRetryAt) >= 30 {
+            lastRetryAt = now
             syncToStrap(strapConnected: true, force: true, now: now)
         }
     }
 
     func syncToStrap(strapConnected: Bool, force: Bool = false, now: Date = Date()) {
+        lastTimeZoneId = TimeZone.current.identifier
         let cleaned = StrapAlarmSchedule.disablingElapsedOneShot(
             in: alarms,
             armedAlarmId: armedAlarmId,
@@ -86,6 +101,9 @@ final class StrapAlarmStore {
         )
         if cleaned != alarms {
             alarms = Self.sorted(cleaned)
+            armedAlarmId = nil
+            armedFireDate = nil
+            lastSentEpoch = nil
         }
 
         guard let next = StrapAlarmSchedule.nextScheduled(from: alarms, after: now) else {
@@ -98,7 +116,7 @@ final class StrapAlarmStore {
                 }
             }
             syncState = .none
-            persist()
+            persistIfChanged()
             return
         }
 
@@ -118,11 +136,11 @@ final class StrapAlarmStore {
                 syncState = .armed(alarm: next.alarm, fireDate: next.fireDate)
             }
         } else {
-            armedAlarmId = next.alarm.id
-            armedFireDate = next.fireDate
+            // Do NOT mark armedAlarmId/armedFireDate while offline: an un-armed one-shot must not
+            // be auto-disabled as if it had rung on the strap.
             syncState = .pendingConnection(alarm: next.alarm, fireDate: next.fireDate)
         }
-        persist()
+        persistIfChanged()
     }
 
     private func refreshSyncState(strapConnected: Bool, now: Date) {
@@ -137,16 +155,19 @@ final class StrapAlarmStore {
         }
     }
 
-    private func persist() {
+    private func persistIfChanged() {
         let state = PersistedStrapAlarms(
             alarms: alarms,
             armedAlarmId: armedAlarmId,
             armedFireDate: armedFireDate
         )
+        guard state != lastPersistedState else { return }
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .iso8601
         guard let data = try? encoder.encode(state) else { return }
-        try? data.write(to: fileURL, options: .atomic)
+        if (try? data.write(to: fileURL, options: .atomic)) != nil {
+            lastPersistedState = state
+        }
     }
 
     private static func sorted(_ list: [StrapAlarm]) -> [StrapAlarm] {

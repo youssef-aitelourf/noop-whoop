@@ -134,6 +134,7 @@ public struct Whoop4StepCounter: Sendable {
     private var finalizedThrough = 0
     private var lastAcceptedPeak: Peak?
     private var currentRun: [Peak] = []
+    private var committedRunPeaks: Int = 0
 
     public init(
         thresholdG: Double = Whoop4StepConfig.defaultThresholdG,
@@ -325,22 +326,37 @@ public struct Whoop4StepCounter: Sendable {
             if interval >= Self.minWalkIntervalSeconds - Self.epsilon,
                interval <= Self.maxWalkIntervalSeconds + Self.epsilon {
                 currentRun.append(peak)
+                if currentRun.count >= minimumRunPeaks {
+                    commitPendingRunPeaks()
+                }
                 return
             }
             finalizeCurrentRun()
         }
         currentRun = [peak]
+        committedRunPeaks = 0
+        if currentRun.count >= minimumRunPeaks {
+            commitPendingRunPeaks()
+        }
     }
 
-    private mutating func finalizeCurrentRun() {
-        guard !currentRun.isEmpty else { return }
-        let peaks = currentRun
-        currentRun.removeAll(keepingCapacity: true)
-        guard peaks.count >= minimumRunPeaks else { return }
-        for peak in peaks {
+    private mutating func commitPendingRunPeaks() {
+        guard currentRun.count >= minimumRunPeaks, committedRunPeaks < currentRun.count else { return }
+        for index in committedRunPeaks..<currentRun.count {
+            let peak = currentRun[index]
             let minute = Int(peak.timestamp / 60.0)
             stepsByMinute[minute, default: 0] += 1
             totalSteps += 1
         }
+        committedRunPeaks = currentRun.count
+    }
+
+    private mutating func finalizeCurrentRun() {
+        guard !currentRun.isEmpty else { return }
+        if currentRun.count >= minimumRunPeaks {
+            commitPendingRunPeaks()
+        }
+        currentRun.removeAll(keepingCapacity: true)
+        committedRunPeaks = 0
     }
 }

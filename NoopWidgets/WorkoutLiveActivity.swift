@@ -37,7 +37,11 @@ struct WorkoutLiveActivity: Widget {
                                 .font(.caption2)
                                 .foregroundStyle(.secondary)
                         }
-                        if let rest = context.state.restStatus {
+                        if context.isStale {
+                    Text("Signal en pause")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                } else if let rest = context.state.restStatus {
                             Text(rest)
                                 .font(.caption.weight(.bold))
                                 .foregroundStyle(context.state.isRestReady ? .green : .purple)
@@ -117,8 +121,8 @@ struct WorkoutLiveActivity: Widget {
                 HStack(alignment: .firstTextBaseline, spacing: 4) {
                     Image(systemName: "heart.fill")
                         .font(.subheadline)
-                        .foregroundStyle(zoneColor(context.state.zone))
-                    Text(context.state.heartRate.map(String.init) ?? "—")
+                        .foregroundStyle(context.isStale ? .secondary : zoneColor(context.state.zone))
+                    Text(context.isStale ? "—" : (context.state.heartRate.map(String.init) ?? "—"))
                         .font(.title.weight(.bold).monospacedDigit())
                         .foregroundStyle(.white)
                     Text("bpm")
@@ -135,7 +139,11 @@ struct WorkoutLiveActivity: Widget {
 
                 Spacer()
 
-                if let rest = context.state.restStatus {
+                if context.isStale {
+                    Text("Signal en pause")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                } else if let rest = context.state.restStatus {
                     Text(rest)
                         .font(.caption.weight(.bold))
                         .foregroundStyle(context.state.isRestReady ? .green : .purple)

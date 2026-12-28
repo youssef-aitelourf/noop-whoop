@@ -230,13 +230,29 @@ final class StepCalibrationStore {
         return mergedToday
     }
 
+    /// Flushes any pending step peak in the live 100 Hz day counter before reading `todayStrapSteps`.
+    func flushDayCounter() {
+        dayCounter.finish()
+        if absorbDayCounterDeltas() {
+            updateConservativeMerge()
+            saveNow()
+        }
+    }
+
     func scheduleTodayMergeRefresh(immediate: Bool = false) {
-        refreshTask?.cancel()
+        if immediate {
+            refreshTask?.cancel()
+            refreshTask = nil
+        } else if refreshTask != nil {
+            // Throttle instead of cancelling forever while continuous 100 Hz frames arrive.
+            return
+        }
         refreshTask = Task { [weak self] in
             if !immediate {
-                try? await Task.sleep(for: .seconds(2))
+                try? await Task.sleep(for: .seconds(4))
             }
             guard !Task.isCancelled, let self else { return }
+            self.refreshTask = nil
             await self.refreshTodayMerge()
         }
     }

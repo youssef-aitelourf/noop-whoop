@@ -59,6 +59,7 @@ struct NoopApp: App {
                 appState.refreshIntraday24h()
             } else {
                 // Saves are written in the background: they are on disk before the app can be suspended.
+                appState.liveWorkout.flushPersistence()
                 NoopPersistence.shared.flush()
                 Self.scheduleBackgroundRefresh()
             }

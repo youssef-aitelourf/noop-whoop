@@ -57,7 +57,6 @@ targets:
         UIBackgroundModes:
           - bluetooth-central
           - fetch
-          - processing
         CFBundleURLTypes:
           - CFBundleURLName: com.youssefaitelourf.noop.oauth
             CFBundleURLSchemes:

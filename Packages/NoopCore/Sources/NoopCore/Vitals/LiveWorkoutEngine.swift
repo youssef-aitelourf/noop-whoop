@@ -40,15 +40,15 @@ public enum RestHapticMode: String, CaseIterable, Codable, Sendable {
 }
 
 /// Reason a rest-recovery haptic cue was fired.
-public enum RestRecoveryReason: Equatable, Sendable {
+public enum RestRecoveryReason: Codable, Equatable, Sendable {
     case targetReached(targetBpm: Int)
     case plateauReached(bpm: Int)
 }
 
 /// Pure, deterministic state machine that monitors live heart rate during strength training
 /// and signals when the WHOOP 4.0 strap should buzz for the next set.
-public struct RestRecoveryMonitor: Equatable, Sendable {
-    public enum Phase: Equatable, Sendable {
+public struct RestRecoveryMonitor: Codable, Equatable, Sendable {
+    public enum Phase: Codable, Equatable, Sendable {
         case waitingForSet
         case inSet(peakBpm: Double, peakAt: Date)
         case recovering(peakBpm: Double, restStartedAt: Date, targetBpm: Double, belowTargetSince: Date?)
@@ -72,7 +72,7 @@ public struct RestRecoveryMonitor: Equatable, Sendable {
     public private(set) var buzzCount: Int = 0
     public private(set) var lastBuzzAt: Date?
 
-    private struct RestSample: Equatable, Sendable {
+    private struct RestSample: Codable, Equatable, Sendable {
         let time: Date
         let bpm: Double
     }
@@ -187,6 +187,10 @@ public struct RestRecoveryMonitor: Equatable, Sendable {
             if bpm <= target {
                 nextBelowSince = belowTargetSince ?? now
                 if cooldownPassed, now.timeIntervalSince(nextBelowSince!) >= 3.0 {
+                    // Gently relax drift offset if HR recovered cleanly below baseline.
+                    if mode == .adaptive && bpm <= karvonenBaselineBpm + 2 {
+                        adaptiveDriftOffset = max(0, adaptiveDriftOffset - 1.5)
+                    }
                     let reason = RestRecoveryReason.targetReached(targetBpm: Int(target.rounded()))
                     completeRecovery(at: now, bpm: bpm, reason: reason)
                     return reason
@@ -245,8 +249,13 @@ public struct RestRecoveryMonitor: Equatable, Sendable {
         }
     }
 
-    private mutating func completeRecovery(at now: Date, bpm: Double, reason: RestRecoveryReason) {
+    /// Records that the strap buzz was actually delivered over BLE.
+    public mutating func recordBuzzDelivered(at now: Date) {
         buzzCount += 1
+        lastBuzzAt = now
+    }
+
+    private mutating func completeRecovery(at now: Date, bpm: Double, reason: RestRecoveryReason) {
         lastBuzzAt = now
         recentRestSamples.removeAll()
         phase = .ready(recoveredAt: now, recoveredBpm: bpm, reason: reason)
@@ -254,8 +263,8 @@ public struct RestRecoveryMonitor: Equatable, Sendable {
 }
 
 /// Live workout accumulator (pure value type): tracks HR stats, HR zones Z0-Z5, live strain,
-/// optional estimated energy (never invented if weight is missing), and workout steps delta.
-public struct LiveWorkoutSessionState: Equatable, Sendable {
+/// optional estimated energy (never invented if weight or age is missing), and workout steps delta.
+public struct LiveWorkoutSessionState: Codable, Equatable, Sendable {
     public let id: UUID
     public let sport: LiveWorkoutSport
     public let startedAt: Date
@@ -320,17 +329,17 @@ public struct LiveWorkoutSessionState: Equatable, Sendable {
         max(0, now.timeIntervalSince(startedAt))
     }
 
-    /// Estimated kilocalories using heart rate when profile weight is known; `nil` otherwise.
+    /// Estimated kilocalories using heart rate when profile weight and age are known; `nil` otherwise.
     public func estimatedKilocalories(
         at now: Date,
         kilograms: Double?,
         ageYears: Int?,
         sex: BodyProfile.Sex?
     ) -> Double? {
-        guard let kilograms, kilograms > 0, let avg = averageHR else { return nil }
+        guard let kilograms, kilograms > 0, let ageYears, ageYears > 0, let avg = averageHR else { return nil }
         let minutes = elapsedSeconds(at: now) / 60.0
         guard minutes >= 0.25 else { return nil }
-        let age = Double(ageYears ?? 30)
+        let age = Double(ageYears)
         // Keytel et al. (2005) — same physiological basis as HeartRateEnergy.
         let kjPerMin: Double
         if sex == .female {

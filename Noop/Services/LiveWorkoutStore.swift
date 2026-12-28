@@ -3,10 +3,16 @@ import NoopCore
 import Observation
 import UIKit
 
+private struct PersistedLiveWorkout: Codable, Sendable {
+    var session: LiveWorkoutSessionState
+    var mergedStepsAtStart: Int
+    var strapStepsAtStart: Int
+}
+
 /// Manages an active live workout session across the entire app.
-/// Navigation is completely non-blocking: dismissing the sheet leaves `session` running,
-/// and CoreBluetooth HR notifications continue driving live metrics and WHOOP 4.0 rest haptics
-/// even when the iPhone is locked in a pocket.
+/// - Persists the active session snapshot to disk so an iOS background kill + BLE relaunch
+///   restores the workout and its Live Activity instead of losing it.
+/// - Navigation is completely non-blocking.
 @Observable
 @MainActor
 final class LiveWorkoutStore {
@@ -15,6 +21,9 @@ final class LiveWorkoutStore {
         static let restHapticMode = "liveWorkout.restHapticMode"
         static let restHapticFixedBpm = "liveWorkout.restHapticFixedBpm"
     }
+
+    private static let persistThrottleSeconds: TimeInterval = 15
+    private static let maxRestoreAgeSeconds: TimeInterval = 8 * 3600
 
     private(set) var session: LiveWorkoutSessionState?
     var isSheetPresented: Bool = false
@@ -29,6 +38,7 @@ final class LiveWorkoutStore {
                 if !restHapticEnabled { current.restMonitor.resetCycle() }
                 session = current
                 liveActivity.update(for: current, force: true)
+                persist(force: true)
             }
         }
     }
@@ -41,6 +51,7 @@ final class LiveWorkoutStore {
                 current.restMonitor.resetCycle()
                 session = current
                 liveActivity.update(for: current, force: true)
+                persist(force: true)
             }
         }
     }
@@ -57,27 +68,48 @@ final class LiveWorkoutStore {
                 current.restMonitor.fixedThresholdBpm = clamped
                 session = current
                 liveActivity.update(for: current, force: true)
+                persist(force: true)
             }
         }
     }
 
     var isActive: Bool { session != nil }
+    var needsHighFreqSteps: Bool {
+        guard let sport = session?.sport else { return false }
+        return sport == .running || sport == .walking
+    }
 
     @ObservationIgnored var onBuzzRequested: ((UInt8) -> Bool)?
     @ObservationIgnored var onStateChanged: (() -> Void)?
 
+    @ObservationIgnored private let fileURL: URL
     @ObservationIgnored private var mergedStepsAtStart: Int = 0
     @ObservationIgnored private var strapStepsAtStart: Int = 0
+    @ObservationIgnored private var lastPersistedAt: Date = .distantPast
     @ObservationIgnored private let liveActivity = WorkoutLiveActivityController()
 
-    init(defaults: UserDefaults = .standard) {
+    init(
+        folder: URL = NoopPersistence.shared.fileURL.deletingLastPathComponent(),
+        defaults: UserDefaults = .standard
+    ) {
+        self.fileURL = folder.appending(path: "live-workout.json")
         self.restHapticEnabled = (defaults.object(forKey: Prefs.restHapticEnabled) as? Bool) ?? true
         self.restHapticMode = defaults.string(forKey: Prefs.restHapticMode)
             .flatMap(RestHapticMode.init(rawValue:)) ?? .adaptive
         let storedBpm = (defaults.object(forKey: Prefs.restHapticFixedBpm) as? Int)
             ?? RestRecoveryMonitor.defaultFixedThreshold
         self.restHapticFixedBpm = RestRecoveryMonitor.clampFixed(storedBpm)
-        liveActivity.endOrphanedIfNeeded()
+
+        if let restored = Self.loadPersisted(from: fileURL),
+           Date().timeIntervalSince(restored.session.startedAt) < Self.maxRestoreAgeSeconds {
+            self.session = restored.session
+            self.mergedStepsAtStart = restored.mergedStepsAtStart
+            self.strapStepsAtStart = restored.strapStepsAtStart
+            liveActivity.restoreOrStart(for: restored.session)
+        } else {
+            try? FileManager.default.removeItem(at: fileURL)
+            liveActivity.endOrphanedIfNeeded()
+        }
     }
 
     func start(
@@ -114,6 +146,7 @@ final class LiveWorkoutStore {
         session = newSession
         isSheetPresented = true
         liveActivity.start(for: newSession)
+        persist(force: true)
         onStateChanged?()
     }
 
@@ -121,20 +154,23 @@ final class LiveWorkoutStore {
         guard var current = session else { return }
         let at = Date(timeIntervalSince1970: TimeInterval(sample.timestamp))
         if let reason = current.ingestHeartRate(sample.heartRate, at: at) {
-            lastBuzzReason = reason
-            _ = onBuzzRequested?(3)
+            let delivered = onBuzzRequested?(3) ?? false
+            if delivered {
+                current.restMonitor.recordBuzzDelivered(at: at)
+                lastBuzzReason = reason
+            }
             let generator = UINotificationFeedbackGenerator()
             generator.notificationOccurred(.success)
         }
         session = current
         liveActivity.update(for: current)
+        persist(force: false)
     }
 
     /// Updates live workout step count from the continuous daily step pipeline without
     /// ever interrupting or resetting `StepCalibrationStore` or `StepCounter`.
     func updateTodaySteps(mergedTotal: Int, strapTotal: Int) {
         guard var current = session else { return }
-        // Only apply same-day deltas; if midnight passed mid-workout, keep monotonic count.
         let mergedDelta = max(0, mergedTotal - mergedStepsAtStart)
         let strapDelta = max(0, strapTotal - strapStepsAtStart)
         let best = max(current.workoutSteps, max(mergedDelta, strapDelta))
@@ -142,7 +178,12 @@ final class LiveWorkoutStore {
             current.workoutSteps = best
             session = current
             liveActivity.update(for: current)
+            persist(force: false)
         }
+    }
+
+    func flushPersistence() {
+        persist(force: true)
     }
 
     func finish(phoneWindowSteps: Int? = nil, at now: Date = Date()) -> ManualSession? {
@@ -155,6 +196,7 @@ final class LiveWorkoutStore {
         isSheetPresented = false
         lastBuzzReason = nil
         liveActivity.endAll()
+        clearPersisted()
         onStateChanged?()
         return manual
     }
@@ -165,6 +207,35 @@ final class LiveWorkoutStore {
         isSheetPresented = false
         lastBuzzReason = nil
         liveActivity.endAll()
+        clearPersisted()
         onStateChanged?()
+    }
+
+    private func persist(force: Bool) {
+        guard let session else { return }
+        let now = Date()
+        guard force || now.timeIntervalSince(lastPersistedAt) >= Self.persistThrottleSeconds else { return }
+        lastPersistedAt = now
+        let snapshot = PersistedLiveWorkout(
+            session: session,
+            mergedStepsAtStart: mergedStepsAtStart,
+            strapStepsAtStart: strapStepsAtStart
+        )
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        guard let data = try? encoder.encode(snapshot) else { return }
+        try? data.write(to: fileURL, options: .atomic)
+    }
+
+    private func clearPersisted() {
+        lastPersistedAt = .distantPast
+        try? FileManager.default.removeItem(at: fileURL)
+    }
+
+    private static func loadPersisted(from url: URL) -> PersistedLiveWorkout? {
+        guard let data = try? Data(contentsOf: url) else { return nil }
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        return try? decoder.decode(PersistedLiveWorkout.self, from: data)
     }
 }

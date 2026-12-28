@@ -34,6 +34,7 @@ struct SleepAlarmEditorSheet: View {
                     )
                     .datePickerStyle(.wheel)
                     .labelsHidden()
+                    .environment(\.locale, Locale(identifier: "fr_FR"))
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 4)
                     .background(

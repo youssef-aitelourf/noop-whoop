@@ -17,6 +17,8 @@ struct SettingsHomeView: View {
                 SettingsGroup("Bracelet et données") {
                     link("Bracelet", value: appState.strapStatus.state.label) { StrapSettingsView() }
                     Hairline()
+                    link("Alarmes WHOOP", value: alarmValue) { SleepAlarmsPage() }
+                    Hairline()
                     link("Données brutes", value: rawDataValue) { RawDataSettingsView() }
                     Hairline()
                     link("Source des données", value: dataSourceValue) { DataSourceSettingsView() }
@@ -77,6 +79,15 @@ struct SettingsHomeView: View {
         .sheet(isPresented: $showMemory) {
             CoachMemorySheet()
                 .statusToast()
+        }
+    }
+
+    private var alarmValue: String {
+        switch appState.strapAlarms.syncState {
+        case .armed(let alarm, _), .pendingConnection(let alarm, _):
+            alarm.formattedTime
+        case .none:
+            String(localized: "Aucune")
         }
     }
 

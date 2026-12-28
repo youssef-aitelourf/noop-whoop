@@ -125,21 +125,29 @@ struct SleepAlarmsCard: View {
             Button {
                 editingAlarm = alarm
             } label: {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(alarm.formattedTime)
-                        .font(.title2.weight(.bold).monospacedDigit())
-                        .foregroundStyle(alarm.isEnabled ? NoopTheme.textPrimary : NoopTheme.textSecondary)
-                    let meta = alarm.label.isEmpty
-                        ? alarm.repeatSummaryFR
-                        : "\(alarm.label) · \(alarm.repeatSummaryFR)"
-                    Text(meta)
-                        .font(.caption)
-                        .foregroundStyle(NoopTheme.textSecondary)
-                        .lineLimit(1)
+                HStack(spacing: NoopTheme.Space.xs) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(alarm.formattedTime)
+                            .font(.title2.weight(.bold).monospacedDigit())
+                            .foregroundStyle(alarm.isEnabled ? NoopTheme.textPrimary : NoopTheme.textSecondary)
+                        let meta = alarm.label.isEmpty
+                            ? alarm.repeatSummaryFR
+                            : "\(alarm.label) · \(alarm.repeatSummaryFR)"
+                        Text(meta)
+                            .font(.caption)
+                            .foregroundStyle(NoopTheme.textSecondary)
+                            .lineLimit(1)
+                    }
+                    Spacer(minLength: 4)
+                    Image(systemName: "chevron.right")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(NoopTheme.textSecondary.opacity(0.6))
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .accessibilityHint("Ouvre l'éditeur pour modifier ou supprimer cette alarme")
 
             Toggle("", isOn: Binding(
                 get: { alarm.isEnabled },
@@ -171,7 +179,11 @@ struct SleepAlarmsCard: View {
 
     private static func formatNext(_ date: Date) -> String {
         let cal = Calendar.current
-        let timeStr = date.formatted(date: .omitted, time: .shortened)
+        let timeStr = String(
+            format: "%02d:%02d",
+            cal.component(.hour, from: date),
+            cal.component(.minute, from: date)
+        )
         if cal.isDateInToday(date) {
             return "aujourd'hui à \(timeStr)"
         }
@@ -180,5 +192,30 @@ struct SleepAlarmsCard: View {
         }
         let day = date.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated).locale(Locale(identifier: "fr_FR")))
         return "\(day) à \(timeStr)"
+    }
+}
+
+/// Full-page wrapper for the WHOOP 4.0 alarms (used from Settings and from the Sleep top-bar button).
+struct SleepAlarmsPage: View {
+    var showsClose: Bool = false
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        ScrollView {
+            SleepAlarmsCard()
+                .padding(.horizontal, NoopTheme.Space.screen)
+                .padding(.vertical, NoopTheme.Space.m)
+        }
+        .background(NoopTheme.background.ignoresSafeArea())
+        .navigationTitle("Alarmes WHOOP")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            if showsClose {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Fermer") { dismiss() }
+                        .fontWeight(.semibold)
+                }
+            }
+        }
     }
 }

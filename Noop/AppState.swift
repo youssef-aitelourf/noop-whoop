@@ -997,6 +997,7 @@ final class AppState {
     func finishLiveWorkout() async {
         guard let active = liveWorkout.session else { return }
         let endedAt = Date()
+        stepCalibration.flushDayCounter()
         let phoneWindowSteps = await StepCounter.steps(from: active.startedAt, to: endedAt)
         let today = LocalDay.today
         let latestMerged = max(stepsByDay[today] ?? 0, stepCalibration.mergedToday.total)
@@ -1687,7 +1688,7 @@ final class AppState {
     private func configureBluetoothCallbacks() {
         bleManager.wantsFullSignal = { [weak self] in
             guard let self else { return false }
-            if (self.stepCalibration.isCalibrating || self.liveWorkout.isActive) && self.rawData.hasRoom { return true }
+            if (self.stepCalibration.isCalibrating || self.liveWorkout.needsHighFreqSteps) && self.rawData.hasRoom { return true }
             return self.rawData.wantsFullSignal
         }
         bleManager.onRawReceived = { [weak self] lane in self?.rawData.received(lane) }

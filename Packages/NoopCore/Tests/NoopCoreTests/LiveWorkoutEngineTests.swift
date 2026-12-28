@@ -55,6 +55,8 @@ struct LiveWorkoutEngineTests {
         #expect(monitor.ingest(bpm: 109, at: t0.addingTimeInterval(37)) == nil)
         let reason = monitor.ingest(bpm: 107, at: t0.addingTimeInterval(38.5))
         #expect(reason == .targetReached(targetBpm: 110))
+        #expect(monitor.buzzCount == 0) // Not counted until BLE actually delivers the buzz.
+        monitor.recordBuzzDelivered(at: t0.addingTimeInterval(38.5))
         #expect(monitor.buzzCount == 1)
 
         // Re-arms on next set after >= 10 s.
@@ -122,8 +124,9 @@ struct LiveWorkoutEngineTests {
         #expect(session.zoneSeconds[3] >= 9)
         #expect(session.liveStrain > 0)
 
-        // Missing weight must return nil calories (never invent a value).
+        // Missing weight or missing age must return nil calories (never invent a value).
         #expect(session.estimatedKilocalories(at: start.addingTimeInterval(600), kilograms: nil, ageYears: 28, sex: .male) == nil)
+        #expect(session.estimatedKilocalories(at: start.addingTimeInterval(600), kilograms: 75, ageYears: nil, sex: .male) == nil)
         let kcal = session.estimatedKilocalories(at: start.addingTimeInterval(600), kilograms: 75, ageYears: 28, sex: .male)
         #expect((kcal ?? 0) > 50)
 
@@ -132,5 +135,22 @@ struct LiveWorkoutEngineTests {
         #expect(manual.date == "2026-12-28")
         #expect(manual.minutes == 20)
         #expect(manual.steps == 240)
+    }
+
+    @Test("Whoop4StepCounter emits steps live during continuous walking without waiting for a pause")
+    func continuousWalkEmitsStepsLive() {
+        var counter = Whoop4StepCounter(thresholdG: 0.08)
+        let start = 1_700_000_000.0
+        // 10 seconds of steady 1.8 Hz walking sinusoid (no pause!)
+        let count = 10 * Whoop4StepConfig.samplesPerSecond
+        let samples = (0..<count).map { i -> Double in
+            1.0 + 0.25 * sin(2.0 * .pi * 1.8 * Double(i) / Whoop4StepConfig.sampleRateHz)
+        }
+        // Feed in 1-second chunks like live 100 Hz BLE frames; do NOT call finish().
+        for sec in 0..<10 {
+            let chunk = Array(samples[(sec * 100)..<((sec + 1) * 100)])
+            counter.ingest(magnitudes: chunk, at: start + Double(sec))
+        }
+        #expect(counter.totalSteps >= 14)
     }
 }

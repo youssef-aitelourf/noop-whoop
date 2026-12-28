@@ -305,6 +305,10 @@ final class Whoop4BLEManager: NSObject {
         syncSchedule.started(at: Date())
         recordsInThisSync = 0
         setState(.syncingHistory)
+        if fullSignalAsked {
+            fullSignalAsked = false
+            write(Whoop4Command.stopRawR10R11(seq: nextSeq()))
+        }
         log("Synchro de la mémoire du bracelet…")
         write(Data(Whoop4Command.sendHistoricalData(seq: nextSeq())))
         armHistoryWatchdog()

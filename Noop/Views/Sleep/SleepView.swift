@@ -6,6 +6,7 @@ struct SleepView: View {
     @Environment(AppState.self) private var appState
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var browsed: TrendBrowse?
+    @State private var showAlarms = false
 
     private static let page = "page"
     private static let trends = "trends"
@@ -36,7 +37,6 @@ struct SleepView: View {
                         if isDay {
                             SharedDaySwitcher()
                             SleepNightCard(day: day)
-                            SleepAlarmsCard()
                             recovery(on: day.date)
                             if let score = day.sleep?.score {
                                 SleepFigures(score: score, debtMilli: day.sleepDebtMilli, neededMilli: day.sleepNeededMilli)
@@ -66,6 +66,35 @@ struct SleepView: View {
             .background(NoopTheme.background.ignoresSafeArea())
             .navigationTitle("Sommeil")
             .toolbarTitleDisplayMode(.inlineLarge)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        showAlarms = true
+                    } label: {
+                        HStack(spacing: 4) {
+                            Image(systemName: "alarm.fill")
+                                .font(.footnote.weight(.semibold))
+                                .foregroundStyle(NoopTheme.Tints.sleep.ink)
+                            if let nextTime = nextAlarmShortTime {
+                                Text(nextTime)
+                                    .font(.footnote.weight(.semibold).monospacedDigit())
+                                    .foregroundStyle(NoopTheme.textPrimary)
+                            }
+                        }
+                        .padding(.horizontal, 9)
+                        .padding(.vertical, 5)
+                        .background(NoopTheme.cardElevated, in: Capsule())
+                    }
+                    .buttonStyle(.pressable)
+                    .accessibilityLabel("Alarmes WHOOP")
+                }
+            }
+            .sheet(isPresented: $showAlarms) {
+                NavigationStack {
+                    SleepAlarmsPage(showsClose: true)
+                }
+                .statusToast()
+            }
         }
         // A day chosen elsewhere keeps the length of the period.
         .onChange(of: opening) { _, date in
@@ -73,6 +102,15 @@ struct SleepView: View {
             next.selected = date
             if !next.span.contains(date) { next.change(to: next.period, today: LocalDay.today) }
             browsed = next
+        }
+    }
+
+    private var nextAlarmShortTime: String? {
+        switch appState.strapAlarms.syncState {
+        case .armed(let alarm, _), .pendingConnection(let alarm, _):
+            alarm.formattedTime
+        case .none:
+            nil
         }
     }
 
