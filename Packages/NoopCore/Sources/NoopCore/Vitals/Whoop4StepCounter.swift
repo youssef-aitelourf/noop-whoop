@@ -27,10 +27,13 @@ public enum Whoop4StepConfig {
     }
 }
 
-/// Decodes the 100 Hz accelerometer of `REALTIME_RAW_DATA` frames (type 43, cmd 41).
+/// Decodes the 100 Hz accelerometer of `REALTIME_RAW_DATA` frames (type 43, cmd 41 or 43).
 public enum Whoop4RawDataDecoder {
     public static let streamPacketType: UInt8 = 43
     public static let realtimeRawCommand: UInt8 = 41
+    /// Real WHOOP 4.0 straps emit 100 Hz 6-axis IMU frames with `cmd == 41` and `cmd == 43`
+    /// (both 1928 bytes, identical columnar accel/gyro layout); optical frames use `cmd == 0`.
+    public static let realtimeRawCommands: Set<UInt8> = [41, 43]
     /// Total frame size, SOF and CRC-32 included.
     public static let minimumFrameSize = 1296
     /// Offsets in the raw frame, SOF and header included.
@@ -44,7 +47,7 @@ public enum Whoop4RawDataDecoder {
     /// The 100 three-axis magnitudes per frame, in g. Nil for any other frame (optical `cmd == 0` included).
     public static func decodeAccelMagnitudes(from frame: Whoop4Frame) -> [Double]? {
         guard frame.packetType == streamPacketType,
-              frame.cmd == realtimeRawCommand,
+              realtimeRawCommands.contains(frame.cmd),
               frame.rawFrame.count >= minimumFrameSize
         else { return nil }
 

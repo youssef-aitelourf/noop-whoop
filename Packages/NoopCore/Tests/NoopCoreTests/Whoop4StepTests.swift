@@ -88,6 +88,13 @@ final class Whoop4StepTests: XCTestCase {
         }
         XCTAssertEqual(magnitudes[99], (1.0 + 0.25 + 1.0 as Double).squareRoot(), accuracy: 1e-12)
 
+        // Real WHOOP 4.0 straps also emit identical 100 Hz IMU frames with cmd 43 (1928 bytes).
+        let rawCmd43 = try parsed(frame(cmd: 43, totalSize: 1928, x: x, y: y, z: z))
+        let magnitudes43 = try XCTUnwrap(Whoop4RawDataDecoder.decodeAccelMagnitudes(from: rawCmd43))
+        XCTAssertEqual(magnitudes43.count, 100)
+        XCTAssertEqual(magnitudes43[0], expected, accuracy: 1e-12)
+        XCTAssertEqual(magnitudes43[99], (1.0 + 0.25 + 1.0 as Double).squareRoot(), accuracy: 1e-12)
+
         // Optical frames (cmd 0) and other types are ignored, never decoded as movement.
         let opticalData = frame(cmd: 0, x: x, y: y, z: z)
         XCTAssertNil(Whoop4RawDataDecoder.decodeAccelMagnitudes(from: try parsed(opticalData)))
