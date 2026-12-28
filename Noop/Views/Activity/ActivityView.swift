@@ -14,6 +14,9 @@ struct ActivityView: View {
             ScrollView {
                 VStack(spacing: NoopTheme.Space.m) {
                     SharedDaySwitcher()
+                    if appState.liveWorkout.isActive {
+                        LiveWorkoutHomeCard()
+                    }
                     DataTile(tile: .calories, size: .large, stepsAuthorized: stepsAuthorized)
                     SessionsCard()
                     Button("Ajouter une séance") {

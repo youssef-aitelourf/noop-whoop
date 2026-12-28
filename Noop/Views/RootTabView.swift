@@ -106,7 +106,12 @@ struct RootTabView: View {
     private var bar: some View {
         VStack(spacing: NoopTheme.Space.s) {
             if showsAdd {
-                AddMenuPanel(pastDay: pastDay, choose: add, close: closeAdd)
+                AddMenuPanel(
+                    pastDay: pastDay,
+                    activeSport: appState.liveWorkout.session?.sport,
+                    choose: add,
+                    close: closeAdd
+                )
                     .frame(maxWidth: 520)
                     .padding(.horizontal, NoopTabBar.sideMargin)
                     // Above the button, which stands out of the bar.
@@ -186,6 +191,10 @@ struct RootTabView: View {
             appState.showCoach = true
         case .session:
             editing = SessionEditing(date: shownDay, session: nil)
+        case .liveWorkout(let sport):
+            appState.startLiveWorkout(sport)
+        case .resumeLiveWorkout:
+            appState.liveWorkout.isSheetPresented = true
         case .food(let way):
             if !appState.nutrition.isConnected {
                 showSetup = true

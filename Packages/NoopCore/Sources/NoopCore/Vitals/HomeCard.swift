@@ -78,7 +78,7 @@ public enum HomeCard: String, CaseIterable, Identifiable, Hashable, Codable, Sen
         self != .liveWorkout && self != .coach && self != .sessions && self != .weight
     }
 
-    public static let defaults: [HomeCard] = [.liveWorkout, .coach, .recovery, .sleep, .steps, .meals]
+    public static let defaults: [HomeCard] = [.coach, .recovery, .sleep, .steps, .meals]
 
     /// Cards to show. `tiles` is what a version without a composable home saved: those cards are kept,
     /// after what that version always showed. Unknown names are skipped.

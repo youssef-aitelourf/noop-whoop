@@ -296,12 +296,10 @@ final class AppState {
         self.stepsByDay = persisted.stepsByDay ?? [:]
         self.stepCalibration.reconcileRestoredTodaySteps(self.stepsByDay[LocalDay.today], forDay: LocalDay.today)
         var initialCards = HomeCard.visible(saved: persisted.homeCards, tiles: persisted.vitalsTiles)
-        let liveWorkoutAddedKey = "noop.homeCards.liveWorkoutAddedV1"
-        if !UserDefaults.standard.bool(forKey: liveWorkoutAddedKey) {
-            if !initialCards.contains(.liveWorkout) {
-                initialCards.insert(.liveWorkout, at: 0)
-            }
-            UserDefaults.standard.set(true, forKey: liveWorkoutAddedKey)
+        let movedToPlusKey = "noop.homeCards.liveWorkoutMovedToPlusV1"
+        if !UserDefaults.standard.bool(forKey: movedToPlusKey) {
+            initialCards.removeAll { $0 == .liveWorkout }
+            UserDefaults.standard.set(true, forKey: movedToPlusKey)
         }
         self.homeCards = initialCards
         self.resizedCards = Set((persisted.resizedCards ?? []).compactMap(HomeCard.init))

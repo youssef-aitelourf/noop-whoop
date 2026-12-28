@@ -6,11 +6,14 @@ struct AddMenuPanel: View {
     enum Choice {
         case food(AddFoodMenu.Choice)
         case session
+        case liveWorkout(LiveWorkoutSport)
+        case resumeLiveWorkout
         case coach
     }
 
     /// The day on screen when it is not today: what is added goes there.
     let pastDay: String?
+    let activeSport: LiveWorkoutSport?
     let choose: (Choice) -> Void
     let close: () -> Void
 
@@ -54,9 +57,34 @@ struct AddMenuPanel: View {
                     }
                 }
             }
+            if let activeSport {
+                row {
+                    tile(
+                        "Reprendre \(activeSport.shortFrenchName)",
+                        spoken: "Revenir à l'activité en cours",
+                        tint: NoopTheme.Tints.recoveryHigh,
+                        action: .resumeLiveWorkout
+                    ) {
+                        Image(systemName: activeSport.symbol).font(.title2)
+                    }
+                }
+            } else {
+                row {
+                    ForEach(LiveWorkoutSport.allCases) { sport in
+                        tile(
+                            LocalizedStringKey(sport.shortFrenchName),
+                            spoken: LocalizedStringKey("Démarrer \(sport.frenchName) en direct"),
+                            tint: NoopTheme.Tints.activity,
+                            action: .liveWorkout(sport)
+                        ) {
+                            Image(systemName: sport.symbol).font(.title2)
+                        }
+                    }
+                }
+            }
             row {
-                tile("Activité", spoken: "Ajouter une activité", tint: NoopTheme.Tints.activity, action: .session) {
-                    Image(systemName: "figure.run").font(.title2)
+                tile("Séance", spoken: "Ajouter une séance passée", tint: NoopTheme.Tints.activity, action: .session) {
+                    Image(systemName: "calendar.badge.plus").font(.title2)
                 }
                 tile("Coach", spoken: "Ouvrir le coach", tint: NoopTheme.Tints.recoveryHigh, action: .coach) {
                     CoachLogo().frame(width: 26, height: 26)
