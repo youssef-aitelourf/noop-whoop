@@ -541,6 +541,13 @@ final class Whoop4BLEManager: NSObject {
 
     private func handleNotification(characteristic uuid: CBUUID, data: Data) {
         keepRaw(characteristic: uuid, data: data)
+        if uuid == UUIDs.batteryLevel {
+            if let level = data.first, level <= 100 {
+                status.batteryPercent = Double(level)
+                log("Batterie : \(level) %")
+            }
+            return
+        }
         guard uuid == UUIDs.standardHRMeasurement || UUIDs.notifying.contains(uuid) else { return }
         if uuid == UUIDs.standardHRMeasurement {
             handleStandardHR(data)
