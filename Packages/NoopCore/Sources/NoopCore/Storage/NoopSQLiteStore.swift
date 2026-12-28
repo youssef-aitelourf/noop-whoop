@@ -255,11 +255,19 @@ public final class NoopSQLiteStore: @unchecked Sendable {
         daysBack: Int = 35,
         referenceDate: Date = Date()
     ) -> [BleSensorSample] {
+        let cutoff = Int64(referenceDate.timeIntervalSince1970) - Int64(max(1, daysBack)) * 86_400
+        return fetchSamples(from: cutoff, to: Int64.max)
+    }
+
+    public func fetchSamples(
+        from startTimestamp: Int64,
+        to endTimestamp: Int64
+    ) -> [BleSensorSample] {
+        guard startTimestamp <= endTimestamp else { return [] }
         lock.lock()
         defer { lock.unlock() }
 
         guard let handle = try? requireDatabase() else { return [] }
-        let cutoff = Int64(referenceDate.timeIntervalSince1970) - Int64(max(1, daysBack)) * 86_400
 
         let sql = """
         SELECT
@@ -274,7 +282,7 @@ public final class NoopSQLiteStore: @unchecked Sendable {
             resp_raw,
             source
         FROM ble_samples
-        WHERE timestamp >= ?1
+        WHERE timestamp >= ?1 AND timestamp <= ?2
         ORDER BY timestamp ASC;
         """
 
@@ -285,7 +293,8 @@ public final class NoopSQLiteStore: @unchecked Sendable {
         }
         defer { sqlite3_finalize(statement) }
 
-        sqlite3_bind_int64(statement, 1, cutoff)
+        sqlite3_bind_int64(statement, 1, startTimestamp)
+        sqlite3_bind_int64(statement, 2, endTimestamp)
 
         var results: [BleSensorSample] = []
         while sqlite3_step(statement) == SQLITE_ROW {

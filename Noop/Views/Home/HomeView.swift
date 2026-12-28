@@ -15,6 +15,9 @@ struct HomeView: View {
                         SharedDaySwitcher()
                         VitalsSourceLine()
                     }
+                    if appState.strapStatus.state.isOnline || appState.intraday24h.totalSamples > 0 {
+                        Intraday24hCard()
+                    }
                     if options.simplifiedHome {
                         SimplifiedHome()
                     } else {

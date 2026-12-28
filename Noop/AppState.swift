@@ -73,6 +73,7 @@ final class AppState {
     var discoveredStraps: [DiscoveredStrap] = []
     var coachMemory: [CoachMemoryItem] = []
     var bluetoothDataset: WhoopDataset?
+    private(set) var intraday24h: Intraday24hSummary = .empty
 
     // MARK: Measures & personal log
     private(set) var weights: [WeightEntry] = []
@@ -166,6 +167,7 @@ final class AppState {
     private var authSession: ASWebAuthenticationSession?
     private var statusDismissTask: Task<Void, Never>?
     private var errorDismissTask: Task<Void, Never>?
+    @ObservationIgnored private var intradayRefreshTask: Task<Void, Never>?
 
     // MARK: Init
 
@@ -316,6 +318,7 @@ final class AppState {
         self.snapshot = initial
         self.selectedDate = resolvedMode == .synthetic ? initial.latestDay.date : LocalDay.today
         self.strapStatus.totalStoredSamples = NoopSQLiteStore.shared.totalSampleCount()
+        refreshIntraday24h()
 
         // The data was lost on this iPhone: the account's copy is restored instead of being written over.
         if isLost, !read.isUnreadable { backup.forgetCopies() }
@@ -483,7 +486,25 @@ final class AppState {
     func refreshIfStale() {
         reloadIfBlocked()
         if !showsExamples { refreshBluetoothDataset() }
+        refreshIntraday24h()
         refreshExampleData()
+    }
+
+    /// Recomputes the rolling 24-hour intraday summary off the main actor from SQLite BLE samples.
+    func refreshIntraday24h() {
+        intradayRefreshTask?.cancel()
+        let maxHR = MaxHeartRate.value(for: strapBody, on: LocalDay.today)
+        let now = Date()
+        let endUnix = Int64(now.timeIntervalSince1970)
+        let startUnix = endUnix - Intraday24hSummary.windowDurationSeconds
+        intradayRefreshTask = Task { [weak self] in
+            let summary = await Task.detached(priority: .userInitiated) {
+                let samples = NoopSQLiteStore.shared.fetchSamples(from: startUnix, to: endUnix)
+                return Intraday24hSummary.build(from: samples, maxHeartRate: maxHR, now: now)
+            }.value
+            guard !Task.isCancelled, let self else { return }
+            self.intraday24h = summary
+        }
     }
 
     /// Example data is generated once and saved. Regenerate it when its last day is over; the journal is kept.
@@ -1607,6 +1628,7 @@ final class AppState {
         lastBluetoothRefreshAt = Date()
         bluetoothDataset = Self.loadBluetoothDataset(body: strapBody)
         strapStatus.totalStoredSamples = NoopSQLiteStore.shared.totalSampleCount()
+        refreshIntraday24h()
         if !showsExamples {
             rebuildSnapshot()
         }
