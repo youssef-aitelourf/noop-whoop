@@ -70,7 +70,8 @@ final class WorkoutLiveActivityController {
         let phaseTag = Self.phaseTag(for: session)
         let now = Date()
         let isUrgentChange = state.isRestReady != lastState?.isRestReady || phaseTag != lastPhaseTag
-        guard force || isUrgentChange || (state != lastState && now.timeIntervalSince(lastUpdateAt) >= 1.5) else {
+        let needsKeepAlive = now.timeIntervalSince(lastUpdateAt) >= 20
+        guard force || isUrgentChange || needsKeepAlive || (state != lastState && now.timeIntervalSince(lastUpdateAt) >= 1.5) else {
             return
         }
         lastState = state

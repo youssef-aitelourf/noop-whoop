@@ -23,6 +23,12 @@ enum CoachActionPrompt {
         if context.hasAccount, !context.foods.isEmpty {
             rules += "\n" + coreText("- L'heure des repas n'est pas suivie, seulement le jour et le repas : ne la demande pas et n'en parle pas. Des aliments de repas différents : un « edit_food » par repas, avec tous ses aliments dans « items ». « Le reste » = les aliments de ce jour que l'athlète n'a pas nommés.")
         }
+        if !context.alarms.isEmpty {
+            let isEn = AppLanguage.current == .english
+            rules += "\n" + (isEn
+                ? "- For WHOOP alarms, use references A1… from the alarms list below."
+                : "- Pour les alarmes WHOOP, utilise les références A1… de la liste ci-dessous.")
+        }
         return rules
     }
 
@@ -103,8 +109,9 @@ enum CoachActionPrompt {
         let isEn = AppLanguage.current == .english
         let lines = context.listedAlarms.enumerated().map { index, alarm in
             let state = alarm.isEnabled ? (isEn ? "enabled" : "active") : (isEn ? "disabled" : "désactivée")
+            let repeatText = isEn ? alarm.repeatSummaryEN : alarm.repeatSummaryFR
             let label = alarm.label.isEmpty ? "" : " « \(short(alarm.label, 40)) »"
-            return "A\(index + 1) \(alarm.formattedTime)\(label) (\(alarm.repeatSummaryFR), \(state))"
+            return "A\(index + 1) \(alarm.formattedTime)\(label) (\(repeatText), \(state))"
         }
         return list(isEn ? "WHOOP alarms:" : "Alarmes WHOOP :", lines)
     }

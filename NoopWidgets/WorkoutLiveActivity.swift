@@ -30,8 +30,8 @@ struct WorkoutLiveActivity: Widget {
                         HStack(alignment: .firstTextBaseline, spacing: 3) {
                             Image(systemName: "heart.fill")
                                 .font(.caption)
-                                .foregroundStyle(zoneColor(context.state.zone))
-                            Text(context.state.heartRate.map(String.init) ?? "—")
+                                .foregroundStyle(context.isStale ? .secondary : zoneColor(context.state.zone))
+                            Text(context.isStale ? "—" : (context.state.heartRate.map(String.init) ?? "—"))
                                 .font(.title2.weight(.bold).monospacedDigit())
                             Text("bpm")
                                 .font(.caption2)
@@ -80,17 +80,19 @@ struct WorkoutLiveActivity: Widget {
                         .frame(maxWidth: 44)
                 }
             } compactTrailing: {
+                let showReady = !context.isStale && context.state.isRestReady
                 HStack(spacing: 3) {
-                    Image(systemName: context.state.isRestReady ? "checkmark.circle.fill" : "heart.fill")
+                    Image(systemName: showReady ? "checkmark.circle.fill" : "heart.fill")
                         .font(.caption2)
-                        .foregroundStyle(context.state.isRestReady ? .green : zoneColor(context.state.zone))
-                    Text(context.state.heartRate.map(String.init) ?? "—")
+                        .foregroundStyle(context.isStale ? .secondary : (showReady ? .green : zoneColor(context.state.zone)))
+                    Text(context.isStale ? "—" : (context.state.heartRate.map(String.init) ?? "—"))
                         .font(.caption.weight(.bold).monospacedDigit())
                 }
             } minimal: {
-                Text(context.state.heartRate.map(String.init) ?? "—")
+                let showReady = !context.isStale && context.state.isRestReady
+                Text(context.isStale ? "—" : (context.state.heartRate.map(String.init) ?? "—"))
                     .font(.caption2.weight(.bold).monospacedDigit())
-                    .foregroundStyle(context.state.isRestReady ? .green : zoneColor(context.state.zone))
+                    .foregroundStyle(context.isStale ? .secondary : (showReady ? .green : zoneColor(context.state.zone)))
             }
         }
     }

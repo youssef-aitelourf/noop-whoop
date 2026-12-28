@@ -33,6 +33,18 @@ public enum AlarmWeekday: Int, CaseIterable, Codable, Hashable, Sendable {
         case .sunday: "Dim"
         }
     }
+
+    public var shortNameEN: String {
+        switch self {
+        case .monday: "Mon"
+        case .tuesday: "Tue"
+        case .wednesday: "Wed"
+        case .thursday: "Thu"
+        case .friday: "Fri"
+        case .saturday: "Sat"
+        case .sunday: "Sun"
+        }
+    }
 }
 
 /// One user-configured WHOOP 4.0 wrist alarm.
@@ -75,6 +87,19 @@ public struct StrapAlarm: Identifiable, Codable, Equatable, Sendable {
         return AlarmWeekday.allCases
             .filter { weekdays.contains($0) }
             .map(\.shortNameFR)
+            .joined(separator: ", ")
+    }
+
+    public var repeatSummaryEN: String {
+        if weekdays.isEmpty { return "Once" }
+        let week: Set<AlarmWeekday> = [.monday, .tuesday, .wednesday, .thursday, .friday]
+        let weekend: Set<AlarmWeekday> = [.saturday, .sunday]
+        if weekdays.count == 7 { return "Every day" }
+        if weekdays == week { return "Mon – Fri" }
+        if weekdays == weekend { return "Sat, Sun" }
+        return AlarmWeekday.allCases
+            .filter { weekdays.contains($0) }
+            .map(\.shortNameEN)
             .joined(separator: ", ")
     }
 
