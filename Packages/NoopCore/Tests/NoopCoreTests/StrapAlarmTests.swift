@@ -123,5 +123,13 @@ struct StrapAlarmTests {
         } else {
             Issue.record("Expected deleteAlarm")
         }
+
+        let stepReply = """
+        Objectif prêt.
+        <action>{"type":"step_goal","steps":10000}</action>
+        <action>{"type":"step_goal","steps":null}</action>
+        """
+        let stepParsed = CoachActionParser.split(stepReply, context: context)
+        #expect(stepParsed.actions == [.stepGoal(10_000), .stepGoal(nil)])
     }
 }

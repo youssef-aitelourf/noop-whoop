@@ -12,7 +12,7 @@ extension CoachAction {
     /// Foods to note are corrected on the verification screen, deletions and alarm proposals cannot be edited inline.
     var isEditable: Bool {
         switch self {
-        case .food, .addAlarm, .toggleAlarm, .deleteAlarm: false
+        case .food, .addAlarm, .toggleAlarm, .deleteAlarm, .stepGoal: false
         default: !isDeletion
         }
     }

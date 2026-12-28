@@ -161,6 +161,9 @@ enum CoachActionPrompt {
         }
         let isEn = AppLanguage.current == .english
         lines.append(isEn
+            ? "<action>{\"type\":\"step_goal\",\"steps\":10000}</action> change the daily step goal (1000-50000, or null to reset to usual steps);"
+            : "<action>{\"type\":\"step_goal\",\"steps\":10000}</action> changer l'objectif quotidien de pas (1000 à 50000, ou null pour revenir aux pas habituels) ;")
+        lines.append(isEn
             ? "<action>{\"type\":\"alarm\",\"time\":\"07:00\",\"label\":\"?\",\"weekdays\":[\"mon\",\"tue\",\"wed\",\"thu\",\"fri\"]}</action> add and arm a WHOOP alarm (24h HH:MM; omit weekdays for one-shot; days: mon, tue, wed, thu, fri, sat, sun);"
             : "<action>{\"type\":\"alarm\",\"time\":\"07:00\",\"label\":\"?\",\"weekdays\":[\"mon\",\"tue\",\"wed\",\"thu\",\"fri\"]}</action> ajouter et armer une alarme WHOOP (heure 24h HH:MM ; omettre weekdays pour une seule fois ; jours : mon, tue, wed, thu, fri, sat, sun) ;")
         if !context.alarms.isEmpty {

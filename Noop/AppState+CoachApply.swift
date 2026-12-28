@@ -92,6 +92,9 @@ extension AppState {
             }
             deleteStrapAlarm(id: alarm.id)
             showStatus(String(localized: "Alarme supprimée"))
+        case .stepGoal(let steps):
+            setStepGoal(steps)
+            showStatus(String(localized: "Objectif de pas enregistré"))
         }
     }
 
@@ -151,6 +154,8 @@ extension AppState {
             return item.content
         case .toggleAlarm(let alarm, _), .deleteAlarm(let alarm):
             return "\(alarm.formattedTime) (\(alarm.repeatSummaryFR))"
+        case .stepGoal:
+            return stepGoal.map { "\($0) pas" }
         case .food, .addSession, .remember, .addAlarm:
             return nil
         }

@@ -48,6 +48,15 @@ extension CoachAction {
                 : coreText("Désactiver alarme : \(alarm.formattedTime)")
         case .deleteAlarm(let alarm):
             return coreText("Supprimer alarme : \(alarm.formattedTime)")
+        case .stepGoal(let steps):
+            if let steps {
+                return AppLanguage.current == .english
+                    ? "Step goal: \(steps) steps/day"
+                    : "Objectif de pas : \(steps) pas/jour"
+            }
+            return AppLanguage.current == .english
+                ? "Step goal: usual steps"
+                : "Objectif de pas : pas habituels"
         }
     }
 

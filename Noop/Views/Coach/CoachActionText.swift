@@ -45,6 +45,9 @@ extension CoachAction {
                 : String(localized: "Alarme désactivée : \(alarm.formattedTime)")
         case .deleteAlarm(let alarm):
             String(localized: "Alarme supprimée : \(alarm.formattedTime)")
+        case .stepGoal(let steps):
+            steps.map { String(localized: "Objectif de pas : \($0) pas/jour") }
+                ?? String(localized: "Objectif de pas : pas habituels")
         }
     }
 

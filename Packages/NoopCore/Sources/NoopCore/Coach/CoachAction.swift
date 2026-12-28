@@ -25,6 +25,8 @@ public enum CoachAction: Codable, Equatable, Sendable {
     case addAlarm(StrapAlarm)
     case toggleAlarm(StrapAlarm, isEnabled: Bool)
     case deleteAlarm(StrapAlarm)
+    /// Daily step goal (`nil` resets to the automatic usual steps).
+    case stepGoal(Int?)
 
     /// Meals and goals live on the account.
     public var needsAccount: Bool {

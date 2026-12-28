@@ -117,6 +117,7 @@ private struct ActionDraft {
         case "alarm": try addAlarm()
         case "toggle_alarm": try toggleAlarm()
         case "delete_alarm": .deleteAlarm(try item("A", in: context.listedAlarms))
+        case "step_goal": try stepGoal()
         default: throw Unusable()
         }
     }
@@ -394,6 +395,17 @@ private struct ActionDraft {
             )
         }
         return exercises.isEmpty ? nil : exercises
+    }
+
+    private func stepGoal() throws -> CoachAction {
+        switch fields["steps"] {
+        case nil, .null:
+            return .stepGoal(nil)
+        default:
+            let value = Int((try required(number("steps"))).rounded())
+            guard StepGoal.range.contains(value) else { throw Unusable() }
+            return .stepGoal(value)
+        }
     }
 
     private func addAlarm() throws -> CoachAction {

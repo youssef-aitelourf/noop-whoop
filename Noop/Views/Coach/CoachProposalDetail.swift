@@ -67,6 +67,12 @@ struct CoachProposalDetail: View {
             }
         case .deleteAlarm(let alarm):
             line(alarm.label.isEmpty ? alarm.formattedTime : "\(alarm.formattedTime) · \(alarm.label)")
+        case .stepGoal(let steps):
+            if let steps {
+                line(String(localized: "\(steps) pas par jour"))
+            } else {
+                line(String(localized: "Revenir aux pas habituels"))
+            }
         }
     }
 
