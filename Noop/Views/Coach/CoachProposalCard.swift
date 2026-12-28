@@ -70,6 +70,9 @@ struct CoachProposalCard: View {
         case .journal: "Journal"
         case .remember: "À retenir"
         case .forget: "Oublier"
+        case .addAlarm: "Nouvelle alarme WHOOP"
+        case .toggleAlarm(_, let isEnabled): isEnabled ? "Activer l'alarme" : "Désactiver l'alarme"
+        case .deleteAlarm: "Supprimer l'alarme"
         }
     }
 

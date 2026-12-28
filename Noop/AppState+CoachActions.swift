@@ -28,6 +28,7 @@ extension AppState {
             sessions: Array(lately.sessions.sorted { $0.start > $1.start }.prefix(30)),
             weights: Array(lately.weights.sorted { $0.date > $1.date }.prefix(30)),
             memory: coachMemory,
+            alarms: strapAlarms.alarms,
             recentDecisions: history.recentDecisions(10)
         )
     }

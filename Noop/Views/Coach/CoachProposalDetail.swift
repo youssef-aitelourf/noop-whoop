@@ -55,6 +55,18 @@ struct CoachProposalDetail: View {
             memory(category, content)
         case .forget(let item):
             memory(item.category, item.content)
+        case .addAlarm(let alarm):
+            VStack(alignment: .leading, spacing: NoopTheme.Space.xxs) {
+                line(alarm.label.isEmpty ? alarm.formattedTime : "\(alarm.formattedTime) · \(alarm.label)")
+                note(Text(alarm.repeatSummaryFR))
+            }
+        case .toggleAlarm(let alarm, let isEnabled):
+            VStack(alignment: .leading, spacing: NoopTheme.Space.xxs) {
+                line(alarm.label.isEmpty ? alarm.formattedTime : "\(alarm.formattedTime) · \(alarm.label)")
+                note(Text(isEnabled ? "Sera activée et armée sur le WHOOP" : "Sera désactivée"))
+            }
+        case .deleteAlarm(let alarm):
+            line(alarm.label.isEmpty ? alarm.formattedTime : "\(alarm.formattedTime) · \(alarm.label)")
         }
     }
 

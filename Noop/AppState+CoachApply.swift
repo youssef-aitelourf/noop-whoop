@@ -9,6 +9,7 @@ enum CoachApplyError: LocalizedError {
     case weightGone
     case weightOutOfRange
     case memoryGone
+    case alarmGone
 
     var errorDescription: String? {
         switch self {
@@ -19,6 +20,7 @@ enum CoachApplyError: LocalizedError {
         case .weightGone: String(localized: "Cette pesée n'existe plus.")
         case .weightOutOfRange: String(localized: "Entre un poids entre 30 et 300 kg.")
         case .memoryGone: String(localized: "Cette note n'existe plus dans la mémoire.")
+        case .alarmGone: String(localized: "Cette alarme n'existe plus.")
         }
     }
 }
@@ -74,6 +76,22 @@ extension AppState {
         case .forget(let item):
             guard coachMemory.contains(where: { $0.id == item.id }) else { throw CoachApplyError.memoryGone }
             try removeMemory(id: item.id)
+        case .addAlarm(let alarm):
+            saveStrapAlarm(alarm)
+            showStatus(String(localized: "Alarme \(alarm.formattedTime) ajoutée"))
+        case .toggleAlarm(let alarm, let isEnabled):
+            guard var current = strapAlarms.alarms.first(where: { $0.id == alarm.id }) else {
+                throw CoachApplyError.alarmGone
+            }
+            current.isEnabled = isEnabled
+            saveStrapAlarm(current)
+            showStatus(isEnabled ? String(localized: "Alarme \(current.formattedTime) activée") : String(localized: "Alarme \(current.formattedTime) désactivée"))
+        case .deleteAlarm(let alarm):
+            guard strapAlarms.alarms.contains(where: { $0.id == alarm.id }) else {
+                throw CoachApplyError.alarmGone
+            }
+            deleteStrapAlarm(id: alarm.id)
+            showStatus(String(localized: "Alarme supprimée"))
         }
     }
 
@@ -131,7 +149,9 @@ extension AppState {
             return lines.isEmpty ? nil : lines.joined(separator: "\n")
         case .forget(let item):
             return item.content
-        case .food, .addSession, .remember:
+        case .toggleAlarm(let alarm, _), .deleteAlarm(let alarm):
+            return "\(alarm.formattedTime) (\(alarm.repeatSummaryFR))"
+        case .food, .addSession, .remember, .addAlarm:
             return nil
         }
     }

@@ -6,6 +6,7 @@ extension CoachActionContext {
     var listedSessions: [ManualSession] { Array(sessions.prefix(30)) }
     var listedWeights: [WeightEntry] { Array(weights.prefix(30)) }
     var listedMemory: [CoachMemoryItem] { Array(memory.prefix(30)) }
+    var listedAlarms: [StrapAlarm] { Array(alarms.prefix(30)) }
 
     var calendar: Calendar {
         var calendar = Calendar(identifier: .gregorian)
@@ -113,6 +114,9 @@ private struct ActionDraft {
         case "journal": try journal()
         case "remember": try remember()
         case "forget": .forget(try item("M", in: context.listedMemory))
+        case "alarm": try addAlarm()
+        case "toggle_alarm": try toggleAlarm()
+        case "delete_alarm": .deleteAlarm(try item("A", in: context.listedAlarms))
         default: throw Unusable()
         }
     }
@@ -390,6 +394,79 @@ private struct ActionDraft {
             )
         }
         return exercises.isEmpty ? nil : exercises
+    }
+
+    private func addAlarm() throws -> CoachAction {
+        let hour: Int
+        let minute: Int
+        if let timeText = try text("time") {
+            let parts = timeText.split(separator: ":").compactMap { Int($0) }
+            guard parts.count == 2, (0...23).contains(parts[0]), (0...59).contains(parts[1]) else { throw Unusable() }
+            hour = parts[0]
+            minute = parts[1]
+        } else {
+            let h = Int((try required(number("hour"))).rounded())
+            let m = Int((try number("minute") ?? 0).rounded())
+            guard (0...23).contains(h), (0...59).contains(m) else { throw Unusable() }
+            hour = h
+            minute = m
+        }
+        let label = (try text("label")).map { String($0.prefix(60)) } ?? ""
+        let days = try alarmWeekdays()
+        let enabled: Bool
+        switch fields["enabled"] {
+        case nil, .null: enabled = true
+        case .bool(let flag): enabled = flag
+        default: throw Unusable()
+        }
+        return .addAlarm(StrapAlarm(hour: hour, minute: minute, label: label, weekdays: days, isEnabled: enabled))
+    }
+
+    private func toggleAlarm() throws -> CoachAction {
+        let existing = try item("A", in: context.listedAlarms)
+        let enabled: Bool
+        switch fields["enabled"] {
+        case .bool(let flag): enabled = flag
+        case nil, .null: enabled = !existing.isEnabled
+        default: throw Unusable()
+        }
+        return .toggleAlarm(existing, isEnabled: enabled)
+    }
+
+    private func alarmWeekdays() throws -> Set<AlarmWeekday> {
+        let rawValues: [JSONValue]
+        switch fields["weekdays"] {
+        case nil, .null: return []
+        case .array(let list): rawValues = list
+        case .string(let single): rawValues = [.string(single)]
+        default: throw Unusable()
+        }
+        let lookup: [String: AlarmWeekday] = [
+            "mon": .monday, "monday": .monday, "lun": .monday, "lundi": .monday,
+            "tue": .tuesday, "tuesday": .tuesday, "mar": .tuesday, "mardi": .tuesday,
+            "wed": .wednesday, "wednesday": .wednesday, "mer": .wednesday, "mercredi": .wednesday,
+            "thu": .thursday, "thursday": .thursday, "jeu": .thursday, "jeudi": .thursday,
+            "fri": .friday, "friday": .friday, "ven": .friday, "vendredi": .friday,
+            "sat": .saturday, "saturday": .saturday, "sam": .saturday, "samedi": .saturday,
+            "sun": .sunday, "sunday": .sunday, "dim": .sunday, "dimanche": .sunday,
+        ]
+        var result = Set<AlarmWeekday>()
+        for value in rawValues {
+            let token = try required(string(value)).trimmingCharacters(in: .whitespacesAndNewlines)
+            let key = folded(token)
+            if key == "weekdays" || key == "semaine" {
+                result.formUnion([.monday, .tuesday, .wednesday, .thursday, .friday])
+            } else if key == "weekend" || key == "week-end" {
+                result.formUnion([.saturday, .sunday])
+            } else if key == "everyday" || key == "daily" || key == "tous" {
+                result.formUnion(AlarmWeekday.allCases)
+            } else if let day = lookup[key] {
+                result.insert(day)
+            } else {
+                throw Unusable()
+            }
+        }
+        return result
     }
 
     // MARK: References

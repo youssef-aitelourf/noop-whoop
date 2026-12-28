@@ -4,15 +4,17 @@ import NoopCore
 extension CoachAction {
     var isDeletion: Bool {
         switch self {
-        case .deleteFoods, .deleteWeight, .deleteSession, .forget: true
+        case .deleteFoods, .deleteWeight, .deleteSession, .forget, .deleteAlarm: true
         default: false
         }
     }
 
-    /// Foods to note are corrected on the verification screen, deletions cannot be corrected.
+    /// Foods to note are corrected on the verification screen, deletions and alarm proposals cannot be edited inline.
     var isEditable: Bool {
-        if case .food = self { return false }
-        return !isDeletion
+        switch self {
+        case .food, .addAlarm, .toggleAlarm, .deleteAlarm: false
+        default: !isDeletion
+        }
     }
 
     var isFoodToNote: Bool {

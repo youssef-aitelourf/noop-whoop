@@ -4,7 +4,7 @@ import Foundation
 enum CoachActionPrompt {
     static func block(_ context: CoachActionContext) -> String {
         var blocks = [rules(context), now(context)]
-        blocks.append(contentsOf: [foods(context), sessions(context), weights(context), memory(context), decisions(context)].compactMap { $0 })
+        blocks.append(contentsOf: [foods(context), sessions(context), weights(context), memory(context), alarms(context), decisions(context)].compactMap { $0 })
         blocks.append(actions(context))
         return blocks.joined(separator: "\n\n")
     }
@@ -99,6 +99,16 @@ enum CoachActionPrompt {
         return list(coreText("Mémoire :"), lines)
     }
 
+    private static func alarms(_ context: CoachActionContext) -> String? {
+        let isEn = AppLanguage.current == .english
+        let lines = context.listedAlarms.enumerated().map { index, alarm in
+            let state = alarm.isEnabled ? (isEn ? "enabled" : "active") : (isEn ? "disabled" : "désactivée")
+            let label = alarm.label.isEmpty ? "" : " « \(short(alarm.label, 40)) »"
+            return "A\(index + 1) \(alarm.formattedTime)\(label) (\(alarm.repeatSummaryFR), \(state))"
+        }
+        return list(isEn ? "WHOOP alarms:" : "Alarmes WHOOP :", lines)
+    }
+
     private static func decisions(_ context: CoachActionContext) -> String? {
         let lines = context.recentDecisions.compactMap { event -> String? in
             guard let action = event.action, let outcome = event.outcome else { return nil }
@@ -141,6 +151,18 @@ enum CoachActionPrompt {
         lines.append(coreText("<action>{\"type\":\"remember\",\"category\":\"goal\",\"content\":\"...\"}</action> retenir une chose durable (goal, injury, preference, physiology, note) ;"))
         if !context.memory.isEmpty {
             lines.append(coreText("<action>{\"type\":\"forget\",\"item\":\"M1\"}</action> oublier une note."))
+        }
+        let isEn = AppLanguage.current == .english
+        lines.append(isEn
+            ? "<action>{\"type\":\"alarm\",\"time\":\"07:00\",\"label\":\"?\",\"weekdays\":[\"mon\",\"tue\",\"wed\",\"thu\",\"fri\"]}</action> add and arm a WHOOP alarm (24h HH:MM; omit weekdays for one-shot; days: mon, tue, wed, thu, fri, sat, sun);"
+            : "<action>{\"type\":\"alarm\",\"time\":\"07:00\",\"label\":\"?\",\"weekdays\":[\"mon\",\"tue\",\"wed\",\"thu\",\"fri\"]}</action> ajouter et armer une alarme WHOOP (heure 24h HH:MM ; omettre weekdays pour une seule fois ; jours : mon, tue, wed, thu, fri, sat, sun) ;")
+        if !context.alarms.isEmpty {
+            lines.append(isEn
+                ? "<action>{\"type\":\"toggle_alarm\",\"item\":\"A1\",\"enabled\":true}</action> enable or disable a WHOOP alarm (A1...);"
+                : "<action>{\"type\":\"toggle_alarm\",\"item\":\"A1\",\"enabled\":true}</action> activer ou désactiver une alarme WHOOP (A1...) ;")
+            lines.append(isEn
+                ? "<action>{\"type\":\"delete_alarm\",\"item\":\"A1\"}</action> delete a WHOOP alarm (A1...)."
+                : "<action>{\"type\":\"delete_alarm\",\"item\":\"A1\"}</action> supprimer une alarme WHOOP (A1...).")
         }
         let sports = EnergyExpenditure.sports.map { "\($0.id) \($0.localizedName)" }.joined(separator: ", ")
         lines.append(coreText("Sports (id) : \(sports)."))

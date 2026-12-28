@@ -39,6 +39,15 @@ extension CoachAction {
             return coreText("Retenir : \(content)")
         case .forget(let item):
             return coreText("Oublier : \(item.content)")
+        case .addAlarm(let alarm):
+            let name = alarm.label.isEmpty ? alarm.formattedTime : "\(alarm.formattedTime) (\(alarm.label))"
+            return coreText("Alarme WHOOP : \(name), \(alarm.repeatSummaryFR)")
+        case .toggleAlarm(let alarm, let isEnabled):
+            return isEnabled
+                ? coreText("Activer alarme : \(alarm.formattedTime)")
+                : coreText("Désactiver alarme : \(alarm.formattedTime)")
+        case .deleteAlarm(let alarm):
+            return coreText("Supprimer alarme : \(alarm.formattedTime)")
         }
     }
 

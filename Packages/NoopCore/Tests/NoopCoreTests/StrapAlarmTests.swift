@@ -90,4 +90,38 @@ struct StrapAlarmTests {
         #expect(cal.component(.hour, from: next) == 7)
         #expect(weekdayAlarm.repeatSummaryFR == "Lun – Ven")
     }
+
+    @Test("CoachActionParser parses alarm, toggle_alarm, and delete_alarm tags")
+    func coachAlarmActionsParsing() throws {
+        let existing = StrapAlarm(hour: 7, minute: 0, label: "Semaine", weekdays: [.monday, .tuesday], isEnabled: false)
+        let context = CoachActionContext(alarms: [existing])
+        let reply = """
+        Voici tes alarmes, à valider.
+        <action>{"type":"alarm","time":"07:30","label":"Sport","weekdays":["lun","mer","ven"]}</action>
+        <action>{"type":"toggle_alarm","item":"A1","enabled":true}</action>
+        <action>{"type":"delete_alarm","item":"A1"}</action>
+        """
+        let parsed = CoachActionParser.split(reply, context: context)
+        #expect(parsed.actions.count == 3)
+        if case .addAlarm(let alarm) = parsed.actions[0] {
+            #expect(alarm.hour == 7)
+            #expect(alarm.minute == 30)
+            #expect(alarm.label == "Sport")
+            #expect(alarm.weekdays == [.monday, .wednesday, .friday])
+            #expect(alarm.isEnabled == true)
+        } else {
+            Issue.record("Expected addAlarm")
+        }
+        if case .toggleAlarm(let alarm, let enabled) = parsed.actions[1] {
+            #expect(alarm.id == existing.id)
+            #expect(enabled == true)
+        } else {
+            Issue.record("Expected toggleAlarm")
+        }
+        if case .deleteAlarm(let alarm) = parsed.actions[2] {
+            #expect(alarm.id == existing.id)
+        } else {
+            Issue.record("Expected deleteAlarm")
+        }
+    }
 }

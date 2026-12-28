@@ -22,6 +22,9 @@ public enum CoachAction: Codable, Equatable, Sendable {
     case journal(date: String, habits: [HabitKey: Bool], notes: String?)
     case remember(CoachMemoryCategory, String)
     case forget(CoachMemoryItem)
+    case addAlarm(StrapAlarm)
+    case toggleAlarm(StrapAlarm, isEnabled: Bool)
+    case deleteAlarm(StrapAlarm)
 
     /// Meals and goals live on the account.
     public var needsAccount: Bool {
@@ -59,13 +62,14 @@ public struct CoachActionContext: Sendable {
     /// Newest first, 30 at most.
     public var weights: [WeightEntry]
     public var memory: [CoachMemoryItem]
+    public var alarms: [StrapAlarm]
     /// Newest first: what was suggested lately and what became of it.
     public var recentDecisions: [CoachLogEvent]
 
     public init(
         now: Date = Date(), timeZone: TimeZone = .current, hasAccount: Bool = false, isJournalEnabled: Bool = false,
         foods: [NutritionEntry] = [], sessions: [ManualSession] = [], weights: [WeightEntry] = [],
-        memory: [CoachMemoryItem] = [], recentDecisions: [CoachLogEvent] = []
+        memory: [CoachMemoryItem] = [], alarms: [StrapAlarm] = [], recentDecisions: [CoachLogEvent] = []
     ) {
         self.now = now
         self.timeZone = timeZone
@@ -75,6 +79,7 @@ public struct CoachActionContext: Sendable {
         self.sessions = sessions
         self.weights = weights
         self.memory = memory
+        self.alarms = alarms
         self.recentDecisions = recentDecisions
     }
 }

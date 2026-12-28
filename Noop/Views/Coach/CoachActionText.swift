@@ -37,6 +37,14 @@ extension CoachAction {
             String(localized: "Mémoire : \(category.label)") + "\n" + content
         case .forget(let item):
             String(localized: "Note oubliée : \(item.category.label)")
+        case .addAlarm(let alarm):
+            String(localized: "Alarme ajoutée : \(alarm.formattedTime) (\(alarm.repeatSummaryFR))")
+        case .toggleAlarm(let alarm, let isEnabled):
+            isEnabled
+                ? String(localized: "Alarme activée : \(alarm.formattedTime)")
+                : String(localized: "Alarme désactivée : \(alarm.formattedTime)")
+        case .deleteAlarm(let alarm):
+            String(localized: "Alarme supprimée : \(alarm.formattedTime)")
         }
     }
 
