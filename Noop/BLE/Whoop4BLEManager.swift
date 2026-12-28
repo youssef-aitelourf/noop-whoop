@@ -235,6 +235,18 @@ final class Whoop4BLEManager: NSObject {
         journal.note(event, fields)
     }
 
+    /// Triggers a WHOOP 4.0 wrist vibration (`cmd 79 = RUN_HAPTICS_PATTERN`, patternId 2).
+    @discardableResult
+    func buzzStrap(loops: UInt8 = 3) -> Bool {
+        guard peripheral?.state == .connected, cmdCharacteristic != nil else {
+            log("Vibration impossible : bracelet non connecté")
+            return false
+        }
+        write(Whoop4Command.runHapticsPattern(patternId: 2, loops: loops, seq: nextSeq()))
+        log("Vibration WHOOP déclenchée (\(loops) impulsions)")
+        return true
+    }
+
     private func syncMemoryIfDue(reopened: Bool = false) {
         guard status.state == .connected, handshakeStep == .done, !historySyncActive,
               syncSchedule.isDue(at: Date(), reopened: reopened) else { return }

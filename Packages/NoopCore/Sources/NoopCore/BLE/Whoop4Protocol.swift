@@ -372,6 +372,28 @@ public enum Whoop4Command {
             cmd: 20
         )
     }
+
+    /// Triggers a preset haptic vibration pattern on WHOOP 4.0 (cmd 79 = RUN_HAPTICS_PATTERN).
+    /// Payload `[patternId, numLoops, 0, 0, 0]` — `patternId = 2` is the confirmed alarm/notification buzz.
+    public static func runHapticsPattern(patternId: UInt8 = 2, loops: UInt8 = 3, seq: UInt8) -> Data {
+        let clampedLoops = max(1, min(10, loops))
+        return Whoop4Frame.encode(
+            packetType: commandPacketType,
+            seq: seq,
+            cmd: 79,
+            payload: Data([patternId, clampedLoops, 0x00, 0x00, 0x00])
+        )
+    }
+
+    /// Stops any in-progress haptic pattern on WHOOP 4.0 (cmd 122 = STOP_HAPTICS).
+    public static func stopHaptics(seq: UInt8) -> Data {
+        Whoop4Frame.encode(
+            packetType: commandPacketType,
+            seq: seq,
+            cmd: 122,
+            payload: Data([0x00])
+        )
+    }
 }
 
 // MARK: - Decoded WHOOP 4.0 Packets

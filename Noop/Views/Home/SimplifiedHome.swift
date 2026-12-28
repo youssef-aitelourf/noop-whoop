@@ -34,6 +34,7 @@ struct SimplifiedHome: View {
             }
             ForEach(cards) { card in
                 switch card {
+                case .liveWorkout: LiveWorkoutHomeCard().homeCardMenu(card, canResize: false)
                 case .coach: CoachCard().homeCardMenu(card, canResize: false)
                 // Large and without the week chart, like the rest of this screen.
                 case .sessions: SessionsCard(showsChart: false).homeCardMenu(card, canResize: false)

@@ -13,7 +13,7 @@ extension AppState: HomeCardSource {
         case .meals: nutrition.eaten(on: date)?.kcal
         case .macros: nutrition.eaten(on: date)?.protein
         // The sessions add up their days.
-        case .coach, .sessions: nil
+        case .liveWorkout, .coach, .sessions: nil
         case .calories, .steps, .skinTemp, .weight, .hrv, .rhr, .spo2, .respiratory:
             card.tile.flatMap { tileValue($0, on: date) }
         }
@@ -21,7 +21,7 @@ extension AppState: HomeCardSource {
 
     func cardDays(_ card: HomeCard, count: Int, ending date: String) -> [TrendPoint] {
         switch card {
-        case .coach: []
+        case .liveWorkout, .coach: []
         case .recovery: trend(for: VitalsMetric.recovery, days: count, ending: date)
         case .strain: trend(for: VitalsMetric.strain, days: count, ending: date)
         case .sleep, .night: nights(count, ending: date)

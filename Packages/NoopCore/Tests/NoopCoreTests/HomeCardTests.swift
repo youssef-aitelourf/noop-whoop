@@ -3,7 +3,7 @@ import XCTest
 
 final class HomeCardTests: XCTestCase {
     func testNewInstallShowsTheDefaults() {
-        XCTAssertEqual(HomeCard.visible(saved: nil, tiles: nil), [.coach, .recovery, .sleep, .steps, .meals])
+        XCTAssertEqual(HomeCard.visible(saved: nil, tiles: nil), [.liveWorkout, .coach, .recovery, .sleep, .steps, .meals])
     }
 
     func testSavedTilesFollowWhatWasAlwaysShown() {

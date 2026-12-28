@@ -15,7 +15,7 @@ public enum HomeCardSize: String, Codable, Sendable {
 
 /// The cards the home page can show. Raw values are saved: do not rename them.
 public enum HomeCard: String, CaseIterable, Identifiable, Hashable, Codable, Sendable {
-    case coach, recovery, strain, sleep, sessions, meals
+    case liveWorkout, coach, recovery, strain, sleep, sessions, meals
     case calories, steps, skinTemp, weight, hrv, rhr, spo2, respiratory
     case night, macros
 
@@ -50,7 +50,7 @@ public enum HomeCard: String, CaseIterable, Identifiable, Hashable, Codable, Sen
     /// The width it has until the user picks the other size.
     public var isFullWidth: Bool {
         switch self {
-        case .coach, .recovery, .sleep, .sessions, .weight, .night, .macros: true
+        case .liveWorkout, .coach, .recovery, .sleep, .sessions, .weight, .night, .macros: true
         case .strain, .meals, .calories, .steps, .skinTemp, .hrv, .rhr, .spo2, .respiratory: false
         }
     }
@@ -75,10 +75,10 @@ public enum HomeCard: String, CaseIterable, Identifiable, Hashable, Codable, Sen
 
     /// A day without a session is not a day without data, and weigh-ins are too rare to average over a week.
     var hasAverage: Bool {
-        self != .coach && self != .sessions && self != .weight
+        self != .liveWorkout && self != .coach && self != .sessions && self != .weight
     }
 
-    public static let defaults: [HomeCard] = [.coach, .recovery, .sleep, .steps, .meals]
+    public static let defaults: [HomeCard] = [.liveWorkout, .coach, .recovery, .sleep, .steps, .meals]
 
     /// Cards to show. `tiles` is what a version without a composable home saved: those cards are kept,
     /// after what that version always showed. Unknown names are skipped.

@@ -24,7 +24,7 @@ struct HomeBoard: View {
                             self.card(card, oneColumn: oneColumn)
                                 .squareCard(isHalf)
                                 // Very large text shows a score the same way at both sizes.
-                                .homeCardMenu(card, canResize: !(oneColumn && card.isScore))
+                                .homeCardMenu(card, canResize: card != .liveWorkout && !(oneColumn && card.isScore))
                         }
                     }
                     // Alone on its row, a small card stays a square.
@@ -47,6 +47,7 @@ struct HomeBoard: View {
     private func card(_ card: HomeCard, oneColumn: Bool) -> some View {
         let size = card.size(resized: appState.resizedCards)
         switch card {
+        case .liveWorkout: LiveWorkoutHomeCard()
         case .coach: CoachCard(isLarge: size == .large)
         case .recovery: score(.recovery, size: size, oneColumn: oneColumn)
         case .strain: score(.strain, size: size, oneColumn: oneColumn)

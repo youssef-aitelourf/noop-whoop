@@ -17,6 +17,7 @@ struct RootTabView: View {
 
     var body: some View {
         @Bindable var bindableState = appState
+        @Bindable var bindableLiveWorkout = appState.liveWorkout
 
         TabView(selection: $bindableState.selectedTab) {
             HomeView().barPage(.home, clearance: clearance)
@@ -47,6 +48,11 @@ struct RootTabView: View {
         .noopFeedback(.error, trigger: appState.errorMessage) { _, message in message != nil }
         .overlay {
             SideMenuOverlay { menuPage = $0 }
+        }
+        .sheet(isPresented: $bindableLiveWorkout.isSheetPresented) {
+            LiveWorkoutView()
+                .statusToast()
+                .presentationDragIndicator(.visible)
         }
         .sheet(isPresented: $bindableState.showCoach, onDismiss: openSettingsAfterCoach) {
             CoachView()

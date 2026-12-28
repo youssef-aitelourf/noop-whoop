@@ -3,6 +3,7 @@ import NoopCore
 extension HomeCard {
     var title: String {
         switch self {
+        case .liveWorkout: String(localized: "Activité en direct")
         case .coach: String(localized: "Coach")
         case .recovery: VitalsMetric.recovery.title
         case .strain: VitalsMetric.strain.title
@@ -17,6 +18,7 @@ extension HomeCard {
 
     var symbol: String {
         switch self {
+        case .liveWorkout: "bolt.heart.fill"
         case .coach: CoachLogo.symbol
         case .recovery: VitalsMetric.recovery.symbol
         case .strain: VitalsMetric.strain.symbol
@@ -32,6 +34,7 @@ extension HomeCard {
     /// The color of its family, where no figure says more.
     var tint: Tint {
         switch self {
+        case .liveWorkout: NoopTheme.Tints.activity
         case .coach: NoopTheme.Tints.neutral
         case .recovery: NoopTheme.Tints.recoveryHigh
         case .strain, .sessions: NoopTheme.Tints.activity

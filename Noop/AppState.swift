@@ -156,6 +156,7 @@ final class AppState {
     /// All that the strap sends, as received, on its way to the server.
     let rawData: RawDataSync
     let stepCalibration: StepCalibrationStore
+    let liveWorkout = LiveWorkoutStore()
     private let bleManager: Whoop4BLEManager
     /// The regular reading of the strap stays silent; only the one asked for says it is done.
     private var syncAskedByHand = false
@@ -293,7 +294,15 @@ final class AppState {
         self.weights = persisted.weights ?? []
         self.stepsByDay = persisted.stepsByDay ?? [:]
         self.stepCalibration.reconcileRestoredTodaySteps(self.stepsByDay[LocalDay.today], forDay: LocalDay.today)
-        self.homeCards = HomeCard.visible(saved: persisted.homeCards, tiles: persisted.vitalsTiles)
+        var initialCards = HomeCard.visible(saved: persisted.homeCards, tiles: persisted.vitalsTiles)
+        let liveWorkoutAddedKey = "noop.homeCards.liveWorkoutAddedV1"
+        if !UserDefaults.standard.bool(forKey: liveWorkoutAddedKey) {
+            if !initialCards.contains(.liveWorkout) {
+                initialCards.insert(.liveWorkout, at: 0)
+            }
+            UserDefaults.standard.set(true, forKey: liveWorkoutAddedKey)
+        }
+        self.homeCards = initialCards
         self.resizedCards = Set((persisted.resizedCards ?? []).compactMap(HomeCard.init))
         self.stepGoal = persisted.stepGoal
         self.dayPoints = (persisted.dayPoints ?? [:]).pruned(today: LocalDay.today)
@@ -944,9 +953,81 @@ final class AppState {
 
     private func applyMergedTodaySteps(dayKey: String, merged: MergedDaySteps) {
         guard dayKey == LocalDay.today, merged.total > 0 else { return }
+        if liveWorkout.isActive {
+            liveWorkout.updateTodaySteps(mergedTotal: merged.total, strapTotal: stepCalibration.todayStrapSteps)
+        }
         guard stepsByDay[dayKey] != merged.total else { return }
         stepsByDay[dayKey] = merged.total
         persist()
+    }
+
+    // MARK: - Live workout
+
+    func startLiveWorkout(_ sport: LiveWorkoutSport) {
+        let today = LocalDay.today
+        let resolvedMaxHR: Double = {
+            if let explicit = maxHeartRate, explicit > 0 { return Double(explicit) }
+            if let profile = nutrition.profile,
+               let age = EnergyExpenditure.age(birthDate: profile.birthDate, on: today) {
+                return max(140, 208.0 - 0.7 * Double(age))
+            }
+            return 190
+        }()
+        let resolvedRestingHR: Double = {
+            if let todayRHR = tileValue(.rhr, on: today), todayRHR >= 35, todayRHR <= 110 {
+                return todayRHR
+            }
+            if let recent = trend(for: .rhr, days: 7, ending: today).compactMap(\.value).last,
+               recent >= 35, recent <= 110 {
+                return recent
+            }
+            return 60
+        }()
+        let todaySteps = max(stepsByDay[today] ?? 0, stepCalibration.mergedToday.total)
+        liveWorkout.start(
+            sport: sport,
+            userMaxHR: resolvedMaxHR,
+            userRestingHR: resolvedRestingHR,
+            todayMergedSteps: todaySteps,
+            todayStrapSteps: stepCalibration.todayStrapSteps,
+            initialLiveHR: strapStatus.liveHeartRate
+        )
+        bleManager.recordCalibrationNote("live-workout-start", fields: ["sportId": String(sport.rawValue)])
+    }
+
+    func finishLiveWorkout() async {
+        guard let active = liveWorkout.session else { return }
+        let endedAt = Date()
+        let phoneWindowSteps = await StepCounter.steps(from: active.startedAt, to: endedAt)
+        let today = LocalDay.today
+        let latestMerged = max(stepsByDay[today] ?? 0, stepCalibration.mergedToday.total)
+        liveWorkout.updateTodaySteps(mergedTotal: latestMerged, strapTotal: stepCalibration.todayStrapSteps)
+        guard let manual = liveWorkout.finish(phoneWindowSteps: phoneWindowSteps, at: endedAt) else { return }
+        bleManager.recordCalibrationNote(
+            "live-workout-end",
+            fields: [
+                "sportId": String(manual.sportId),
+                "minutes": String(manual.minutes),
+                "steps": String(manual.steps),
+            ]
+        )
+        saveSession(manual)
+    }
+
+    func cancelLiveWorkout() {
+        liveWorkout.cancel()
+        showStatus(String(localized: "Activité annulée"))
+    }
+
+    @discardableResult
+    func testLiveWorkoutBuzz() -> Bool {
+        let ok = bleManager.buzzStrap(loops: 2)
+        if ok {
+            showStatus(String(localized: "Vibration envoyée au WHOOP"))
+        } else {
+            showError(String(localized: "Bracelet non connecté"))
+        }
+        return ok
     }
 
     func startStepCalibration() {
@@ -1576,15 +1657,24 @@ final class AppState {
     private func configureBluetoothCallbacks() {
         bleManager.wantsFullSignal = { [weak self] in
             guard let self else { return false }
-            if self.stepCalibration.isCalibrating && self.rawData.hasRoom { return true }
+            if (self.stepCalibration.isCalibrating || self.liveWorkout.isActive) && self.rawData.hasRoom { return true }
             return self.rawData.wantsFullSignal
         }
         bleManager.onRawReceived = { [weak self] lane in self?.rawData.received(lane) }
         bleManager.onImuFrame = { [weak self] magnitudes, receivedAt in
             self?.stepCalibration.ingestImu(magnitudes: magnitudes, at: receivedAt)
+            if let self, self.liveWorkout.isActive {
+                let today = LocalDay.today
+                let mergedTotal = max(self.stepsByDay[today] ?? 0, self.stepCalibration.mergedToday.total)
+                self.liveWorkout.updateTodaySteps(mergedTotal: mergedTotal, strapTotal: self.stepCalibration.todayStrapSteps)
+            }
         }
         rawData.onFullSignalChanged = { [weak self] in self?.bleManager.updateFullSignal() }
         stepCalibration.onCalibrationStateChanged = { [weak self] in self?.bleManager.updateFullSignal() }
+        liveWorkout.onStateChanged = { [weak self] in self?.bleManager.updateFullSignal() }
+        liveWorkout.onBuzzRequested = { [weak self] loops in
+            self?.bleManager.buzzStrap(loops: loops) ?? false
+        }
         stepCalibration.onRecordNote = { [weak self] event, fields in
             self?.bleManager.recordCalibrationNote(event, fields: fields)
         }
@@ -1597,7 +1687,8 @@ final class AppState {
         bleManager.onDiscoveredChanged = { [weak self] straps in
             self?.discoveredStraps = straps
         }
-        bleManager.onRealtimeSample = { [weak self] _ in
+        bleManager.onRealtimeSample = { [weak self] sample in
+            self?.liveWorkout.ingestRealtime(sample: sample)
             self?.handleRealtimeSample()
         }
         // A night comes in hundreds of batches: the full refresh waits for the end of the sync.
