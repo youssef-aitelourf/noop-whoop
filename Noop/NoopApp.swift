@@ -1,8 +1,11 @@
+import BackgroundTasks
 import NoopCore
 import SwiftUI
 
 @main
 struct NoopApp: App {
+    private static let bgRefreshId = "com.youssefaitelourf.noop.refresh"
+
     @Environment(\.scenePhase) private var scenePhase
     @State private var appState = AppState()
     @State private var accessibility = AccessibilityOptions()
@@ -40,6 +43,14 @@ struct NoopApp: App {
                 .tint(NoopTheme.accent)
                 .onChange(of: appState.nutrition.profile) { appState.profileChanged() }
         }
+        .backgroundTask(.appRefresh(Self.bgRefreshId)) {
+            await MainActor.run {
+                Self.scheduleBackgroundRefresh()
+                appState.syncStrapIfDue()
+                appState.syncStrapAlarms(force: false)
+                NoopPersistence.shared.flush()
+            }
+        }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {
                 appState.reloadIfBlocked()
@@ -49,7 +60,14 @@ struct NoopApp: App {
             } else {
                 // Saves are written in the background: they are on disk before the app can be suspended.
                 NoopPersistence.shared.flush()
+                Self.scheduleBackgroundRefresh()
             }
         }
+    }
+
+    private static func scheduleBackgroundRefresh() {
+        let request = BGAppRefreshTaskRequest(identifier: bgRefreshId)
+        request.earliestBeginDate = Date(timeIntervalSinceNow: 15 * 60)
+        try? BGTaskScheduler.shared.submit(request)
     }
 }

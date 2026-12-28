@@ -18,8 +18,11 @@ targets:
     deploymentTarget: "17.0"
     sources:
       - path: Noop
+      - path: Shared
     dependencies:
       - package: NoopCore
+      - target: NoopWidgets
+        embed: true
     info:
       path: Noop/Resources/Info.plist
       properties:
@@ -48,8 +51,13 @@ targets:
         LSSupportsOpeningDocumentsInPlace: true
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
+        NSSupportsLiveActivities: true
+        BGTaskSchedulerPermittedIdentifiers:
+          - com.youssefaitelourf.noop.refresh
         UIBackgroundModes:
           - bluetooth-central
+          - fetch
+          - processing
         CFBundleURLTypes:
           - CFBundleURLName: com.youssefaitelourf.noop.oauth
             CFBundleURLSchemes:
@@ -76,11 +84,46 @@ targets:
         Release:
           SWIFT_COMPILATION_MODE: wholemodule
 
+  NoopWidgets:
+    type: app-extension
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - path: NoopWidgets
+      - path: Shared
+    info:
+      path: NoopWidgets/Info.plist
+      properties:
+        CFBundleDisplayName: Noop Widgets
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_NAME: NoopWidgets
+        PRODUCT_BUNDLE_IDENTIFIER: com.youssefaitelourf.noop.widgets
+        MARKETING_VERSION: "0.1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        SWIFT_VERSION: "6.0"
+        TARGETED_DEVICE_FAMILY: "1"
+        GENERATE_INFOPLIST_FILE: NO
+        CODE_SIGN_STYLE: Manual
+        CODE_SIGNING_ALLOWED: NO
+        CODE_SIGNING_REQUIRED: NO
+        CODE_SIGN_IDENTITY: ""
+        DEVELOPMENT_TEAM: ""
+        SKIP_INSTALL: YES
+      configs:
+        Release:
+          SWIFT_COMPILATION_MODE: wholemodule
+
 schemes:
   Noop:
     build:
       targets:
         Noop: all
+        NoopWidgets: all
     run:
       config: Debug
     archive:

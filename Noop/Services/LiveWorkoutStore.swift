@@ -28,6 +28,7 @@ final class LiveWorkoutStore {
                 current.restMonitor.isEnabled = restHapticEnabled
                 if !restHapticEnabled { current.restMonitor.resetCycle() }
                 session = current
+                liveActivity.update(for: current, force: true)
             }
         }
     }
@@ -39,6 +40,7 @@ final class LiveWorkoutStore {
                 current.restMonitor.mode = restHapticMode
                 current.restMonitor.resetCycle()
                 session = current
+                liveActivity.update(for: current, force: true)
             }
         }
     }
@@ -54,6 +56,7 @@ final class LiveWorkoutStore {
             if var current = session {
                 current.restMonitor.fixedThresholdBpm = clamped
                 session = current
+                liveActivity.update(for: current, force: true)
             }
         }
     }
@@ -65,6 +68,7 @@ final class LiveWorkoutStore {
 
     @ObservationIgnored private var mergedStepsAtStart: Int = 0
     @ObservationIgnored private var strapStepsAtStart: Int = 0
+    @ObservationIgnored private let liveActivity = WorkoutLiveActivityController()
 
     init(defaults: UserDefaults = .standard) {
         self.restHapticEnabled = (defaults.object(forKey: Prefs.restHapticEnabled) as? Bool) ?? true
@@ -73,6 +77,7 @@ final class LiveWorkoutStore {
         let storedBpm = (defaults.object(forKey: Prefs.restHapticFixedBpm) as? Int)
             ?? RestRecoveryMonitor.defaultFixedThreshold
         self.restHapticFixedBpm = RestRecoveryMonitor.clampFixed(storedBpm)
+        liveActivity.endOrphanedIfNeeded()
     }
 
     func start(
@@ -108,6 +113,7 @@ final class LiveWorkoutStore {
         }
         session = newSession
         isSheetPresented = true
+        liveActivity.start(for: newSession)
         onStateChanged?()
     }
 
@@ -121,6 +127,7 @@ final class LiveWorkoutStore {
             generator.notificationOccurred(.success)
         }
         session = current
+        liveActivity.update(for: current)
     }
 
     /// Updates live workout step count from the continuous daily step pipeline without
@@ -134,6 +141,7 @@ final class LiveWorkoutStore {
         if best != current.workoutSteps {
             current.workoutSteps = best
             session = current
+            liveActivity.update(for: current)
         }
     }
 
@@ -146,6 +154,7 @@ final class LiveWorkoutStore {
         session = nil
         isSheetPresented = false
         lastBuzzReason = nil
+        liveActivity.endAll()
         onStateChanged?()
         return manual
     }
@@ -155,6 +164,7 @@ final class LiveWorkoutStore {
         session = nil
         isSheetPresented = false
         lastBuzzReason = nil
+        liveActivity.endAll()
         onStateChanged?()
     }
 }

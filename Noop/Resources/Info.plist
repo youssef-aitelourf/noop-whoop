@@ -2,6 +2,10 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>BGTaskSchedulerPermittedIdentifiers</key>
+	<array>
+		<string>com.youssefaitelourf.noop.refresh</string>
+	</array>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
@@ -59,11 +63,15 @@
 	<string>Noop lit les pas comptés par ton iPhone pour les afficher dans Noop.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
 	<string>Noop transforme ta voix en texte pour noter ton repas ou poser une question au coach.</string>
+	<key>NSSupportsLiveActivities</key>
+	<true/>
 	<key>NoopDefaultServerURL</key>
 	<string>$(NOOP_DEFAULT_SERVER_URL)</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>bluetooth-central</string>
+		<string>fetch</string>
+		<string>processing</string>
 	</array>
 	<key>UIFileSharingEnabled</key>
 	<true/>
