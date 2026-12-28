@@ -70,6 +70,27 @@ enum StepCounter {
         return steps > 0 ? steps : nil
     }
 
+    /// Queries the iPhone pedometer only on the given Unix minutes (`Int(timestamp / 60)`),
+    /// avoiding 1,440 queries across a whole day when merging with WHOOP 4.0 active minutes.
+    static func stepsByMinute(forMinutes minutes: [Int]) async -> [Int: Int] {
+        guard isAvailable, isAuthorized, !minutes.isEmpty else { return [:] }
+        let pedometer = CMPedometer()
+        defer { withExtendedLifetime(pedometer) {} }
+
+        let now = Date()
+        var counts: [Int: Int] = [:]
+        for minute in Set(minutes).sorted() where minute >= 0 {
+            let start = Date(timeIntervalSince1970: TimeInterval(minute) * 60.0)
+            guard start < now else { continue }
+            let end = min(start.addingTimeInterval(60.0), now)
+            guard end > start else { continue }
+            if let steps = try? await walk(from: start, to: end, using: pedometer).steps {
+                counts[minute] = max(0, steps)
+            }
+        }
+        return counts
+    }
+
     private static func walk(
         from start: Date, to end: Date, using pedometer: CMPedometer
     ) async throws -> (steps: Int, meters: Double?) {
@@ -83,5 +104,40 @@ enum StepCounter {
                 }
             }
         }
+    }
+}
+
+/// Live iPhone pedometer updates during a step calibration walk.
+/// The final official step count is still queried with `StepCounter.steps(from:to:)` when the walk ends,
+/// so steps taken with the screen locked in a pocket are never missed.
+@MainActor
+final class LivePedometerSession {
+    private var pedometer: CMPedometer?
+    private var onUpdate: ((Int) -> Void)?
+
+    var isActive: Bool { pedometer != nil }
+
+    func start(from startDate: Date, onUpdate: @escaping (Int) -> Void) {
+        stop()
+        guard StepCounter.isAvailable else { return }
+        self.onUpdate = onUpdate
+        let instance = CMPedometer()
+        pedometer = instance
+        instance.startUpdates(from: startDate) { @Sendable [weak self] data, error in
+            guard error == nil, let steps = data?.numberOfSteps.intValue else { return }
+            Task { @MainActor in
+                self?.deliver(max(0, steps))
+            }
+        }
+    }
+
+    func stop() {
+        onUpdate = nil
+        pedometer?.stopUpdates()
+        pedometer = nil
+    }
+
+    private func deliver(_ steps: Int) {
+        onUpdate?(steps)
     }
 }

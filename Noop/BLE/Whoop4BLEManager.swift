@@ -21,6 +21,8 @@ final class Whoop4BLEManager: NSObject {
     var onDiscoveredChanged: (([DiscoveredStrap]) -> Void)?
     var onRealtimeSample: ((BleSensorSample) -> Void)?
     var onHistoryChunkCommitted: ((Int) -> Void)?
+    /// 100 Hz accelerometer magnitudes (in g) decoded from a channel 5 realtime raw frame, with phone timestamp.
+    var onImuFrame: (([Double], Date) -> Void)?
     /// Something was written in the raw journal.
     var onRawReceived: ((RawLane) -> Void)?
     /// Whether the optical signal and the movement at 100 Hz are recorded now.
@@ -226,6 +228,11 @@ final class Whoop4BLEManager: NSObject {
     /// The app is back on screen: read what the strap stored meanwhile.
     func appBecameActive() {
         syncMemoryIfDue(reopened: true)
+    }
+
+    /// Writes a calibration marker (`step-calibration-start`, `step-calibration-end`) into the `.nraw` journal.
+    func recordCalibrationNote(_ event: String, fields: [String: String] = [:]) {
+        journal.note(event, fields)
     }
 
     private func syncMemoryIfDue(reopened: Bool = false) {
@@ -539,8 +546,13 @@ final class Whoop4BLEManager: NSObject {
             handleStandardHR(data)
             return
         }
+        let receivedAt = Date()
         let frames = reassemblers[uuid, default: Whoop4FrameReassembler()].append(data)
         for frame in frames {
+            if uuid == UUIDs.data,
+               let magnitudes = Whoop4RawDataDecoder.decodeAccelMagnitudes(from: frame) {
+                onImuFrame?(magnitudes, receivedAt)
+            }
             if frame.packetType == Const.historyFrameType {
                 // Kept as received, whether or not this version can read it.
                 pendingRawFrames.append(frame.rawFrame)

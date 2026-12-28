@@ -359,6 +359,11 @@ final class Whoop4StepTests: XCTestCase {
         XCTAssertNil(
             StepCalibration.recommendThreshold(for: [], referencePhoneSteps: 100, currentThresholdG: 0.07)
         )
+        // Flat stationary signal with 0 detected strap steps must never fabricate a threshold.
+        let flatSignal = [Double](repeating: 1.0, count: 2_000)
+        XCTAssertNil(
+            StepCalibration.recommendThreshold(for: flatSignal, referencePhoneSteps: 100, currentThresholdG: 0.07)
+        )
         XCTAssertNotNil(
             StepCalibration.recommendThreshold(for: signal, referencePhoneSteps: 20, currentThresholdG: 0.07)
         )

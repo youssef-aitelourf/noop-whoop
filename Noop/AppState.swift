@@ -154,6 +154,7 @@ final class AppState {
 
     /// All that the strap sends, as received, on its way to the server.
     let rawData: RawDataSync
+    let stepCalibration: StepCalibrationStore
     private let bleManager: Whoop4BLEManager
     /// The regular reading of the strap stays silent; only the one asked for says it is done.
     private var syncAskedByHand = false
@@ -176,6 +177,7 @@ final class AppState {
         self.history = CoachHistory(nutrition: nutrition)
         let rawData = RawDataSync(nutrition: nutrition)
         self.rawData = rawData
+        self.stepCalibration = StepCalibrationStore()
         self.bleManager = Whoop4BLEManager(journal: rawData.journal)
 
         // Empty values, replaced by what is saved: `adopt` also runs again after an unreadable start.
@@ -288,6 +290,7 @@ final class AppState {
         self.coachMemory = NoopSQLiteStore.shared.loadMemory()
         self.weights = persisted.weights ?? []
         self.stepsByDay = persisted.stepsByDay ?? [:]
+        self.stepCalibration.reconcileRestoredTodaySteps(self.stepsByDay[LocalDay.today], forDay: LocalDay.today)
         self.homeCards = HomeCard.visible(saved: persisted.homeCards, tiles: persisted.vitalsTiles)
         self.resizedCards = Set((persisted.resizedCards ?? []).compactMap(HomeCard.init))
         self.stepGoal = persisted.stepGoal
@@ -337,6 +340,7 @@ final class AppState {
         if isStorageBlocked {
             let read = NoopPersistence.shared.load()
             guard !read.isUnreadable else { return }
+            stepCalibration.reload()
             adopt(read)
             refreshExampleData()
             syncCoachHistory()
@@ -537,7 +541,7 @@ final class AppState {
         guard tileValue(tile, on: date) != nil else { return nil }
         switch tile {
         case .steps:
-            return .appleHealth
+            return stepSource(on: date) == .strap ? .strap : .appleHealth
         case .weight:
             return WeightLog.value(on: date, in: weights) == nil ? .example : .entered
         case .calories:
@@ -545,6 +549,10 @@ final class AppState {
         default:
             return sensorReading(tile, on: date)?.fromHealth == true ? .appleHealth : whoopSource
         }
+    }
+
+    func stepSource(on date: String) -> StepSource {
+        stepCalibration.stepSource(on: date, hasStoredSteps: (stepsByDay[date] ?? 0) > 0)
     }
 
     /// "VFC (SDNN)" when the value of the day comes from Apple Health.
@@ -893,12 +901,45 @@ final class AppState {
     }
 
     func mergeSteps(_ steps: [String: Int], meters: [String: Double] = [:]) {
-        let mergedSteps = HealthKitSyncLogic.mergeSteps(local: stepsByDay, imported: steps)
+        let today = LocalDay.today
+        var mergedSteps = HealthKitSyncLogic.mergeSteps(local: stepsByDay, imported: steps)
         let mergedMeters = HealthKitSyncLogic.mergeMeters(local: metersByDay, imported: meters)
-        guard mergedSteps != stepsByDay || mergedMeters != metersByDay else { return }
-        stepsByDay = mergedSteps
-        metersByDay = mergedMeters
+        if let todayPhoneSteps = steps[today] {
+            stepCalibration.notePedometerTodaySteps(todayPhoneSteps, forDay: today)
+        }
+        let todayMerged = stepCalibration.resolvedTodaySteps(fallbackStored: mergedSteps[today])
+        if todayMerged.total > 0 {
+            mergedSteps[today] = todayMerged.total
+        }
+        if mergedSteps != stepsByDay || mergedMeters != metersByDay {
+            stepsByDay = mergedSteps
+            metersByDay = mergedMeters
+            persist()
+        }
+        if stepCalibration.hasTodayStrapSteps {
+            stepCalibration.scheduleTodayMergeRefresh()
+        }
+    }
+
+    private func applyMergedTodaySteps(dayKey: String, merged: MergedDaySteps) {
+        guard dayKey == LocalDay.today, merged.total > 0 else { return }
+        guard stepsByDay[dayKey] != merged.total else { return }
+        stepsByDay[dayKey] = merged.total
         persist()
+    }
+
+    func startStepCalibration() {
+        stepCalibration.startCalibration()
+    }
+
+    func finishStepCalibration() async {
+        _ = await stepCalibration.finishCalibration()
+    }
+
+    func applyStepThreshold(_ thresholdG: Double) {
+        stepCalibration.applyThreshold(thresholdG)
+        let formatted = thresholdG.appFormatted(decimals: 3)
+        showStatus(String(localized: "Seuil \(formatted)\u{00A0}g appliqué"))
     }
 
     // MARK: Apple Health (HealthKit)
@@ -981,13 +1022,24 @@ final class AppState {
             let imported = try await healthKitService.fetchRecentData(
                 days: HealthRecords.recentDays, preferences: healthKit
             )
-            let merged = healthRecords.merging(
+            let today = LocalDay.today
+            if healthKit.readKinds.contains(.steps), let hkToday = imported.steps[today] {
+                stepCalibration.noteHealthKitTodaySteps(hkToday, forDay: today)
+            }
+            var merged = healthRecords.merging(
                 imported, kinds: healthKit.readKinds, removedWeightDays: healthKit.removedWeightDays ?? [],
-                removedWorkouts: healthKit.removedWorkouts ?? [], today: LocalDay.today, isLongRead: false
+                removedWorkouts: healthKit.removedWorkouts ?? [], today: today, isLongRead: false
             )
+            let todayMerged = stepCalibration.resolvedTodaySteps(fallbackStored: merged.steps[today])
+            if todayMerged.total > 0 {
+                merged.steps[today] = todayMerged.total
+            }
             let changed = merged != healthRecords
             let weightsChanged = merged.weights != weights
             adopt(merged)
+            if stepCalibration.hasTodayStrapSteps {
+                stepCalibration.scheduleTodayMergeRefresh()
+            }
 
             healthKit.lastSyncedAt = Date()
             if weightsChanged {
@@ -1501,9 +1553,23 @@ final class AppState {
     // MARK: - Private: snapshot & persistence
 
     private func configureBluetoothCallbacks() {
-        bleManager.wantsFullSignal = { [weak self] in self?.rawData.wantsFullSignal ?? false }
+        bleManager.wantsFullSignal = { [weak self] in
+            guard let self else { return false }
+            if self.stepCalibration.isCalibrating && self.rawData.hasRoom { return true }
+            return self.rawData.wantsFullSignal
+        }
         bleManager.onRawReceived = { [weak self] lane in self?.rawData.received(lane) }
+        bleManager.onImuFrame = { [weak self] magnitudes, receivedAt in
+            self?.stepCalibration.ingestImu(magnitudes: magnitudes, at: receivedAt)
+        }
         rawData.onFullSignalChanged = { [weak self] in self?.bleManager.updateFullSignal() }
+        stepCalibration.onCalibrationStateChanged = { [weak self] in self?.bleManager.updateFullSignal() }
+        stepCalibration.onRecordNote = { [weak self] event, fields in
+            self?.bleManager.recordCalibrationNote(event, fields: fields)
+        }
+        stepCalibration.onMergedTodayUpdated = { [weak self] dayKey, merged in
+            self?.applyMergedTodaySteps(dayKey: dayKey, merged: merged)
+        }
         bleManager.onStatusChanged = { [weak self] status in
             self?.handleStrapStatus(status)
         }
@@ -1660,6 +1726,7 @@ final class AppState {
             // The iPhone's own count is more recent than the copy.
             stepsByDay = steps.steps.merging(stepsByDay) { _, own in own }
             metersByDay = steps.meters.merging(metersByDay) { _, own in own }
+            stepCalibration.reconcileRestoredTodaySteps(stepsByDay[LocalDay.today], forDay: LocalDay.today)
         }
         if let workouts = data.workouts { sessions = workouts }
         if let journal = data.journal { journalEntries = journal }

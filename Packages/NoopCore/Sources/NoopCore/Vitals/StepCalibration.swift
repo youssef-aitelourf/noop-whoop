@@ -65,6 +65,8 @@ public enum StepCalibration {
                 in: magnitudes100Hz,
                 thresholdG: threshold
             ).totalSteps
+            // Never fabricate a recommendation when the strap detected no walking at all.
+            guard steps > 0 else { continue }
             let error = abs(steps - referencePhoneSteps)
             let distance = abs(threshold - current)
             if let currentBest = best {

@@ -17,7 +17,8 @@ struct StepsView: View {
                     StepsSummary()
                 }
                 accessCard
-                Text("Les pas ne comptent que quand ton iPhone est sur toi.")
+                calibrationCard
+                Text("Priorité à l'iPhone quand il bouge ; le WHOOP 4.0 prend le relais quand le téléphone est posé.")
                     .font(.footnote)
                     .foregroundStyle(NoopTheme.textSecondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -55,6 +56,24 @@ struct StepsView: View {
                 StepsFailureCard(isLoading: isLoading) { Task { await load() } }
             }
         }
+    }
+
+    private var calibrationCard: some View {
+        let shape = RoundedRectangle(cornerRadius: NoopTheme.Radius.card, style: .continuous)
+        let thresholdLabel = "\(appState.stepCalibration.thresholdG.appFormatted(decimals: 3))\u{00A0}g"
+        return NavigationLink {
+            StepCalibrationView()
+        } label: {
+            SettingsRow(
+                title: "Calibration des pas",
+                value: thresholdLabel,
+                symbol: "slider.horizontal.3"
+            )
+            .padding(.horizontal, NoopTheme.Space.m)
+            .background(NoopTheme.card, in: shape)
+            .noopContrastOutline(shape)
+        }
+        .buttonStyle(.pressable)
     }
 
     private func load() async {
@@ -102,6 +121,10 @@ private struct StepsSummary: View {
                 Text("Pas du \(DayKey.inSentence(date))")
                     .font(.subheadline)
                     .foregroundStyle(NoopTheme.textSecondary)
+                if value != nil {
+                    StepProvenanceBadge(date: date)
+                        .padding(.top, 2)
+                }
             }
             .accessibilityElement(children: .combine)
 
@@ -126,6 +149,61 @@ private struct StepsSummary: View {
 }
 
 /// The goal the days are measured against.
+private struct StepProvenanceBadge: View {
+    let date: String
+
+    @Environment(AppState.self) private var appState
+
+    var body: some View {
+        let source = appState.stepSource(on: date)
+        if let label = sourceLabel(for: source) {
+            Text(verbatim: label)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(foreground(for: source))
+                .padding(.horizontal, NoopTheme.Space.s)
+                .padding(.vertical, 5)
+                .background(fill(for: source), in: Capsule())
+                .noopContrastOutline(Capsule())
+        }
+    }
+
+    private func sourceLabel(for source: StepSource) -> String? {
+        switch source {
+        case .phone:
+            return String(localized: "Source : iPhone")
+        case .strap:
+            return String(localized: "Source : WHOOP 4.0")
+        case .merged:
+            if date == LocalDay.today {
+                let added = appState.stepCalibration.mergedToday.strapAddedSteps
+                if added > 0 {
+                    let formattedAdded = VitalsTile.steps.format(Double(added))
+                    return String(localized: "Source : iPhone + WHOOP 4.0 (+\(formattedAdded) au poignet)")
+                }
+            }
+            return String(localized: "Source : iPhone + WHOOP 4.0")
+        case .none:
+            return nil
+        }
+    }
+
+    private func foreground(for source: StepSource) -> Color {
+        switch source {
+        case .phone: NoopTheme.textSecondary
+        case .strap, .merged: NoopTheme.fat
+        case .none: NoopTheme.textSecondary
+        }
+    }
+
+    private func fill(for source: StepSource) -> Color {
+        switch source {
+        case .phone: NoopTheme.card
+        case .strap, .merged: NoopTheme.fat.opacity(0.14)
+        case .none: NoopTheme.card
+        }
+    }
+}
+
 private struct StepGoalRow: View {
     let goal: StepGoal
 
