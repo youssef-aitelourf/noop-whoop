@@ -20,28 +20,25 @@ struct WorkoutLiveActivity: Widget {
                     }
                 }
                 DynamicIslandExpandedRegion(.trailing) {
-                    Text(context.attributes.startedAt, style: .timer)
-                        .font(.caption.weight(.bold).monospacedDigit())
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.trailing)
+                    HStack(spacing: 3) {
+                        Image(systemName: "heart.fill")
+                            .font(.caption2)
+                            .foregroundStyle(context.isStale ? .secondary : zoneColor(context.state.zone))
+                        Text(context.isStale ? "—" : (context.state.heartRate.map(String.init) ?? "—"))
+                            .font(.caption.weight(.bold).monospacedDigit())
+                            .foregroundStyle(.secondary)
+                    }
                 }
                 DynamicIslandExpandedRegion(.center) {
-                    HStack(spacing: 14) {
-                        HStack(alignment: .firstTextBaseline, spacing: 3) {
-                            Image(systemName: "heart.fill")
-                                .font(.caption)
-                                .foregroundStyle(context.isStale ? .secondary : zoneColor(context.state.zone))
-                            Text(context.isStale ? "—" : (context.state.heartRate.map(String.init) ?? "—"))
-                                .font(.title2.weight(.bold).monospacedDigit())
-                            Text("bpm")
-                                .font(.caption2)
-                                .foregroundStyle(.secondary)
-                        }
+                    HStack(spacing: 12) {
+                        Text(context.attributes.startedAt, style: .timer)
+                            .font(.title2.weight(.bold).monospacedDigit())
+                            .multilineTextAlignment(.center)
                         if context.isStale {
-                    Text("Signal en pause")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(.secondary)
-                } else if let rest = context.state.restStatus {
+                            Text("Signal en pause")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(.secondary)
+                        } else if let rest = context.state.restStatus {
                             Text(rest)
                                 .font(.caption.weight(.bold))
                                 .foregroundStyle(context.state.isRestReady ? .green : .purple)
@@ -108,36 +105,34 @@ struct WorkoutLiveActivity: Widget {
                         .foregroundStyle(.white)
                 }
                 Spacer()
-                HStack(spacing: 5) {
-                    Circle()
-                        .fill(.green)
-                        .frame(width: 6, height: 6)
-                    Text(context.attributes.startedAt, style: .timer)
+                HStack(spacing: 4) {
+                    Image(systemName: "heart.fill")
+                        .font(.caption)
+                        .foregroundStyle(context.isStale ? .secondary : zoneColor(context.state.zone))
+                    Text(context.isStale ? "—" : (context.state.heartRate.map(String.init) ?? "—"))
                         .font(.subheadline.weight(.bold).monospacedDigit())
                         .foregroundStyle(.white)
-                        .multilineTextAlignment(.trailing)
+                    Text("bpm")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                    Text("Z\(context.state.zone)")
+                        .font(.caption2.weight(.bold))
+                        .foregroundStyle(zoneColor(context.state.zone))
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 2)
+                        .background(zoneColor(context.state.zone).opacity(0.2), in: Capsule())
                 }
             }
 
             HStack(spacing: 12) {
-                HStack(alignment: .firstTextBaseline, spacing: 4) {
-                    Image(systemName: "heart.fill")
-                        .font(.subheadline)
-                        .foregroundStyle(context.isStale ? .secondary : zoneColor(context.state.zone))
-                    Text(context.isStale ? "—" : (context.state.heartRate.map(String.init) ?? "—"))
+                HStack(spacing: 6) {
+                    Circle()
+                        .fill(.green)
+                        .frame(width: 7, height: 7)
+                    Text(context.attributes.startedAt, style: .timer)
                         .font(.title.weight(.bold).monospacedDigit())
                         .foregroundStyle(.white)
-                    Text("bpm")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
                 }
-
-                Text("Z\(context.state.zone)")
-                    .font(.caption.weight(.bold))
-                    .foregroundStyle(zoneColor(context.state.zone))
-                    .padding(.horizontal, 7)
-                    .padding(.vertical, 3)
-                    .background(zoneColor(context.state.zone).opacity(0.2), in: Capsule())
 
                 Spacer()
 

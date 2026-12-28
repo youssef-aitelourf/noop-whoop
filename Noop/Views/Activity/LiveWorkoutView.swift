@@ -96,24 +96,29 @@ struct LiveWorkoutView: View {
 
         return VStack(spacing: NoopTheme.Space.s) {
             Text(LiveWorkoutHomeCard.formatDuration(elapsed))
-                .font(.title3.weight(.semibold).monospacedDigit())
-                .foregroundStyle(NoopTheme.textSecondary)
+                .font(.system(size: 56, weight: .bold, design: .rounded).monospacedDigit())
+                .foregroundStyle(NoopTheme.textPrimary)
 
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Text(active.currentHR.map(String.init) ?? "—")
-                    .font(.system(size: 64, weight: .bold, design: .rounded).monospacedDigit())
-                    .foregroundStyle(NoopTheme.textPrimary)
-                Text("bpm")
-                    .font(.title3.weight(.semibold))
-                    .foregroundStyle(NoopTheme.textSecondary)
+            HStack(spacing: NoopTheme.Space.s) {
+                HStack(alignment: .firstTextBaseline, spacing: 4) {
+                    Image(systemName: "heart.fill")
+                        .font(.subheadline)
+                        .foregroundStyle(zoneColor)
+                    Text(active.currentHR.map(String.init) ?? "—")
+                        .font(.title3.weight(.bold).monospacedDigit())
+                        .foregroundStyle(NoopTheme.textPrimary)
+                    Text("bpm")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(NoopTheme.textSecondary)
+                }
+
+                Text(Self.zoneLabel(zone))
+                    .font(.footnote.weight(.bold))
+                    .foregroundStyle(zoneColor)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 4)
+                    .background(zoneColor.opacity(0.16), in: Capsule())
             }
-
-            Text(Self.zoneLabel(zone))
-                .font(.footnote.weight(.bold))
-                .foregroundStyle(zoneColor)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 5)
-                .background(zoneColor.opacity(0.16), in: Capsule())
 
             HStack(spacing: 4) {
                 ForEach(1...5, id: \.self) { idx in
