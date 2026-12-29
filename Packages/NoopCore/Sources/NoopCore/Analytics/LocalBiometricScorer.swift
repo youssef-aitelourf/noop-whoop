@@ -1038,9 +1038,9 @@ public enum LocalBiometricScorer {
     }
 
     private static func computeMovementSD(_ samples: [BleSensorSample]) -> Double {
-        let accels = samples.compactMap(\.accelMagnitudeG).filter(\.isFinite)
-        guard accels.count > 1 else { return 0.0 }
-        return standardDeviation(accels)
+        let deviations = samples.compactMap(\.accelMagnitudeG).filter(\.isFinite).map { abs($0 - 1.0) }
+        guard deviations.count > 1 else { return 0.0 }
+        return standardDeviation(deviations)
     }
 
     private static func computeMovementIndex(_ samples: [BleSensorSample]) -> Double {
