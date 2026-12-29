@@ -734,4 +734,82 @@ final class Whoop4BLEAndScorerTests: XCTestCase {
         XCTAssertNotNil(telemetry.hrvZScore)
         XCTAssertNotNil(telemetry.rhrZScore)
     }
+
+    func testSleepIgnoresEveningSittingBlipPreservesMotionlessRemAndRealBathroomTrip() throws {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = TimeZone.current
+        let midnight = cal.date(from: DateComponents(year: 2026, month: 12, day: 29, hour: 0, minute: 0))!
+        let refDate = cal.date(from: DateComponents(year: 2026, month: 12, day: 29, hour: 12, minute: 0))!
+        let dayStart = Int64(midnight.timeIntervalSince1970)
+        let profile = WhoopProfile(userId: 1, email: "test@noop.local", firstName: "Test", lastName: "User")
+        let body = WhoopBodyMeasurement(heightMeter: 1.78, weightKilogram: 75.0, maxHeartRate: 191)
+
+        var samples: [BleSensorSample] = []
+        // 20:30 -> 23:45 awake evening (with a brief 3-min calm sitting blip at 21:06)
+        for minuteOffset in -210 ..< -15 {
+            let base = dayStart + Int64(minuteOffset * 60)
+            let isCalmBlip = (-174 ... -172).contains(minuteOffset) // 21:06-21:08
+            let hr = isCalmBlip ? 64 : 84
+            for sec in stride(from: 0, to: 60, by: 10) {
+                let g = isCalmBlip ? 0.954 : (sec % 20 == 0 ? 1.09 : 0.93)
+                samples.append(BleSensorSample(
+                    timestamp: base + Int64(sec),
+                    heartRate: hr,
+                    rrIntervalsMs: [Int(60_000 / hr)],
+                    accelMagnitudeG: g,
+                    skinContact: true,
+                    source: .historical
+                ))
+            }
+        }
+
+        // 23:45 -> 06:45 actual sleep (7h), with:
+        // - WHOOP 4.0 static gravity offset (~0.954 g when completely motionless)
+        // - 03:45 -> 03:47 (3 min) real bathroom trip (HR 92, high movement SD)
+        // - 05:15 -> 05:30 (15 min) motionless REM (HR 66, sd_g ~ 0.0002)
+        for minuteOffset in -15 ..< 405 {
+            let base = dayStart + Int64(minuteOffset * 60)
+            let isBathroom = (225 ... 227).contains(minuteOffset)
+            let isMotionlessRem = (315 ..< 330).contains(minuteOffset)
+            let hr = isBathroom ? 92 : (isMotionlessRem ? 66 : 53)
+            for sec in stride(from: 0, to: 60, by: 10) {
+                let g: Double
+                if isBathroom {
+                    g = sec % 20 == 0 ? 1.12 : 0.90
+                } else {
+                    g = 0.954 + (sec % 20 == 0 ? 0.0002 : -0.0002)
+                }
+                samples.append(BleSensorSample(
+                    timestamp: base + Int64(sec),
+                    heartRate: hr,
+                    rrIntervalsMs: [Int(60_000 / hr)],
+                    accelMagnitudeG: g,
+                    skinContact: true,
+                    source: .historical
+                ))
+            }
+        }
+
+        let dataset = LocalBiometricScorer.buildDataset(
+            from: samples,
+            profile: profile,
+            bodyMeasurement: body,
+            referenceDate: refDate
+        )
+        let sleep = try XCTUnwrap(dataset.sleeps.last)
+        let score = try XCTUnwrap(sleep.score)
+        let summary = score.stageSummary
+
+        // Sleep must NOT start at 21:06; it must start near 23:45 (after 23:30)
+        let iso = ISO8601DateFormatter()
+        let sleepStart = try XCTUnwrap(iso.date(from: sleep.start))
+        let cutoff2330 = cal.date(from: DateComponents(year: 2026, month: 12, day: 28, hour: 23, minute: 30))!
+        XCTAssertGreaterThanOrEqual(sleepStart, cutoff2330, "Brief 21:06 sitting blip must not anchor sleep start")
+
+        // Real 3-min bathroom trip must be detected, while motionless REM must NOT inflate awake time
+        XCTAssertGreaterThanOrEqual(summary.disturbanceCount, 1)
+        XCTAssertLessThanOrEqual(summary.disturbanceCount, 3)
+        XCTAssertLessThan(summary.totalAwakeTimeMilli, 15 * 60 * 1_000, "Motionless REM must not be classified as awake")
+        XCTAssertGreaterThan(summary.totalRemSleepTimeMilli, 10 * 60 * 1_000, "Motionless REM must be preserved as REM")
+    }
 }

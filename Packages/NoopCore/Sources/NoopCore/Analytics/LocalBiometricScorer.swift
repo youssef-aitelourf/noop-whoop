@@ -476,7 +476,7 @@ public enum LocalBiometricScorer {
         let meanHR: Double
         let maxHR: Double
         let sdHR: Double
-        let movementIndex: Double
+        let movementSD: Double
         let samples: [BleSensorSample]
         let isQuiescent: Bool
     }
@@ -513,7 +513,8 @@ public enum LocalBiometricScorer {
                 let meanHR = hrs.reduce(0.0, +) / Double(hrs.count)
                 let maxHR = hrs.max() ?? meanHR
                 let sdHR = standardDeviation(hrs)
-                let movement = computeMovementIndex(slice)
+                // Use accel magnitude SD (immune to WHOOP 4.0 ~0.046g static gravity offset).
+                let movementSD = computeMovementSD(slice)
                 let spanSec = max(
                     typicalStepSec,
                     min(
@@ -521,7 +522,7 @@ public enum LocalBiometricScorer {
                         Double(slice.last!.timestamp - slice.first!.timestamp) + typicalStepSec
                     )
                 )
-                let quiescent = (meanHR <= sleepHRThreshold) && (movement < 0.16)
+                let quiescent = (meanHR <= sleepHRThreshold) && (movementSD < 0.08)
                 epochs.append(
                     SleepEpoch(
                         startUnix: slice.first!.timestamp,
@@ -530,7 +531,7 @@ public enum LocalBiometricScorer {
                         meanHR: meanHR,
                         maxHR: maxHR,
                         sdHR: sdHR,
-                        movementIndex: movement,
+                        movementSD: movementSD,
                         samples: slice,
                         isQuiescent: quiescent
                     )
@@ -541,7 +542,8 @@ public enum LocalBiometricScorer {
 
         guard !epochs.isEmpty else { return nil }
 
-        // Bridge nocturnal awakenings up to 30 minutes (1_800 s) between quiescent sleep blocks
+        // Require sustained sleep onset (>= 8 quiescent epochs in a 10-epoch window) so brief
+        // evening sitting after a walk never anchors a false nap, and bridge awakenings up to 20 min (1_200 s).
         var bestRange: ClosedRange<Int>?
         var bestQuiescentDuration = 0.0
 
@@ -551,12 +553,20 @@ public enum LocalBiometricScorer {
                 i += 1
                 continue
             }
+            let winEnd = min(epochs.count, i + 10)
+            let winCount = winEnd - i
+            let winQuiescent = epochs[i..<winEnd].filter(\.isQuiescent).count
+            let requiredQuiescent = winCount >= 10 ? 8 : max(4, Int(ceil(Double(winCount) * 0.8)))
+            guard winQuiescent >= requiredQuiescent else {
+                i += 1
+                continue
+            }
             var lastQuiescentIdx = i
             var quiescentSec = epochs[i].durationSec
             var j = i + 1
             while j < epochs.count {
                 let gapFromLastQuiescent = epochs[j].startUnix - epochs[lastQuiescentIdx].endUnix
-                if gapFromLastQuiescent > 1_800 {
+                if gapFromLastQuiescent > 1_200 {
                     break
                 }
                 if epochs[j].isQuiescent {
@@ -574,16 +584,16 @@ public enum LocalBiometricScorer {
         }
 
         guard let range = bestRange else { return nil }
-        let sleepEpochs = Array(epochs[range])
+        var sleepEpochs = Array(epochs[range])
         guard let firstEpoch = sleepEpochs.first, let lastEpoch = sleepEpochs.last else { return nil }
 
-        let startUnix = firstEpoch.startUnix
-        let endUnix = max(startUnix + Int64(typicalStepSec.rounded()), lastEpoch.endUnix + Int64(typicalStepSec.rounded()))
-        let wallDurationSec = Double(endUnix - startUnix)
+        let rawStartUnix = firstEpoch.startUnix
+        let rawEndUnix = max(rawStartUnix + Int64(typicalStepSec.rounded()), lastEpoch.endUnix + Int64(typicalStepSec.rounded()))
+        let rawWallDurationSec = Double(rawEndUnix - rawStartUnix)
 
         // Require >= 90 min of quiescent sleep, and if completely before midnight require >= 3 hours
-        guard bestQuiescentDuration >= 5_400, wallDurationSec >= 5_400 else { return nil }
-        if endUnix < dayStartUnix && bestQuiescentDuration < 10_800 {
+        guard bestQuiescentDuration >= 5_400, rawWallDurationSec >= 5_400 else { return nil }
+        if rawEndUnix < dayStartUnix && bestQuiescentDuration < 10_800 {
             return nil
         }
 
@@ -609,11 +619,11 @@ public enum LocalBiometricScorer {
             elapsedSec += ep.durationSec
 
             let hrAboveNadir = ep.meanHR - nadirHR
-            let maxAboveNadir = ep.maxHR - nadirHR
+            // Motionless REM (movementSD < 0.012) is never flagged as Awake unless HR is extremely elevated.
             let isAwakeEpoch = !ep.isQuiescent
-                || ep.movementIndex >= 0.075
-                || hrAboveNadir >= 11.5
-                || maxAboveNadir >= 24.0
+                || ep.movementSD >= 0.045
+                || (hrAboveNadir >= 14.0 && ep.movementSD >= 0.012)
+                || hrAboveNadir >= 22.0
 
             if isAwakeEpoch {
                 rawStages.append(.awake)
@@ -625,15 +635,16 @@ public enum LocalBiometricScorer {
 
             // Deep (SWS): HR close to nadir, low HR variability, stillness, favored in earlier cycles & first half of 90-min cycle
             let swsEligible = hrAboveNadir <= 4.5
-                && ep.movementIndex < 0.04
+                && ep.movementSD < 0.012
                 && ep.sdHR <= 3.0
                 && ((progress < 0.65 && ultradianPhase < 0.45) || (hrAboveNadir <= 2.2 && ultradianPhase < 0.35))
 
-            // REM: stillness with autonomic fluctuation (higher sdHR or parasympathetic withdrawal) in latter phase of 90-min cycle
-            let remEligible = ep.movementIndex < 0.05
+            // REM: stillness with autonomic fluctuation (higher sdHR, parasympathetic withdrawal, or elevated motionless HR)
+            let remEligible = ep.movementSD < 0.015
                 && (
-                    (ultradianPhase >= 0.56 && progress >= 0.14 && (ep.sdHR >= 1.6 || hrAboveNadir >= 1.8 || parasympatheticWithdrawal))
+                    (ultradianPhase >= 0.56 && progress >= 0.14 && (ep.sdHR >= 1.5 || hrAboveNadir >= 1.8 || parasympatheticWithdrawal))
                     || (parasympatheticWithdrawal && hrAboveNadir >= 2.8 && ultradianPhase >= 0.46)
+                    || (hrAboveNadir >= 6.0 && ep.movementSD < 0.006)
                 )
 
             if swsEligible {
@@ -645,18 +656,43 @@ public enum LocalBiometricScorer {
             }
         }
 
-        // Pass B: light 3-epoch smoothing on sleep stages only (never erases real awakenings)
+        // Pass B: smooth isolated 1-minute sleep stage blips and isolated 1-minute weak wake blips
         var smoothedStages = rawStages
         if rawStages.count >= 3 {
             for idx in 1..<(rawStages.count - 1) {
-                if rawStages[idx] == .awake { continue }
-                let prev = rawStages[idx - 1]
-                let next = rawStages[idx + 1]
-                if prev == next && prev != .awake && rawStages[idx] != prev {
-                    smoothedStages[idx] = prev
+                if rawStages[idx] == .awake {
+                    if rawStages[idx - 1] != .awake && rawStages[idx + 1] != .awake {
+                        let ep = sleepEpochs[idx]
+                        if ep.movementSD < 0.045 && (ep.meanHR - nadirHR) < 22.0 {
+                            smoothedStages[idx] = .light
+                        }
+                    }
+                } else {
+                    let prev = rawStages[idx - 1]
+                    let next = rawStages[idx + 1]
+                    if prev == next && prev != .awake && rawStages[idx] != prev {
+                        smoothedStages[idx] = prev
+                    }
                 }
             }
         }
+
+        // Trim leading and trailing awake epochs so sleep starts/ends at actual sleep onset/offset.
+        var trimLo = 0
+        while trimLo < smoothedStages.count && smoothedStages[trimLo] == .awake {
+            trimLo += 1
+        }
+        var trimHi = smoothedStages.count - 1
+        while trimHi >= trimLo && smoothedStages[trimHi] == .awake {
+            trimHi -= 1
+        }
+        guard trimLo <= trimHi else { return nil }
+        sleepEpochs = Array(sleepEpochs[trimLo...trimHi])
+        smoothedStages = Array(smoothedStages[trimLo...trimHi])
+
+        let startUnix = sleepEpochs.first!.startUnix
+        let endUnix = max(startUnix + Int64(typicalStepSec.rounded()), sleepEpochs.last!.endUnix + Int64(typicalStepSec.rounded()))
+        let wallDurationSec = Double(endUnix - startUnix)
 
         // Pass C: build chronological hypnogram segments and exact stage totals
         var awakeSec = 0.0
@@ -999,6 +1035,12 @@ public enum LocalBiometricScorer {
         guard impulseLoad.isFinite, impulseLoad > 0 else { return 0.0 }
         let raw = 5.15 * log(1.0 + impulseLoad / 14.0)
         return clamp(raw, min: 0.0, max: 21.0)
+    }
+
+    private static func computeMovementSD(_ samples: [BleSensorSample]) -> Double {
+        let accels = samples.compactMap(\.accelMagnitudeG).filter(\.isFinite)
+        guard accels.count > 1 else { return 0.0 }
+        return standardDeviation(accels)
     }
 
     private static func computeMovementIndex(_ samples: [BleSensorSample]) -> Double {
