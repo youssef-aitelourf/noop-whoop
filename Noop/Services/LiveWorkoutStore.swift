@@ -186,6 +186,26 @@ final class LiveWorkoutStore {
         persist(force: true)
     }
 
+    /// Backdates the active workout start time, folds in historical HR/steps, and restarts
+    /// the Live Activity so the Dynamic Island timer reflects the new start time immediately.
+    func backdateStart(
+        to newStart: Date,
+        historicalSamples: [BleSensorSample],
+        phoneWindowSteps: Int
+    ) {
+        guard var current = session, newStart < current.startedAt else { return }
+        current.backdateStart(
+            to: newStart,
+            dayKey: LocalDay.key(for: newStart),
+            historicalSamples: historicalSamples
+        )
+        current.workoutSteps = max(current.workoutSteps, max(0, phoneWindowSteps))
+        session = current
+        // ActivityAttributes.startedAt is immutable on an existing Activity, so restart cleanly with new start.
+        liveActivity.start(for: current)
+        persist(force: true)
+    }
+
     func finish(phoneWindowSteps: Int? = nil, at now: Date = Date()) -> ManualSession? {
         guard var current = session else { return nil }
         if let phoneWindowSteps {

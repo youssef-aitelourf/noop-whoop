@@ -153,4 +153,94 @@ struct LiveWorkoutEngineTests {
         }
         #expect(counter.totalSteps >= 14)
     }
+
+    @Test("Sleep scorer detects a brief 3-minute nocturnal awakening and produces multi-stage hypnogram")
+    func sleepDetectsBriefAwakeningAndHypnogram() throws {
+        var cal = Calendar(identifier: .gregorian)
+        let tz = TimeZone(identifier: "Europe/Paris")!
+        cal.timeZone = tz
+        // 6.5h night from 2026-12-29 00:00 to 06:30, 1 sample every 10 s
+        let nightStart = try #require(cal.date(from: DateComponents(year: 2026, month: 12, day: 29, hour: 0, minute: 0)))
+        var samples: [BleSensorSample] = []
+        for sec in stride(from: 0, to: Int(6.5 * 3600), by: 10) {
+            let ts = Int64(nightStart.timeIntervalSince1970) + Int64(sec)
+            let isAwake = (sec >= 3 * 3600 + 2400 && sec < 3 * 3600 + 2580) // 03:40..03:43 (3 min)
+            let cyclePhase = Double(sec % 5400) / 5400.0
+            let hr: Int
+            if isAwake {
+                hr = 102
+            } else if cyclePhase < 0.35 {
+                hr = 52 // calm deep
+            } else if cyclePhase > 0.65 {
+                hr = 57 + ((sec / 10) % 5) // REM-like fluctuation
+            } else {
+                hr = 55
+            }
+            samples.append(BleSensorSample(
+                timestamp: ts,
+                heartRate: hr,
+                rrIntervalsMs: [1000],
+                accelMagnitudeG: isAwake ? 1.15 : 1.0
+            ))
+        }
+
+        let dataset = LocalBiometricScorer.buildDataset(
+            from: samples,
+            profile: WhoopProfile(userId: 1, email: "test@example.com", firstName: "Test", lastName: "User"),
+            bodyMeasurement: WhoopBodyMeasurement(heightMeter: 1.78, weightKilogram: 78, maxHeartRate: 192),
+            referenceDate: nightStart.addingTimeInterval(8 * 3600)
+        )
+        let sleep = try #require(dataset.sleeps.first?.score)
+        #expect(sleep.stageSummary.totalAwakeTimeMilli >= 120_000)
+        #expect(sleep.stageSummary.disturbanceCount >= 1)
+        let segments = try #require(sleep.stages)
+        #expect(segments.count >= 4)
+        #expect(segments.contains(where: { $0.stage == .awake }))
+        #expect(segments.contains(where: { $0.stage == .deep }))
+        #expect(segments.contains(where: { $0.stage == .rem }))
+    }
+
+    @Test("SessionHistory keeps user strength session duration and sport over shorter auto-detected BLE bout")
+    func sessionHistoryPreservesStrengthDuration() throws {
+        let start = Date(timeIntervalSince1970: 1_798_524_000) // 07:00 Paris
+        let manual = ManualSession(date: "2026-12-29", sportId: 45, start: start, minutes: 70, steps: 900)
+        let bleStart = ISO8601DateFormatter().string(from: start.addingTimeInterval(25 * 60))
+        let bleEnd = ISO8601DateFormatter().string(from: start.addingTimeInterval(57 * 60))
+        let bleWorkout = WhoopWorkout(
+            id: "ble-workout-2026-12-29-1",
+            userId: 1,
+            createdAt: bleEnd,
+            updatedAt: bleEnd,
+            start: bleStart,
+            end: bleEnd,
+            timezoneOffset: "+01:00",
+            sportId: -1,
+            sportName: "Activity",
+            scoreState: .scored,
+            score: nil
+        )
+        let entries = SessionHistory.entries(
+            sessions: [manual],
+            workouts: [(date: "2026-12-29", workout: bleWorkout)],
+            merges: true,
+            kilograms: { _ in 80 }
+        )
+        #expect(entries.count == 1)
+        #expect(entries[0].sportId == 45)
+        #expect(entries[0].minutes == 70)
+    }
+
+    @Test("LiveWorkoutSessionState.backdateStart moves startedAt earlier and folds historical HR")
+    func backdateWorkoutStart() {
+        let t0 = Date(timeIntervalSince1970: 1_700_000_600)
+        var state = LiveWorkoutSessionState(sport: .strength, startedAt: t0, startDayKey: "2026-12-29")
+        let earlier = t0.addingTimeInterval(-600)
+        let hist = (0..<5).map { i in
+            BleSensorSample(timestamp: Int64(earlier.timeIntervalSince1970) + Int64(i * 5), heartRate: 135)
+        }
+        state.backdateStart(to: earlier, dayKey: "2026-12-29", historicalSamples: hist)
+        #expect(state.startedAt == earlier)
+        #expect(state.sampleCount == 5)
+        #expect(state.maxHR == 135)
+    }
 }

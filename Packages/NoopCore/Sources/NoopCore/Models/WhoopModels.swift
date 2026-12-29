@@ -264,6 +264,27 @@ public struct WhoopSleepNeeded: Codable, Sendable, Equatable {
     }
 }
 
+public enum WhoopSleepStage: String, Codable, Sendable, Equatable {
+    case awake
+    case rem
+    case light
+    case deep
+}
+
+public struct WhoopSleepStageSegment: Codable, Sendable, Equatable, Identifiable {
+    public let startUnix: Int64
+    public let endUnix: Int64
+    public let stage: WhoopSleepStage
+
+    public var id: String { "\(startUnix)-\(endUnix)-\(stage.rawValue)" }
+
+    public init(startUnix: Int64, endUnix: Int64, stage: WhoopSleepStage) {
+        self.startUnix = startUnix
+        self.endUnix = endUnix
+        self.stage = stage
+    }
+}
+
 public struct WhoopSleepScore: Codable, Sendable, Equatable {
     public let stageSummary: WhoopSleepStageSummary
     public let sleepNeeded: WhoopSleepNeeded
@@ -271,6 +292,8 @@ public struct WhoopSleepScore: Codable, Sendable, Equatable {
     public let sleepPerformancePercentage: Double
     public let sleepConsistencyPercentage: Double?
     public let sleepEfficiencyPercentage: Double
+    /// Chronological hypnogram segments (optional for backward compatibility).
+    public let stages: [WhoopSleepStageSegment]?
 
     enum CodingKeys: String, CodingKey {
         case stageSummary = "stage_summary"
@@ -279,6 +302,7 @@ public struct WhoopSleepScore: Codable, Sendable, Equatable {
         case sleepPerformancePercentage = "sleep_performance_percentage"
         case sleepConsistencyPercentage = "sleep_consistency_percentage"
         case sleepEfficiencyPercentage = "sleep_efficiency_percentage"
+        case stages = "stages"
     }
 
     public init(
@@ -287,7 +311,8 @@ public struct WhoopSleepScore: Codable, Sendable, Equatable {
         respiratoryRate: Double?,
         sleepPerformancePercentage: Double,
         sleepConsistencyPercentage: Double?,
-        sleepEfficiencyPercentage: Double
+        sleepEfficiencyPercentage: Double,
+        stages: [WhoopSleepStageSegment]? = nil
     ) {
         self.stageSummary = stageSummary
         self.sleepNeeded = sleepNeeded
@@ -295,6 +320,7 @@ public struct WhoopSleepScore: Codable, Sendable, Equatable {
         self.sleepPerformancePercentage = sleepPerformancePercentage
         self.sleepConsistencyPercentage = sleepConsistencyPercentage
         self.sleepEfficiencyPercentage = sleepEfficiencyPercentage
+        self.stages = stages
     }
 }
 

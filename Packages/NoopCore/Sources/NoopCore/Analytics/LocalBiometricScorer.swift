@@ -275,7 +275,8 @@ public enum LocalBiometricScorer {
                         respiratoryRate: nil,
                         sleepPerformancePercentage: roundTo(sleepPerf, places: 0),
                         sleepConsistencyPercentage: nil,
-                        sleepEfficiencyPercentage: roundTo(sleepEff, places: 1)
+                        sleepEfficiencyPercentage: roundTo(sleepEff, places: 1),
+                        stages: detected.stageSegments
                     )
                 )
                 sleeps.append(builtSleep)
@@ -463,6 +464,7 @@ public enum LocalBiometricScorer {
         let startUnix: Int64
         let endUnix: Int64
         let stageSummary: WhoopSleepStageSummary
+        let stageSegments: [WhoopSleepStageSegment]
         let restingHeartRate: Double
         let rmssdMilli: Double?
     }
@@ -472,6 +474,8 @@ public enum LocalBiometricScorer {
         let endUnix: Int64
         let durationSec: Double
         let meanHR: Double
+        let maxHR: Double
+        let sdHR: Double
         let movementIndex: Double
         let samples: [BleSensorSample]
         let isQuiescent: Bool
@@ -489,8 +493,9 @@ public enum LocalBiometricScorer {
         let p20HR = percentile(sortedHRs, p: 0.20)
         let sleepHRThreshold = min(Double(maxUserHR) * 0.58, max(66.0, p20HR + 16.0))
 
-        // Group nocturnal samples into 5-minute (300 s) epochs
-        let epochSpan: Int64 = 300
+        // Group nocturnal samples into 1-minute (60 s) epochs so brief awakenings (1–4 min)
+        // and stage transitions are preserved instead of averaged away.
+        let epochSpan: Int64 = 60
         let firstBucket = (candidates.first!.timestamp / epochSpan) * epochSpan
         let lastBucket = (candidates.last!.timestamp / epochSpan) * epochSpan
 
@@ -504,7 +509,10 @@ public enum LocalBiometricScorer {
         var bucketUnix = firstBucket
         while bucketUnix <= lastBucket {
             if let slice = buckets[bucketUnix], !slice.isEmpty {
-                let meanHR = slice.reduce(0.0) { $0 + Double($1.heartRate) } / Double(slice.count)
+                let hrs = slice.map { Double($0.heartRate) }
+                let meanHR = hrs.reduce(0.0, +) / Double(hrs.count)
+                let maxHR = hrs.max() ?? meanHR
+                let sdHR = standardDeviation(hrs)
                 let movement = computeMovementIndex(slice)
                 let spanSec = max(
                     typicalStepSec,
@@ -520,6 +528,8 @@ public enum LocalBiometricScorer {
                         endUnix: slice.last!.timestamp,
                         durationSec: spanSec,
                         meanHR: meanHR,
+                        maxHR: maxHR,
+                        sdHR: sdHR,
                         movementIndex: movement,
                         samples: slice,
                         isQuiescent: quiescent
@@ -531,7 +541,7 @@ public enum LocalBiometricScorer {
 
         guard !epochs.isEmpty else { return nil }
 
-        // Bridge brief nocturnal awakenings up to 25 minutes (1_500 s) between quiescent sleep blocks
+        // Bridge nocturnal awakenings up to 30 minutes (1_800 s) between quiescent sleep blocks
         var bestRange: ClosedRange<Int>?
         var bestQuiescentDuration = 0.0
 
@@ -577,26 +587,21 @@ public enum LocalBiometricScorer {
             return nil
         }
 
-        // Overnight RHR: lowest / 5th percentile of 5-minute quiescent epoch mean HRs
+        // Overnight RHR: 5th percentile of quiescent 1-minute epoch mean HRs; nadir at 10th percentile for robust baseline
         let quiescentEpochHRs = sleepEpochs.filter(\.isQuiescent).map(\.meanHR).sorted()
         let rhr = percentile(quiescentEpochHRs, p: 0.05)
-        let nadirHR = quiescentEpochHRs.first ?? rhr
+        let nadirHR = percentile(quiescentEpochHRs, p: 0.10)
 
         // Overnight rMSSD across quiescent sleep samples
         let quiescentSamples = sleepEpochs.filter(\.isQuiescent).flatMap(\.samples)
         let allRRs = quiescentSamples.flatMap(\.rrIntervalsMs)
         let rmssd = computeRMSSD(rrIntervalsMs: allRRs)
 
-        // Sleep staging across epochs (Awake, SWS, REM, Light)
-        var awakeSec = 0.0
-        var swsSec = 0.0
-        var remSec = 0.0
-        var lightSec = 0.0
-        var disturbances = 0
-        var wasAwake = false
-
+        // Pass A: classify each 1-minute epoch (Awake, Deep, REM, Light)
         let totalEpochSec = max(1.0, sleepEpochs.reduce(0.0) { $0 + $1.durationSec })
         var elapsedSec = 0.0
+        var rawStages: [WhoopSleepStage] = []
+        rawStages.reserveCapacity(sleepEpochs.count)
 
         for ep in sleepEpochs {
             let progress = elapsedSec / totalEpochSec
@@ -604,36 +609,91 @@ public enum LocalBiometricScorer {
             elapsedSec += ep.durationSec
 
             let hrAboveNadir = ep.meanHR - nadirHR
-            let isAwakeEpoch = !ep.isQuiescent || ep.movementIndex >= 0.09 || hrAboveNadir > 13.5
+            let maxAboveNadir = ep.maxHR - nadirHR
+            let isAwakeEpoch = !ep.isQuiescent
+                || ep.movementIndex >= 0.075
+                || hrAboveNadir >= 11.5
+                || maxAboveNadir >= 24.0
 
             if isAwakeEpoch {
-                awakeSec += ep.durationSec
-                if !wasAwake {
-                    disturbances += 1
-                }
-                wasAwake = true
+                rawStages.append(.awake)
                 continue
             }
-            wasAwake = false
 
             let epRmssd = computeRMSSD(rrIntervalsMs: ep.samples.flatMap(\.rrIntervalsMs))
             let parasympatheticWithdrawal = epRmssd.flatMap { epoch in rmssd.map { epoch <= $0 * 0.97 } } ?? false
 
-            // SWS: low HR near nadir, deep stillness, concentrated in earlier cycles & first half of 90-min cycle
-            let swsEligible = hrAboveNadir <= 4.2
-                && ep.movementIndex < 0.03
-                && ((progress < 0.62 && ultradianPhase < 0.42) || (hrAboveNadir <= 1.8 && ultradianPhase < 0.30))
+            // Deep (SWS): HR close to nadir, low HR variability, stillness, favored in earlier cycles & first half of 90-min cycle
+            let swsEligible = hrAboveNadir <= 4.5
+                && ep.movementIndex < 0.04
+                && ep.sdHR <= 3.0
+                && ((progress < 0.65 && ultradianPhase < 0.45) || (hrAboveNadir <= 2.2 && ultradianPhase < 0.35))
 
-            // REM: muscle atonia (low movement) with autonomic fluctuation / parasympathetic withdrawal in latter phase of 90-min ultradian cycle
-            let remEligible = ep.movementIndex < 0.04
-                && ((ultradianPhase >= 0.62 && progress >= 0.18) || (parasympatheticWithdrawal && hrAboveNadir >= 3.2 && ultradianPhase >= 0.50))
+            // REM: stillness with autonomic fluctuation (higher sdHR or parasympathetic withdrawal) in latter phase of 90-min cycle
+            let remEligible = ep.movementIndex < 0.05
+                && (
+                    (ultradianPhase >= 0.56 && progress >= 0.14 && (ep.sdHR >= 1.6 || hrAboveNadir >= 1.8 || parasympatheticWithdrawal))
+                    || (parasympatheticWithdrawal && hrAboveNadir >= 2.8 && ultradianPhase >= 0.46)
+                )
 
             if swsEligible {
-                swsSec += ep.durationSec
+                rawStages.append(.deep)
             } else if remEligible {
-                remSec += ep.durationSec
+                rawStages.append(.rem)
             } else {
+                rawStages.append(.light)
+            }
+        }
+
+        // Pass B: light 3-epoch smoothing on sleep stages only (never erases real awakenings)
+        var smoothedStages = rawStages
+        if rawStages.count >= 3 {
+            for idx in 1..<(rawStages.count - 1) {
+                if rawStages[idx] == .awake { continue }
+                let prev = rawStages[idx - 1]
+                let next = rawStages[idx + 1]
+                if prev == next && prev != .awake && rawStages[idx] != prev {
+                    smoothedStages[idx] = prev
+                }
+            }
+        }
+
+        // Pass C: build chronological hypnogram segments and exact stage totals
+        var awakeSec = 0.0
+        var swsSec = 0.0
+        var remSec = 0.0
+        var lightSec = 0.0
+        var disturbances = 0
+        var wasAwake = false
+        var segments: [WhoopSleepStageSegment] = []
+
+        for (idx, ep) in sleepEpochs.enumerated() {
+            let stage = smoothedStages[idx]
+            switch stage {
+            case .awake:
+                awakeSec += ep.durationSec
+                if !wasAwake { disturbances += 1 }
+                wasAwake = true
+            case .deep:
+                swsSec += ep.durationSec
+                wasAwake = false
+            case .rem:
+                remSec += ep.durationSec
+                wasAwake = false
+            case .light:
                 lightSec += ep.durationSec
+                wasAwake = false
+            }
+
+            let segEnd = max(ep.startUnix + 1, ep.endUnix + Int64(max(1.0, typicalStepSec).rounded()))
+            if let last = segments.last, last.stage == stage, ep.startUnix - last.endUnix <= 120 {
+                segments[segments.count - 1] = WhoopSleepStageSegment(
+                    startUnix: last.startUnix,
+                    endUnix: max(last.endUnix, segEnd),
+                    stage: stage
+                )
+            } else {
+                segments.append(WhoopSleepStageSegment(startUnix: ep.startUnix, endUnix: segEnd, stage: stage))
             }
         }
 
@@ -666,6 +726,7 @@ public enum LocalBiometricScorer {
             startUnix: startUnix,
             endUnix: endUnix,
             stageSummary: stageSummary,
+            stageSegments: segments,
             restingHeartRate: rhr,
             rmssdMilli: rmssd
         )
@@ -729,7 +790,8 @@ public enum LocalBiometricScorer {
         guard samples.count >= 2 else { return [] }
         let thresholdHR = Double(maxUserHR) * 0.62
         let minBoutSeconds = 600.0 // 10 minutes
-        let maxRecoveryDipSeconds: Int64 = 120
+        // Allow strength-training rest dips between sets up to 5 minutes (300 s) without splitting the workout.
+        let maxRecoveryDipSeconds: Int64 = 300
         let maxStreamGapSeconds: Int64 = 300
 
         var bouts: [[BleSensorSample]] = []

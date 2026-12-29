@@ -111,12 +111,31 @@ public enum SessionHistory {
 
         let fromWorkouts = recorded.map { item in
             let typed = (attached[item.workout.id] ?? []).sorted { $0.start < $1.start }
-            // "Activity" says nothing: the typed sport is better.
-            let usesTypedSport = item.workout.sportId == -1 && item.workout.sportName == nil
+            let isGenericActivity = item.workout.sportId == -1
+                && (item.workout.sportName == nil || item.workout.sportName == "Activity")
+            let resolvedSportId = isGenericActivity ? (typed.first?.sportId ?? item.workout.sportId) : item.workout.sportId
+            let resolvedSportName = (isGenericActivity && typed.first != nil) ? nil : item.workout.sportName
+            // When the user explicitly logged or tracked a session (e.g. strength training with rest dips),
+            // never truncate its duration or start time to a shorter auto-detected BLE bout.
+            let isAutoBle = item.workout.id.hasPrefix("ble-workout-")
+            let resolvedStart: Date
+            let resolvedMinutes: Int
+            if isAutoBle, let primary = typed.first {
+                let earliestStart = min(item.effort.start, primary.start)
+                let latestEnd = max(
+                    item.effort.start.addingTimeInterval(Double(item.effort.minutes) * 60),
+                    typed.map { $0.start.addingTimeInterval(Double($0.minutes) * 60) }.max() ?? primary.start
+                )
+                resolvedStart = earliestStart
+                resolvedMinutes = max(primary.minutes, Int((latestEnd.timeIntervalSince(earliestStart) / 60).rounded()))
+            } else {
+                resolvedStart = item.effort.start
+                resolvedMinutes = item.effort.minutes
+            }
             return SessionEntry(
-                id: item.workout.id, date: item.date, start: item.effort.start, minutes: item.effort.minutes,
-                sportId: usesTypedSport ? typed.first?.sportId ?? item.workout.sportId : item.workout.sportId,
-                sportName: item.workout.sportName, workout: item.workout, sessions: typed,
+                id: item.workout.id, date: item.date, start: resolvedStart, minutes: resolvedMinutes,
+                sportId: resolvedSportId,
+                sportName: resolvedSportName, workout: item.workout, sessions: typed,
                 kilocalories: item.workout.score.map { $0.kilojoules / EnergyExpenditure.kilojoulesPerKilocalorie }
             )
         }

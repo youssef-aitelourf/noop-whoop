@@ -1019,6 +1019,16 @@ final class AppState {
         showStatus(String(localized: "Activité annulée"))
     }
 
+    func backdateLiveWorkoutStart(to newStart: Date) async {
+        guard let active = liveWorkout.session, newStart < active.startedAt else { return }
+        let fromUnix = Int64(newStart.timeIntervalSince1970)
+        let toUnix = Int64(active.startedAt.timeIntervalSince1970)
+        let historical = (try? NoopSQLiteStore.shared.fetchSamples(from: fromUnix, to: toUnix)) ?? []
+        let phoneSteps = await StepCounter.steps(from: newStart, to: Date())
+        liveWorkout.backdateStart(to: newStart, historicalSamples: historical, phoneWindowSteps: phoneSteps)
+        showStatus(String(localized: "Heure de début mise à jour"))
+    }
+
     @discardableResult
     func testLiveWorkoutBuzz() -> Bool {
         let ok = bleManager.buzzStrap(loops: 2)

@@ -60,6 +60,9 @@ struct SleepNightCard: View {
             }
             .font(.subheadline.weight(.semibold))
         }
+        if let stages = day.sleep?.score?.stages, !stages.isEmpty {
+            SleepHypnogramChart(stages: stages)
+        }
         if !night.phases.isEmpty {
             SegmentBar(segments: (night.phases + [night.awake].compactMap { $0 }).map { ($0.milli, $0.color) })
             boxes(night.phases)
@@ -115,5 +118,122 @@ struct SleepNightCard: View {
                 .buttonStyle(.noopSecondary)
             }
         }
+    }
+}
+
+/// Chronological stepped hypnogram showing Awake, REM, Light, and Deep sleep cycles across the night.
+private struct SleepHypnogramChart: View {
+    let stages: [WhoopSleepStageSegment]
+
+    private var startUnix: Int64 { stages.first?.startUnix ?? 0 }
+    private var endUnix: Int64 { max(startUnix + 60, stages.last?.endUnix ?? (startUnix + 60)) }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("Cycles de la nuit")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(NoopTheme.textSecondary)
+
+            HStack(alignment: .top, spacing: 6) {
+                VStack(alignment: .leading, spacing: 0) {
+                    stageLabel("Éveil", color: NoopTheme.Tints.recoveryLow.ink)
+                    Spacer()
+                    stageLabel("REM", color: NoopTheme.strainCyan)
+                    Spacer()
+                    stageLabel("Léger", color: NoopTheme.sleepLavender.opacity(0.65))
+                    Spacer()
+                    stageLabel("Profond", color: NoopTheme.sleepLavender)
+                }
+                .frame(width: 48, height: 112)
+
+                Canvas { context, size in
+                    let totalSpan = Double(max(1, endUnix - startUnix))
+                    let rowHeight = size.height / 4.0
+
+                    // Subtle horizontal guides
+                    for row in 0..<4 {
+                        let y = (Double(row) + 0.5) * rowHeight
+                        var guide = Path()
+                        guide.move(to: CGPoint(x: 0, y: y))
+                        guide.addLine(to: CGPoint(x: size.width, y: y))
+                        context.stroke(guide, with: .color(.white.opacity(0.06)), lineWidth: 1)
+                    }
+
+                    // Connectors + horizontal stage blocks
+                    var prevEndX: CGFloat?
+                    var prevMidY: CGFloat?
+                    for seg in stages {
+                        let x0 = CGFloat(Double(seg.startUnix - startUnix) / totalSpan) * size.width
+                        let x1 = max(x0 + 2, CGFloat(Double(seg.endUnix - startUnix) / totalSpan) * size.width)
+                        let row = Self.rowIndex(seg.stage)
+                        let midY = CGFloat((Double(row) + 0.5) * rowHeight)
+                        let color = Self.color(seg.stage)
+
+                        if let px = prevEndX, let py = prevMidY, abs(py - midY) > 1 {
+                            var connector = Path()
+                            connector.move(to: CGPoint(x: px, y: py))
+                            connector.addLine(to: CGPoint(x: x0, y: midY))
+                            context.stroke(connector, with: .color(.white.opacity(0.22)), lineWidth: 1.2)
+                        }
+
+                        let barHeight = max(8, rowHeight * 0.52)
+                        let rect = CGRect(x: x0, y: midY - barHeight / 2, width: x1 - x0, height: barHeight)
+                        let rounded = Path(roundedRect: rect, cornerRadius: 3)
+                        context.fill(rounded, with: .color(color))
+
+                        prevEndX = x1
+                        prevMidY = midY
+                    }
+                }
+                .frame(height: 112)
+            }
+
+            HStack {
+                Text(Self.formatClock(startUnix))
+                Spacer()
+                Text(Self.formatClock((startUnix + endUnix) / 2))
+                Spacer()
+                Text(Self.formatClock(endUnix))
+            }
+            .font(.caption2.monospacedDigit())
+            .foregroundStyle(NoopTheme.textSecondary)
+            .padding(.leading, 54)
+        }
+        .padding(NoopTheme.Space.s)
+        .background(
+            NoopTheme.background,
+            in: RoundedRectangle(cornerRadius: NoopTheme.Radius.inner, style: .continuous)
+        )
+    }
+
+    private func stageLabel(_ text: String, color: Color) -> some View {
+        Text(text)
+            .font(.system(size: 10, weight: .semibold))
+            .foregroundStyle(color)
+            .lineLimit(1)
+    }
+
+    private static func rowIndex(_ stage: WhoopSleepStage) -> Int {
+        switch stage {
+        case .awake: 0
+        case .rem: 1
+        case .light: 2
+        case .deep: 3
+        }
+    }
+
+    private static func color(_ stage: WhoopSleepStage) -> Color {
+        switch stage {
+        case .awake: NoopTheme.Tints.recoveryLow.ink
+        case .rem: NoopTheme.strainCyan
+        case .light: NoopTheme.sleepLavender.opacity(0.55)
+        case .deep: NoopTheme.sleepLavender
+        }
+    }
+
+    private static func formatClock(_ unix: Int64) -> String {
+        let date = Date(timeIntervalSince1970: TimeInterval(unix))
+        let cal = Calendar.current
+        return String(format: "%02d:%02d", cal.component(.hour, from: date), cal.component(.minute, from: date))
     }
 }

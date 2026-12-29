@@ -267,8 +267,8 @@ public struct RestRecoveryMonitor: Codable, Equatable, Sendable {
 public struct LiveWorkoutSessionState: Codable, Equatable, Sendable {
     public let id: UUID
     public let sport: LiveWorkoutSport
-    public let startedAt: Date
-    public let startDayKey: String
+    public var startedAt: Date
+    public var startDayKey: String
 
     public private(set) var currentHR: Int?
     public private(set) var lastSampleAt: Date?
@@ -380,6 +380,47 @@ public struct LiveWorkoutSessionState: Codable, Equatable, Sendable {
             return restMonitor.ingest(bpm: Double(bpm), at: now)
         }
         return nil
+    }
+
+    /// Backdates the workout start time (e.g. "started 10 minutes ago") and folds in
+    /// any stored BLE HR samples from `[newStart, oldStart)` without triggering past rest buzzes.
+    public mutating func backdateStart(
+        to newStart: Date,
+        dayKey: String,
+        historicalSamples: [BleSensorSample]
+    ) {
+        let oldStart = startedAt
+        guard newStart < oldStart else { return }
+        startedAt = newStart
+        startDayKey = dayKey
+
+        let valid = historicalSamples
+            .filter { $0.heartRate >= 30 && $0.heartRate <= 240 }
+            .sorted { $0.timestamp < $1.timestamp }
+        guard !valid.isEmpty else { return }
+
+        var prevTs: Int64?
+        for sample in valid {
+            let dt: Double
+            if let prev = prevTs {
+                dt = max(0, min(5.0, Double(sample.timestamp - prev)))
+            } else {
+                dt = 1.0
+            }
+            prevTs = sample.timestamp
+            let bpm = sample.heartRate
+            sampleCount += 1
+            hrSum += Double(bpm)
+            maxHR = max(maxHR ?? bpm, bpm)
+            if currentHR == nil { currentHR = bpm }
+            if dt > 0 {
+                let z = Self.zone(forHR: Double(bpm), maxHR: userMaxHR)
+                zoneSeconds[z] += dt
+                let hrrFrac = max(0, min(1.2, (Double(bpm) - userRestingHR) / max(30, userMaxHR - userRestingHR)))
+                let dtMin = dt / 60.0
+                trimp += dtMin * hrrFrac * 0.64 * exp(1.92 * hrrFrac)
+            }
+        }
     }
 
     /// Converts the finished live workout into a `ManualSession` compatible with Noop 1 & Socle.

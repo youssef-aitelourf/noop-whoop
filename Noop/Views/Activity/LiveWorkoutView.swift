@@ -6,6 +6,8 @@ struct LiveWorkoutView: View {
     @Environment(AppState.self) private var appState
     @Environment(\.dismiss) private var dismiss
     @State private var showEndDialog = false
+    @State private var showStartPicker = false
+    @State private var customStartDate = Date()
     @State private var isFinishing = false
 
     var body: some View {
@@ -56,6 +58,95 @@ struct LiveWorkoutView: View {
         .onChange(of: appState.liveWorkout.isActive) { _, isActive in
             if !isActive { dismiss() }
         }
+        .sheet(isPresented: $showStartPicker) {
+            backdateStartSheet
+        }
+    }
+
+    private var backdateStartSheet: some View {
+        let now = Date()
+        let earliest = now.addingTimeInterval(-4 * 3600)
+        return NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: NoopTheme.Space.m) {
+                    Text("Début rapide")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(NoopTheme.textSecondary)
+
+                    HStack(spacing: NoopTheme.Space.xs) {
+                        ForEach([5, 10, 15, 20, 30], id: \.self) { mins in
+                            Button("-\(mins)m") {
+                                let target = (appState.liveWorkout.session?.startedAt ?? now)
+                                    .addingTimeInterval(-Double(mins) * 60)
+                                applyBackdate(max(earliest, target))
+                            }
+                            .font(.subheadline.weight(.bold).monospacedDigit())
+                            .foregroundStyle(NoopTheme.textPrimary)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 10)
+                            .background(
+                                NoopTheme.cardElevated,
+                                in: RoundedRectangle(cornerRadius: NoopTheme.Radius.inner, style: .continuous)
+                            )
+                            .buttonStyle(.pressable)
+                        }
+                    }
+
+                    Text("Ou choisis l'heure exacte (24h)")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(NoopTheme.textSecondary)
+                        .padding(.top, 4)
+
+                    DatePicker(
+                        "Heure de début",
+                        selection: $customStartDate,
+                        in: earliest...(appState.liveWorkout.session?.startedAt ?? now),
+                        displayedComponents: .hourAndMinute
+                    )
+                    .datePickerStyle(.wheel)
+                    .labelsHidden()
+                    .environment(\.locale, Locale(identifier: "fr_FR"))
+                    .frame(maxWidth: .infinity)
+                    .background(
+                        NoopTheme.card,
+                        in: RoundedRectangle(cornerRadius: NoopTheme.Radius.card, style: .continuous)
+                    )
+
+                    Button {
+                        applyBackdate(customStartDate)
+                    } label: {
+                        Text("Appliquer cette heure de début")
+                            .font(.headline)
+                            .foregroundStyle(.white)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 14)
+                            .background(
+                                NoopTheme.Tints.activity.ink,
+                                in: RoundedRectangle(cornerRadius: NoopTheme.Radius.inner, style: .continuous)
+                            )
+                    }
+                    .buttonStyle(.pressable)
+                }
+                .padding(.horizontal, NoopTheme.Space.screen)
+                .padding(.vertical, NoopTheme.Space.m)
+            }
+            .background(NoopTheme.background.ignoresSafeArea())
+            .navigationTitle("Début différé")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Fermer") { showStartPicker = false }
+                }
+            }
+        }
+        .presentationDetents([.medium, .large])
+    }
+
+    private func applyBackdate(_ target: Date) {
+        showStartPicker = false
+        Task {
+            await appState.backdateLiveWorkoutStart(to: target)
+        }
     }
 
     private func content(_ active: LiveWorkoutSessionState) -> some View {
@@ -98,6 +189,25 @@ struct LiveWorkoutView: View {
             Text(LiveWorkoutHomeCard.formatDuration(elapsed))
                 .font(.system(size: 56, weight: .bold, design: .rounded).monospacedDigit())
                 .foregroundStyle(NoopTheme.textPrimary)
+
+            Button {
+                customStartDate = active.startedAt
+                showStartPicker = true
+            } label: {
+                HStack(spacing: 4) {
+                    Image(systemName: "clock.arrow.circlepath")
+                        .font(.caption2.weight(.semibold))
+                    Text("Début : \(Self.formatStartClock(active.startedAt))")
+                        .font(.caption.weight(.semibold).monospacedDigit())
+                    Image(systemName: "pencil")
+                        .font(.caption2)
+                }
+                .foregroundStyle(NoopTheme.textSecondary)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 4)
+                .background(NoopTheme.cardElevated, in: Capsule())
+            }
+            .buttonStyle(.pressable)
 
             HStack(spacing: NoopTheme.Space.s) {
                 HStack(alignment: .firstTextBaseline, spacing: 4) {
@@ -373,6 +483,11 @@ struct LiveWorkoutView: View {
                 return "Prêt pour le prochain set ✓ (\(Int(bpm.rounded())) bpm — plateau de récupération détecté)."
             }
         }
+    }
+
+    private static func formatStartClock(_ date: Date) -> String {
+        let cal = Calendar.current
+        return String(format: "%02d:%02d", cal.component(.hour, from: date), cal.component(.minute, from: date))
     }
 
     private static func zoneLabel(_ zone: Int) -> String {
