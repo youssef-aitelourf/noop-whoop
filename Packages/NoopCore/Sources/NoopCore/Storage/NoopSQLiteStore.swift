@@ -632,28 +632,52 @@ public final class NoopSQLiteStore: @unchecked Sendable {
         return added
     }
 
-    /// Replays already-stored `raw_history` frames once on migration to fill `(accel_x, accel_y, accel_z)`
-    /// on up to 14 days of existing local samples without losing any heart-rate or RR data.
+    /// Replays already-stored `raw_history` frames once on migration in bounded batches
+    /// to fill `(accel_x, accel_y, accel_z)` without loading weeks of history into memory at once.
     private func backfillAccelAxesFromRawHistory(on handle: OpaquePointer) throws {
-        var stmt: OpaquePointer?
-        guard sqlite3_prepare_v2(handle, "SELECT frame FROM raw_history ORDER BY id;", -1, &stmt, nil) == SQLITE_OK,
-              let statement = stmt else {
-            return
-        }
-        var samples: [BleSensorSample] = []
-        while sqlite3_step(statement) == SQLITE_ROW {
-            guard let bytes = sqlite3_column_blob(statement, 0) else { continue }
-            let raw = Data(bytes: bytes, count: Int(sqlite3_column_bytes(statement, 0)))
-            if let parsed = Whoop4Frame.validateAndParse(raw),
-               case .historicalRecord(let sample) = Whoop4Decoder.decode(frame: parsed),
-               sample.accelX != nil, sample.accelY != nil, sample.accelZ != nil {
-                samples.append(sample)
+        let batchSize = 2_000
+        var lastId: Int64 = 0
+        var batch: [BleSensorSample] = []
+        batch.reserveCapacity(batchSize)
+
+        while true {
+            batch.removeAll(keepingCapacity: true)
+            var fetchedRows = 0
+            var stmt: OpaquePointer?
+            guard sqlite3_prepare_v2(
+                handle,
+                "SELECT id, frame FROM raw_history WHERE id > ? ORDER BY id LIMIT ?;",
+                -1,
+                &stmt,
+                nil
+            ) == SQLITE_OK, let statement = stmt else {
+                return
             }
-        }
-        sqlite3_finalize(statement)
-        guard !samples.isEmpty else { return }
-        try inTransaction(on: handle) {
-            try writeSamples(samples, on: handle)
+
+            sqlite3_bind_int64(statement, 1, lastId)
+            sqlite3_bind_int64(statement, 2, Int64(batchSize))
+
+            while sqlite3_step(statement) == SQLITE_ROW {
+                fetchedRows += 1
+                lastId = sqlite3_column_int64(statement, 0)
+                guard let bytes = sqlite3_column_blob(statement, 1) else { continue }
+                let raw = Data(bytes: bytes, count: Int(sqlite3_column_bytes(statement, 1)))
+                if let parsed = Whoop4Frame.validateAndParse(raw),
+                   case .historicalRecord(let sample) = Whoop4Decoder.decode(frame: parsed),
+                   sample.accelX != nil, sample.accelY != nil, sample.accelZ != nil {
+                    batch.append(sample)
+                }
+            }
+            sqlite3_finalize(statement)
+
+            if !batch.isEmpty {
+                try inTransaction(on: handle) {
+                    try writeSamples(batch, on: handle)
+                }
+            }
+            if fetchedRows < batchSize {
+                break
+            }
         }
     }
 

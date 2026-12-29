@@ -142,7 +142,7 @@ extension CoachVisual {
 
 /// How the coach must answer and what it can show. Sent after the measurements, and never cut.
 enum CoachAnswerStyle {
-    static func instructions(_ data: CoachVisualData) -> String {
+    static func instructions(_ data: CoachVisualData, today: String = LocalDay.today) -> String {
         var measured: [(metric: CoachMetric, days: Int, today: Bool)] = []
         for metric in CoachMetric.allCases {
             let days = (data.series[metric] ?? []).filter { $0.value != nil }.count
@@ -188,12 +188,20 @@ enum CoachAnswerStyle {
             - Une donnée manque : dis-le en une phrase, n'invente rien.
             - Risque de maladie ou de surcharge : dis-le clairement.
             """
+        let visualDateNote: String
+        if let visualDate = data.date, visualDate != today {
+            visualDateNote = isEn
+                ? "\nNote: visuals reflect \(visualDate). Do not emit <show> type \"figures\" when answering about today (\(today))."
+                : "\nNote : les visuels affichent les mesures du \(visualDate). N'utilise pas <show> de type \"figures\" si tu réponds sur aujourd'hui (\(today))."
+        } else {
+            visualDateNote = ""
+        }
         var blocks = [
             styleBlock,
             coreText("""
             === VISUELS ===
             Pour afficher un visuel, écris une balise sur sa propre ligne : l'app la remplace par un dessin avec les vraies valeurs. N'écris jamais de valeur dans une balise. 2 visuels au plus. Ne parle pas de ces balises.
-            """) + "\n" + tools.joined(separator: "\n"),
+            """) + visualDateNote + "\n" + tools.joined(separator: "\n"),
         ]
         if measured.isEmpty {
             blocks.append(coreText("Aucune mesure ne peut être dessinée : seul plan reste possible."))

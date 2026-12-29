@@ -69,14 +69,17 @@ public struct CoachVisualData: Sendable {
     public var ranges: [CoachMetric: ClosedRange<Double>]
     public var eatenToday: Nutrients?
     public var targets: MacroTargets?
+    /// YYYY-MM-DD date corresponding to the last point in `series` (the date shown by `figures`).
+    public var date: String?
 
     public init(
         series: [CoachMetric: [TrendPoint]] = [:], ranges: [CoachMetric: ClosedRange<Double>] = [:],
-        eatenToday: Nutrients? = nil, targets: MacroTargets? = nil
+        eatenToday: Nutrients? = nil, targets: MacroTargets? = nil, date: String? = nil
     ) {
         self.series = series
         self.ranges = ranges
         self.eatenToday = eatenToday
         self.targets = targets
+        self.date = date
     }
 }

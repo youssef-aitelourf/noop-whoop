@@ -3,8 +3,8 @@ import NoopCore
 
 extension AppState {
     /// What the coach can draw: the figures of the measure cards and of Nutrition, up to the day it talks about.
-    func coachVisualData(nutrition context: CoachNutritionContext?) -> CoachVisualData {
-        let date = coachDay.date
+    func coachVisualData(nutrition context: CoachNutritionContext?, ending explicitDate: String? = nil) -> CoachVisualData {
+        let date = explicitDate ?? coachDay.date
         var meals: [String: Nutrients] = [:]
         for day in context?.days ?? [] where day.entryCount > 0 {
             meals[day.date] = day.totals
@@ -13,7 +13,7 @@ extension AppState {
             meals[context.today] = NutritionDay(date: context.today, entries: context.todayEntries).totals
         }
 
-        var data = CoachVisualData()
+        var data = CoachVisualData(date: date)
         for metric in CoachMetric.allCases {
             if let score = metric.score {
                 data.series[metric] = trend(for: score, days: 30, ending: date)
@@ -29,10 +29,11 @@ extension AppState {
             }
         }
         if hasDailyTarget(on: date) {
-            data.ranges[.strain] = coachDay.strainTarget.min ... coachDay.strainTarget.max
+            let targetDay = snapshot.days.first(where: { $0.date == date }) ?? coachDay
+            data.ranges[.strain] = targetDay.strainTarget.min ... targetDay.strainTarget.max
         }
         // Looking back at a past day, today's meals are not its own.
-        if let context, selectedDate >= context.today {
+        if let context, date >= context.today {
             data.eatenToday = meals[context.today]
             data.targets = context.targets
         }

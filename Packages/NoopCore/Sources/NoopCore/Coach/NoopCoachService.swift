@@ -136,6 +136,26 @@ public struct NoopCoachService: Sendable {
         return result
     }
 
+    /// True when the athlete's question explicitly asks about today / current status rather than a past day.
+    public static func asksAboutToday(_ question: String) -> Bool {
+        let q = question
+            .folding(options: [.diacriticInsensitive, .caseInsensitive], locale: Locale(identifier: "fr_FR"))
+            .replacingOccurrences(of: "’", with: "'")
+        let pastMarkers = ["hier", "yesterday", "avant-hier", "day before"]
+        if pastMarkers.contains(where: { q.contains($0) }) {
+            return false
+        }
+        let todayMarkers = [
+            "aujourd'hui", "aujourdhui", "today",
+            "ce soir", "tonight", "ce matin", "this morning",
+            "maintenant", "right now", "en ce moment",
+            "du jour", "of the day",
+            "mes objectifs", "my goals",
+            "ou j'en suis", "where am i", "how am i doing",
+        ]
+        return todayMarkers.contains(where: { q.contains($0) })
+    }
+
     /// Where the question comes from, as lightweight context rather than a hard restriction.
     static func pageLine(_ page: AppPage) -> String {
         let name = switch page {
@@ -410,17 +430,18 @@ public struct NoopCoachService: Sendable {
             athleteMemory: athleteMemory,
             phone: phone.days[selectedDate]
         )
+        let todayDate = nutrition?.today ?? LocalDay.today
         let physiologyPrompt = buildSystemPrompt(
             snapshot: snapshot,
             selectedDate: selectedDate,
             telemetry: telemetry,
             phone: phone,
-            today: nutrition?.today ?? LocalDay.today
+            today: todayDate
         )
         let nutritionPrompt = nutrition.map { "\n\n" + $0.promptBlock } ?? ""
         // After the measurements, so that it has the last word over them.
         let pagePrompt = page.map { "\n\n" + Self.pageLine($0) } ?? ""
-        let rulesPrompt = "\n\n" + CoachAnswerStyle.instructions(visualData) + nutritionPrompt
+        let rulesPrompt = "\n\n" + CoachAnswerStyle.instructions(visualData, today: todayDate) + nutritionPrompt
             + "\n\n" + CoachActionPrompt.block(actions) + pagePrompt + "\n\n" + CoachLanguage.rule
         let systemPrompt = physiologyPrompt + rulesPrompt
 
@@ -432,7 +453,8 @@ public struct NoopCoachService: Sendable {
                 selectedDate: selectedDate,
                 telemetry: telemetry,
                 phone: phone,
-                visualData: visualData
+                visualData: visualData,
+                today: todayDate
             )
             let visuals = visualData.visuals(for: answer.requests)
             return CoachMessage(

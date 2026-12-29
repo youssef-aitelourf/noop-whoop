@@ -1040,8 +1040,17 @@ public enum LocalBiometricScorer {
             let startDate = Date(timeIntervalSince1970: TimeInterval(first.timestamp))
             let endDate = Date(timeIntervalSince1970: TimeInterval(last.timestamp) + step)
 
+            // Score workout strain on the exact same Banister TRIMP scale as daily cycle strain
+            // so `max(cycleStrain, maxWorkoutStrain)` never mixes two incompatible strain scales.
+            let banisterWorkoutStrain = BanisterStrain.computeWhoopScale(
+                samples: bout,
+                maxHeartRate: Double(maxUserHR),
+                restingHeartRate: restingHR
+            )
+            let workoutStrain = banisterWorkoutStrain ?? roundTo(strainResult.strain, places: 1)
+
             let score = WhoopWorkoutScore(
-                strain: roundTo(strainResult.strain, places: 1),
+                strain: workoutStrain,
                 averageHeartRate: avgHR,
                 maxHeartRate: peakHR,
                 kilojoules: roundTo(strainResult.kilojoules, places: 1),

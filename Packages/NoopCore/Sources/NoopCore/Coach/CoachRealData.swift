@@ -36,7 +36,7 @@ extension NoopCoachService {
         let isEn = AppLanguage.current == .english
         let selectedHeader = day.date == today
             ? (isEn ? "=== TODAY (\(day.date)) ===" : "=== AUJOURD'HUI (\(day.date)) ===")
-            : coreText("=== JOURNÉE SÉLECTIONNÉE (\(day.date)) ===")
+            : (isEn ? "=== SELECTED DAY (\(day.date)) ===" : "=== JOURNÉE SÉLECTIONNÉE (\(day.date)) ===")
         append(&blocks, selectedHeader, measures)
 
         // When browsing a past day, still give the coach today's live measurements so questions about "aujourd'hui"
@@ -83,7 +83,8 @@ extension NoopCoachService {
         selectedDate: String,
         telemetry: CoachTelemetryContext,
         phone: CoachPhoneData,
-        visualData: CoachVisualData
+        visualData: CoachVisualData,
+        today: String = LocalDay.today
     ) -> CoachLocalAnswer {
         let day = CoachTelemetryBuilder.selectedDay(snapshot: snapshot, selectedDate: selectedDate)
         let hasMeasures = !(whoopLines(snapshot: snapshot, day: day) + healthLines(day: day, phone: phone)).isEmpty
@@ -97,9 +98,10 @@ extension NoopCoachService {
                 sentences: [coreText("La recovery et le strain viennent du bracelet WHOOP.")]
             )
         }
-        let requests: [CoachVisualRequest] = [
-            .figures([.recovery, .strain, .sleep, .rhr]), .figures([.hrv, .steps, .weight]),
-        ]
+        let visualsMatchDay = (visualData.date == nil || visualData.date == day.date)
+        let requests: [CoachVisualRequest] = visualsMatchDay
+            ? [.figures([.recovery, .strain, .sleep, .rhr]), .figures([.hrv, .steps, .weight])]
+            : []
         guard day.recovery?.score != nil else {
             return CoachLocalAnswer(
                 headline: atRisk
@@ -112,15 +114,16 @@ extension NoopCoachService {
         var sentences = [atRisk ? riskLine : Self.zoneAction(day.recoveryZone)]
         if let injury = Self.injuryLine(telemetry.athleteMemory) {
             sentences.append(injury)
-        } else if !atRisk, visualData.today(.strain) == nil {
+        } else if !atRisk, (visualsMatchDay ? visualData.today(.strain) == nil : day.cycle?.score?.strain == nil) {
             sentences.append(Self.targetLine(day.strainTarget))
         } else {
             sentences.append(coreText("Des mesures manquent : je ne les invente pas."))
         }
+        let riskHeadline = day.date == today
+            ? coreText("Repos aujourd'hui : ton corps montre des signes anormaux.")
+            : coreText("Repos : ton corps montre des signes anormaux.")
         return CoachLocalAnswer(
-            headline: atRisk
-                ? coreText("Repos aujourd'hui : ton corps montre des signes anormaux.")
-                : Self.zoneHeadline(day.recoveryZone),
+            headline: atRisk ? riskHeadline : Self.zoneHeadline(day.recoveryZone),
             sentences: sentences,
             requests: requests
         )

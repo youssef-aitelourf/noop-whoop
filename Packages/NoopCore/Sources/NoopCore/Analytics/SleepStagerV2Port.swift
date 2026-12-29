@@ -157,16 +157,31 @@ enum SleepStagerV2Port {
         guard !feats.isEmpty else { return nil }
         let labels = stageEpochs(feats)
 
-        // Build raw tiled segments
+        // Build raw segments without stretching or merging across missing/off-wrist gaps (> 60 s)
+        let maxContiguousGapSec: Int64 = 60
         var rawSegments: [WhoopSleepStageSegment] = []
         for (i, f) in feats.enumerated() {
             let stage = mapStage(labels[i])
-            let segStart = Int64(i == 0 ? start : f.start)
-            let segEnd = Int64(i == feats.count - 1 ? end : feats[i + 1].start)
-            if let last = rawSegments.last, last.stage == stage {
+            let naturalEnd = min(end, f.start + 30)
+            let segStart: Int64
+            if i == 0 {
+                segStart = Int64(f.start - start <= Int(maxContiguousGapSec) ? start : f.start)
+            } else {
+                segStart = Int64(f.start)
+            }
+            let segEnd: Int64
+            if i == feats.count - 1 {
+                segEnd = Int64(end - naturalEnd <= Int(maxContiguousGapSec) ? end : naturalEnd)
+            } else {
+                let nextStart = feats[i + 1].start
+                let epochGap = nextStart - f.start
+                segEnd = Int64(epochGap <= Int(maxContiguousGapSec) ? min(end, nextStart) : naturalEnd)
+            }
+            guard segEnd > segStart else { continue }
+            if let last = rawSegments.last, last.stage == stage, segStart - last.endUnix <= maxContiguousGapSec {
                 rawSegments[rawSegments.count - 1] = WhoopSleepStageSegment(
                     startUnix: last.startUnix,
-                    endUnix: segEnd,
+                    endUnix: max(last.endUnix, segEnd),
                     stage: stage
                 )
             } else {
@@ -178,12 +193,14 @@ enum SleepStagerV2Port {
         let rawDisturbances = rawSegments.filter { $0.stage == .awake }.count
 
         // Audited post-V2 wake smoothing:
-        // Reclassify isolated wake <= 90 s surrounded by sleep to .light UNLESS its mean HR >= RHR + 20.
+        // Reclassify isolated wake <= 90 s surrounded by contiguous sleep to .light UNLESS its mean HR >= RHR + 20.
         var smoothed: [WhoopSleepStageSegment] = []
         for (idx, seg) in rawSegments.enumerated() {
             var stage = seg.stage
             let dur = seg.endUnix - seg.startUnix
-            let isBoundary = (idx == 0 || idx == rawSegments.count - 1)
+            let touchesGapBefore = idx == 0 || (seg.startUnix - rawSegments[idx - 1].endUnix > maxContiguousGapSec)
+            let touchesGapAfter = idx == rawSegments.count - 1 || (rawSegments[idx + 1].startUnix - seg.endUnix > maxContiguousGapSec)
+            let isBoundary = touchesGapBefore || touchesGapAfter
             if stage == .awake && !isBoundary && dur <= 90 {
                 let segHRs = (Int(seg.startUnix)...Int(seg.endUnix)).compactMap { secHR[$0] }
                 let meanHR = segHRs.isEmpty ? 0.0 : segHRs.reduce(0.0, +) / Double(segHRs.count)
@@ -191,10 +208,10 @@ enum SleepStagerV2Port {
                     stage = .light
                 }
             }
-            if let last = smoothed.last, last.stage == stage {
+            if let last = smoothed.last, last.stage == stage, seg.startUnix - last.endUnix <= maxContiguousGapSec {
                 smoothed[smoothed.count - 1] = WhoopSleepStageSegment(
                     startUnix: last.startUnix,
-                    endUnix: seg.endUnix,
+                    endUnix: max(last.endUnix, seg.endUnix),
                     stage: stage
                 )
             } else {
@@ -223,13 +240,15 @@ enum SleepStagerV2Port {
         let awakeMilli = Int((awakeSec * 1_000.0).rounded())
         let swsMilli = Int((swsSec * 1_000.0).rounded())
         let remMilli = Int((remSec * 1_000.0).rounded())
-        let lightMilli = max(0, totalInBedMilli - awakeMilli - swsMilli - remMilli)
+        let lightMilli = Int((lightSec * 1_000.0).rounded())
+        let recordedMilli = awakeMilli + swsMilli + remMilli + lightMilli
+        let noDataMilli = max(0, totalInBedMilli - recordedMilli)
         let cycleCount = max(1, min(8, Int((asleepSec / 5_400.0).rounded())))
 
         let summary = WhoopSleepStageSummary(
             totalInBedTimeMilli: totalInBedMilli,
             totalAwakeTimeMilli: awakeMilli,
-            totalNoDataTimeMilli: 0,
+            totalNoDataTimeMilli: noDataMilli,
             totalLightSleepTimeMilli: lightMilli,
             totalSlowWaveSleepTimeMilli: swsMilli,
             totalRemSleepTimeMilli: remMilli,
@@ -266,11 +285,16 @@ enum SleepStagerV2Port {
         let n = grav.count
         guard n >= 60 else { return nil }
 
-        // Per-sample 3D L2 gravity deltas
+        // Per-sample 3D L2 gravity deltas (do not mark a > 60 s telemetry gap as still)
         var still = [Int](repeating: 0, count: n)
         still[0] = 1
         for i in 1..<n {
             let a = grav[i - 1], b = grav[i]
+            let dt = b.ts - a.ts
+            guard dt > 0 && dt <= 60 else {
+                still[i] = 0
+                continue
+            }
             let dx = a.x - b.x, dy = a.y - b.y, dz = a.z - b.z
             let d = (dx * dx + dy * dy + dz * dz).squareRoot()
             still[i] = d <= gravityStillThresholdG ? 1 : 0
@@ -336,7 +360,8 @@ enum SleepStagerV2Port {
                 let gap = grav[j].ts - grav[lastSleepIdx].ts
                 if gap > maxBridgeGapSec { break }
                 if isSleepSpine[j] {
-                    let step = min(60, max(1, grav[j].ts - prevTs))
+                    let rawStep = grav[j].ts - prevTs
+                    let step = rawStep <= 60 ? max(1, rawStep) : max(1, Int(medianStep.rounded()))
                     stillSec += step
                     lastSleepIdx = j
                 }

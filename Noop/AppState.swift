@@ -1366,6 +1366,10 @@ final class AppState {
                 days: phoneDays, steps: stepsByDay, weights: weights, sessions: sessions,
                 stepGoal: stepGoalInUse?.steps
             ).recent(today: LocalDay.today)
+        let todayDate = nutritionContext?.today ?? LocalDay.today
+        let visualDate = (coachDay.date != todayDate && NoopCoachService.asksAboutToday(trimmed))
+            ? todayDate
+            : coachDay.date
         let reply = await coachService.reply(
             userMessage: trimmed,
             history: priorHistory,
@@ -1378,7 +1382,7 @@ final class AppState {
             nutrition: nutritionContext,
             server: server,
             phone: phone,
-            visualData: coachVisualData(nutrition: nutritionContext),
+            visualData: coachVisualData(nutrition: nutritionContext, ending: visualDate),
             actions: actions,
             page: selectedTab
         )
