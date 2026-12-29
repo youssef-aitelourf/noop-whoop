@@ -291,15 +291,18 @@ public struct CoachPhoneData: Sendable {
     public var steps: [String: Int]
     public var weights: [WeightEntry]
     public var sessions: [ManualSession]
+    public var stepGoal: Int?
 
     public init(
         days: [String: PhoneHealthDay] = [:], steps: [String: Int] = [:],
-        weights: [WeightEntry] = [], sessions: [ManualSession] = []
+        weights: [WeightEntry] = [], sessions: [ManualSession] = [],
+        stepGoal: Int? = nil
     ) {
         self.days = days
         self.steps = steps
         self.weights = weights
         self.sessions = sessions
+        self.stepGoal = stepGoal
     }
 
     /// The last three months only.
@@ -309,7 +312,8 @@ public struct CoachPhoneData: Sendable {
             days: days.filter { $0.key >= oldest },
             steps: steps.filter { $0.key >= oldest },
             weights: weights.filter { $0.date >= oldest },
-            sessions: sessions.filter { $0.date >= oldest }
+            sessions: sessions.filter { $0.date >= oldest },
+            stepGoal: stepGoal
         )
     }
 }

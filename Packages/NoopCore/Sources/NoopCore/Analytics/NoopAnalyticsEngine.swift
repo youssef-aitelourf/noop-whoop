@@ -16,11 +16,11 @@ public enum NoopAnalyticsEngine {
 
     public static func strainTarget(for recoveryScore: Double) -> StrainTarget {
         if recoveryScore >= 85.0 {
-            return StrainTarget(min: 16.0, max: 19.5, labelFr: "All Out / Pic")
+            return StrainTarget(min: 13.0, max: 16.0, labelFr: "All Out / Pic")
         } else if recoveryScore >= 67.0 {
-            return StrainTarget(min: 13.5, max: 17.0, labelFr: "Optimal élevé")
+            return StrainTarget(min: 11.0, max: 14.0, labelFr: "Optimal élevé")
         } else if recoveryScore >= 50.0 {
-            return StrainTarget(min: 10.0, max: 13.5, labelFr: "Maintien actif")
+            return StrainTarget(min: 9.5, max: 12.5, labelFr: "Maintien actif")
         } else if recoveryScore >= 34.0 {
             return StrainTarget(min: 7.5, max: 10.5, labelFr: "Modéré")
         } else {

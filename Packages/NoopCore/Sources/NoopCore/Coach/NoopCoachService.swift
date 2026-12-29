@@ -136,7 +136,7 @@ public struct NoopCoachService: Sendable {
         return result
     }
 
-    /// Where the question comes from, so that a vague one is read about that page.
+    /// Where the question comes from, as lightweight context rather than a hard restriction.
     static func pageLine(_ page: AppPage) -> String {
         let name = switch page {
         case .home: coreText("Accueil")
@@ -144,7 +144,10 @@ public struct NoopCoachService: Sendable {
         case .sleep: coreText("Sommeil")
         case .nutrition: coreText("Nutrition")
         }
-        return coreText("La question est posée depuis la page « \(name) » de l'app : si elle est vague, elle porte sur cette page.")
+        if AppLanguage.current == .english {
+            return "Context: the athlete opened the coach from the \"\(name)\" page. If the question is general (e.g., \"how am I doing today\", \"my goals\", \"recap\"), cover the whole day (recovery, strain, steps, sleep, and nutrition) without limiting yourself to that page."
+        }
+        return "Contexte : l'athlète ouvre le coach depuis la page « \(name) ». Si sa question est générale (ex. « où j'en suis », « mes objectifs », « bilan »), réponds sur l'ensemble de la journée (récupération, strain, pas, sommeil et nutrition), sans te limiter à cette page."
     }
 
     // MARK: - Physiological System Prompt
@@ -153,7 +156,8 @@ public struct NoopCoachService: Sendable {
         snapshot: DashboardSnapshot,
         selectedDate: String,
         athleteMemory: [CoachMemoryItem] = [],
-        phone: CoachPhoneData = CoachPhoneData()
+        phone: CoachPhoneData = CoachPhoneData(),
+        today: String = LocalDay.today
     ) -> String {
         let telemetry = CoachTelemetryBuilder.build(
             snapshot: snapshot,
@@ -161,17 +165,22 @@ public struct NoopCoachService: Sendable {
             athleteMemory: athleteMemory,
             phone: phone.days[selectedDate]
         )
-        return buildSystemPrompt(snapshot: snapshot, selectedDate: selectedDate, telemetry: telemetry, phone: phone)
+        return buildSystemPrompt(
+            snapshot: snapshot, selectedDate: selectedDate, telemetry: telemetry, phone: phone, today: today
+        )
     }
 
     private func buildSystemPrompt(
         snapshot: DashboardSnapshot,
         selectedDate: String,
         telemetry: CoachTelemetryContext,
-        phone: CoachPhoneData
+        phone: CoachPhoneData,
+        today: String = LocalDay.today
     ) -> String {
         guard snapshot.mode == .synthetic else {
-            return realDataPrompt(snapshot: snapshot, selectedDate: selectedDate, telemetry: telemetry, phone: phone)
+            return realDataPrompt(
+                snapshot: snapshot, selectedDate: selectedDate, telemetry: telemetry, phone: phone, today: today
+            )
         }
         let day = snapshot.days.first(where: { $0.date == selectedDate }) ?? snapshot.latestDay
         let b = snapshot.baselines
@@ -405,7 +414,8 @@ public struct NoopCoachService: Sendable {
             snapshot: snapshot,
             selectedDate: selectedDate,
             telemetry: telemetry,
-            phone: phone
+            phone: phone,
+            today: nutrition?.today ?? LocalDay.today
         )
         let nutritionPrompt = nutrition.map { "\n\n" + $0.promptBlock } ?? ""
         // After the measurements, so that it has the last word over them.

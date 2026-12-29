@@ -487,7 +487,7 @@ public enum Whoop4Decoder {
             return decodeHistoricalRecord(raw: raw, innerEnd: innerEnd, packetType: frame.packetType)
 
         case 0x30: // 48 — EVENT
-            return .event(number: frame.cmd, raw: frame.payload)
+            return decodeEvent(frame: frame)
 
         case 49, 56: // 0x31 / 0x38 — HISTORY METADATA
             return decodeHistoryMetadata(raw: raw, innerEnd: innerEnd, packetType: frame.packetType)
@@ -585,6 +585,19 @@ public enum Whoop4Decoder {
         default:
             return .commandResponse(cmd: cmd, originSeq: originSeq, result: result, body: body)
         }
+    }
+
+    /// WHOOP 4.0 proprietary events (`packetType == 0x30`).
+    /// Event #3 (`BATTERY_LEVEL`, emitted ~every 8 min) carries accurate tenths-of-a-percent SoC
+    /// at payload offset 10 (frame byte 17), unlike GATT `0x2A19` which frequently reports stale `10%`.
+    private static func decodeEvent(frame: Whoop4Frame) -> Whoop4Packet {
+        if frame.cmd == 3, frame.payload.count >= 12 {
+            let tenths = readUInt16LE(frame.payload, at: 10)
+            if (1...1_050).contains(tenths) {
+                return .batteryLevel(percent: min(100.0, Double(tenths) / 10.0))
+            }
+        }
+        return .event(number: frame.cmd, raw: frame.payload)
     }
 
     private static func extractHarvardSerial(from body: Data) -> String? {

@@ -59,10 +59,10 @@ final class CoachAdviceTests: XCTestCase {
 
     func testStrainAgainstTheTarget() {
         XCTAssertEqual(strapDay(strain: 18).kind, .overTarget)
-        XCTAssertEqual(strapDay(strain: 17).kind, .targetReached)
-        XCTAssertEqual(strapDay(strain: 13.5).kind, .targetReached)
-        XCTAssertEqual(strapDay(strain: 11.2).kind, .underTarget)
-        XCTAssertEqual(strapDay(strain: 11.2, hour: 22).kind, .lateUnderTarget)
+        XCTAssertEqual(strapDay(strain: 14).kind, .targetReached)
+        XCTAssertEqual(strapDay(strain: 11).kind, .targetReached)
+        XCTAssertEqual(strapDay(strain: 9.5).kind, .underTarget)
+        XCTAssertEqual(strapDay(strain: 9.5, hour: 22).kind, .lateUnderTarget)
     }
 
     func testRecoveryWithoutStrainYet() {
