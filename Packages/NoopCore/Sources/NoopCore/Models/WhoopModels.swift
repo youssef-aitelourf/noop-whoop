@@ -985,6 +985,9 @@ public struct BleSensorSample: Codable, Sendable, Equatable, Identifiable {
     public let heartRate: Int // bpm
     public let rrIntervalsMs: [Int] // beat-to-beat intervals in milliseconds
     public let accelMagnitudeG: Double? // gravity-normalized magnitude (~1.0 at rest)
+    public let accelX: Double? // 3D gravity X axis (g)
+    public let accelY: Double? // 3D gravity Y axis (g)
+    public let accelZ: Double? // 3D gravity Z axis (g)
     public let skinContact: Bool
     public let skinTempRaw: Int?
     public let spo2RawRed: Int?
@@ -997,6 +1000,9 @@ public struct BleSensorSample: Codable, Sendable, Equatable, Identifiable {
         heartRate: Int,
         rrIntervalsMs: [Int] = [],
         accelMagnitudeG: Double? = nil,
+        accelX: Double? = nil,
+        accelY: Double? = nil,
+        accelZ: Double? = nil,
         skinContact: Bool = true,
         skinTempRaw: Int? = nil,
         spo2RawRed: Int? = nil,
@@ -1008,6 +1014,9 @@ public struct BleSensorSample: Codable, Sendable, Equatable, Identifiable {
         self.heartRate = heartRate
         self.rrIntervalsMs = rrIntervalsMs
         self.accelMagnitudeG = accelMagnitudeG
+        self.accelX = accelX
+        self.accelY = accelY
+        self.accelZ = accelZ
         self.skinContact = skinContact
         self.skinTempRaw = skinTempRaw
         self.spo2RawRed = spo2RawRed

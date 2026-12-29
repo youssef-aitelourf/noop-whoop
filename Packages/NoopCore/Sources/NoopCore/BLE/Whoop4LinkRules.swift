@@ -47,7 +47,8 @@ public extension BleSensorSample {
         guard timestamp != self.timestamp else { return self }
         return BleSensorSample(
             timestamp: timestamp, heartRate: heartRate, rrIntervalsMs: rrIntervalsMs,
-            accelMagnitudeG: accelMagnitudeG, skinContact: skinContact, skinTempRaw: skinTempRaw,
+            accelMagnitudeG: accelMagnitudeG, accelX: accelX, accelY: accelY, accelZ: accelZ,
+            skinContact: skinContact, skinTempRaw: skinTempRaw,
             spo2RawRed: spo2RawRed, spo2RawIr: spo2RawIr, respirationRaw: respirationRaw, source: source
         )
     }

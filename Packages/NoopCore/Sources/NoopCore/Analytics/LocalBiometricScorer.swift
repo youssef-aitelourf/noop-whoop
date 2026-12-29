@@ -189,12 +189,32 @@ public enum LocalBiometricScorer {
                 !consumedSleepRanges.contains(where: { $0.contains(sample.timestamp) })
             }
 
-            if let detected = detectPrimarySleep(
-                in: nocturnalCandidates,
-                dayStartUnix: dayStartUnix,
-                maxUserHR: maxUserHR,
-                typicalStepSec: typicalStepSec
-            ) {
+            let detected: DetectedSleepResult?
+            if SleepStagerV2Port.hasSufficient3DGravity(nocturnalCandidates) {
+                detected = SleepStagerV2Port.detectPrimarySleep(
+                    in: nocturnalCandidates,
+                    dayStartUnix: dayStartUnix,
+                    maxUserHR: maxUserHR
+                ).map { v2 in
+                    DetectedSleepResult(
+                        startUnix: v2.startUnix,
+                        endUnix: v2.endUnix,
+                        stageSummary: v2.stageSummary,
+                        stageSegments: v2.stageSegments,
+                        restingHeartRate: v2.restingHeartRate,
+                        rmssdMilli: v2.rmssdMilli
+                    )
+                }
+            } else {
+                detected = detectPrimarySleep(
+                    in: nocturnalCandidates,
+                    dayStartUnix: dayStartUnix,
+                    maxUserHR: maxUserHR,
+                    typicalStepSec: typicalStepSec
+                )
+            }
+
+            if let detected {
                 detectedSleepByDayIndex[dayIdx] = detected
                 consumedSleepRanges.append(detected.startUnix...detected.endUnix)
             }
@@ -381,12 +401,14 @@ public enum LocalBiometricScorer {
                 }
             }
 
-            // 4. Sustained Workout Bouts (HR >= 62% HRmax for >= 10 minutes)
+            // 4. Sustained Workout Bouts (Hybrid 3D gravity + HR when 3D axes present, HR-only fallback otherwise)
+            let dayRHR = detectedSleep?.restingHeartRate ?? 56.0
             let dayWorkouts = detectWorkouts(
                 in: wakingDaySamples,
                 dateStr: dateStr,
                 userId: profile.userId,
                 maxUserHR: maxUserHR,
+                restingHR: dayRHR,
                 energy: energy,
                 typicalStepSec: typicalStepSec,
                 timeZone: timeZone,
@@ -408,6 +430,7 @@ public enum LocalBiometricScorer {
                 wakingSamples: wakingDaySamples,
                 dayWorkouts: dayWorkouts,
                 maxUserHR: maxUserHR,
+                restingHR: dayRHR,
                 energy: energy,
                 // Today only counts up to now, as in the estimate without a strap.
                 daySeconds: max(0, min(nextDayStart, referenceDate).timeIntervalSince(dayStart)),
@@ -811,73 +834,159 @@ public enum LocalBiometricScorer {
         return roundTo(clamped, places: 0)
     }
 
-    // MARK: - Sustained Workout Detection (HR >= 62% HRmax for >= 10 min)
+    // MARK: - Sustained Workout Detection (Hybrid 3D Gravity + HR, with 1D HR fallback)
 
     private static func detectWorkouts(
         in samples: [BleSensorSample],
         dateStr: String,
         userId: Int,
         maxUserHR: Int,
+        restingHR: Double,
         energy: HeartRateEnergy?,
         typicalStepSec: Double,
         timeZone: TimeZone,
         timezoneOffset: String
     ) -> [WhoopWorkout] {
         guard samples.count >= 2 else { return [] }
-        let thresholdHR = Double(maxUserHR) * 0.62
+
+        let count3D = samples.reduce(0) { acc, s in
+            acc + ((s.accelX != nil && s.accelY != nil && s.accelZ != nil) ? 1 : 0)
+        }
+        let useHybrid3D = count3D >= 60 && Double(count3D) >= Double(samples.count) * 0.5
+
         let minBoutSeconds = 600.0 // 10 minutes
-        // Allow strength-training rest dips between sets up to 5 minutes (300 s) without splitting the workout.
-        let maxRecoveryDipSeconds: Int64 = 300
-        let maxStreamGapSeconds: Int64 = 300
+        var bouts: [(samples: [BleSensorSample], meanGD: Double?, pctZ1: Double?)] = []
 
-        var bouts: [[BleSensorSample]] = []
-        var idx = 0
+        if useHybrid3D {
+            // Audited hybrid detector: 1-min buckets with 3D gravity delta, calibrated above sedentary office noise.
+            let maxHRD = Double(maxUserHR)
+            let activeHRFloor = max(restingHR + 35.0, 0.55 * maxHRD)
+            let highHRNoMotion = 0.65 * maxHRD
+            let bridgeHRFloor = max(restingHR + 30.0, 0.50 * maxHRD)
 
-        while idx < samples.count {
-            guard Double(samples[idx].heartRate) >= thresholdHR else {
-                idx += 1
-                continue
+            struct MinBucket {
+                let minuteTs: Int64
+                let samples: [BleSensorSample]
+                let meanHR: Double
+                let maxHR: Int
+                let meanGD: Double
+                let active: Bool
+                let bridgeable: Bool
             }
 
-            var endIdx = idx
-            var lastAboveIdx = idx
-            var cursor = idx + 1
+            var byMin: [Int64: (samples: [BleSensorSample], gds: [Double])] = [:]
+            var prevG: (Double, Double, Double)?
+            var prevTs: Int64?
+            for s in samples {
+                var gd = 0.0
+                if let x = s.accelX, let y = s.accelY, let z = s.accelZ, x.isFinite, y.isFinite, z.isFinite {
+                    if let (px, py, pz) = prevG, let pt = prevTs, s.timestamp - pt <= 5 {
+                        let dx = x - px, dy = y - py, dz = z - pz
+                        gd = (dx * dx + dy * dy + dz * dz).squareRoot()
+                    }
+                    prevG = (x, y, z)
+                    prevTs = s.timestamp
+                }
+                let key = (s.timestamp / 60) * 60
+                byMin[key, default: ([], [])].samples.append(s)
+                byMin[key, default: ([], [])].gds.append(gd)
+            }
 
-            while cursor < samples.count {
-                let gap = samples[cursor].timestamp - samples[cursor - 1].timestamp
-                if gap > maxStreamGapSeconds {
-                    break
+            let mins: [MinBucket] = byMin.keys.sorted().map { key in
+                let entry = byMin[key]!
+                let mHR = Double(entry.samples.reduce(0) { $0 + $1.heartRate }) / Double(entry.samples.count)
+                let mxHR = entry.samples.map(\.heartRate).max() ?? 0
+                let mGD = entry.gds.reduce(0.0, +) / Double(max(1, entry.gds.count))
+                let isActive = (mHR >= activeHRFloor && mGD >= 0.10) || (mHR >= highHRNoMotion)
+                let isBridge = (mHR >= bridgeHRFloor && mGD >= 0.06) || (mHR >= activeHRFloor)
+                return MinBucket(
+                    minuteTs: key,
+                    samples: entry.samples,
+                    meanHR: mHR,
+                    maxHR: mxHR,
+                    meanGD: mGD,
+                    active: isActive,
+                    bridgeable: isBridge
+                )
+            }
+
+            var i = 0
+            while i < mins.count {
+                guard mins[i].active else { i += 1; continue }
+                var lastActive = i
+                var j = i + 1
+                while j < mins.count {
+                    let gapSec = mins[j].minuteTs - mins[lastActive].minuteTs
+                    if gapSec > 300 { break } // max 5-min rest dip
+                    if mins[j].active {
+                        let nonBridge = mins[(lastActive + 1)..<j].filter { !$0.bridgeable }.count
+                        if nonBridge <= 1 {
+                            lastActive = j
+                        } else {
+                            break
+                        }
+                    }
+                    j += 1
                 }
 
-                if Double(samples[cursor].heartRate) >= thresholdHR {
-                    lastAboveIdx = cursor
-                    endIdx = cursor
-                    cursor += 1
-                } else {
-                    let dipElapsed = samples[cursor].timestamp - samples[lastAboveIdx].timestamp
-                    if dipElapsed <= maxRecoveryDipSeconds {
+                let seg = Array(mins[i...lastActive])
+                let durSec = Double((seg.last!.minuteTs + 60) - seg.first!.minuteTs)
+                let peakHR = seg.map(\.maxHR).max() ?? 0
+                let pctZ1 = Double(seg.filter { $0.meanHR >= activeHRFloor }.count) / Double(seg.count) * 100.0
+                let meanGD = seg.reduce(0.0) { $0 + $1.meanGD } / Double(seg.count)
+                if durSec >= minBoutSeconds && (pctZ1 >= 45.0 || Double(peakHR) >= 0.72 * maxHRD) {
+                    let flat = seg.flatMap(\.samples)
+                    bouts.append((flat, meanGD, pctZ1))
+                }
+                i = lastActive + 1
+            }
+        } else {
+            // 1D fallback for legacy rows without 3D gravity axes
+            let thresholdHR = Double(maxUserHR) * 0.62
+            let maxRecoveryDipSeconds: Int64 = 300
+            let maxStreamGapSeconds: Int64 = 300
+
+            var idx = 0
+            while idx < samples.count {
+                guard Double(samples[idx].heartRate) >= thresholdHR else {
+                    idx += 1
+                    continue
+                }
+                var endIdx = idx
+                var lastAboveIdx = idx
+                var cursor = idx + 1
+                while cursor < samples.count {
+                    let gap = samples[cursor].timestamp - samples[cursor - 1].timestamp
+                    if gap > maxStreamGapSeconds { break }
+                    if Double(samples[cursor].heartRate) >= thresholdHR {
+                        lastAboveIdx = cursor
                         endIdx = cursor
                         cursor += 1
                     } else {
-                        break
+                        let dipElapsed = samples[cursor].timestamp - samples[lastAboveIdx].timestamp
+                        if dipElapsed <= maxRecoveryDipSeconds {
+                            endIdx = cursor
+                            cursor += 1
+                        } else {
+                            break
+                        }
                     }
                 }
-            }
-
-            let boutSlice = Array(samples[idx...lastAboveIdx])
-            if let first = boutSlice.first, let last = boutSlice.last {
-                let step = min(120.0, max(1.0, typicalStepSec))
-                let wallDurationSec = Double(last.timestamp - first.timestamp) + step
-                if wallDurationSec >= minBoutSeconds {
-                    bouts.append(boutSlice)
+                let boutSlice = Array(samples[idx...lastAboveIdx])
+                if let first = boutSlice.first, let last = boutSlice.last {
+                    let step = min(120.0, max(1.0, typicalStepSec))
+                    let wallDurationSec = Double(last.timestamp - first.timestamp) + step
+                    if wallDurationSec >= minBoutSeconds {
+                        bouts.append((boutSlice, nil, nil))
+                    }
                 }
+                idx = max(endIdx + 1, lastAboveIdx + 1)
             }
-
-            idx = max(endIdx + 1, lastAboveIdx + 1)
         }
 
         var detectedWorkouts: [WhoopWorkout] = []
-        for (wIdx, bout) in bouts.enumerated() {
+        for (wIdx, item) in bouts.enumerated() {
+            let bout = item.samples
             guard let first = bout.first, let last = bout.last else { continue }
             let step = min(120.0, max(1.0, typicalStepSec))
             let durationSec = max(minBoutSeconds, Double(last.timestamp - first.timestamp) + step)
@@ -896,18 +1005,36 @@ public enum LocalBiometricScorer {
             let recordedSec = Double(bout.count) * min(effectiveInterval, step * 1.5)
             let pctRecorded = roundTo(clamp((recordedSec / durationSec) * 100.0, min: 50.0, max: 100.0), places: 1)
 
-            let movement = computeMovementIndex(bout)
             let sportId: Int
             let sportName: String
-            if movement >= 0.25 {
-                sportId = 0
-                sportName = "Running"
-            } else if Double(avgHR) >= Double(maxUserHR) * 0.80 {
-                sportId = 96
-                sportName = "HIIT"
+            if let meanGD = item.meanGD {
+                if meanGD >= 0.25 && avgHR >= 135 {
+                    sportId = 0
+                    sportName = "Running"
+                } else if Double(avgHR) >= Double(maxUserHR) * 0.80 {
+                    sportId = 96
+                    sportName = "HIIT"
+                } else if peakHR < 132 {
+                    sportId = 63
+                    sportName = "Walking"
+                } else {
+                    // Keep generic "Activity" (sportId -1) for strength/mixed bouts so SessionHistory
+                    // lets user-logged Strength workouts preserve their exact sport and duration.
+                    sportId = -1
+                    sportName = "Activity"
+                }
             } else {
-                sportId = -1
-                sportName = "Activity"
+                let movement = computeMovementIndex(bout)
+                if movement >= 0.25 {
+                    sportId = 0
+                    sportName = "Running"
+                } else if Double(avgHR) >= Double(maxUserHR) * 0.80 {
+                    sportId = 96
+                    sportName = "HIIT"
+                } else {
+                    sportId = -1
+                    sportName = "Activity"
+                }
             }
 
             let startDate = Date(timeIntervalSince1970: TimeInterval(first.timestamp))
@@ -949,6 +1076,7 @@ public enum LocalBiometricScorer {
         wakingSamples: [BleSensorSample],
         dayWorkouts: [WhoopWorkout],
         maxUserHR: Int,
+        restingHR: Double,
         energy: HeartRateEnergy?,
         daySeconds: Double,
         typicalStepSec: Double
@@ -989,7 +1117,12 @@ public enum LocalBiometricScorer {
             }
         }
 
-        var strain = roundTo(mapImpulseToWhoopStrain(totalImpulse), places: 1)
+        let banisterStrain = BanisterStrain.computeWhoopScale(
+            samples: cycleSamples,
+            maxHeartRate: maxHR,
+            restingHeartRate: restingHR
+        )
+        var strain = banisterStrain ?? roundTo(mapImpulseToWhoopStrain(totalImpulse), places: 1)
         if let maxWorkoutStrain = dayWorkouts.compactMap({ $0.score?.strain }).max() {
             strain = max(strain, maxWorkoutStrain)
         }

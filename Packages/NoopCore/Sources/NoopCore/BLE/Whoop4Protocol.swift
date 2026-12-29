@@ -677,16 +677,28 @@ public enum Whoop4Decoder {
         }
 
         let accelG: Double?
+        let accelX: Double?
+        let accelY: Double?
+        let accelZ: Double?
         if hasSensorBlock, innerEnd >= 52 {
             let gx = Double(readFloat32LE(raw, at: 40))
             let gy = Double(readFloat32LE(raw, at: 44))
             let gz = Double(readFloat32LE(raw, at: 48))
             if gx.isFinite && gy.isFinite && gz.isFinite {
+                accelX = gx
+                accelY = gy
+                accelZ = gz
                 accelG = (gx * gx + gy * gy + gz * gz).squareRoot()
             } else {
+                accelX = nil
+                accelY = nil
+                accelZ = nil
                 accelG = nil
             }
         } else {
+            accelX = nil
+            accelY = nil
+            accelZ = nil
             accelG = nil
         }
 
@@ -701,6 +713,9 @@ public enum Whoop4Decoder {
             heartRate: hr,
             rrIntervalsMs: rrs,
             accelMagnitudeG: accelG,
+            accelX: accelX,
+            accelY: accelY,
+            accelZ: accelZ,
             skinContact: skinContact,
             skinTempRaw: skinTempRaw,
             spo2RawRed: spo2RawRed,
@@ -719,7 +734,15 @@ public enum Whoop4Decoder {
         let magnitude = axes.reduce(0) { $0 + $1 * $1 }.squareRoot()
         guard (0.5...1.5).contains(magnitude) else { return .unreadableHistory(version: 25) }
         return .historicalRecord(
-            BleSensorSample(timestamp: unix, heartRate: 0, accelMagnitudeG: magnitude, source: .historical)
+            BleSensorSample(
+                timestamp: unix,
+                heartRate: 0,
+                accelMagnitudeG: magnitude,
+                accelX: axes[0],
+                accelY: axes[1],
+                accelZ: axes[2],
+                source: .historical
+            )
         )
     }
 
