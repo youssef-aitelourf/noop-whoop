@@ -32,7 +32,7 @@ struct ActivityView: View {
                 .animation(reduceMotion ? nil : .snappy, value: appState.selectedDay.date)
             }
             .refreshable { await appState.refreshAll() }
-            .background(NoopTheme.background.ignoresSafeArea())
+            .background(DayMomentBackground())
             .navigationTitle("Activité")
             .toolbarTitleDisplayMode(.inlineLarge)
             .sessionEditorSheet($editing)

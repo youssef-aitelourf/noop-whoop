@@ -16,6 +16,7 @@ struct StrapConnectionCard: View {
         VStack(alignment: .leading, spacing: NoopTheme.Space.m) {
             liveStrapHeader
             primaryControls
+            serverUploadControl
             sqliteBufferStats
             pairingDisclosure
             bleLogDisclosure
@@ -286,6 +287,44 @@ struct StrapConnectionCard: View {
                 appState.forgetStrap()
             }
             .buttonStyle(.noopDestructive)
+        }
+    }
+
+    private var serverUploadControl: some View {
+        let raw = appState.rawData
+        let pending = raw.waitingLight.files + raw.waitingHeavy.files
+        let connected = appState.nutrition.isConnected
+        return VStack(alignment: .leading, spacing: NoopTheme.Space.xxs) {
+            Button {
+                Task { await raw.sendNow() }
+            } label: {
+                HStack(spacing: NoopTheme.Space.xs) {
+                    if raw.isSending {
+                        ProgressView()
+                            .controlSize(.small)
+                    } else {
+                        Image(systemName: "icloud.and.arrow.up")
+                    }
+                    Text("Envoyer les données au serveur")
+                    if pending > 0 {
+                        Text(verbatim: "(\(pending))")
+                            .monospacedDigit()
+                            .foregroundStyle(NoopTheme.textSecondary)
+                    }
+                }
+            }
+            .buttonStyle(.noopSecondary)
+            .disabled(raw.isSending || !connected)
+
+            if !connected {
+                Text("Connecte ton compte Noop dans Réglages pour envoyer vers le serveur.")
+                    .font(.caption)
+                    .foregroundStyle(NoopTheme.textSecondary)
+            } else if let sentAt = raw.lastSentAt {
+                Text("Dernier envoi : \(sentAt.formatted(date: .omitted, time: .shortened))")
+                    .font(.caption)
+                    .foregroundStyle(NoopTheme.textSecondary)
+            }
         }
     }
 

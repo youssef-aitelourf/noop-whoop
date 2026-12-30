@@ -63,7 +63,7 @@ struct SleepView: View {
                 }
             }
             .refreshable { await appState.refreshAll() }
-            .background(NoopTheme.background.ignoresSafeArea())
+            .background(DayMomentBackground())
             .navigationTitle("Sommeil")
             .toolbarTitleDisplayMode(.inlineLarge)
             .toolbar {

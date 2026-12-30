@@ -70,6 +70,13 @@ struct SleepNightCard: View {
         if let awake = night.awake {
             LegendItem(name: awake.name, value: NoopTheme.formatDuration(milli: awake.milli), color: awake.color)
         }
+        if night.noDataMilli >= 60_000 {
+            LegendItem(
+                name: String(localized: "Sans données"),
+                value: NoopTheme.formatDuration(milli: night.noDataMilli),
+                color: NoopTheme.textMuted.opacity(0.45)
+            )
+        }
     }
 
     /// One box per phase, one under the other at accessibility sizes.

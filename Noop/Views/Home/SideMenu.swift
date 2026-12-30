@@ -82,9 +82,7 @@ private struct SideMenuPanel: View {
                     Hairline()
                     row("Objectifs", symbol: "target", value: appState.goalValue) { open(.goals) }
                     Hairline()
-                    row("Bracelet", symbol: "applewatch", value: appState.strapStatus.state.label) { open(.strap) }
-                    Hairline()
-                    row("Apple Santé", symbol: "heart.text.square", value: appState.healthKitValue) { open(.health) }
+                    row("Bracelet", symbol: "wave.3.right", value: appState.strapStatus.state.label) { open(.strap) }
                     Hairline()
                     row("Langue", symbol: "globe", value: LanguagePreference.stored.title) { open(.language) }
                     Spacer(minLength: NoopTheme.Space.xl)

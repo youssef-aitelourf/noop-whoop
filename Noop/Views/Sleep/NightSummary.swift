@@ -16,6 +16,8 @@ struct NightSummary {
     /// Deep, dream and light sleep, those that are known.
     let phases: [Phase]
     let awake: Phase?
+    /// Off-wrist / missing telemetry duration during the nocturnal sleep span.
+    let noDataMilli: Int
 
     init?(day: DaySummary, phone: PhoneHealthDay?) {
         let deep: Int?
@@ -28,12 +30,14 @@ struct NightSummary {
             rem = stages.totalRemSleepTimeMilli
             light = stages.totalLightSleepTimeMilli
             awakeMilli = stages.totalAwakeTimeMilli
+            noDataMilli = stages.totalNoDataTimeMilli
         } else if let phone, let asleep = phone.asleepMinutes {
             asleepMilli = Self.milli(asleep)
             deep = phone.deepMinutes.map(Self.milli)
             rem = phone.remMinutes.map(Self.milli)
             light = phone.coreMinutes.map(Self.milli)
             awakeMilli = phone.awakeMinutes.map(Self.milli)
+            noDataMilli = 0
         } else {
             return nil
         }

@@ -61,7 +61,7 @@ struct NutritionView: View {
                 await load()
             }
             .safeAreaInset(edge: .bottom) { bottomBar }
-            .background(NoopTheme.background.ignoresSafeArea())
+            .background(DayMomentBackground())
             .navigationTitle("Nutrition")
             .toolbarTitleDisplayMode(.inlineLarge)
         }

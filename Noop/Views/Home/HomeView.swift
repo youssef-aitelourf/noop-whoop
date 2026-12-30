@@ -11,10 +11,7 @@ struct HomeView: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: NoopTheme.Space.m) {
-                    VStack(spacing: 0) {
-                        SharedDaySwitcher()
-                        VitalsSourceLine()
-                    }
+                    VitalsSourceLine()
                     if options.simplifiedHome {
                         SimplifiedHome()
                     } else {
@@ -28,19 +25,21 @@ struct HomeView: View {
             }
             .scrollBounceBehavior(.basedOnSize)
             .refreshable { await appState.refreshAll() }
-            .background(NoopTheme.background.ignoresSafeArea())
-            .navigationTitle("Accueil")
+            .background(DayMomentBackground())
+            .navigationTitle("")
             .toolbarTitleDisplayMode(.inline)
             .toolbar {
                 SideMenuToolbarItem()
-                HomeTitleToolbarItem()
+                ToolbarItem(placement: .principal) {
+                    ToolbarDaySwitcher()
+                }
                 StrapBatteryToolbarItem()
             }
         }
     }
 }
 
-/// Compact strap battery pill in the top bar; hidden when no battery reading is known.
+/// Minimal strap battery indicator in the top-right bar; hidden when no battery reading is known.
 private struct StrapBatteryToolbarItem: ToolbarContent {
     @Environment(AppState.self) private var appState
     @State private var showStrap = false
@@ -52,16 +51,17 @@ private struct StrapBatteryToolbarItem: ToolbarContent {
                 Button {
                     showStrap = true
                 } label: {
-                    HStack(spacing: 4) {
+                    HStack(spacing: 3) {
                         Image(systemName: symbol(for: value))
-                            .foregroundStyle(NoopTheme.textPrimary)
-                        Text("\(value) %")
-                            .font(.footnote.weight(.semibold).monospacedDigit())
-                            .foregroundStyle(NoopTheme.textPrimary)
+                            .font(.caption2.weight(.semibold))
+                            .foregroundStyle(tint(for: value))
+                        Text("\(value)%")
+                            .font(.caption2.weight(.semibold).monospacedDigit())
+                            .foregroundStyle(NoopTheme.textSecondary)
                     }
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 4)
-                    .background(NoopTheme.cardElevated, in: Capsule())
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 3)
+                    .background(NoopTheme.cardElevated.opacity(0.75), in: Capsule())
                 }
                 .buttonStyle(.pressable)
                 .accessibilityLabel("Batterie du bracelet \(value) pour cent")
@@ -73,6 +73,14 @@ private struct StrapBatteryToolbarItem: ToolbarContent {
         }
     }
 
+    private func tint(for percent: Int) -> Color {
+        switch percent {
+        case ...15: NoopTheme.Tints.recoveryLow.ink
+        case 16...30: NoopTheme.Tints.recoveryMedium.ink
+        default: NoopTheme.textPrimary
+        }
+    }
+
     private func symbol(for percent: Int) -> String {
         switch percent {
         case 90...: "battery.100percent"
@@ -81,28 +89,6 @@ private struct StrapBatteryToolbarItem: ToolbarContent {
         case 15..<40: "battery.25percent"
         default: "battery.0percent"
         }
-    }
-}
-
-/// The large title beside the menu button: the system one would push that button to the right.
-private struct HomeTitleToolbarItem: ToolbarContent {
-    var body: some ToolbarContent {
-        if #available(iOS 26, *) {
-            ToolbarItem(placement: .topBarLeading) { title }
-                .sharedBackgroundVisibility(.hidden)
-        } else {
-            ToolbarItem(placement: .topBarLeading) { title }
-        }
-        // Stands for the small title in the middle.
-        ToolbarItem(placement: .principal) { Text(verbatim: "").accessibilityHidden(true) }
-    }
-
-    private var title: some View {
-        Text("Accueil")
-            .font(.largeTitle.weight(.bold))
-            .foregroundStyle(NoopTheme.textPrimary)
-            .fixedSize()
-            .accessibilityAddTraits(.isHeader)
     }
 }
 

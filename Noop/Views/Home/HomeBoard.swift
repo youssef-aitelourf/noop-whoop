@@ -9,11 +9,20 @@ struct HomeBoard: View {
 
     var body: some View {
         let oneColumn = dynamicTypeSize.isAccessibilitySize
+        let hasStrapData = appState.showsExamples || appState.hasWhoopData
+        let showsRings = HomeBoardFilter.showsThreeScoresRow(hasStrapData: hasStrapData, oneColumn: oneColumn)
+        let filteredCards = HomeBoardFilter.cardsForGrid(
+            appState.homeCards, resized: appState.resizedCards,
+            hasStrapData: hasStrapData, oneColumn: oneColumn
+        )
         let rows = HomeItem.rows(
-            appState.homeCards, resized: appState.resizedCards, oneColumn: oneColumn,
-            hasStrapData: appState.showsExamples || appState.hasWhoopData
+            filteredCards, resized: appState.resizedCards, oneColumn: oneColumn,
+            hasStrapData: hasStrapData
         )
         VStack(spacing: NoopTheme.Space.m) {
+            if showsRings {
+                ThreeScoresRow(date: appState.selectedDay.date)
+            }
             ForEach(rows, id: \.self) { row in
                 let isHalf = !oneColumn && !row[0].isFullWidth(resized: appState.resizedCards)
                 HStack(spacing: NoopTheme.Space.m) {
