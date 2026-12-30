@@ -121,7 +121,15 @@ public struct WhoopRecoveryScore: Codable, Sendable, Equatable {
     /// Nil when the strap gave too few beat intervals: never estimated.
     public let hrvRmssdMilli: Double?
     public let spo2Percentage: Double?
+    /// True when `spo2Percentage` comes from an unvalidated strap candidate field (e.g. WHOOP 4.0 v24 @86).
+    /// Candidate estimates are display-only and MUST NOT drive health alerts or illness triggers.
+    public let spo2IsCandidateEstimate: Bool
     public let skinTempCelsius: Double?
+
+    /// Returns `spo2Percentage` only when backed by a validated source (never for unvalidated candidates).
+    public var validatedSpo2Percentage: Double? {
+        spo2IsCandidateEstimate ? nil : spo2Percentage
+    }
 
     enum CodingKeys: String, CodingKey {
         case userCalibrating = "user_calibrating"
@@ -129,6 +137,7 @@ public struct WhoopRecoveryScore: Codable, Sendable, Equatable {
         case restingHeartRate = "resting_heart_rate"
         case hrvRmssdMilli = "hrv_rmssd_milli"
         case spo2Percentage = "spo2_percentage"
+        case spo2IsCandidateEstimate = "spo2_is_candidate_estimate"
         case skinTempCelsius = "skin_temp_celsius"
     }
 
@@ -138,14 +147,27 @@ public struct WhoopRecoveryScore: Codable, Sendable, Equatable {
         restingHeartRate: Double,
         hrvRmssdMilli: Double?,
         spo2Percentage: Double?,
-        skinTempCelsius: Double?
+        skinTempCelsius: Double?,
+        spo2IsCandidateEstimate: Bool = false
     ) {
         self.userCalibrating = userCalibrating
         self.recoveryScore = recoveryScore
         self.restingHeartRate = restingHeartRate
         self.hrvRmssdMilli = hrvRmssdMilli
         self.spo2Percentage = spo2Percentage
+        self.spo2IsCandidateEstimate = spo2IsCandidateEstimate
         self.skinTempCelsius = skinTempCelsius
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.userCalibrating = try c.decode(Bool.self, forKey: .userCalibrating)
+        self.recoveryScore = try c.decode(Double.self, forKey: .recoveryScore)
+        self.restingHeartRate = try c.decode(Double.self, forKey: .restingHeartRate)
+        self.hrvRmssdMilli = try c.decodeIfPresent(Double.self, forKey: .hrvRmssdMilli)
+        self.spo2Percentage = try c.decodeIfPresent(Double.self, forKey: .spo2Percentage)
+        self.spo2IsCandidateEstimate = try c.decodeIfPresent(Bool.self, forKey: .spo2IsCandidateEstimate) ?? false
+        self.skinTempCelsius = try c.decodeIfPresent(Double.self, forKey: .skinTempCelsius)
     }
 }
 
@@ -990,8 +1012,14 @@ public struct BleSensorSample: Codable, Sendable, Equatable, Identifiable {
     public let accelZ: Double? // 3D gravity Z axis (g)
     public let skinContact: Bool
     public let skinTempRaw: Int?
+    /// WHOOP 4.0 v24 frame[76] (u16 LE): likely skin temperature in tenths of °C (0.1 °C, no anchor).
+    /// Source: OpenStrap/protocol#90 & ryanbr/noop#2945.
+    public let skinTempV24DeciC: Int?
     public let spo2RawRed: Int?
     public let spo2RawIr: Int?
+    /// WHOOP 4.0 v24 frame[86] (u8): candidate strap-computed SpO2 % (70...100), duty-cycled ~30 s / ~19 min
+    /// only while optical slots 2/3 are active. Source: OpenStrap/protocol#90 & ryanbr/noop#2945.
+    public let spo2CandidatePct: Int?
     public let respirationRaw: Int?
     public let source: BleSampleSource
 
@@ -1005,8 +1033,10 @@ public struct BleSensorSample: Codable, Sendable, Equatable, Identifiable {
         accelZ: Double? = nil,
         skinContact: Bool = true,
         skinTempRaw: Int? = nil,
+        skinTempV24DeciC: Int? = nil,
         spo2RawRed: Int? = nil,
         spo2RawIr: Int? = nil,
+        spo2CandidatePct: Int? = nil,
         respirationRaw: Int? = nil,
         source: BleSampleSource = .realtime
     ) {
@@ -1019,8 +1049,10 @@ public struct BleSensorSample: Codable, Sendable, Equatable, Identifiable {
         self.accelZ = accelZ
         self.skinContact = skinContact
         self.skinTempRaw = skinTempRaw
+        self.skinTempV24DeciC = skinTempV24DeciC
         self.spo2RawRed = spo2RawRed
         self.spo2RawIr = spo2RawIr
+        self.spo2CandidatePct = spo2CandidatePct
         self.respirationRaw = respirationRaw
         self.source = source
     }

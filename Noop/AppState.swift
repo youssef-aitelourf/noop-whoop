@@ -611,16 +611,14 @@ final class AppState {
         case .calories: return .notCalculated
         case .skinTemp, .hrv, .rhr, .spo2, .respiratory:
             let day = whoopDay(on: date)
-            if tile == .spo2, snapshot.mode == .bluetooth,
-               (hasWhoopData || day?.recovery?.score != nil || day?.sleep?.score != nil) {
-                return .uncalibratedOnStrap
-            }
-            if tile == .hrv, day?.recovery?.score != nil { return .notMeasured }
-            if (tile == .skinTemp || tile == .respiratory), snapshot.mode == .bluetooth,
-               (day?.sleep?.score != nil || day?.recovery?.score != nil) {
-                return .notMeasured
-            }
             let isPending = day?.recovery?.scoreState == .pendingScore || day?.sleep?.scoreState == .pendingScore
+            if tile == .hrv, day?.recovery?.score != nil { return .notMeasured }
+            if (tile == .skinTemp || tile == .respiratory || tile == .spo2), snapshot.mode == .bluetooth {
+                if isPending { return .notCalculated }
+                if hasWhoopData || day?.sleep?.score != nil || day?.recovery?.score != nil {
+                    return .notMeasured
+                }
+            }
             return showsExamples || isPending ? .notCalculated : healthReason(healthKit.readsVitals)
         }
     }

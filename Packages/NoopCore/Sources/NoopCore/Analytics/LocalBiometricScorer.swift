@@ -288,6 +288,11 @@ public enum LocalBiometricScorer {
                     endUnix: detected.endUnix,
                     anchorRaw: skinTempAnchor
                 )
+                let nocturnalSpo2 = Whoop4SpO2Estimator.estimateNocturnalPct(
+                    from: cleaned,
+                    startUnix: detected.startUnix,
+                    endUnix: detected.endUnix
+                )
 
                 let builtSleep = WhoopSleep(
                     id: sleepId,
@@ -352,8 +357,9 @@ public enum LocalBiometricScorer {
                         recoveryScore: recoveryPct,
                         restingHeartRate: roundTo(detected.restingHeartRate, places: 0),
                         hrvRmssdMilli: detected.rmssdMilli.map { roundTo($0, places: 1) },
-                        spo2Percentage: nil,
-                        skinTempCelsius: nocturnalSkinTemp
+                        spo2Percentage: nocturnalSpo2,
+                        skinTempCelsius: nocturnalSkinTemp,
+                        spo2IsCandidateEstimate: nocturnalSpo2 != nil
                     )
                 )
                 recoveries.append(builtRecovery)

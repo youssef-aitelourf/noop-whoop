@@ -217,7 +217,11 @@ public struct NoopCoachService: Sendable {
         let recScoreText = day.recovery?.score.map { "\(Int($0.recoveryScore.rounded()))%" } ?? coreText("En attente")
         let hrvText = day.recovery?.score?.hrvRmssdMilli.map { String(format: "%.1f ms", $0) } ?? "N/A"
         let rhrText = day.recovery?.score.map { "\(Int($0.restingHeartRate.rounded())) bpm" } ?? "N/A"
-        let spo2Text = day.recovery?.score?.spo2Percentage.map { String(format: "%.1f%%", $0) } ?? "N/A"
+        let spo2Text: String = {
+            guard let score = day.recovery?.score, let spo2 = score.spo2Percentage else { return "N/A" }
+            let base = String(format: "%.1f%%", spo2)
+            return score.spo2IsCandidateEstimate ? "\(base) (est. bracelet non validée)" : base
+        }()
         let skinText = day.recovery?.score?.skinTempCelsius.map { String(format: "%.2f °C", $0) } ?? "N/A"
         let strainText = day.cycle?.score.map { String(format: "%.1f / 21", $0.strain) } ?? "0.0 / 21"
 

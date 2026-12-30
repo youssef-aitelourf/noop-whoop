@@ -299,7 +299,7 @@ public enum NoopAnalyticsEngine {
         let strains = cycleScores.map(\.strain)
         let hrvs = recScores.compactMap(\.hrvRmssdMilli)
         let rhrs = recScores.map(\.restingHeartRate)
-        let spo2s = recScores.compactMap(\.spo2Percentage)
+        let spo2s = recScores.compactMap(\.validatedSpo2Percentage)
         let skinTemps = recScores.compactMap(\.skinTempCelsius)
         let sleepPerfs = sleepScores.map(\.sleepPerformancePercentage)
         let sleepHours = sleepScores.map { Double($0.stageSummary.totalAsleepMilli) / 3_600_000.0 }
@@ -423,8 +423,8 @@ public enum NoopAnalyticsEngine {
             ))
         }
 
-        // 4. Blood Oxygen (SpO2)
-        if let spo2Value = latestRec?.spo2Percentage {
+        // 4. Blood Oxygen (SpO2) — validated sources only; never alert on unvalidated strap candidates
+        if let spo2Value = latestRec?.validatedSpo2Percentage {
             let spo2Base = baselines.avgSpo2 > 0 ? baselines.avgSpo2 : spo2Value
             let spo2Min = roundTo(max(95.0, spo2Base - 1.8), places: 1)
             let spo2Max = 100.0

@@ -48,8 +48,9 @@ public extension BleSensorSample {
         return BleSensorSample(
             timestamp: timestamp, heartRate: heartRate, rrIntervalsMs: rrIntervalsMs,
             accelMagnitudeG: accelMagnitudeG, accelX: accelX, accelY: accelY, accelZ: accelZ,
-            skinContact: skinContact, skinTempRaw: skinTempRaw,
-            spo2RawRed: spo2RawRed, spo2RawIr: spo2RawIr, respirationRaw: respirationRaw, source: source
+            skinContact: skinContact, skinTempRaw: skinTempRaw, skinTempV24DeciC: skinTempV24DeciC,
+            spo2RawRed: spo2RawRed, spo2RawIr: spo2RawIr, spo2CandidatePct: spo2CandidatePct,
+            respirationRaw: respirationRaw, source: source
         )
     }
 }

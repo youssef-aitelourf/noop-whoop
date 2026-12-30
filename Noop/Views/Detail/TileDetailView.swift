@@ -34,6 +34,8 @@ struct TileDetailView: View {
                     BiometricDetailRangeSection(kind: .skinTemp)
                 case .respiratory:
                     BiometricDetailRangeSection(kind: .respiratory)
+                case .spo2:
+                    BiometricDetailRangeSection(kind: .spo2)
                 default:
                     EmptyView()
                 }

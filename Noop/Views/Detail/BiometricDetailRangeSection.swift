@@ -8,12 +8,14 @@ struct BiometricDetailRangeSection: View {
         case hrv
         case skinTemp
         case respiratory
+        case spo2
 
         var title: String {
             switch self {
             case .hrv: String(localized: "Évolution détaillée (VFC)")
             case .skinTemp: String(localized: "Évolution détaillée (Température)")
             case .respiratory: String(localized: "Évolution détaillée (Respiration)")
+            case .spo2: String(localized: "Évolution détaillée (SpO₂)")
             }
         }
 
@@ -22,6 +24,7 @@ struct BiometricDetailRangeSection: View {
             case .hrv: "ms"
             case .skinTemp: "°C"
             case .respiratory: "rpm"
+            case .spo2: "%"
             }
         }
 
@@ -30,14 +33,27 @@ struct BiometricDetailRangeSection: View {
             case .hrv: NoopTheme.recoveryGreen
             case .skinTemp: NoopTheme.recoveryYellow
             case .respiratory: NoopTheme.strainCyan
+            case .spo2: NoopTheme.strainCyan
+            }
+        }
+
+        var sourceFootnote: String? {
+            switch self {
+            case .spo2:
+                String(localized: "Estimation bracelet WHOOP 4.0 (rafales ~30 s toutes les ~19 min, non validé cliniquement).")
+            case .skinTemp:
+                String(localized: "Capteur cutané WHOOP 4.0 (v24 @76, 0,1 °C, non validé cliniquement).")
+            case .hrv, .respiratory:
+                nil
             }
         }
 
         func formatValue(_ value: Double) -> String {
             switch self {
             case .hrv: "\(Int(value.rounded())) ms"
-            case .skinTemp: String(format: "%.2f °C", value)
+            case .skinTemp: String(format: "%.1f °C", value)
             case .respiratory: String(format: "%.1f rpm", value)
+            case .spo2: String(format: "%.1f %%", value)
             }
         }
     }
@@ -89,6 +105,12 @@ struct BiometricDetailRangeSection: View {
                     .font(.caption2.monospacedDigit())
                     .foregroundStyle(NoopTheme.textSecondary)
                 }
+
+                if let note = kind.sourceFootnote {
+                    Text(note)
+                        .font(.caption2)
+                        .foregroundStyle(NoopTheme.textSecondary)
+                }
             }
         }
         .task(id: window) {
@@ -99,7 +121,11 @@ struct BiometricDetailRangeSection: View {
     private var readout: some View {
         HStack(alignment: .firstTextBaseline, spacing: NoopTheme.Space.xs) {
             if let sel = selectedPoint {
-                let mode = sel.isInstantaneous ? String(localized: "Instantané") : String(localized: "Moyenne")
+                let mode: String = if kind == .spo2 {
+                    String(localized: "Médiane de fenêtre")
+                } else {
+                    sel.isInstantaneous ? String(localized: "Instantané") : String(localized: "Moyenne")
+                }
                 VStack(alignment: .leading, spacing: 2) {
                     Text(verbatim: "\(Self.formatDateTime(sel.timestamp, includeDate: window == .days7)) · \(mode)")
                         .font(.caption.monospacedDigit())
@@ -117,9 +143,11 @@ struct BiometricDetailRangeSection: View {
                 }
                 .accessibilityLabel("Effacer la sélection")
             } else {
-                Text(window.isInstantaneous
-                    ? "Valeurs fines · toucher un point pour lire date et valeur"
-                    : "Moyennes par intervalle · toucher un point pour lire date et valeur")
+                Text(kind == .spo2
+                    ? "Médianes par fenêtre optique · toucher un point pour lire date et valeur"
+                    : (window.isInstantaneous
+                        ? "Valeurs fines · toucher un point pour lire date et valeur"
+                        : "Moyennes par intervalle · toucher un point pour lire date et valeur"))
                     .font(.caption)
                     .foregroundStyle(NoopTheme.textSecondary)
             }
@@ -140,12 +168,11 @@ struct BiometricDetailRangeSection: View {
             case .hrv:
                 return BiometricTimeSeries.hrvRmssd(from: samples, window: selectedWindow, now: now)
             case .skinTemp:
-                let allRecent = NoopSQLiteStore.shared.fetchSamples(daysBack: 14, referenceDate: now)
-                let anchor = Whoop4SkinTempEstimator.deviceAnchorRaw(from: allRecent)
-                    ?? Whoop4SkinTempEstimator.defaultAnchorRaw
-                return Whoop4SkinTempEstimator.series(from: samples, anchorRaw: anchor, window: selectedWindow, now: now)
+                return Whoop4SkinTempEstimator.series(from: samples, window: selectedWindow, now: now)
             case .respiratory:
                 return RespiratoryRateEstimator.series(from: samples, window: selectedWindow, now: now)
+            case .spo2:
+                return Whoop4SpO2Estimator.series(from: samples, window: selectedWindow, now: now)
             }
         }.value
 

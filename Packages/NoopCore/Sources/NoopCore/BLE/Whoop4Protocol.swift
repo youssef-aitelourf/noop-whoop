@@ -719,7 +719,24 @@ public enum Whoop4Decoder {
         let spo2RawRed: Int? = hasSensorBlock && innerEnd >= 70 ? Int(readUInt16LE(raw, at: 68)) : nil
         let spo2RawIr: Int? = hasSensorBlock && innerEnd >= 72 ? Int(readUInt16LE(raw, at: 70)) : nil
         let skinTempRaw: Int? = hasSensorBlock && innerEnd >= 74 ? Int(readUInt16LE(raw, at: 72)) : nil
+        let skinTempV24DeciC: Int? = {
+            guard hasSensorBlock, innerEnd >= 78 else { return nil }
+            let val = Int(readUInt16LE(raw, at: 76))
+            return (100...550).contains(val) ? val : nil
+        }()
         let respirationRaw: Int? = hasSensorBlock && innerEnd >= 82 ? Int(readUInt16LE(raw, at: 80)) : nil
+        // OpenStrap/protocol#90 & ryanbr/noop#2945: frame[86] emits a candidate strap-computed SpO2 %
+        // (70...100) only during ~30 s optical measurement windows (~every 19 min) when slots 2/3
+        // (frame[80], frame[82]) are active (idle values are 0x0c01 / 0x0c02).
+        let spo2CandidatePct: Int? = {
+            guard hasSensorBlock, innerEnd >= 87 else { return nil }
+            let slot2 = readUInt16LE(raw, at: 80)
+            let slot3 = readUInt16LE(raw, at: 82)
+            let slotsActive = (slot2 != 0x0C01 || slot3 != 0x0C02) && (slot2 != 0 || slot3 != 0)
+            guard slotsActive else { return nil }
+            let candidate = Int(raw[base + 86])
+            return (70...100).contains(candidate) ? candidate : nil
+        }()
 
         let sample = BleSensorSample(
             timestamp: unix,
@@ -731,8 +748,10 @@ public enum Whoop4Decoder {
             accelZ: accelZ,
             skinContact: skinContact,
             skinTempRaw: skinTempRaw,
+            skinTempV24DeciC: skinTempV24DeciC,
             spo2RawRed: spo2RawRed,
             spo2RawIr: spo2RawIr,
+            spo2CandidatePct: spo2CandidatePct,
             respirationRaw: respirationRaw,
             source: .historical
         )

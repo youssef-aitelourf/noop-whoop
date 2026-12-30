@@ -154,7 +154,7 @@ public enum CoachTelemetryBuilder {
             nil
         }
 
-        let spo2Pct = day.recovery?.score?.spo2Percentage
+        let spo2Pct = day.recovery?.score?.validatedSpo2Percentage
 
         var illnessTriggers: [String] = []
         if let tempDelta = skinTempDeltaC, tempDelta >= 0.5 {

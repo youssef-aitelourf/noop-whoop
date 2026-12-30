@@ -169,11 +169,13 @@ public final class NoopSQLiteStore: @unchecked Sendable {
             accel_z,
             skin_contact,
             skin_temp_raw,
+            skin_temp_v24_deci_c,
             spo2_red,
             spo2_ir,
+            spo2_candidate_pct,
             resp_raw,
             source
-        ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)
+        ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15)
         ON CONFLICT(timestamp) DO UPDATE SET
             heart_rate = CASE
                 WHEN excluded.heart_rate > 0 THEN excluded.heart_rate
@@ -189,8 +191,10 @@ public final class NoopSQLiteStore: @unchecked Sendable {
             accel_z = COALESCE(excluded.accel_z, ble_samples.accel_z),
             skin_contact = excluded.skin_contact,
             skin_temp_raw = COALESCE(excluded.skin_temp_raw, ble_samples.skin_temp_raw),
+            skin_temp_v24_deci_c = COALESCE(excluded.skin_temp_v24_deci_c, ble_samples.skin_temp_v24_deci_c),
             spo2_red = COALESCE(excluded.spo2_red, ble_samples.spo2_red),
             spo2_ir = COALESCE(excluded.spo2_ir, ble_samples.spo2_ir),
+            spo2_candidate_pct = COALESCE(excluded.spo2_candidate_pct, ble_samples.spo2_candidate_pct),
             resp_raw = COALESCE(excluded.resp_raw, ble_samples.resp_raw),
             source = CASE
                 WHEN excluded.heart_rate = 0 AND ble_samples.heart_rate > 0 THEN ble_samples.source
@@ -248,25 +252,37 @@ public final class NoopSQLiteStore: @unchecked Sendable {
                 sqlite3_bind_null(statement, 9)
             }
 
-            if let spo2Red = sample.spo2RawRed {
-                sqlite3_bind_int64(statement, 10, Int64(spo2Red))
+            if let skinTempV24 = sample.skinTempV24DeciC {
+                sqlite3_bind_int64(statement, 10, Int64(skinTempV24))
             } else {
                 sqlite3_bind_null(statement, 10)
             }
 
-            if let spo2Ir = sample.spo2RawIr {
-                sqlite3_bind_int64(statement, 11, Int64(spo2Ir))
+            if let spo2Red = sample.spo2RawRed {
+                sqlite3_bind_int64(statement, 11, Int64(spo2Red))
             } else {
                 sqlite3_bind_null(statement, 11)
             }
 
-            if let respRaw = sample.respirationRaw {
-                sqlite3_bind_int64(statement, 12, Int64(respRaw))
+            if let spo2Ir = sample.spo2RawIr {
+                sqlite3_bind_int64(statement, 12, Int64(spo2Ir))
             } else {
                 sqlite3_bind_null(statement, 12)
             }
 
-            bindText(sample.source.rawValue, at: 13, in: statement)
+            if let spo2Cand = sample.spo2CandidatePct {
+                sqlite3_bind_int64(statement, 13, Int64(spo2Cand))
+            } else {
+                sqlite3_bind_null(statement, 13)
+            }
+
+            if let respRaw = sample.respirationRaw {
+                sqlite3_bind_int64(statement, 14, Int64(respRaw))
+            } else {
+                sqlite3_bind_null(statement, 14)
+            }
+
+            bindText(sample.source.rawValue, at: 15, in: statement)
 
             let stepCode = sqlite3_step(statement)
             guard stepCode == SQLITE_DONE else {
@@ -304,8 +320,10 @@ public final class NoopSQLiteStore: @unchecked Sendable {
             accel_z,
             skin_contact,
             skin_temp_raw,
+            skin_temp_v24_deci_c,
             spo2_red,
             spo2_ir,
+            spo2_candidate_pct,
             resp_raw,
             source
         FROM ble_samples
@@ -352,19 +370,27 @@ public final class NoopSQLiteStore: @unchecked Sendable {
                 ? nil
                 : Int(sqlite3_column_int64(statement, 8))
 
-            let spo2Red: Int? = sqlite3_column_type(statement, 9) == SQLITE_NULL
+            let skinTempV24: Int? = sqlite3_column_type(statement, 9) == SQLITE_NULL
                 ? nil
                 : Int(sqlite3_column_int64(statement, 9))
 
-            let spo2Ir: Int? = sqlite3_column_type(statement, 10) == SQLITE_NULL
+            let spo2Red: Int? = sqlite3_column_type(statement, 10) == SQLITE_NULL
                 ? nil
                 : Int(sqlite3_column_int64(statement, 10))
 
-            let respRaw: Int? = sqlite3_column_type(statement, 11) == SQLITE_NULL
+            let spo2Ir: Int? = sqlite3_column_type(statement, 11) == SQLITE_NULL
                 ? nil
                 : Int(sqlite3_column_int64(statement, 11))
 
-            let sourceRaw = columnText(statement, index: 12) ?? BleSampleSource.historical.rawValue
+            let spo2Cand: Int? = sqlite3_column_type(statement, 12) == SQLITE_NULL
+                ? nil
+                : Int(sqlite3_column_int64(statement, 12))
+
+            let respRaw: Int? = sqlite3_column_type(statement, 13) == SQLITE_NULL
+                ? nil
+                : Int(sqlite3_column_int64(statement, 13))
+
+            let sourceRaw = columnText(statement, index: 14) ?? BleSampleSource.historical.rawValue
             let source = BleSampleSource(rawValue: sourceRaw) ?? .historical
 
             results.append(
@@ -378,8 +404,10 @@ public final class NoopSQLiteStore: @unchecked Sendable {
                     accelZ: accelZ,
                     skinContact: skinContact,
                     skinTempRaw: skinTempRaw,
+                    skinTempV24DeciC: skinTempV24,
                     spo2RawRed: spo2Red,
                     spo2RawIr: spo2Ir,
+                    spo2CandidatePct: spo2Cand,
                     respirationRaw: respRaw,
                     source: source
                 )
@@ -571,8 +599,10 @@ public final class NoopSQLiteStore: @unchecked Sendable {
             accel_z REAL,
             skin_contact INTEGER NOT NULL,
             skin_temp_raw INTEGER,
+            skin_temp_v24_deci_c INTEGER,
             spo2_red INTEGER,
             spo2_ir INTEGER,
+            spo2_candidate_pct INTEGER,
             resp_raw INTEGER,
             source TEXT NOT NULL
         );
@@ -596,23 +626,32 @@ public final class NoopSQLiteStore: @unchecked Sendable {
             content TEXT NOT NULL,
             created_at REAL NOT NULL
         );
+
+        CREATE TABLE IF NOT EXISTS schema_meta (
+            key TEXT PRIMARY KEY,
+            value TEXT NOT NULL
+        );
         """
 
         do {
             try execute(sql: schemaSQL, on: handle)
-            let migratedAxes = try migrateAccelAxesColumnsIfNeeded(on: handle)
+            let migratedColumns = try migrateBleSampleColumnsIfNeeded(on: handle)
             self.db = handle
-            if migratedAxes {
-                try? backfillAccelAxesFromRawHistory(on: handle)
+            let backfillPending = migratedColumns || !isSchemaFlagSet("v24_backfill_done", on: handle)
+            if backfillPending {
+                try backfillDerivedFieldsFromRawHistory(on: handle)
+                try setSchemaFlag("v24_backfill_done", value: "1", on: handle)
             }
         } catch {
-            sqlite3_close_v2(handle)
+            if self.db == nil {
+                sqlite3_close_v2(handle)
+            }
         }
     }
 
-    /// Adds `accel_x`, `accel_y`, `accel_z` columns to existing v1 `ble_samples` tables without losing rows.
-    /// Returns `true` if at least one column was newly added.
-    private func migrateAccelAxesColumnsIfNeeded(on handle: OpaquePointer) throws -> Bool {
+    /// Adds newer derived columns (`accel_x/y/z`, `skin_temp_v24_deci_c`, `spo2_candidate_pct`)
+    /// to existing `ble_samples` tables without losing rows. Returns `true` if any column was added.
+    private func migrateBleSampleColumnsIfNeeded(on handle: OpaquePointer) throws -> Bool {
         var existing: Set<String> = []
         var stmt: OpaquePointer?
         if sqlite3_prepare_v2(handle, "PRAGMA table_info(ble_samples);", -1, &stmt, nil) == SQLITE_OK,
@@ -624,17 +663,51 @@ public final class NoopSQLiteStore: @unchecked Sendable {
                 }
             }
         }
+        let required: [(String, String)] = [
+            ("accel_x", "REAL"),
+            ("accel_y", "REAL"),
+            ("accel_z", "REAL"),
+            ("skin_temp_v24_deci_c", "INTEGER"),
+            ("spo2_candidate_pct", "INTEGER"),
+        ]
         var added = false
-        for col in ["accel_x", "accel_y", "accel_z"] where !existing.contains(col) {
-            try execute(sql: "ALTER TABLE ble_samples ADD COLUMN \(col) REAL;", on: handle)
+        for (col, sqlType) in required where !existing.contains(col) {
+            try execute(sql: "ALTER TABLE ble_samples ADD COLUMN \(col) \(sqlType);", on: handle)
             added = true
         }
         return added
     }
 
-    /// Replays already-stored `raw_history` frames once on migration in bounded batches
-    /// to fill `(accel_x, accel_y, accel_z)` without loading weeks of history into memory at once.
-    private func backfillAccelAxesFromRawHistory(on handle: OpaquePointer) throws {
+    private func isSchemaFlagSet(_ key: String, on handle: OpaquePointer) -> Bool {
+        var stmt: OpaquePointer?
+        guard sqlite3_prepare_v2(handle, "SELECT value FROM schema_meta WHERE key = ?1;", -1, &stmt, nil) == SQLITE_OK,
+              let statement = stmt else {
+            return false
+        }
+        defer { sqlite3_finalize(statement) }
+        bindText(key, at: 1, in: statement)
+        guard sqlite3_step(statement) == SQLITE_ROW else { return false }
+        return columnText(statement, index: 0) == "1"
+    }
+
+    private func setSchemaFlag(_ key: String, value: String, on handle: OpaquePointer) throws {
+        let statement = try prepare(
+            "INSERT INTO schema_meta (key, value) VALUES (?1, ?2) ON CONFLICT(key) DO UPDATE SET value = excluded.value;",
+            on: handle
+        )
+        defer { sqlite3_finalize(statement) }
+        bindText(key, at: 1, in: statement)
+        bindText(value, at: 2, in: statement)
+        let code = sqlite3_step(statement)
+        guard code == SQLITE_DONE else {
+            throw NoopSQLiteError.stepFailed(code: code, message: lastErrorMessage(on: handle))
+        }
+    }
+
+    /// Replays already-stored `raw_history` frames in bounded batches until complete
+    /// to populate newly added derived fields (`accel_x/y/z`, `skin_temp_v24_deci_c`, `spo2_candidate_pct`)
+    /// without loading weeks of history into memory at once. Propagates errors so a failed run retries on next open.
+    private func backfillDerivedFieldsFromRawHistory(on handle: OpaquePointer) throws {
         let batchSize = 2_000
         var lastId: Int64 = 0
         var batch: [BleSensorSample] = []
@@ -643,32 +716,32 @@ public final class NoopSQLiteStore: @unchecked Sendable {
         while true {
             batch.removeAll(keepingCapacity: true)
             var fetchedRows = 0
-            var stmt: OpaquePointer?
-            guard sqlite3_prepare_v2(
-                handle,
+            let statement = try prepare(
                 "SELECT id, frame FROM raw_history WHERE id > ? ORDER BY id LIMIT ?;",
-                -1,
-                &stmt,
-                nil
-            ) == SQLITE_OK, let statement = stmt else {
-                return
-            }
+                on: handle
+            )
 
             sqlite3_bind_int64(statement, 1, lastId)
             sqlite3_bind_int64(statement, 2, Int64(batchSize))
 
-            while sqlite3_step(statement) == SQLITE_ROW {
+            var stepCode: Int32 = SQLITE_ROW
+            while true {
+                stepCode = sqlite3_step(statement)
+                if stepCode != SQLITE_ROW { break }
                 fetchedRows += 1
                 lastId = sqlite3_column_int64(statement, 0)
                 guard let bytes = sqlite3_column_blob(statement, 1) else { continue }
                 let raw = Data(bytes: bytes, count: Int(sqlite3_column_bytes(statement, 1)))
                 if let parsed = Whoop4Frame.validateAndParse(raw),
                    case .historicalRecord(let sample) = Whoop4Decoder.decode(frame: parsed),
-                   sample.accelX != nil, sample.accelY != nil, sample.accelZ != nil {
+                   sample.accelX != nil || sample.skinTempV24DeciC != nil || sample.spo2CandidatePct != nil {
                     batch.append(sample)
                 }
             }
             sqlite3_finalize(statement)
+            guard stepCode == SQLITE_DONE else {
+                throw NoopSQLiteError.stepFailed(code: stepCode, message: lastErrorMessage(on: handle))
+            }
 
             if !batch.isEmpty {
                 try inTransaction(on: handle) {

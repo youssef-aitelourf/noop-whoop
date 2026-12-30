@@ -143,7 +143,10 @@ extension NoopCoachService {
                 lines.append(coreText("- VFC (RMSSD) : \(String(format: "%.1f", hrv)) ms"))
             }
             lines.append(coreText("- FC repos : \(String(Int(recovery.restingHeartRate.rounded()))) bpm"))
-            if let spo2 = recovery.spo2Percentage { lines.append(coreText("- SpO2 : \(String(format: "%.1f", spo2)) %")) }
+            if let spo2 = recovery.spo2Percentage {
+                let suffix = recovery.spo2IsCandidateEstimate ? " (est. bracelet non validée)" : ""
+                lines.append(coreText("- SpO2 : \(String(format: "%.1f", spo2)) %\(suffix)"))
+            }
             if let temperature = recovery.skinTempCelsius {
                 lines.append(coreText("- Temp. cutanée : \(String(format: "%.2f", temperature)) °C"))
             }
