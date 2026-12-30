@@ -29,7 +29,11 @@ struct TileDetailView: View {
                         Intraday24hHRSection()
                     }
                 case .hrv:
-                    Intraday24hHRVSection()
+                    BiometricDetailRangeSection(kind: .hrv)
+                case .skinTemp:
+                    BiometricDetailRangeSection(kind: .skinTemp)
+                case .respiratory:
+                    BiometricDetailRangeSection(kind: .respiratory)
                 default:
                     EmptyView()
                 }

@@ -233,6 +233,8 @@ public enum LocalBiometricScorer {
         var autonomicHistory: [PriorAutonomicPoint] = []
         var rollingSleepDebtMilli = 0
         var previousCycleStrain = 8.0
+        let skinTempAnchor = Whoop4SkinTempEstimator.deviceAnchorRaw(from: cleaned)
+            ?? Whoop4SkinTempEstimator.defaultAnchorRaw
 
         // Pass 2: Assemble chronological daily WHOOP cycles, sleeps, recoveries, and workouts
         for (dayIdx, dayStart) in dayStarts.enumerated() {
@@ -275,6 +277,17 @@ public enum LocalBiometricScorer {
                 let sleepStartDate = Date(timeIntervalSince1970: TimeInterval(detected.startUnix))
                 let sleepEndDate = Date(timeIntervalSince1970: TimeInterval(detected.endUnix))
                 let sleepId = "ble-sleep-\(dateStr)"
+                let nocturnalResp = RespiratoryRateEstimator.estimateNocturnalRPM(
+                    from: cleaned,
+                    startUnix: detected.startUnix,
+                    endUnix: detected.endUnix
+                )
+                let nocturnalSkinTemp = Whoop4SkinTempEstimator.estimateNocturnalCelsius(
+                    from: cleaned,
+                    startUnix: detected.startUnix,
+                    endUnix: detected.endUnix,
+                    anchorRaw: skinTempAnchor
+                )
 
                 let builtSleep = WhoopSleep(
                     id: sleepId,
@@ -290,9 +303,7 @@ public enum LocalBiometricScorer {
                     score: WhoopSleepScore(
                         stageSummary: detected.stageSummary,
                         sleepNeeded: sleepNeeded,
-                        // The strap only gives uncalibrated sensor values for breathing, oxygen and skin
-                        // temperature. They stay in the store; no figure is made up from them.
-                        respiratoryRate: nil,
+                        respiratoryRate: nocturnalResp,
                         sleepPerformancePercentage: roundTo(sleepPerf, places: 0),
                         sleepConsistencyPercentage: nil,
                         sleepEfficiencyPercentage: roundTo(sleepEff, places: 1),
@@ -342,7 +353,7 @@ public enum LocalBiometricScorer {
                         restingHeartRate: roundTo(detected.restingHeartRate, places: 0),
                         hrvRmssdMilli: detected.rmssdMilli.map { roundTo($0, places: 1) },
                         spo2Percentage: nil,
-                        skinTempCelsius: nil
+                        skinTempCelsius: nocturnalSkinTemp
                     )
                 )
                 recoveries.append(builtRecovery)
