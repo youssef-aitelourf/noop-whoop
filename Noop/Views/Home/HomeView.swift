@@ -98,42 +98,59 @@ private struct VitalsSourceLine: View {
     @State private var showStrap = false
 
     var body: some View {
-        Button {
-            showStrap = true
-        } label: {
-            Text(text)
-                .font(.footnote)
-                .foregroundStyle(NoopTheme.textSecondary)
-                .multilineTextAlignment(.center)
-                .padding(.horizontal, NoopTheme.Space.s)
-                .padding(.vertical, NoopTheme.Space.xs)
-                .background(
-                    NoopTheme.card,
-                    in: RoundedRectangle(cornerRadius: NoopTheme.Radius.inner, style: .continuous)
-                )
-                .frame(minHeight: 44)
-        }
-        .buttonStyle(.pressable)
-        .accessibilityHint("Ouvre la page du bracelet")
-        .sheet(isPresented: $showStrap) {
-            StrapConnectionSheet()
-                .statusToast()
+        let liveBPM = appState.strapStatus.liveHeartRate ?? appState.intraday24h.latestHR
+        HStack(spacing: NoopTheme.Space.xs) {
+            Button {
+                showStrap = true
+            } label: {
+                Text(text)
+                    .font(.footnote)
+                    .foregroundStyle(NoopTheme.textSecondary)
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, NoopTheme.Space.s)
+                    .padding(.vertical, NoopTheme.Space.xs)
+                    .background(
+                        NoopTheme.card,
+                        in: RoundedRectangle(cornerRadius: NoopTheme.Radius.inner, style: .continuous)
+                    )
+                    .frame(minHeight: 36)
+            }
+            .buttonStyle(.pressable)
+            .accessibilityHint("Ouvre la page du bracelet")
+            .sheet(isPresented: $showStrap) {
+                StrapConnectionSheet()
+                    .statusToast()
+            }
+
+            if let liveBPM {
+                NavigationLink {
+                    HeartRateLiveDetailView()
+                } label: {
+                    HStack(spacing: 4) {
+                        Image(systemName: "heart.fill")
+                            .font(.caption.weight(.bold))
+                            .foregroundStyle(NoopTheme.recoveryRed)
+                        Text(verbatim: "\(liveBPM) bpm")
+                            .font(.footnote.weight(.semibold).monospacedDigit())
+                            .foregroundStyle(NoopTheme.textPrimary)
+                    }
+                    .padding(.horizontal, NoopTheme.Space.s)
+                    .padding(.vertical, NoopTheme.Space.xs)
+                    .background(
+                        NoopTheme.card,
+                        in: RoundedRectangle(cornerRadius: NoopTheme.Radius.inner, style: .continuous)
+                    )
+                    .frame(minHeight: 36)
+                }
+                .buttonStyle(.pressable)
+                .accessibilityLabel("Fréquence cardiaque \(liveBPM) battements par minute")
+            }
         }
     }
 
     private var text: String {
         guard appState.snapshot.mode != .synthetic else { return String(localized: "Données d'exemple") }
-        let status = appState.strapStatus
-        var parts = [stateText(status.state)]
-        if status.state.isOnline {
-            if let heartRate = status.liveHeartRate, heartRate > 0 {
-                parts.append(String(localized: "\(heartRate) bpm"))
-            }
-            if let battery = status.batteryPercent {
-                parts.append(String(localized: "batterie \(Int(battery.rounded())) %"))
-            }
-        }
-        return parts.joined(separator: " · ")
+        return stateText(appState.strapStatus.state)
     }
 
     private func stateText(_ state: StrapConnectionState) -> String {

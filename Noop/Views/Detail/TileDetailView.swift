@@ -24,7 +24,10 @@ struct TileDetailView: View {
             aboveTrend: {
                 switch tile {
                 case .rhr:
-                    Intraday24hHRSection()
+                    VStack(spacing: NoopTheme.Space.s) {
+                        LiveHeartRateCard()
+                        Intraday24hHRSection()
+                    }
                 case .hrv:
                     Intraday24hHRVSection()
                 default:

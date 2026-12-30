@@ -17,6 +17,9 @@ struct ActivityView: View {
                     if appState.liveWorkout.isActive {
                         LiveWorkoutHomeCard()
                     }
+                    if appState.showsExamples || appState.hasWhoopData || appState.strapStatus.state.isOnline {
+                        LiveHeartRateCard()
+                    }
                     DataTile(tile: .calories, size: .large, stepsAuthorized: stepsAuthorized)
                     SessionsCard()
                     Button("Ajouter une séance") {
