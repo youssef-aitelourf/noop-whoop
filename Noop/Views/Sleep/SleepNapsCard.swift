@@ -47,7 +47,9 @@ struct SleepNapsCard: View {
                 .foregroundStyle(NoopTheme.textSecondary)
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(String(localized: "De \(start) à \(end), \(length) endormi"))
+        // The span names the nap; its length is the value VoiceOver reads after it.
+        .accessibilityLabel(String(localized: "De \(start) à \(end)"))
+        .accessibilityValue(String(localized: "\(length) endormi"))
         .accessibilityHint(String(localized: "Confirmée par le bracelet. Elle compte dans ton besoin de la nuit suivante."))
     }
 
