@@ -53,6 +53,8 @@ private enum WhoopAuthError: LocalizedError {
 final class AppState {
     // MARK: Navigation & data
     var selectedTab: NoopTab = .home
+    /// Raised to open the sleep page on its night, whatever period it was left on.
+    private(set) var sleepNightRequest = 0
     var showSettings = false
     /// The coach panel, over the page of `selectedTab`.
     var showCoach = false
@@ -481,6 +483,13 @@ final class AppState {
     func selectDate(_ date: String) {
         guard selectableDates.contains(date) else { return }
         selectedDate = date
+    }
+
+    /// The sleep page, on the night (and naps) of `date`.
+    func openSleepNight(on date: String) {
+        selectDate(date)
+        sleepNightRequest += 1
+        selectedTab = .sleep
     }
 
     private var selectedDayIndex: Int? {

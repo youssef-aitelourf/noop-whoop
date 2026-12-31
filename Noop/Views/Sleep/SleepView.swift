@@ -108,6 +108,10 @@ struct SleepView: View {
                 .statusToast()
             }
         }
+        // A nap touched on the home page: back to the period of days, where its card is.
+        .onChange(of: appState.sleepNightRequest) {
+            browsed = nil
+        }
         // A day chosen elsewhere keeps the length of the period.
         .onChange(of: opening) { _, date in
             guard var next = browsed, next.selected != date else { return }

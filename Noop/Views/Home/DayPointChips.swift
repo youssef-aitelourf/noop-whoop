@@ -67,7 +67,7 @@ struct DayPointChips: View {
         let length = NoopTheme.formatDuration(milli: nap.asleepMilli)
         let shape = RoundedRectangle(cornerRadius: NoopTheme.Radius.inner, style: .continuous)
         return Button {
-            appState.selectedTab = .sleep
+            appState.openSleepNight(on: board.date)
         } label: {
             HStack(spacing: NoopTheme.Space.xs) {
                 Image(systemName: "moon.zzz.fill")
