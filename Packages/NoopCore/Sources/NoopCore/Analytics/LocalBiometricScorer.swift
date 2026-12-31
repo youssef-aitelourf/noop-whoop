@@ -220,6 +220,14 @@ public enum LocalBiometricScorer {
             }
         }
 
+        // Pass 1b: naps over the whole day, outside (and >= 30 min away from) every main sleep.
+        let detectedNaps = SleepStagerV2Port.detectNaps(
+            in: cleaned,
+            excluding: consumedSleepRanges,
+            maxUserHR: maxUserHR
+        )
+        var lastMainSleepEndUnix: Int64?
+
         var cycles: [WhoopCycle] = []
         var recoveries: [WhoopRecovery] = []
         var sleeps: [WhoopSleep] = []
@@ -254,12 +262,21 @@ public enum LocalBiometricScorer {
 
                 let baselineSleepMilli = 27_360_000 // 7h 36m physiological adult baseline
                 let needFromStrainMilli = Int(max(0.0, (previousCycleStrain - 8.0) * 180_000.0))
+                // Naps since the previous main sleep ended (or in the 24 h before this one) lower the need.
+                let napWindowStart = lastMainSleepEndUnix ?? (detected.startUnix - 86_400)
+                let recentNapMilli = detectedNaps
+                    .filter { $0.startUnix >= napWindowStart && $0.endUnix <= detected.startUnix }
+                    .map(\.asleepMilli)
                 let sleepNeeded = WhoopSleepNeeded(
                     baselineMilli: baselineSleepMilli,
                     needFromSleepDebtMilli: rollingSleepDebtMilli,
                     needFromRecentStrainMilli: needFromStrainMilli,
-                    needFromRecentNapMilli: 0
+                    needFromRecentNapMilli: napNeedReductionMilli(
+                        napAsleepMilli: recentNapMilli,
+                        baselineMilli: baselineSleepMilli
+                    )
                 )
+                lastMainSleepEndUnix = detected.endUnix
 
                 let totalAsleepMilli = detected.stageSummary.totalAsleepMilli
                 let totalInBedMilli = max(1, detected.stageSummary.totalInBedTimeMilli)
@@ -374,6 +391,19 @@ public enum LocalBiometricScorer {
             // Skip calendar days whose only samples were pre-midnight sleep belonging to tomorrow's cycle
             if mainSleep == nil && wakingDaySamples.isEmpty {
                 continue
+            }
+
+            // Naps starting on this calendar day belong to its cycle (no staging: time asleep only).
+            for nap in detectedNaps where nap.startUnix >= dayStartUnix && nap.startUnix < dayEndUnix {
+                sleeps.append(buildNapSleep(
+                    nap,
+                    cycleId: cycleId,
+                    userId: profile.userId,
+                    dateStr: dateStr,
+                    calendar: calendar,
+                    timeZone: timeZone,
+                    timezoneOffset: timezoneOffset
+                ))
             }
 
             // Sparse daytime-only fallback recovery if athlete streamed resting RR data without overnight sleep
@@ -519,6 +549,67 @@ public enum LocalBiometricScorer {
         let movementSD: Double
         let samples: [BleSensorSample]
         let isQuiescent: Bool
+    }
+
+    /// Next-night need reduction from recent naps: their time asleep, capped at half the baseline.
+    static func napNeedReductionMilli(napAsleepMilli: [Int], baselineMilli: Int) -> Int {
+        let total = napAsleepMilli.reduce(0) { $0 + max(0, $1) }
+        return -min(total, baselineMilli / 2)
+    }
+
+    /// A nap as a `WhoopSleep` (`nap: true`). Not staged: SleepStagerV2 is tuned for full nights, so
+    /// the time asleep is reported as light sleep and no stage timeline is invented.
+    private static func buildNapSleep(
+        _ nap: SleepStagerV2Port.NapResult,
+        cycleId: Int,
+        userId: Int,
+        dateStr: String,
+        calendar: Calendar,
+        timeZone: TimeZone,
+        timezoneOffset: String
+    ) -> WhoopSleep {
+        let startDate = Date(timeIntervalSince1970: TimeInterval(nap.startUnix))
+        let endDate = Date(timeIntervalSince1970: TimeInterval(nap.endUnix))
+        let parts = calendar.dateComponents([.hour, .minute], from: startDate)
+        let hhmm = String(format: "%02d%02d", parts.hour ?? 0, parts.minute ?? 0)
+        let inBedMilli = max(1, Int(nap.endUnix - nap.startUnix) * 1_000)
+        let asleepMilli = min(nap.asleepMilli, inBedMilli)
+        let ratio = Double(asleepMilli) / Double(inBedMilli) * 100.0
+        return WhoopSleep(
+            id: "ble-nap-\(dateStr)-\(hhmm)",
+            cycleId: cycleId,
+            userId: userId,
+            createdAt: formatISO(endDate, timeZone: timeZone),
+            updatedAt: formatISO(endDate, timeZone: timeZone),
+            start: formatISO(startDate, timeZone: timeZone),
+            end: formatISO(endDate, timeZone: timeZone),
+            timezoneOffset: timezoneOffset,
+            nap: true,
+            scoreState: .scored,
+            score: WhoopSleepScore(
+                stageSummary: WhoopSleepStageSummary(
+                    totalInBedTimeMilli: inBedMilli,
+                    totalAwakeTimeMilli: inBedMilli - asleepMilli,
+                    totalNoDataTimeMilli: 0,
+                    totalLightSleepTimeMilli: asleepMilli,
+                    totalSlowWaveSleepTimeMilli: 0,
+                    totalRemSleepTimeMilli: 0,
+                    sleepCycleCount: 1,
+                    disturbanceCount: 0
+                ),
+                sleepNeeded: WhoopSleepNeeded(
+                    baselineMilli: 0,
+                    needFromSleepDebtMilli: 0,
+                    needFromRecentStrainMilli: 0,
+                    needFromRecentNapMilli: 0
+                ),
+                respiratoryRate: nil,
+                sleepPerformancePercentage: roundTo(ratio, places: 0),
+                sleepConsistencyPercentage: nil,
+                sleepEfficiencyPercentage: roundTo(ratio, places: 1),
+                stages: nil
+            )
+        )
     }
 
     private static func detectPrimarySleep(

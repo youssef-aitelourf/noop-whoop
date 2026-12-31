@@ -266,6 +266,84 @@ enum SleepStagerV2Port {
         )
     }
 
+    // MARK: - Naps (24 h)
+
+    /// A daytime sleep episode outside the main night.
+    struct NapResult: Sendable, Equatable {
+        let startUnix: Int64
+        let endUnix: Int64
+        /// Seconds on the 3D sleep spine, in ms (bridged wake gaps excluded).
+        let asleepMilli: Int
+        /// Share of the window's samples where the strap itself reports "asleep" (frame[84] state 2).
+        let strapAsleepFraction: Double
+    }
+
+    static let minNapSec: Int = 20 * 60
+    static let maxNapSec: Int = 3 * 3600
+    static let napStrapAsleepMinFraction: Double = 0.30
+    static let napMainSleepGuardSec: Int64 = 30 * 60
+
+    /// Naps over the whole day: same 3D stillness spine and HR cap as the night, 20 min ... 3 h,
+    /// corroborated by the strap's own sleep state (>= 30 % of samples in state 2). Rows without
+    /// that state (older history) never produce a nap. A run overlapping a main sleep, or within
+    /// 30 min of one, is skipped so the night is never counted twice.
+    static func detectNaps(
+        in samples: [BleSensorSample],
+        excluding consumed: [ClosedRange<Int64>],
+        maxUserHR: Int
+    ) -> [NapResult] {
+        let worn = samples
+            .filter { s in s.isWorn && !consumed.contains(where: { $0.contains(s.timestamp) }) }
+            .sorted { $0.timestamp < $1.timestamp }
+        let grav: [GravSample] = worn.compactMap { s in
+            guard let x = s.accelX, let y = s.accelY, let z = s.accelZ,
+                  x.isFinite, y.isFinite, z.isFinite else { return nil }
+            return GravSample(ts: Int(s.timestamp), x: x, y: y, z: z)
+        }
+        guard grav.count >= 60 else { return [] }
+
+        func lowerBound(_ ts: Int64) -> Int {
+            var lo = 0, hi = worn.count
+            while lo < hi {
+                let mid = (lo + hi) / 2
+                if worn[mid].timestamp < ts { lo = mid + 1 } else { hi = mid }
+            }
+            return lo
+        }
+
+        var naps: [NapResult] = []
+        for run in stillRuns(grav: grav, samples: worn, maxUserHR: maxUserHR) {
+            let span = run.end - run.start
+            guard span >= minNapSec, span <= maxNapSec, run.stillSec >= minNapSec else { continue }
+            let start = Int64(run.start), end = Int64(run.end)
+            let nearMainSleep = consumed.contains { c in
+                start < c.upperBound + napMainSleepGuardSec && end > c.lowerBound - napMainSleepGuardSec
+            }
+            guard !nearMainSleep else { continue }
+
+            var total = 0, known = 0, asleep = 0
+            var i = lowerBound(start)
+            while i < worn.count, worn[i].timestamp <= end {
+                total += 1
+                if let state = worn[i].strapSleepState {
+                    known += 1
+                    if state == 2 { asleep += 1 }
+                }
+                i += 1
+            }
+            guard total > 0, known > 0 else { continue }
+            let fraction = Double(asleep) / Double(total)
+            guard fraction >= napStrapAsleepMinFraction else { continue }
+            naps.append(NapResult(
+                startUnix: start,
+                endUnix: end,
+                asleepMilli: min(run.stillSec, span) * 1_000,
+                strapAsleepFraction: fraction
+            ))
+        }
+        return naps
+    }
+
     /// True if the sample slice has enough 3D gravity axes for SleepStagerV2Port.
     static func hasSufficient3DGravity(_ candidates: [BleSensorSample]) -> Bool {
         let count3D = candidates.reduce(0) { acc, s in
@@ -276,14 +354,44 @@ enum SleepStagerV2Port {
 
     // MARK: - Stage 0: 3D Gravity Stillness Window Detection
 
+    /// One still run of the 3D sleep spine: wall span `[start, end]` and seconds spent on the spine.
+    private struct StillRun: Equatable {
+        let start: Int
+        let end: Int
+        let stillSec: Int
+    }
+
     private static func detectSleepWindow(
         grav: [GravSample],
         samples: [BleSensorSample],
         dayStartUnix: Int,
         maxUserHR: Int
     ) -> (start: Int, end: Int)? {
+        guard grav.count >= 60 else { return nil }
+        var best: StillRun?
+        for run in stillRuns(grav: grav, samples: samples, maxUserHR: maxUserHR) {
+            let span = run.end - run.start
+            if span >= minSleepSec && run.stillSec >= minSleepSec && span <= maxSleepSpanSec {
+                if run.end < dayStartUnix && run.stillSec < minPreMidnightSec {
+                    // Pre-midnight only: require >= 3h
+                } else if best == nil || run.stillSec > best!.stillSec {
+                    best = run
+                }
+            }
+        }
+        guard let best else { return nil }
+        return (best.start, best.end)
+    }
+
+    /// Every still run of the 3D sleep spine (stillness + HR cap), bridging wake gaps <= 20 min.
+    /// Shared by the main night and the naps so both use exactly the same rule.
+    private static func stillRuns(
+        grav: [GravSample],
+        samples: [BleSensorSample],
+        maxUserHR: Int
+    ) -> [StillRun] {
         let n = grav.count
-        guard n >= 60 else { return nil }
+        guard n >= 60 else { return [] }
 
         // Per-sample 3D L2 gravity deltas (do not mark a > 60 s telemetry gap as still)
         var still = [Int](repeating: 0, count: n)
@@ -347,7 +455,7 @@ enum SleepStagerV2Port {
         }
 
         // Assemble contiguous runs bridging wake/motion gaps <= maxBridgeGapSec
-        var bestRun: (start: Int, end: Int, stillDur: Int)?
+        var runs: [StillRun] = []
         var idx = 0
         while idx < n {
             guard isSleepSpine[idx] else { idx += 1; continue }
@@ -369,19 +477,10 @@ enum SleepStagerV2Port {
                 j += 1
             }
             let runEnd = grav[lastSleepIdx].ts + Int(medianStep.rounded())
-            let span = runEnd - runStart
-            if span >= minSleepSec && stillSec >= minSleepSec && span <= maxSleepSpanSec {
-                if runEnd < dayStartUnix && stillSec < minPreMidnightSec {
-                    // Pre-midnight only: require >= 3h
-                } else if bestRun == nil || stillSec > bestRun!.stillDur {
-                    bestRun = (runStart, runEnd, stillSec)
-                }
-            }
+            runs.append(StillRun(start: runStart, end: runEnd, stillSec: stillSec))
             idx = lastSleepIdx + 1
         }
-
-        guard let best = bestRun else { return nil }
-        return (best.start, best.end)
+        return runs
     }
 
     // MARK: - Feature Extraction (Exact SleepStagerV2)
