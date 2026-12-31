@@ -282,6 +282,9 @@ enum SleepStagerV2Port {
     static let maxNapSec: Int = 3 * 3600
     static let napStrapAsleepMinFraction: Double = 0.30
     static let napMainSleepGuardSec: Int64 = 30 * 60
+    /// Naps bridge only short stirs (validated by Youssef on 31/12/2026): a real break makes two naps, while the
+    /// night keeps its 20 min for a trip out of bed.
+    static let napBridgeGapSec: Int = 10 * 60
     /// The centered 15-min stillness window needs 70 % still samples, so a run starts and ends
     /// ~3 min inside the real still period. Added back when checking the 20-min minimum.
     static let napEdgeTrimSec: Int = Int(Double(stillWindowSec) * (stillFraction - 0.5))
@@ -320,7 +323,7 @@ enum SleepStagerV2Port {
 
         var naps: [NapResult] = []
         let hrCap = restingHR.map { min(Double(maxUserHR) * 0.58, max(66.0, $0 + napHRAboveRestingBpm)) }
-        for run in stillRuns(grav: grav, samples: worn, maxUserHR: maxUserHR, hrCapOverride: hrCap) {
+        for run in stillRuns(grav: grav, samples: worn, maxUserHR: maxUserHR, hrCapOverride: hrCap, bridgeSec: napBridgeGapSec) {
             let span = run.end - run.start
             guard span + 2 * napEdgeTrimSec >= minNapSec, span <= maxNapSec,
                   run.stillSec + 2 * napEdgeTrimSec >= minNapSec else { continue }
@@ -397,7 +400,8 @@ enum SleepStagerV2Port {
         grav: [GravSample],
         samples: [BleSensorSample],
         maxUserHR: Int,
-        hrCapOverride: Double? = nil
+        hrCapOverride: Double? = nil,
+        bridgeSec: Int = maxBridgeGapSec
     ) -> [StillRun] {
         let n = grav.count
         guard n >= 60 else { return [] }
@@ -468,7 +472,7 @@ enum SleepStagerV2Port {
             }
         }
 
-        // Assemble contiguous runs bridging wake/motion gaps <= maxBridgeGapSec
+        // Assemble contiguous runs bridging wake/motion gaps <= bridgeSec
         var runs: [StillRun] = []
         var idx = 0
         while idx < n {
@@ -480,7 +484,7 @@ enum SleepStagerV2Port {
             var j = idx + 1
             while j < n {
                 let gap = grav[j].ts - grav[lastSleepIdx].ts
-                if gap > maxBridgeGapSec { break }
+                if gap > bridgeSec { break }
                 if isSleepSpine[j] {
                     let rawStep = grav[j].ts - prevTs
                     let step = rawStep <= 60 ? max(1, rawStep) : max(1, Int(medianStep.rounded()))

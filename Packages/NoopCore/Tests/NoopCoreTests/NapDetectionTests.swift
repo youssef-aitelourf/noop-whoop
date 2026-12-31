@@ -95,6 +95,28 @@ struct NapDetectionTests {
         #expect(nap.endUnix - nap.startUnix >= 30 * 60)
     }
 
+    @Test("Two 25-min rests 8 min apart are two naps, not one of 58 min")
+    func twoRestsAreTwoNaps() {
+        let samples = Self.block(Self.h(12), Self.h(14), .moving(hr: 82))
+            + Self.block(Self.h(14), Self.h(14 + 25.0 / 60), .still(hr: 63, strapState: Self.mostlyAsleep))
+            + Self.block(Self.h(14 + 25.0 / 60), Self.h(14 + 33.0 / 60), .moving(hr: 82))
+            + Self.block(Self.h(14 + 33.0 / 60), Self.h(14 + 58.0 / 60), .still(hr: 63, strapState: Self.mostlyAsleep))
+            + Self.block(Self.h(14 + 58.0 / 60), Self.h(17), .moving(hr: 82))
+        let naps = SleepStagerV2Port.detectNaps(in: samples, excluding: [], maxUserHR: Self.maxHR)
+        #expect(naps.count == 2)
+    }
+
+    @Test("Moving 3 min in the middle of a 48-min nap keeps one nap")
+    func shortStirKeepsOneNap() {
+        let samples = Self.block(Self.h(12), Self.h(14), .moving(hr: 82))
+            + Self.block(Self.h(14), Self.h(14 + 22.0 / 60), .still(hr: 63, strapState: Self.mostlyAsleep))
+            + Self.block(Self.h(14 + 22.0 / 60), Self.h(14 + 25.0 / 60), .moving(hr: 70))
+            + Self.block(Self.h(14 + 25.0 / 60), Self.h(14 + 48.0 / 60), .still(hr: 63, strapState: Self.mostlyAsleep))
+            + Self.block(Self.h(14 + 48.0 / 60), Self.h(17), .moving(hr: 82))
+        let naps = SleepStagerV2Port.detectNaps(in: samples, excluding: [], maxUserHR: Self.maxHR)
+        #expect(naps.count == 1)
+    }
+
     @Test("A short nap starting 2 min before a slice limit is still found")
     func shortNapJustBeforeSliceLimitIsFound() throws {
         // Limit at h 24; a 22-min nap 23:58 → 0:20, so its trimmed start falls after the limit.
