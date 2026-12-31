@@ -83,6 +83,34 @@ struct NapDetectionTests {
         #expect(naps.isEmpty)
     }
 
+    @Test("Without a night for 50 h, a nap across a 24 h slice limit is found once and whole")
+    func napAcrossSliceLimitCountsOnce() throws {
+        // Slices start at the first sample (h 0): the limit is at h 24, the nap 23:40 → 0:20.
+        let samples = Self.block(Self.h(0), Self.h(23 + 40.0 / 60), .moving(hr: 82))
+            + Self.block(Self.h(23 + 40.0 / 60), Self.h(24 + 20.0 / 60), .still(hr: 63, strapState: Self.mostlyAsleep))
+            + Self.block(Self.h(24 + 20.0 / 60), Self.h(50), .moving(hr: 82))
+        let naps = LocalBiometricScorer.detectNapsBetweenNights(samples, nights: [], maxUserHR: Self.maxHR)
+        #expect(naps.count == 1)
+        let nap = try #require(naps.first)
+        #expect(nap.endUnix - nap.startUnix >= 30 * 60)
+    }
+
+    @Test("Two naps at 2:30 on the night the clocks go back get two ids")
+    func napIdsDifferAcrossFallBack() {
+        let paris = TimeZone(identifier: "Europe/Paris")!
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = paris
+        // 31/10/2027: 2:30 summer time (00:30 UTC), then 2:30 winter time (01:30 UTC).
+        let ids = [Int64(1_824_942_600), 1_824_946_200].map { start in
+            LocalBiometricScorer.buildNapSleep(
+                SleepStagerV2Port.NapResult(startUnix: start, endUnix: start + 1_500, asleepMilli: 1_200_000, strapAsleepFraction: 0.7),
+                cycleId: 1, userId: 1, dateStr: "2027-10-31", calendar: calendar, timeZone: paris, timezoneOffset: "+01:00"
+            ).id
+        }
+        #expect(ids[0] != ids[1])
+        #expect(ids[0] == "ble-nap-1824942600")
+    }
+
     @Test("Two still hours at a desk with the strap awake are not a nap")
     func noNapForStillDeskWithStrapAwake() {
         let naps = SleepStagerV2Port.detectNaps(
@@ -165,7 +193,7 @@ struct NapDetectionTests {
         let naps = data.sleeps.filter(\.nap)
         #expect(naps.count == 1)
         let nap = try #require(naps.first)
-        #expect(nap.id.hasPrefix("ble-nap-2026-12-29-"))
+        #expect(nap.id.hasPrefix("ble-nap-"))
         let napAsleep = try #require(nap.score?.stageSummary.totalAsleepMilli)
         #expect(napAsleep > 0)
 
