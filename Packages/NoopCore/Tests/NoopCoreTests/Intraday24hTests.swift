@@ -25,9 +25,9 @@ final class Intraday24hTests: XCTestCase {
     func testStrictFilteringRejectsOffWristAndOutOfRangeHeartRates() {
         let nowUnix = Int64(now.timeIntervalSince1970)
         let samples: [BleSensorSample] = [
-            // Off wrist
-            BleSensorSample(timestamp: nowUnix - 100, heartRate: 70, skinContact: false),
-            BleSensorSample(timestamp: nowUnix - 99, heartRate: 72, skinContact: false),
+            // Off wrist: the strap reports no heart rate (frame[55] is not a wear flag)
+            BleSensorSample(timestamp: nowUnix - 100, heartRate: 0, skinContact: true),
+            BleSensorSample(timestamp: nowUnix - 99, heartRate: 0, skinContact: true),
             // On wrist, out of physiological range 25...250
             BleSensorSample(timestamp: nowUnix - 98, heartRate: 0, skinContact: true),
             BleSensorSample(timestamp: nowUnix - 97, heartRate: 24, skinContact: true),
@@ -137,10 +137,10 @@ final class Intraday24hTests: XCTestCase {
             samples.append(
                 BleSensorSample(
                     timestamp: baseMinute + 240 + Int64(sec),
-                    heartRate: 70,
+                    heartRate: 0, // off wrist: no heart rate
                     rrIntervalsMs: [],
                     accelMagnitudeG: 1.0,
-                    skinContact: false
+                    skinContact: true
                 )
             )
         }

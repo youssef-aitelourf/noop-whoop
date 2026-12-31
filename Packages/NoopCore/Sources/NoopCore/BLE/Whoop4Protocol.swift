@@ -675,7 +675,9 @@ public enum Whoop4Decoder {
 
         let hr = Int(raw[base + 21])
         let rrCount = Int(raw[base + 22])
-        let rrEndBound = innerEnd >= 52 ? 40 : innerEnd
+        // R-R slots are frame[23...30] (4 x u16); frame[32] is the R-R quality flag and frame[35]
+        // beat confidence (noop_forge#86/#87). Same cap as raw_decoder.py (MAX_RR_PER_RECORD = 4).
+        let rrEndBound = min(31, innerEnd)
         var rrs: [Int] = []
         if rrCount > 0 {
             rrs.reserveCapacity(min(rrCount, 8))
@@ -715,7 +717,9 @@ public enum Whoop4Decoder {
             accelG = nil
         }
 
-        let skinContact: Bool = hasSensorBlock && innerEnd > 55 ? (raw[base + 55] != 0) : true
+        // frame[55] is the top byte of the f32 at frame[52] (noop_forge#86), not a contact flag:
+        // v24/v12 carry no wear bit here, so wear is derived from a valid HR (`BleSensorSample.isWorn`).
+        let skinContact = true
         let spo2RawRed: Int? = hasSensorBlock && innerEnd >= 70 ? Int(readUInt16LE(raw, at: 68)) : nil
         let spo2RawIr: Int? = hasSensorBlock && innerEnd >= 72 ? Int(readUInt16LE(raw, at: 70)) : nil
         let skinTempRaw: Int? = hasSensorBlock && innerEnd >= 74 ? Int(readUInt16LE(raw, at: 72)) : nil

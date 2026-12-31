@@ -1023,6 +1023,11 @@ public struct BleSensorSample: Codable, Sendable, Equatable, Identifiable {
     public let respirationRaw: Int?
     public let source: BleSampleSource
 
+    /// Strap on the wrist: a valid heart rate (25...250 bpm). WHOOP 4.0 v24 has no contact
+    /// flag at frame[55] (top byte of the f32 at frame[52], noop_forge#86), so wear is never
+    /// read from `skinContact`. Computed, so it also applies to rows already in SQLite.
+    public var isWorn: Bool { (25...250).contains(heartRate) }
+
     public init(
         timestamp: Int64,
         heartRate: Int,

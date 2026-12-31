@@ -548,7 +548,7 @@ struct Lot3VitalsAndDetailTests {
         // 4 worn + 1 off-wrist sample -> must be rejected (< 5 worn samples)
         let w3Start = w2Start + 1200
         for i in 0..<5 {
-            samples.append(BleSensorSample(timestamp: w3Start + Int64(i), heartRate: 54, skinContact: i < 4, spo2CandidatePct: 88, source: .historical))
+            samples.append(BleSensorSample(timestamp: w3Start + Int64(i), heartRate: i < 4 ? 54 : 0, skinContact: true, spo2CandidatePct: 88, source: .historical))
         }
         let wins = Whoop4SpO2Estimator.extractLockedWindows(from: samples, startUnix: base, endUnix: w3Start + 100)
         #expect(wins.count == 2)

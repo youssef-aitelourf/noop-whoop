@@ -1217,7 +1217,7 @@ public enum LocalBiometricScorer {
         byTimestamp.reserveCapacity(samples.count)
 
         for s in samples {
-            guard s.timestamp > 0, s.skinContact, (25...250).contains(s.heartRate) else {
+            guard s.timestamp > 0, s.isWorn, (25...250).contains(s.heartRate) else {
                 continue
             }
             if let existing = byTimestamp[s.timestamp] {

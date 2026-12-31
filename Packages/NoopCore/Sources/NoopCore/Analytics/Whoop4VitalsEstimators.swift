@@ -23,7 +23,7 @@ public enum RespiratoryRateEstimator {
     ) -> Double? {
         guard endUnix - startUnix >= windowSec else { return nil }
         var rrBySec: [Int64: [Double]] = [:]
-        for s in samples where s.skinContact && s.timestamp >= startUnix && s.timestamp <= endUnix && !s.rrIntervalsMs.isEmpty {
+        for s in samples where s.isWorn && s.timestamp >= startUnix && s.timestamp <= endUnix && !s.rrIntervalsMs.isEmpty {
             let valid = s.rrIntervalsMs.compactMap { r -> Double? in
                 (300...2000).contains(r) ? Double(r) : nil
             }
@@ -65,7 +65,7 @@ public enum RespiratoryRateEstimator {
         let endUnix = Int64(now.timeIntervalSince1970)
         let startUnix = endUnix - window.durationSeconds
         var rrBySec: [Int64: [Double]] = [:]
-        for s in samples where s.skinContact && s.timestamp >= startUnix && s.timestamp <= endUnix && !s.rrIntervalsMs.isEmpty {
+        for s in samples where s.isWorn && s.timestamp >= startUnix && s.timestamp <= endUnix && !s.rrIntervalsMs.isEmpty {
             let valid = s.rrIntervalsMs.compactMap { r -> Double? in
                 (300...2000).contains(r) ? Double(r) : nil
             }
@@ -190,7 +190,7 @@ public enum Whoop4SkinTempEstimator {
 
     public static func deviceAnchorRaw(from samples: [BleSensorSample]) -> Double? {
         let valid = samples.compactMap { s -> Int? in
-            guard s.skinContact, let raw = s.skinTempRaw, validWornRawRange.contains(raw) else { return nil }
+            guard s.isWorn, let raw = s.skinTempRaw, validWornRawRange.contains(raw) else { return nil }
             return raw
         }
         guard valid.count >= 60 else { return nil }
@@ -223,7 +223,7 @@ public enum Whoop4SkinTempEstimator {
         // Integer half-away median on deci-°C avoids IEEE-754 decimal representation drift (e.g. 34.35).
         _ = anchorRaw
         let v24Deci = samples.compactMap { s -> Int? in
-            guard s.skinContact,
+            guard s.isWorn,
                   s.timestamp >= startUnix,
                   s.timestamp <= endUnix,
                   let deciC = s.skinTempV24DeciC,
@@ -254,7 +254,7 @@ public enum Whoop4SkinTempEstimator {
             endUnix: endUnix,
             window: window
         ) { sample in
-            guard sample.skinContact, let deciC = sample.skinTempV24DeciC else { return nil }
+            guard sample.isWorn, let deciC = sample.skinTempV24DeciC else { return nil }
             return celsiusFromV24(deciC: deciC, allowAmbientRange: true)
         }
     }
@@ -296,7 +296,7 @@ public enum Whoop4SpO2Estimator {
         // Deduplicate by timestamp (keeping valid worn in-band readings)
         var bySec: [Int64: Int] = [:]
         for s in samples {
-            guard s.skinContact,
+            guard s.isWorn,
                   s.timestamp >= startUnix,
                   s.timestamp <= endUnix,
                   let pct = s.spo2CandidatePct,
@@ -395,7 +395,7 @@ public extension BiometricTimeSeries {
         }
 
         var rrBuckets: [Int64: [Int]] = [:]
-        for s in samples where s.skinContact && s.timestamp >= startUnix && s.timestamp <= endUnix && !s.rrIntervalsMs.isEmpty {
+        for s in samples where s.isWorn && s.timestamp >= startUnix && s.timestamp <= endUnix && !s.rrIntervalsMs.isEmpty {
             let key = (s.timestamp / bucket) * bucket
             rrBuckets[key, default: []].append(contentsOf: s.rrIntervalsMs)
         }

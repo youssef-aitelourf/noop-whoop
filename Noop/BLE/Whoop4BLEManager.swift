@@ -700,7 +700,7 @@ final class Whoop4BLEManager: NSObject {
         let sample = sample.at(Whoop4LiveClock.timestamp(strap: sample.timestamp, now: now))
         status.liveHeartRate = sample.heartRate
         status.liveRrMs = sample.rrIntervalsMs.last
-        status.onWrist = sample.skinContact
+        status.onWrist = sample.isWorn
         status.lastSampleAt = Date()
 
         pendingRealtime.append(sample)
