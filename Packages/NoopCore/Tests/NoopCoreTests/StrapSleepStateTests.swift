@@ -105,7 +105,12 @@ struct StrapSleepStateTests {
         #expect(opened.first?.rrIntervalsMs == [1090]) // the v24 backfill did not run again
 
         // The strap state is filled apart, in the background, without touching the other columns.
+        // Decoding a batch of frames happens without the lock: the screens can still read meanwhile.
+        nonisolated(unsafe) var lockFreeWhileDecoding: [Bool] = []
+        store.strapStateDecodeHook = { lockFreeWhileDecoding.append(store.lockIsFreeForTests()) }
         #expect(store.backfillStrapSleepStateIfNeeded() == 1)
+        #expect(!lockFreeWhileDecoding.isEmpty)
+        #expect(lockFreeWhileDecoding.allSatisfy { $0 })
         let fetched = store.fetchSamples(from: 1_798_509_999, to: 1_798_520_001)
         #expect(fetched.first?.strapSleepState == 2)
         #expect(fetched.first?.skinTempV24DeciC == 344)
