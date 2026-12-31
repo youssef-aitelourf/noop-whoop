@@ -13,3 +13,16 @@ extension View {
         }
     }
 }
+
+extension View {
+    /// A capsule behind a top-bar item before iOS 26. From iOS 26 the system already draws
+    /// a glass pill around toolbar items, so a second capsule would double the background.
+    @ViewBuilder
+    func noopToolbarCapsule(_ fill: Color) -> some View {
+        if #available(iOS 26, *) {
+            self
+        } else {
+            background(fill, in: Capsule())
+        }
+    }
+}

@@ -56,11 +56,11 @@ struct Lot2InteractiveTests {
                 source: .historical
             ))
         }
-        // Off-wrist spike at 195 bpm inside gap -> MUST be filtered out
+        // Off-wrist sample inside gap (strap reports HR 0) -> MUST be filtered out
         samples.append(BleSensorSample(
             timestamp: nowUnix - 2000,
-            heartRate: 195,
-            skinContact: false,
+            heartRate: 0,
+            skinContact: true,
             source: .historical
         ))
         // Out-of-range HR (10 bpm) -> MUST be filtered out

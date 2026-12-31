@@ -147,7 +147,7 @@ public enum BiometricTimeSeries {
             endUnix: endUnix,
             window: window
         ) { sample in
-            guard sample.skinContact, (25...250).contains(sample.heartRate) else { return nil }
+            guard sample.isWorn, (25...250).contains(sample.heartRate) else { return nil }
             return Double(sample.heartRate)
         }
     }

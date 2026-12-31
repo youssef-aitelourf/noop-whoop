@@ -14,13 +14,13 @@ struct DayPointChips: View {
     var body: some View {
         if typeSize.isAccessibilitySize {
             VStack(spacing: NoopTheme.Space.xs) {
-                ForEach(board.moments, id: \.self) { chip($0) }
+                ForEach(items, id: \.self) { item($0) }
             }
         } else {
             ScrollViewReader { reader in
                 ScrollView(.horizontal) {
                     HStack(spacing: NoopTheme.Space.xs) {
-                        ForEach(board.moments, id: \.self) { chip($0) }
+                        ForEach(items, id: \.self) { item($0) }
                     }
                     .padding(.horizontal, NoopTheme.Space.screen)
                 }
@@ -31,6 +31,66 @@ struct DayPointChips: View {
                 .onChange(of: shown) { withAnimation(reduceMotion ? nil : .snappy) { reader.scrollTo(shown, anchor: .center) } }
             }
         }
+    }
+
+    private enum Item: Hashable {
+        case moment(DayMoment)
+        case nap(String)
+    }
+
+    /// The moments, with each nap slid in at its time.
+    private var items: [Item] {
+        NapTimeline.merge(
+            momentTimes: board.moments.map { board.at($0, appState) },
+            napStarts: board.naps.map(\.start)
+        ).map { slot in
+            switch slot {
+            case .moment(let i): .moment(board.moments[i])
+            case .nap(let i): .nap(board.naps[i].id)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func item(_ item: Item) -> some View {
+        switch item {
+        case .moment(let moment): chip(moment)
+        case .nap(let id):
+            if let nap = board.naps.first(where: { $0.id == id }) { napChip(nap) }
+        }
+    }
+
+    /// A nap: touching it opens the sleep page on the same day.
+    private func napChip(_ nap: NapSummary) -> some View {
+        let tint = NoopTheme.Tints.sleep
+        let time = SleepNapsCard.clock(nap.start)
+        let length = NoopTheme.formatDuration(milli: nap.asleepMilli)
+        let shape = RoundedRectangle(cornerRadius: NoopTheme.Radius.inner, style: .continuous)
+        return Button {
+            appState.selectedTab = .sleep
+        } label: {
+            HStack(spacing: NoopTheme.Space.xs) {
+                Image(systemName: "moon.zzz.fill")
+                    .font(.footnote.weight(.semibold))
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text("Sieste").font(.footnote.weight(.semibold))
+                    Text(verbatim: "\(time) · \(length)")
+                        .font(.caption)
+                        .monospacedDigit()
+                }
+                if typeSize.isAccessibilitySize { Spacer(minLength: 0) }
+            }
+            .foregroundStyle(tint.ink)
+            .padding(.horizontal, NoopTheme.Space.s)
+            .padding(.vertical, NoopTheme.Space.xs)
+            .frame(minHeight: 48)
+            .background(tint.fill, in: shape)
+            .noopContrastOutline(shape)
+        }
+        .buttonStyle(.pressable)
+        .accessibilityLabel(String(localized: "Sieste, \(time), \(length)"))
+        .accessibilityHint(String(localized: "Ouvre la page Sommeil."))
     }
 
     private func chip(_ moment: DayMoment) -> some View {

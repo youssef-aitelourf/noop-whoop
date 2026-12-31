@@ -174,8 +174,9 @@ public final class NoopSQLiteStore: @unchecked Sendable {
             spo2_ir,
             spo2_candidate_pct,
             resp_raw,
-            source
-        ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15)
+            source,
+            strap_sleep_state
+        ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16)
         ON CONFLICT(timestamp) DO UPDATE SET
             heart_rate = CASE
                 WHEN excluded.heart_rate > 0 THEN excluded.heart_rate
@@ -196,6 +197,7 @@ public final class NoopSQLiteStore: @unchecked Sendable {
             spo2_ir = COALESCE(excluded.spo2_ir, ble_samples.spo2_ir),
             spo2_candidate_pct = COALESCE(excluded.spo2_candidate_pct, ble_samples.spo2_candidate_pct),
             resp_raw = COALESCE(excluded.resp_raw, ble_samples.resp_raw),
+            strap_sleep_state = COALESCE(excluded.strap_sleep_state, ble_samples.strap_sleep_state),
             source = CASE
                 WHEN excluded.heart_rate = 0 AND ble_samples.heart_rate > 0 THEN ble_samples.source
                 WHEN ble_samples.source = 'historical' AND excluded.source != 'historical' THEN ble_samples.source
@@ -284,6 +286,12 @@ public final class NoopSQLiteStore: @unchecked Sendable {
 
             bindText(sample.source.rawValue, at: 15, in: statement)
 
+            if let state = sample.strapSleepState {
+                sqlite3_bind_int64(statement, 16, Int64(state))
+            } else {
+                sqlite3_bind_null(statement, 16)
+            }
+
             let stepCode = sqlite3_step(statement)
             guard stepCode == SQLITE_DONE else {
                 throw NoopSQLiteError.stepFailed(code: stepCode, message: lastErrorMessage(on: handle))
@@ -325,7 +333,8 @@ public final class NoopSQLiteStore: @unchecked Sendable {
             spo2_ir,
             spo2_candidate_pct,
             resp_raw,
-            source
+            source,
+            strap_sleep_state
         FROM ble_samples
         WHERE timestamp >= ?1 AND timestamp <= ?2
         ORDER BY timestamp ASC;
@@ -393,6 +402,10 @@ public final class NoopSQLiteStore: @unchecked Sendable {
             let sourceRaw = columnText(statement, index: 14) ?? BleSampleSource.historical.rawValue
             let source = BleSampleSource(rawValue: sourceRaw) ?? .historical
 
+            let strapSleepState: Int? = sqlite3_column_type(statement, 15) == SQLITE_NULL
+                ? nil
+                : Int(sqlite3_column_int64(statement, 15))
+
             results.append(
                 BleSensorSample(
                     timestamp: timestamp,
@@ -409,6 +422,7 @@ public final class NoopSQLiteStore: @unchecked Sendable {
                     spo2RawIr: spo2Ir,
                     spo2CandidatePct: spo2Cand,
                     respirationRaw: respRaw,
+                    strapSleepState: strapSleepState,
                     source: source
                 )
             )
@@ -604,7 +618,8 @@ public final class NoopSQLiteStore: @unchecked Sendable {
             spo2_ir INTEGER,
             spo2_candidate_pct INTEGER,
             resp_raw INTEGER,
-            source TEXT NOT NULL
+            source TEXT NOT NULL,
+            strap_sleep_state INTEGER
         );
 
         CREATE TABLE IF NOT EXISTS history_sync_log (
@@ -635,10 +650,13 @@ public final class NoopSQLiteStore: @unchecked Sendable {
 
         do {
             try execute(sql: schemaSQL, on: handle)
-            let migratedColumns = try migrateBleSampleColumnsIfNeeded(on: handle)
+            let addedColumns = try migrateBleSampleColumnsIfNeeded(on: handle)
             self.db = handle
-            let backfillPending = migratedColumns || !isSchemaFlagSet("v24_backfill_done", on: handle)
-            if backfillPending {
+            // `strap_sleep_state` is filled apart, off the launch path (`backfillStrapSleepStateIfNeeded`):
+            // replaying 14 days of raw_history here would block the app at launch.
+            let v24BackfillPending = !addedColumns.subtracting(["strap_sleep_state"]).isEmpty
+                || !isSchemaFlagSet("v24_backfill_done", on: handle)
+            if v24BackfillPending {
                 try backfillDerivedFieldsFromRawHistory(on: handle)
                 try setSchemaFlag("v24_backfill_done", value: "1", on: handle)
             }
@@ -649,9 +667,9 @@ public final class NoopSQLiteStore: @unchecked Sendable {
         }
     }
 
-    /// Adds newer derived columns (`accel_x/y/z`, `skin_temp_v24_deci_c`, `spo2_candidate_pct`)
-    /// to existing `ble_samples` tables without losing rows. Returns `true` if any column was added.
-    private func migrateBleSampleColumnsIfNeeded(on handle: OpaquePointer) throws -> Bool {
+    /// Adds newer derived columns (`accel_x/y/z`, `skin_temp_v24_deci_c`, `spo2_candidate_pct`, `strap_sleep_state`)
+    /// to existing `ble_samples` tables without losing rows. Returns the columns that were added.
+    private func migrateBleSampleColumnsIfNeeded(on handle: OpaquePointer) throws -> Set<String> {
         var existing: Set<String> = []
         var stmt: OpaquePointer?
         if sqlite3_prepare_v2(handle, "PRAGMA table_info(ble_samples);", -1, &stmt, nil) == SQLITE_OK,
@@ -669,14 +687,102 @@ public final class NoopSQLiteStore: @unchecked Sendable {
             ("accel_z", "REAL"),
             ("skin_temp_v24_deci_c", "INTEGER"),
             ("spo2_candidate_pct", "INTEGER"),
+            ("strap_sleep_state", "INTEGER"),
         ]
-        var added = false
+        var added: Set<String> = []
         for (col, sqlType) in required where !existing.contains(col) {
             try execute(sql: "ALTER TABLE ble_samples ADD COLUMN \(col) \(sqlType);", on: handle)
-            added = true
+            added.insert(col)
         }
         return added
     }
+
+    private static let strapStateDoneKey = "strap_sleep_state_backfill_done"
+    private static let strapStateCursorKey = "strap_sleep_state_backfill_cursor"
+
+    /// Fills `strap_sleep_state` of rows written before it was decoded, from `raw_history`. Meant to run
+    /// off the main thread: each batch holds the lock only for itself and saves its cursor in the same
+    /// transaction, so an interrupted run goes on where it stopped. Only that column is written
+    /// (`UPDATE ... WHERE strap_sleep_state IS NULL`). Returns the number of rows filled.
+    @discardableResult
+    public func backfillStrapSleepStateIfNeeded(batchSize: Int = 2_000, maxBatches: Int? = nil) -> Int {
+        var filled = 0
+        var batches = 0
+        while maxBatches.map({ batches < $0 }) ?? true {
+            batches += 1
+            let step: (filled: Int, finished: Bool)? = {
+                lock.lock()
+                defer { lock.unlock() }
+                guard let handle = try? requireDatabase() else { return nil }
+                if isSchemaFlagSet(Self.strapStateDoneKey, on: handle) { return (0, true) }
+                return try? strapStateBatch(batchSize: max(1, batchSize), on: handle)
+            }()
+            guard let step else { break }
+            filled += step.filled
+            if step.finished { break }
+        }
+        return filled
+    }
+
+    private func strapStateBatch(batchSize: Int, on handle: OpaquePointer) throws -> (filled: Int, finished: Bool) {
+        var cursor: Int64 = 0
+        let read = try prepare("SELECT value FROM schema_meta WHERE key = ?1;", on: handle)
+        bindText(Self.strapStateCursorKey, at: 1, in: read)
+        if sqlite3_step(read) == SQLITE_ROW, let text = columnText(read, index: 0) { cursor = Int64(text) ?? 0 }
+        sqlite3_finalize(read)
+
+        var updates: [(ts: Int64, state: Int)] = []
+        var lastId = cursor
+        var fetched = 0
+        let select = try prepare("SELECT id, frame FROM raw_history WHERE id > ? ORDER BY id LIMIT ?;", on: handle)
+        sqlite3_bind_int64(select, 1, cursor)
+        sqlite3_bind_int64(select, 2, Int64(batchSize))
+        var code = sqlite3_step(select)
+        while code == SQLITE_ROW {
+            fetched += 1
+            lastId = sqlite3_column_int64(select, 0)
+            let count = Int(sqlite3_column_bytes(select, 1))
+            // Cheap filter before the CRC check: v24 historical records long enough to hold frame[84].
+            if count >= 89, let bytes = sqlite3_column_blob(select, 1) {
+                let raw = Data(bytes: bytes, count: count)
+                if raw[4] == 47, raw[5] == 24,
+                   let parsed = Whoop4Frame.validateAndParse(raw),
+                   case .historicalRecord(let sample) = Whoop4Decoder.decode(frame: parsed),
+                   let state = sample.strapSleepState {
+                    updates.append((sample.timestamp, state))
+                }
+            }
+            code = sqlite3_step(select)
+        }
+        sqlite3_finalize(select)
+        guard code == SQLITE_DONE else {
+            throw NoopSQLiteError.stepFailed(code: code, message: lastErrorMessage(on: handle))
+        }
+
+        let finished = fetched < batchSize
+        var filled = 0
+        try inTransaction(on: handle) {
+            let update = try prepare(
+                "UPDATE ble_samples SET strap_sleep_state = ?2 WHERE timestamp = ?1 AND strap_sleep_state IS NULL;",
+                on: handle
+            )
+            defer { sqlite3_finalize(update) }
+            for item in updates {
+                sqlite3_reset(update)
+                sqlite3_bind_int64(update, 1, item.ts)
+                sqlite3_bind_int64(update, 2, Int64(item.state))
+                let step = sqlite3_step(update)
+                guard step == SQLITE_DONE else {
+                    throw NoopSQLiteError.stepFailed(code: step, message: lastErrorMessage(on: handle))
+                }
+                filled += Int(sqlite3_changes(handle))
+            }
+            try setSchemaFlag(Self.strapStateCursorKey, value: String(lastId), on: handle)
+            if finished { try setSchemaFlag(Self.strapStateDoneKey, value: "1", on: handle) }
+        }
+        return (filled, finished)
+    }
+
 
     private func isSchemaFlagSet(_ key: String, on handle: OpaquePointer) -> Bool {
         var stmt: OpaquePointer?
@@ -705,7 +811,7 @@ public final class NoopSQLiteStore: @unchecked Sendable {
     }
 
     /// Replays already-stored `raw_history` frames in bounded batches until complete
-    /// to populate newly added derived fields (`accel_x/y/z`, `skin_temp_v24_deci_c`, `spo2_candidate_pct`)
+    /// to populate newly added derived fields (`accel_x/y/z`, `skin_temp_v24_deci_c`, `spo2_candidate_pct`, `strap_sleep_state`)
     /// without loading weeks of history into memory at once. Propagates errors so a failed run retries on next open.
     private func backfillDerivedFieldsFromRawHistory(on handle: OpaquePointer) throws {
         let batchSize = 2_000
@@ -734,7 +840,8 @@ public final class NoopSQLiteStore: @unchecked Sendable {
                 let raw = Data(bytes: bytes, count: Int(sqlite3_column_bytes(statement, 1)))
                 if let parsed = Whoop4Frame.validateAndParse(raw),
                    case .historicalRecord(let sample) = Whoop4Decoder.decode(frame: parsed),
-                   sample.accelX != nil || sample.skinTempV24DeciC != nil || sample.spo2CandidatePct != nil {
+                   sample.accelX != nil || sample.skinTempV24DeciC != nil || sample.spo2CandidatePct != nil
+                    || sample.strapSleepState != nil {
                     batch.append(sample)
                 }
             }

@@ -60,7 +60,7 @@ struct ToolbarDaySwitcher: View {
                 }
                 .padding(.horizontal, 8)
                 .padding(.vertical, 5)
-                .background(NoopTheme.cardElevated.opacity(0.85), in: Capsule())
+                .noopToolbarCapsule(NoopTheme.cardElevated.opacity(0.85))
             }
             .buttonStyle(.pressable)
             .accessibilityLabel(isToday ? DayKey.long(date) : "Revenir à aujourd'hui")

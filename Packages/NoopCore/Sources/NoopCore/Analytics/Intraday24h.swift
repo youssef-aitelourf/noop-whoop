@@ -147,8 +147,8 @@ public struct Intraday24hSummary: Equatable, Sendable {
             )
         }
 
-        let onWristCount = inWindow.reduce(0) { $0 + ($1.skinContact ? 1 : 0) }
-        let validSamples = inWindow.filter { $0.skinContact && (25...250).contains($0.heartRate) }
+        let onWristCount = inWindow.reduce(0) { $0 + ($1.isWorn ? 1 : 0) }
+        let validSamples = inWindow.filter { $0.isWorn }
 
         guard !validSamples.isEmpty else {
             return Intraday24hSummary(
@@ -299,8 +299,8 @@ public struct Intraday24hSummary: Equatable, Sendable {
     // MARK: - Helpers
 
     private static func shouldPrefer(_ candidate: BleSensorSample, over existing: BleSensorSample) -> Bool {
-        if candidate.skinContact && !existing.skinContact { return true }
-        if !candidate.skinContact && existing.skinContact { return false }
+        if candidate.isWorn && !existing.isWorn { return true }
+        if !candidate.isWorn && existing.isWorn { return false }
         if candidate.source == .historical && existing.source != .historical { return true }
         if existing.rrIntervalsMs.isEmpty && !candidate.rrIntervalsMs.isEmpty { return true }
         return false
