@@ -11,16 +11,18 @@ public enum LocalDay {
 
     public static var today: String { key(for: Date()) }
 
-    /// The local time `minutes` after midnight on the day `key` (`yyyy-MM-dd`); nil if the key is not a day.
+    /// The wall-clock time `minutes` after midnight on the day `key` (`yyyy-MM-dd`), 8:00 being 8:00 on the
+    /// days the clocks change too; past 24 h, the next days. Nil if the key is not a day.
     public static func date(_ key: String, minutes: Int, timeZone: TimeZone = .current) -> Date? {
         let parts = key.split(separator: "-").compactMap { Int($0) }
         guard parts.count == 3 else { return nil }
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = timeZone
-        guard let midnight = calendar.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2])) else {
-            return nil
-        }
-        return calendar.date(byAdding: .minute, value: minutes, to: midnight)
+        let days = minutes >= 0 ? minutes / 1_440 : (minutes - 1_439) / 1_440
+        let rest = minutes - days * 1_440
+        return calendar.date(from: DateComponents(
+            year: parts[0], month: parts[1], day: parts[2] + days, hour: rest / 60, minute: rest % 60
+        ))
     }
 }
 
