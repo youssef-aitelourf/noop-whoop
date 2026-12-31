@@ -50,7 +50,7 @@ public extension BleSensorSample {
             accelMagnitudeG: accelMagnitudeG, accelX: accelX, accelY: accelY, accelZ: accelZ,
             skinContact: skinContact, skinTempRaw: skinTempRaw, skinTempV24DeciC: skinTempV24DeciC,
             spo2RawRed: spo2RawRed, spo2RawIr: spo2RawIr, spo2CandidatePct: spo2CandidatePct,
-            respirationRaw: respirationRaw, source: source
+            respirationRaw: respirationRaw, strapSleepState: strapSleepState, source: source
         )
     }
 }
