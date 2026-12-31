@@ -1491,6 +1491,16 @@
         }
       }
     },
+    "moy. %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "avg. %@"
+          }
+        }
+      }
+    },
     "pas" : {
       "localizations" : {
         "en" : {

@@ -13,6 +13,8 @@ struct TrendChart: View {
     var isCompact = false
     /// The day touched. With it, every day can be, even one without a value.
     var selection: Binding<String>?
+    /// Weeks or months: their bars, so the line weighs the measured days as the caption does.
+    var bars: [TrendBar]?
 
     var body: some View {
         let stats = PeriodStats(points)
@@ -63,6 +65,7 @@ struct TrendChart: View {
     /// The line the caption of the period speaks of, over a week as over months.
     private var average: Double? {
         guard series.showsAverage else { return nil }
+        if let bars, grouping != .day { return TrendBar.averageLine(bars, summed: series.summed) }
         return PeriodStats.averageLine(points, unfinished: series.unfinishedDay)
     }
 }

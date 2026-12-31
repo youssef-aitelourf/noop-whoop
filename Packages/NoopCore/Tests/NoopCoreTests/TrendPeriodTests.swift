@@ -203,4 +203,24 @@ final class TrendPeriodTests: XCTestCase {
         XCTAssertEqual(bar?.value, 2000)
         XCTAssertEqual(bar?.measuredDays, 2)
     }
+
+    func testAverageLineOfWeeksWeighsTheMeasuredDays() {
+        // One day at 40 %, then seven days at 80 %: the caption says 75 %, the line must too.
+        let values = ["2027-01-04": 40.0].merging(
+            (11...17).map { ("2027-01-\($0)", 80.0) }, uniquingKeysWith: { a, _ in a }
+        )
+        let bars = TrendBar.bars(.quarter, ending: "2027-01-17") { values[$0] }
+        XCTAssertEqual(try XCTUnwrap(TrendBar.averageLine(bars, summed: false)), 75, accuracy: 0.001)
+    }
+
+    func testAverageLineOfSummedWeeksStaysInTheUnitOfTheBars() {
+        let values = ["2027-01-04": 1000.0, "2027-01-11": 3000.0, "2027-01-12": 1000.0]
+        let bars = TrendBar.bars(.quarter, ending: "2027-01-17", summed: true) { values[$0] }
+        XCTAssertEqual(try XCTUnwrap(TrendBar.averageLine(bars, summed: true)), 2500, accuracy: 0.001)
+    }
+
+    func testNoAverageLineWithASingleMeasuredDay() {
+        let bars = TrendBar.bars(.quarter, ending: "2027-01-17") { $0 == "2027-01-12" ? 70 : nil }
+        XCTAssertNil(TrendBar.averageLine(bars, summed: false))
+    }
 }
