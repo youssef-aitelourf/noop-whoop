@@ -60,16 +60,19 @@ struct DayPointBoard {
     @MainActor
     func time(_ moment: DayMoment, _ appState: AppState) -> String {
         if moment.fixedMinutes != nil { return DayPointText.fixedTime(moment) }
-        return at(moment, appState).map { $0.formatted(.dateTime.hour().minute().locale(AppLocale.current)) } ?? ""
-    }
-
-    /// When it happened; nil for the fixed-time moments.
-    @MainActor
-    func at(_ moment: DayMoment, _ appState: AppState) -> Date? {
-        guard moment.fixedMinutes == nil else { return nil }
-        return moment == current
+        let at = moment == current
             ? appState.todayEvents.last?.at
             : appState.dayPoints.point(moment, on: date)?.happenedAt
+        return at.map { $0.formatted(.dateTime.hour().minute().locale(AppLocale.current)) } ?? ""
+    }
+
+    /// When it happened: its fixed time on this day, else when it happened, else when it was taken.
+    @MainActor
+    func at(_ moment: DayMoment, _ appState: AppState) -> Date? {
+        if let minutes = moment.fixedMinutes { return LocalDay.date(date, minutes: minutes) }
+        if moment == current { return appState.todayEvents.last?.at }
+        let point = appState.dayPoints.point(moment, on: date)
+        return point?.happenedAt ?? point?.takenAt
     }
 }
 

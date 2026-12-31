@@ -40,18 +40,15 @@ struct DayPointChips: View {
 
     /// The moments, with each nap slid in at its time.
     private var items: [Item] {
-        var result: [Item] = []
-        var pending = board.naps
-        for moment in board.moments {
-            if let at = board.at(moment, appState) {
-                while let nap = pending.first, nap.start < at {
-                    result.append(.nap(nap.id))
-                    pending.removeFirst()
-                }
+        NapTimeline.merge(
+            momentTimes: board.moments.map { board.at($0, appState) },
+            napStarts: board.naps.map(\.start)
+        ).map { slot in
+            switch slot {
+            case .moment(let i): .moment(board.moments[i])
+            case .nap(let i): .nap(board.naps[i].id)
             }
-            result.append(.moment(moment))
         }
-        return result + pending.map { .nap($0.id) }
     }
 
     @ViewBuilder

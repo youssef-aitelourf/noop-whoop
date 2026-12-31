@@ -32,3 +32,28 @@ public struct NapSummary: Sendable, Equatable, Identifiable {
         return fractional.date(from: iso)
     }
 }
+
+/// Where nap chips go among the moments of the day, by time.
+public enum NapTimeline {
+    public enum Slot: Equatable, Sendable {
+        case moment(Int)
+        case nap(Int)
+    }
+
+    /// Moments keep their order; each nap is slid in before the first moment with a known later time.
+    /// A moment with no known time never moves a nap past it.
+    public static func merge(momentTimes: [Date?], napStarts: [Date]) -> [Slot] {
+        var pending = napStarts.indices.sorted { napStarts[$0] < napStarts[$1] }
+        var slots: [Slot] = []
+        for (index, time) in momentTimes.enumerated() {
+            if let time {
+                while let nap = pending.first, napStarts[nap] < time {
+                    slots.append(.nap(nap))
+                    pending.removeFirst()
+                }
+            }
+            slots.append(.moment(index))
+        }
+        return slots + pending.map { .nap($0) }
+    }
+}
