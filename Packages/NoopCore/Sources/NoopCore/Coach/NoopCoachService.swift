@@ -136,7 +136,27 @@ public struct NoopCoachService: Sendable {
         return result
     }
 
-    /// Where the question comes from, so that a vague one is read about that page.
+    /// True when the athlete's question explicitly asks about today / current status rather than a past day.
+    public static func asksAboutToday(_ question: String) -> Bool {
+        let q = question
+            .folding(options: [.diacriticInsensitive, .caseInsensitive], locale: Locale(identifier: "fr_FR"))
+            .replacingOccurrences(of: "’", with: "'")
+        let pastMarkers = ["hier", "yesterday", "avant-hier", "day before"]
+        if pastMarkers.contains(where: { q.contains($0) }) {
+            return false
+        }
+        let todayMarkers = [
+            "aujourd'hui", "aujourdhui", "today",
+            "ce soir", "tonight", "ce matin", "this morning",
+            "maintenant", "right now", "en ce moment",
+            "du jour", "of the day",
+            "mes objectifs", "my goals",
+            "ou j'en suis", "where am i", "how am i doing",
+        ]
+        return todayMarkers.contains(where: { q.contains($0) })
+    }
+
+    /// Where the question comes from, as lightweight context rather than a hard restriction.
     static func pageLine(_ page: AppPage) -> String {
         let name = switch page {
         case .home: coreText("Accueil")
@@ -144,7 +164,10 @@ public struct NoopCoachService: Sendable {
         case .sleep: coreText("Sommeil")
         case .nutrition: coreText("Nutrition")
         }
-        return coreText("La question est posée depuis la page « \(name) » de l'app : si elle est vague, elle porte sur cette page.")
+        if AppLanguage.current == .english {
+            return "Context: the athlete opened the coach from the \"\(name)\" page. If the question is general (e.g., \"how am I doing today\", \"my goals\", \"recap\"), cover the whole day (recovery, strain, steps, sleep, and nutrition) without limiting yourself to that page."
+        }
+        return "Contexte : l'athlète ouvre le coach depuis la page « \(name) ». Si sa question est générale (ex. « où j'en suis », « mes objectifs », « bilan »), réponds sur l'ensemble de la journée (récupération, strain, pas, sommeil et nutrition), sans te limiter à cette page."
     }
 
     // MARK: - Physiological System Prompt
@@ -153,7 +176,8 @@ public struct NoopCoachService: Sendable {
         snapshot: DashboardSnapshot,
         selectedDate: String,
         athleteMemory: [CoachMemoryItem] = [],
-        phone: CoachPhoneData = CoachPhoneData()
+        phone: CoachPhoneData = CoachPhoneData(),
+        today: String = LocalDay.today
     ) -> String {
         let telemetry = CoachTelemetryBuilder.build(
             snapshot: snapshot,
@@ -161,17 +185,22 @@ public struct NoopCoachService: Sendable {
             athleteMemory: athleteMemory,
             phone: phone.days[selectedDate]
         )
-        return buildSystemPrompt(snapshot: snapshot, selectedDate: selectedDate, telemetry: telemetry, phone: phone)
+        return buildSystemPrompt(
+            snapshot: snapshot, selectedDate: selectedDate, telemetry: telemetry, phone: phone, today: today
+        )
     }
 
     private func buildSystemPrompt(
         snapshot: DashboardSnapshot,
         selectedDate: String,
         telemetry: CoachTelemetryContext,
-        phone: CoachPhoneData
+        phone: CoachPhoneData,
+        today: String = LocalDay.today
     ) -> String {
         guard snapshot.mode == .synthetic else {
-            return realDataPrompt(snapshot: snapshot, selectedDate: selectedDate, telemetry: telemetry, phone: phone)
+            return realDataPrompt(
+                snapshot: snapshot, selectedDate: selectedDate, telemetry: telemetry, phone: phone, today: today
+            )
         }
         let day = snapshot.days.first(where: { $0.date == selectedDate }) ?? snapshot.latestDay
         let b = snapshot.baselines
@@ -188,7 +217,11 @@ public struct NoopCoachService: Sendable {
         let recScoreText = day.recovery?.score.map { "\(Int($0.recoveryScore.rounded()))%" } ?? coreText("En attente")
         let hrvText = day.recovery?.score?.hrvRmssdMilli.map { String(format: "%.1f ms", $0) } ?? "N/A"
         let rhrText = day.recovery?.score.map { "\(Int($0.restingHeartRate.rounded())) bpm" } ?? "N/A"
-        let spo2Text = day.recovery?.score?.spo2Percentage.map { String(format: "%.1f%%", $0) } ?? "N/A"
+        let spo2Text: String = {
+            guard let score = day.recovery?.score, let spo2 = score.spo2Percentage else { return "N/A" }
+            let base = String(format: "%.1f%%", spo2)
+            return score.spo2IsCandidateEstimate ? "\(base) (est. bracelet non validée)" : base
+        }()
         let skinText = day.recovery?.score?.skinTempCelsius.map { String(format: "%.2f °C", $0) } ?? "N/A"
         let strainText = day.cycle?.score.map { String(format: "%.1f / 21", $0.strain) } ?? "0.0 / 21"
 
@@ -401,16 +434,18 @@ public struct NoopCoachService: Sendable {
             athleteMemory: athleteMemory,
             phone: phone.days[selectedDate]
         )
+        let todayDate = nutrition?.today ?? LocalDay.today
         let physiologyPrompt = buildSystemPrompt(
             snapshot: snapshot,
             selectedDate: selectedDate,
             telemetry: telemetry,
-            phone: phone
+            phone: phone,
+            today: todayDate
         )
         let nutritionPrompt = nutrition.map { "\n\n" + $0.promptBlock } ?? ""
         // After the measurements, so that it has the last word over them.
         let pagePrompt = page.map { "\n\n" + Self.pageLine($0) } ?? ""
-        let rulesPrompt = "\n\n" + CoachAnswerStyle.instructions(visualData) + nutritionPrompt
+        let rulesPrompt = "\n\n" + CoachAnswerStyle.instructions(visualData, today: todayDate) + nutritionPrompt
             + "\n\n" + CoachActionPrompt.block(actions) + pagePrompt + "\n\n" + CoachLanguage.rule
         let systemPrompt = physiologyPrompt + rulesPrompt
 
@@ -422,7 +457,8 @@ public struct NoopCoachService: Sendable {
                 selectedDate: selectedDate,
                 telemetry: telemetry,
                 phone: phone,
-                visualData: visualData
+                visualData: visualData,
+                today: todayDate
             )
             let visuals = visualData.visuals(for: answer.requests)
             return CoachMessage(

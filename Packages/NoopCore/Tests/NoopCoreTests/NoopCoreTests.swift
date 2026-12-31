@@ -235,13 +235,13 @@ final class NoopCoreTests: XCTestCase {
         XCTAssertEqual(NoopAnalyticsEngine.recoveryZone(for: 15), .red)
 
         let peak = NoopAnalyticsEngine.strainTarget(for: 90)
-        XCTAssertEqual(peak, StrainTarget(min: 16.0, max: 19.5, labelFr: "All Out / Pic"))
+        XCTAssertEqual(peak, StrainTarget(min: 13.0, max: 16.0, labelFr: "All Out / Pic"))
 
         let highGreen = NoopAnalyticsEngine.strainTarget(for: 72)
-        XCTAssertEqual(highGreen, StrainTarget(min: 13.5, max: 17.0, labelFr: "Optimal élevé"))
+        XCTAssertEqual(highGreen, StrainTarget(min: 11.0, max: 14.0, labelFr: "Optimal élevé"))
 
         let midYellow = NoopAnalyticsEngine.strainTarget(for: 55)
-        XCTAssertEqual(midYellow, StrainTarget(min: 10.0, max: 13.5, labelFr: "Maintien actif"))
+        XCTAssertEqual(midYellow, StrainTarget(min: 9.5, max: 12.5, labelFr: "Maintien actif"))
 
         let lowYellow = NoopAnalyticsEngine.strainTarget(for: 40)
         XCTAssertEqual(lowYellow, StrainTarget(min: 7.5, max: 10.5, labelFr: "Modéré"))

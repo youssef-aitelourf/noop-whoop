@@ -70,6 +70,13 @@ struct SleepNightCard: View {
         if let awake = night.awake {
             LegendItem(name: awake.name, value: NoopTheme.formatDuration(milli: awake.milli), color: awake.color)
         }
+        if night.noDataMilli >= 60_000 {
+            LegendItem(
+                name: String(localized: "Sans données"),
+                value: NoopTheme.formatDuration(milli: night.noDataMilli),
+                color: NoopTheme.textMuted.opacity(0.45)
+            )
+        }
     }
 
     /// One box per phase, one under the other at accessibility sizes.
@@ -121,18 +128,23 @@ struct SleepNightCard: View {
     }
 }
 
-/// Chronological stepped hypnogram showing Awake, REM, Light, and Deep sleep cycles across the night.
+/// Interactive chronological stepped hypnogram showing Awake, REM, Light, Deep, and No-Data gaps.
+/// Touching or dragging scrubs along the night to inspect exact time and sleep stage.
 private struct SleepHypnogramChart: View {
     let stages: [WhoopSleepStageSegment]
+
+    @State private var scrubbedUnix: Int64?
 
     private var startUnix: Int64 { stages.first?.startUnix ?? 0 }
     private var endUnix: Int64 { max(startUnix + 60, stages.last?.endUnix ?? (startUnix + 60)) }
 
+    private var activeReading: SleepHypnogramLookup.Reading? {
+        scrubbedUnix.flatMap { SleepHypnogramLookup.reading(at: $0, in: stages) }
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text("Cycles de la nuit")
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(NoopTheme.textSecondary)
+            header
 
             HStack(alignment: .top, spacing: 6) {
                 VStack(alignment: .leading, spacing: 0) {
@@ -146,44 +158,86 @@ private struct SleepHypnogramChart: View {
                 }
                 .frame(width: 48, height: 112)
 
-                Canvas { context, size in
-                    let totalSpan = Double(max(1, endUnix - startUnix))
-                    let rowHeight = size.height / 4.0
+                GeometryReader { geo in
+                    Canvas { context, size in
+                        let totalSpan = Double(max(1, endUnix - startUnix))
+                        let rowHeight = size.height / 4.0
 
-                    // Subtle horizontal guides
-                    for row in 0..<4 {
-                        let y = (Double(row) + 0.5) * rowHeight
-                        var guide = Path()
-                        guide.move(to: CGPoint(x: 0, y: y))
-                        guide.addLine(to: CGPoint(x: size.width, y: y))
-                        context.stroke(guide, with: .color(.white.opacity(0.06)), lineWidth: 1)
-                    }
-
-                    // Connectors + horizontal stage blocks
-                    var prevEndX: CGFloat?
-                    var prevMidY: CGFloat?
-                    for seg in stages {
-                        let x0 = CGFloat(Double(seg.startUnix - startUnix) / totalSpan) * size.width
-                        let x1 = max(x0 + 2, CGFloat(Double(seg.endUnix - startUnix) / totalSpan) * size.width)
-                        let row = Self.rowIndex(seg.stage)
-                        let midY = CGFloat((Double(row) + 0.5) * rowHeight)
-                        let color = Self.color(seg.stage)
-
-                        if let px = prevEndX, let py = prevMidY, abs(py - midY) > 1 {
-                            var connector = Path()
-                            connector.move(to: CGPoint(x: px, y: py))
-                            connector.addLine(to: CGPoint(x: x0, y: midY))
-                            context.stroke(connector, with: .color(.white.opacity(0.22)), lineWidth: 1.2)
+                        // Subtle horizontal guides
+                        for row in 0..<4 {
+                            let y = (Double(row) + 0.5) * rowHeight
+                            var guide = Path()
+                            guide.move(to: CGPoint(x: 0, y: y))
+                            guide.addLine(to: CGPoint(x: size.width, y: y))
+                            context.stroke(guide, with: .color(.white.opacity(0.06)), lineWidth: 1)
                         }
 
-                        let barHeight = max(8, rowHeight * 0.52)
-                        let rect = CGRect(x: x0, y: midY - barHeight / 2, width: x1 - x0, height: barHeight)
-                        let rounded = Path(roundedRect: rect, cornerRadius: 3)
-                        context.fill(rounded, with: .color(color))
+                        // Highlight off-wrist / noData gaps (> 60 s) visibly
+                        for idx in 0..<max(0, stages.count - 1) {
+                            let cur = stages[idx]
+                            let nxt = stages[idx + 1]
+                            if nxt.startUnix - cur.endUnix > 60 {
+                                let gx0 = CGFloat(Double(cur.endUnix - startUnix) / totalSpan) * size.width
+                                let gx1 = CGFloat(Double(nxt.startUnix - startUnix) / totalSpan) * size.width
+                                let gapRect = CGRect(x: gx0, y: 2, width: max(2, gx1 - gx0), height: size.height - 4)
+                                context.fill(Path(roundedRect: gapRect, cornerRadius: 3), with: .color(.white.opacity(0.06)))
+                            }
+                        }
 
-                        prevEndX = x1
-                        prevMidY = midY
+                        // Connectors + horizontal stage blocks (never connect across a > 60 s gap)
+                        var prevEndUnix: Int64?
+                        var prevEndX: CGFloat?
+                        var prevMidY: CGFloat?
+                        for seg in stages {
+                            let x0 = CGFloat(Double(seg.startUnix - startUnix) / totalSpan) * size.width
+                            let x1 = max(x0 + 2, CGFloat(Double(seg.endUnix - startUnix) / totalSpan) * size.width)
+                            let row = Self.rowIndex(seg.stage)
+                            let midY = CGFloat((Double(row) + 0.5) * rowHeight)
+                            let color = Self.color(seg.stage)
+
+                            if let pe = prevEndUnix, seg.startUnix - pe <= 60,
+                               let px = prevEndX, let py = prevMidY, abs(py - midY) > 1 {
+                                var connector = Path()
+                                connector.move(to: CGPoint(x: px, y: py))
+                                connector.addLine(to: CGPoint(x: x0, y: midY))
+                                context.stroke(connector, with: .color(.white.opacity(0.22)), lineWidth: 1.2)
+                            }
+
+                            let barHeight = max(8, rowHeight * 0.52)
+                            let rect = CGRect(x: x0, y: midY - barHeight / 2, width: x1 - x0, height: barHeight)
+                            let rounded = Path(roundedRect: rect, cornerRadius: 3)
+                            context.fill(rounded, with: .color(color))
+
+                            prevEndUnix = seg.endUnix
+                            prevEndX = x1
+                            prevMidY = midY
+                        }
+
+                        // Interactive scrubber cursor
+                        if let reading = activeReading {
+                            let sx = CGFloat(Double(reading.unix - startUnix) / totalSpan) * size.width
+                            var line = Path()
+                            line.move(to: CGPoint(x: sx, y: 0))
+                            line.addLine(to: CGPoint(x: sx, y: size.height))
+                            context.stroke(line, with: .color(.white.opacity(0.8)), lineWidth: 1.5)
+
+                            if let stage = reading.stage {
+                                let sy = CGFloat((Double(Self.rowIndex(stage)) + 0.5) * rowHeight)
+                                let dot = CGRect(x: sx - 4.5, y: sy - 4.5, width: 9, height: 9)
+                                context.fill(Path(ellipseIn: dot), with: .color(Self.color(stage)))
+                                context.stroke(Path(ellipseIn: dot), with: .color(.white), lineWidth: 1.5)
+                            }
+                        }
                     }
+                    .contentShape(Rectangle())
+                    .gesture(
+                        DragGesture(minimumDistance: 0)
+                            .onChanged { value in
+                                guard geo.size.width > 0 else { return }
+                                let frac = Double(value.location.x / geo.size.width)
+                                scrubbedUnix = SleepHypnogramLookup.timestamp(atFraction: frac, in: stages)
+                            }
+                    )
                 }
                 .frame(height: 112)
             }
@@ -204,6 +258,41 @@ private struct SleepHypnogramChart: View {
             NoopTheme.background,
             in: RoundedRectangle(cornerRadius: NoopTheme.Radius.inner, style: .continuous)
         )
+        .noopFeedback(.selection, trigger: activeReading?.stage)
+    }
+
+    @ViewBuilder
+    private var header: some View {
+        HStack(spacing: NoopTheme.Space.xs) {
+            if let reading = activeReading {
+                let stageColor = reading.stage.map(Self.color) ?? NoopTheme.textMuted
+                let stageName = reading.stage.map(Self.stageTitle) ?? String(localized: "Sans données")
+                let durMin = max(1, Int((Double(reading.durationSeconds) / 60.0).rounded()))
+                Circle()
+                    .fill(stageColor)
+                    .frame(width: 8, height: 8)
+                Text(verbatim: "\(Self.formatClock(reading.unix)) · \(stageName) (\(durMin) min)")
+                    .font(.caption.weight(.semibold).monospacedDigit())
+                    .foregroundStyle(NoopTheme.textPrimary)
+                Spacer(minLength: 0)
+                Button {
+                    scrubbedUnix = nil
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .font(.caption)
+                        .foregroundStyle(NoopTheme.textSecondary)
+                }
+                .accessibilityLabel("Effacer la sélection")
+            } else {
+                Text("Cycles de la nuit")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(NoopTheme.textSecondary)
+                Spacer(minLength: 0)
+                Text("Toucher pour explorer")
+                    .font(.caption2)
+                    .foregroundStyle(NoopTheme.textMuted)
+            }
+        }
     }
 
     private func stageLabel(_ text: String, color: Color) -> some View {
@@ -211,6 +300,15 @@ private struct SleepHypnogramChart: View {
             .font(.system(size: 10, weight: .semibold))
             .foregroundStyle(color)
             .lineLimit(1)
+    }
+
+    private static func stageTitle(_ stage: WhoopSleepStage) -> String {
+        switch stage {
+        case .awake: String(localized: "Éveil")
+        case .rem: String(localized: "REM")
+        case .light: String(localized: "Léger")
+        case .deep: String(localized: "Profond")
+        }
     }
 
     private static func rowIndex(_ stage: WhoopSleepStage) -> Int {

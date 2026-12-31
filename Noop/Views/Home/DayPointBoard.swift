@@ -9,6 +9,8 @@ struct DayPointBoard {
     /// In the order they happened.
     let moments: [DayMoment]
     let standard: DayMoment
+    /// Naps of the day, confirmed by the strap, in the order they happened.
+    let naps: [NapSummary]
 
     /// Nil when nothing happened yet: the card keeps the advice of the day.
     @MainActor
@@ -33,6 +35,7 @@ struct DayPointBoard {
         guard let last = moments.last else { return nil }
         self.date = date
         standard = last
+        naps = NapSummary.list(appState.daySummary(on: date).naps)
     }
 
     /// One moment, ready to be written.
@@ -61,6 +64,15 @@ struct DayPointBoard {
             ? appState.todayEvents.last?.at
             : appState.dayPoints.point(moment, on: date)?.happenedAt
         return at.map { $0.formatted(.dateTime.hour().minute().locale(AppLocale.current)) } ?? ""
+    }
+
+    /// When it happened: its fixed time on this day, else when it happened, else when it was taken.
+    @MainActor
+    func at(_ moment: DayMoment, _ appState: AppState) -> Date? {
+        if let minutes = moment.fixedMinutes { return LocalDay.date(date, minutes: minutes) }
+        if moment == current { return appState.todayEvents.last?.at }
+        let point = appState.dayPoints.point(moment, on: date)
+        return point?.happenedAt ?? point?.takenAt
     }
 }
 

@@ -16,11 +16,11 @@ public enum NoopAnalyticsEngine {
 
     public static func strainTarget(for recoveryScore: Double) -> StrainTarget {
         if recoveryScore >= 85.0 {
-            return StrainTarget(min: 16.0, max: 19.5, labelFr: "All Out / Pic")
+            return StrainTarget(min: 13.0, max: 16.0, labelFr: "All Out / Pic")
         } else if recoveryScore >= 67.0 {
-            return StrainTarget(min: 13.5, max: 17.0, labelFr: "Optimal élevé")
+            return StrainTarget(min: 11.0, max: 14.0, labelFr: "Optimal élevé")
         } else if recoveryScore >= 50.0 {
-            return StrainTarget(min: 10.0, max: 13.5, labelFr: "Maintien actif")
+            return StrainTarget(min: 9.5, max: 12.5, labelFr: "Maintien actif")
         } else if recoveryScore >= 34.0 {
             return StrainTarget(min: 7.5, max: 10.5, labelFr: "Modéré")
         } else {
@@ -299,7 +299,7 @@ public enum NoopAnalyticsEngine {
         let strains = cycleScores.map(\.strain)
         let hrvs = recScores.compactMap(\.hrvRmssdMilli)
         let rhrs = recScores.map(\.restingHeartRate)
-        let spo2s = recScores.compactMap(\.spo2Percentage)
+        let spo2s = recScores.compactMap(\.validatedSpo2Percentage)
         let skinTemps = recScores.compactMap(\.skinTempCelsius)
         let sleepPerfs = sleepScores.map(\.sleepPerformancePercentage)
         let sleepHours = sleepScores.map { Double($0.stageSummary.totalAsleepMilli) / 3_600_000.0 }
@@ -423,8 +423,8 @@ public enum NoopAnalyticsEngine {
             ))
         }
 
-        // 4. Blood Oxygen (SpO2)
-        if let spo2Value = latestRec?.spo2Percentage {
+        // 4. Blood Oxygen (SpO2) — validated sources only; never alert on unvalidated strap candidates
+        if let spo2Value = latestRec?.validatedSpo2Percentage {
             let spo2Base = baselines.avgSpo2 > 0 ? baselines.avgSpo2 : spo2Value
             let spo2Min = roundTo(max(95.0, spo2Base - 1.8), places: 1)
             let spo2Max = 100.0

@@ -76,6 +76,8 @@ public enum MissingReason: Equatable, Sendable {
     case notCalculated
     /// The strap scored the day without enough beats for this value.
     case notMeasured
+    /// The WHOOP 4.0 only exposes raw uncalibrated ADC values over BLE (e.g. SpO2).
+    case uncalibratedOnStrap
 
     public var label: String {
         switch self {
@@ -84,6 +86,8 @@ public enum MissingReason: Equatable, Sendable {
         case .notInHealth: coreText("Rien dans Apple Santé")
         case .notCalculated: coreText("Pas encore calculé")
         case .notMeasured: coreText("Pas de donnée")
+        case .uncalibratedOnStrap:
+            AppLanguage.current == .english ? "Uncalibrated on WHOOP 4.0" : "Non calibré sur WHOOP 4.0"
         }
     }
 }
@@ -291,15 +295,18 @@ public struct CoachPhoneData: Sendable {
     public var steps: [String: Int]
     public var weights: [WeightEntry]
     public var sessions: [ManualSession]
+    public var stepGoal: Int?
 
     public init(
         days: [String: PhoneHealthDay] = [:], steps: [String: Int] = [:],
-        weights: [WeightEntry] = [], sessions: [ManualSession] = []
+        weights: [WeightEntry] = [], sessions: [ManualSession] = [],
+        stepGoal: Int? = nil
     ) {
         self.days = days
         self.steps = steps
         self.weights = weights
         self.sessions = sessions
+        self.stepGoal = stepGoal
     }
 
     /// The last three months only.
@@ -309,7 +316,8 @@ public struct CoachPhoneData: Sendable {
             days: days.filter { $0.key >= oldest },
             steps: steps.filter { $0.key >= oldest },
             weights: weights.filter { $0.date >= oldest },
-            sessions: sessions.filter { $0.date >= oldest }
+            sessions: sessions.filter { $0.date >= oldest },
+            stepGoal: stepGoal
         )
     }
 }

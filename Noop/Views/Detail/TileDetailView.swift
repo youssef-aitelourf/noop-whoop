@@ -24,9 +24,18 @@ struct TileDetailView: View {
             aboveTrend: {
                 switch tile {
                 case .rhr:
-                    Intraday24hHRSection()
+                    VStack(spacing: NoopTheme.Space.s) {
+                        LiveHeartRateCard()
+                        Intraday24hHRSection()
+                    }
                 case .hrv:
-                    Intraday24hHRVSection()
+                    BiometricDetailRangeSection(kind: .hrv)
+                case .skinTemp:
+                    BiometricDetailRangeSection(kind: .skinTemp)
+                case .respiratory:
+                    BiometricDetailRangeSection(kind: .respiratory)
+                case .spo2:
+                    BiometricDetailRangeSection(kind: .spo2)
                 default:
                     EmptyView()
                 }

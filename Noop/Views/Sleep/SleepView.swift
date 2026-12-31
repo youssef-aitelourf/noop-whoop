@@ -35,8 +35,9 @@ struct SleepView: View {
                 ScrollView {
                     VStack(spacing: NoopTheme.Space.m) {
                         if isDay {
-                            SharedDaySwitcher()
                             SleepNightCard(day: day)
+                            let naps = NapSummary.list(day.naps)
+                            if !naps.isEmpty { SleepNapsCard(naps: naps) }
                             recovery(on: day.date)
                             if let score = day.sleep?.score {
                                 SleepFigures(score: score, debtMilli: day.sleepDebtMilli, neededMilli: day.sleepNeededMilli)
@@ -63,10 +64,15 @@ struct SleepView: View {
                 }
             }
             .refreshable { await appState.refreshAll() }
-            .background(NoopTheme.background.ignoresSafeArea())
+            .background(DayMomentBackground(page: .sleep))
             .navigationTitle("Sommeil")
             .toolbarTitleDisplayMode(.inlineLarge)
             .toolbar {
+                SideMenuToolbarItem()
+                // The day only means something for one night; the periods have their own header.
+                if isDay {
+                    ToolbarItem(placement: .principal) { ToolbarDaySwitcher() }
+                }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
                         showAlarms = true
@@ -83,12 +89,18 @@ struct SleepView: View {
                         }
                         .padding(.horizontal, 9)
                         .padding(.vertical, 5)
-                        .background(NoopTheme.cardElevated, in: Capsule())
+                        .noopToolbarCapsule(NoopTheme.cardElevated.opacity(0.75))
+                        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
                     }
                     .buttonStyle(.pressable)
+                    .accessibilityShowsLargeContentViewer {
+                        Label(nextAlarmShortTime ?? String(localized: "Alarmes WHOOP"), systemImage: "alarm.fill")
+                    }
                     .accessibilityLabel("Alarmes WHOOP")
+                    .accessibilityValue(nextAlarmShortTime ?? "")
                 }
             }
+            .noopTranslucentTopBar()
             .sheet(isPresented: $showAlarms) {
                 NavigationStack {
                     SleepAlarmsPage(showsClose: true)

@@ -95,11 +95,15 @@ extension AppState {
             let known = dayPoints.point(event.moment, on: day)
             // The one of now follows the figures; the others keep theirs.
             guard known == nil || event == events.last else { continue }
-            var point = pointFacts(on: day, moment: event.moment).point(
+            let facts = pointFacts(on: day, moment: event.moment)
+            var point = facts.point(
                 happenedAt: event.at, takenAt: known?.takenAt ?? now
             )
-            point.sentence = known?.sentence
-            point.sentenceBasis = known?.sentenceBasis
+            // Keep the AI sentence only while its verdict still matches the live facts.
+            if known?.sentenceBasis == facts.basis {
+                point.sentence = known?.sentence
+                point.sentenceBasis = known?.sentenceBasis
+            }
             dayPoints.insert(point, on: day)
         }
         if dayPoints != before {
@@ -134,6 +138,24 @@ extension AppState {
 
     var stepGoalInUse: StepGoal? {
         StepGoal.resolved(chosen: stepGoal, steps: stepsByDay, before: LocalDay.today)
+    }
+
+    /// Updates today's check-in points immediately when the user changes their daily step goal.
+    func refreshTodayStepGoalPoints() {
+        let day = LocalDay.today
+        guard var points = dayPoints[day], !points.isEmpty else { return }
+        let goal = stepGoalInUse?.steps
+        for index in points.indices {
+            points[index].stepGoal = goal
+            if let facts = DayPointFacts(points[index]), points[index].sentenceBasis != facts.basis {
+                points[index].sentence = nil
+                points[index].sentenceBasis = nil
+            }
+        }
+        if !isStepGoalReached {
+            points.removeAll { $0.moment == DayMoment.steps.rawValue }
+        }
+        dayPoints[day] = points
     }
 
     // MARK: The sentence of the coach

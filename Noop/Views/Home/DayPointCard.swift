@@ -13,7 +13,7 @@ struct DayPointCard: View {
         let moment = chosen.flatMap { board.moments.contains($0) ? $0 : nil } ?? board.standard
         VStack(alignment: .leading, spacing: NoopTheme.Space.s) {
             DayPointSheet(page: board.page(moment, appState))
-            if board.moments.count > 1 {
+            if board.moments.count > 1 || !board.naps.isEmpty {
                 DayPointChips(board: board, shown: moment) { chosen = $0 }
             }
         }

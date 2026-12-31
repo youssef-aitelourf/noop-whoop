@@ -6,15 +6,14 @@ struct HomeView: View {
     @Environment(AppState.self) private var appState
     @Environment(AccessibilityOptions.self) private var options
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// Here, not in the toolbar item: the item goes away when the battery is unknown, the sheet must not.
+    @State private var showStrap = false
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: NoopTheme.Space.m) {
-                    VStack(spacing: 0) {
-                        SharedDaySwitcher()
-                        VitalsSourceLine()
-                    }
+                    VitalsSourceLine()
                     if options.simplifiedHome {
                         SimplifiedHome()
                     } else {
@@ -28,81 +27,51 @@ struct HomeView: View {
             }
             .scrollBounceBehavior(.basedOnSize)
             .refreshable { await appState.refreshAll() }
-            .background(NoopTheme.background.ignoresSafeArea())
-            .navigationTitle("Accueil")
+            .background(DayMomentBackground(page: .home))
+            .navigationTitle("")
             .toolbarTitleDisplayMode(.inline)
             .toolbar {
                 SideMenuToolbarItem()
-                HomeTitleToolbarItem()
-                StrapBatteryToolbarItem()
+                ToolbarItem(placement: .principal) {
+                    ToolbarDaySwitcher()
+                }
+                StrapBatteryToolbarItem(showStrap: $showStrap)
+            }
+            .noopTranslucentTopBar()
+            .sheet(isPresented: $showStrap) {
+                StrapConnectionSheet()
+                    .statusToast()
             }
         }
     }
 }
 
-/// Compact strap battery pill in the top bar; hidden when no battery reading is known.
+/// Strap battery in the top-right bar: a round button, the size of the "+" on Activité, with the percent
+/// written inside the battery (sketch croquis-batterie). Hidden when no battery reading is known.
 private struct StrapBatteryToolbarItem: ToolbarContent {
     @Environment(AppState.self) private var appState
-    @State private var showStrap = false
+    @Binding var showStrap: Bool
 
     var body: some ToolbarContent {
-        if let battery = appState.strapStatus.batteryPercent {
-            let value = max(0, min(100, Int(battery.rounded())))
+        if let level = BatteryLevel(appState.strapStatus.batteryPercent) {
             ToolbarItem(placement: .topBarTrailing) {
                 Button {
                     showStrap = true
                 } label: {
-                    HStack(spacing: 4) {
-                        Image(systemName: symbol(for: value))
-                            .foregroundStyle(NoopTheme.textPrimary)
-                        Text("\(value) %")
-                            .font(.footnote.weight(.semibold).monospacedDigit())
-                            .foregroundStyle(NoopTheme.textPrimary)
-                    }
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 4)
-                    .background(NoopTheme.cardElevated, in: Capsule())
+                    // Always an image: a bar button made of text is drawn as a wide capsule (see SideMenu).
+                    Image(systemName: "plus")
+                        .opacity(0)
+                        .overlay { BatteryGlyph(level: level) }
+                        .noopToolbarCircle()
                 }
-                .buttonStyle(.pressable)
-                .accessibilityLabel("Batterie du bracelet \(value) pour cent")
-                .sheet(isPresented: $showStrap) {
-                    StrapConnectionSheet()
-                        .statusToast()
+                // The figure stays small at every text size: a long press shows it large.
+                .accessibilityShowsLargeContentViewer {
+                    Label("Batterie du bracelet \(level.percent) pour cent", systemImage: "battery.100percent")
                 }
+                .accessibilityLabel("Batterie du bracelet \(level.percent) pour cent")
+                .accessibilityHint("Ouvre la page du bracelet")
             }
         }
-    }
-
-    private func symbol(for percent: Int) -> String {
-        switch percent {
-        case 90...: "battery.100percent"
-        case 65..<90: "battery.75percent"
-        case 40..<65: "battery.50percent"
-        case 15..<40: "battery.25percent"
-        default: "battery.0percent"
-        }
-    }
-}
-
-/// The large title beside the menu button: the system one would push that button to the right.
-private struct HomeTitleToolbarItem: ToolbarContent {
-    var body: some ToolbarContent {
-        if #available(iOS 26, *) {
-            ToolbarItem(placement: .topBarLeading) { title }
-                .sharedBackgroundVisibility(.hidden)
-        } else {
-            ToolbarItem(placement: .topBarLeading) { title }
-        }
-        // Stands for the small title in the middle.
-        ToolbarItem(placement: .principal) { Text(verbatim: "").accessibilityHidden(true) }
-    }
-
-    private var title: some View {
-        Text("Accueil")
-            .font(.largeTitle.weight(.bold))
-            .foregroundStyle(NoopTheme.textPrimary)
-            .fixedSize()
-            .accessibilityAddTraits(.isHeader)
     }
 }
 
@@ -112,42 +81,59 @@ private struct VitalsSourceLine: View {
     @State private var showStrap = false
 
     var body: some View {
-        Button {
-            showStrap = true
-        } label: {
-            Text(text)
-                .font(.footnote)
-                .foregroundStyle(NoopTheme.textSecondary)
-                .multilineTextAlignment(.center)
-                .padding(.horizontal, NoopTheme.Space.s)
-                .padding(.vertical, NoopTheme.Space.xs)
-                .background(
-                    NoopTheme.card,
-                    in: RoundedRectangle(cornerRadius: NoopTheme.Radius.inner, style: .continuous)
-                )
-                .frame(minHeight: 44)
-        }
-        .buttonStyle(.pressable)
-        .accessibilityHint("Ouvre la page du bracelet")
-        .sheet(isPresented: $showStrap) {
-            StrapConnectionSheet()
-                .statusToast()
+        let liveBPM = appState.strapStatus.liveHeartRate ?? appState.intraday24h.latestHR
+        HStack(spacing: NoopTheme.Space.xs) {
+            Button {
+                showStrap = true
+            } label: {
+                Text(text)
+                    .font(.footnote)
+                    .foregroundStyle(NoopTheme.textSecondary)
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, NoopTheme.Space.s)
+                    .padding(.vertical, NoopTheme.Space.xs)
+                    .background(
+                        NoopTheme.card,
+                        in: RoundedRectangle(cornerRadius: NoopTheme.Radius.inner, style: .continuous)
+                    )
+                    .frame(minHeight: 36)
+            }
+            .buttonStyle(.pressable)
+            .accessibilityHint("Ouvre la page du bracelet")
+            .sheet(isPresented: $showStrap) {
+                StrapConnectionSheet()
+                    .statusToast()
+            }
+
+            if let liveBPM {
+                NavigationLink {
+                    HeartRateLiveDetailView()
+                } label: {
+                    HStack(spacing: 4) {
+                        Image(systemName: "heart.fill")
+                            .font(.caption.weight(.bold))
+                            .foregroundStyle(NoopTheme.recoveryRed)
+                        Text(verbatim: "\(liveBPM) bpm")
+                            .font(.footnote.weight(.semibold).monospacedDigit())
+                            .foregroundStyle(NoopTheme.textPrimary)
+                    }
+                    .padding(.horizontal, NoopTheme.Space.s)
+                    .padding(.vertical, NoopTheme.Space.xs)
+                    .background(
+                        NoopTheme.card,
+                        in: RoundedRectangle(cornerRadius: NoopTheme.Radius.inner, style: .continuous)
+                    )
+                    .frame(minHeight: 36)
+                }
+                .buttonStyle(.pressable)
+                .accessibilityLabel("Fréquence cardiaque \(liveBPM) battements par minute")
+            }
         }
     }
 
     private var text: String {
         guard appState.snapshot.mode != .synthetic else { return String(localized: "Données d'exemple") }
-        let status = appState.strapStatus
-        var parts = [stateText(status.state)]
-        if status.state.isOnline {
-            if let heartRate = status.liveHeartRate, heartRate > 0 {
-                parts.append(String(localized: "\(heartRate) bpm"))
-            }
-            if let battery = status.batteryPercent {
-                parts.append(String(localized: "batterie \(Int(battery.rounded())) %"))
-            }
-        }
-        return parts.joined(separator: " · ")
+        return stateText(appState.strapStatus.state)
     }
 
     private func stateText(_ state: StrapConnectionState) -> String {
@@ -162,3 +148,4 @@ private struct VitalsSourceLine: View {
         }
     }
 }
+

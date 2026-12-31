@@ -871,12 +871,42 @@
         }
       }
     },
+    "Alarmes WHOOP" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WHOOP alarms"
+          }
+        }
+      }
+    },
     "Attend le Wi-Fi" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Waiting for Wi-Fi"
+          }
+        }
+      }
+    },
+    "Aujourd'hui" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Today"
+          }
+        }
+      }
+    },
+    "Batterie du bracelet %lld pour cent" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Strap battery %lld percent"
           }
         }
       }
@@ -11651,6 +11681,66 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Close the WHOOP app and follow the steps below, then search again."
+          }
+        }
+      }
+    },
+    "Sieste" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nap"
+          }
+        }
+      }
+    },
+    "Confirmée par le bracelet. Elle compte dans ton besoin de la nuit suivante." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confirmed by the strap. It counts toward next night's sleep need."
+          }
+        }
+      }
+    },
+    "Pas de phases pour une sieste : seulement la durée." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No stages for a nap: only its length."
+          }
+        }
+      }
+    },
+    "Sieste, %@, %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nap, %1$@, %2$@"
+          }
+        }
+      }
+    },
+    "Ouvre la page Sommeil." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opens the Sleep page."
+          }
+        }
+      }
+    },
+    "De %@ à %@, %@ endormi" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "From %1$@ to %2$@, %3$@ asleep"
           }
         }
       }

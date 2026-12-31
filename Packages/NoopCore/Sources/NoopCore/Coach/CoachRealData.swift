@@ -7,7 +7,8 @@ extension NoopCoachService {
         snapshot: DashboardSnapshot,
         selectedDate: String,
         telemetry: CoachTelemetryContext,
-        phone: CoachPhoneData
+        phone: CoachPhoneData,
+        today: String = LocalDay.today
     ) -> String {
         let day = CoachTelemetryBuilder.selectedDay(snapshot: snapshot, selectedDate: selectedDate)
         var blocks = [
@@ -32,7 +33,24 @@ extension NoopCoachService {
         var measures = whoopLines(snapshot: snapshot, day: day)
         measures += healthLines(day: day, phone: phone)
         if measures.isEmpty { measures = [coreText("Aucune mesure pour ce jour.")] }
-        append(&blocks, coreText("=== JOURNÉE SÉLECTIONNÉE (\(day.date)) ==="), measures)
+        let isEn = AppLanguage.current == .english
+        let selectedHeader = day.date == today
+            ? (isEn ? "=== TODAY (\(day.date)) ===" : "=== AUJOURD'HUI (\(day.date)) ===")
+            : (isEn ? "=== SELECTED DAY (\(day.date)) ===" : "=== JOURNÉE SÉLECTIONNÉE (\(day.date)) ===")
+        append(&blocks, selectedHeader, measures)
+
+        // When browsing a past day, still give the coach today's live measurements so questions about "aujourd'hui"
+        // never hallucinate missing steps, recovery, or strain.
+        if day.date != today {
+            let todaySummary = snapshot.days.first(where: { $0.date == today })
+                ?? NoopAnalyticsEngine.emptyDay(date: today)
+            var todayMeasures = whoopLines(snapshot: snapshot, day: todaySummary)
+            todayMeasures += healthLines(day: todaySummary, phone: phone)
+            if !todayMeasures.isEmpty {
+                let todayHeader = isEn ? "=== TODAY (\(today)) ===" : "=== AUJOURD'HUI (\(today)) ==="
+                append(&blocks, todayHeader, todayMeasures)
+            }
+        }
 
         append(&blocks, coreText("=== TÉLÉMÉTRIE ==="), telemetryLines(telemetry))
         append(&blocks, coreText("=== TENDANCES SUR 7 JOURS ==="), trendLines(snapshot: snapshot, date: day.date, phone: phone))
@@ -65,7 +83,8 @@ extension NoopCoachService {
         selectedDate: String,
         telemetry: CoachTelemetryContext,
         phone: CoachPhoneData,
-        visualData: CoachVisualData
+        visualData: CoachVisualData,
+        today: String = LocalDay.today
     ) -> CoachLocalAnswer {
         let day = CoachTelemetryBuilder.selectedDay(snapshot: snapshot, selectedDate: selectedDate)
         let hasMeasures = !(whoopLines(snapshot: snapshot, day: day) + healthLines(day: day, phone: phone)).isEmpty
@@ -79,9 +98,10 @@ extension NoopCoachService {
                 sentences: [coreText("La recovery et le strain viennent du bracelet WHOOP.")]
             )
         }
-        let requests: [CoachVisualRequest] = [
-            .figures([.recovery, .strain, .sleep, .rhr]), .figures([.hrv, .steps, .weight]),
-        ]
+        let visualsMatchDay = (visualData.date == nil || visualData.date == day.date)
+        let requests: [CoachVisualRequest] = visualsMatchDay
+            ? [.figures([.recovery, .strain, .sleep, .rhr]), .figures([.hrv, .steps, .weight])]
+            : []
         guard day.recovery?.score != nil else {
             return CoachLocalAnswer(
                 headline: atRisk
@@ -94,15 +114,16 @@ extension NoopCoachService {
         var sentences = [atRisk ? riskLine : Self.zoneAction(day.recoveryZone)]
         if let injury = Self.injuryLine(telemetry.athleteMemory) {
             sentences.append(injury)
-        } else if !atRisk, visualData.today(.strain) == nil {
+        } else if !atRisk, (visualsMatchDay ? visualData.today(.strain) == nil : day.cycle?.score?.strain == nil) {
             sentences.append(Self.targetLine(day.strainTarget))
         } else {
             sentences.append(coreText("Des mesures manquent : je ne les invente pas."))
         }
+        let riskHeadline = day.date == today
+            ? coreText("Repos aujourd'hui : ton corps montre des signes anormaux.")
+            : coreText("Repos : ton corps montre des signes anormaux.")
         return CoachLocalAnswer(
-            headline: atRisk
-                ? coreText("Repos aujourd'hui : ton corps montre des signes anormaux.")
-                : Self.zoneHeadline(day.recoveryZone),
+            headline: atRisk ? riskHeadline : Self.zoneHeadline(day.recoveryZone),
             sentences: sentences,
             requests: requests
         )
@@ -122,7 +143,10 @@ extension NoopCoachService {
                 lines.append(coreText("- VFC (RMSSD) : \(String(format: "%.1f", hrv)) ms"))
             }
             lines.append(coreText("- FC repos : \(String(Int(recovery.restingHeartRate.rounded()))) bpm"))
-            if let spo2 = recovery.spo2Percentage { lines.append(coreText("- SpO2 : \(String(format: "%.1f", spo2)) %")) }
+            if let spo2 = recovery.spo2Percentage {
+                let suffix = recovery.spo2IsCandidateEstimate ? " (est. bracelet non validée)" : ""
+                lines.append(coreText("- SpO2 : \(String(format: "%.1f", spo2)) %\(suffix)"))
+            }
             if let temperature = recovery.skinTempCelsius {
                 lines.append(coreText("- Temp. cutanée : \(String(format: "%.2f", temperature)) °C"))
             }
@@ -175,7 +199,20 @@ extension NoopCoachService {
                 lines.append(coreText("- Temp. au poignet la nuit : \(String(format: "%.2f", temperature)) °C"))
             }
         }
-        if let steps = phone.steps[day.date] { lines.append(coreText("- Pas : \(String(steps))")) }
+        let isEn = AppLanguage.current == .english
+        if let steps = phone.steps[day.date] {
+            if let goal = phone.stepGoal {
+                lines.append(isEn
+                    ? "- Steps: \(steps) (daily goal: \(goal))"
+                    : "- Pas : \(steps) (objectif quotidien : \(goal))")
+            } else {
+                lines.append(coreText("- Pas : \(String(steps))"))
+            }
+        } else if let goal = phone.stepGoal {
+            lines.append(isEn
+                ? "- Daily step goal: \(goal)"
+                : "- Objectif quotidien de pas : \(goal)")
+        }
         for session in phone.sessions where session.date == day.date {
             let meta = WhoopSports.meta(for: session.sportId)
             lines.append(coreText("- \(meta.localizedName) (\(String(session.minutes)) min)"))

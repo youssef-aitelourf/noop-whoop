@@ -336,7 +336,17 @@ final class AppState {
         if persisted.syntheticDataset == nil || persisted.realDataSince != realDataSince {
             persist()
         }
+        startStrapSleepStateBackfill()
+    }
 
+    /// Rows saved before the strap sleep state was decoded get it from raw_history, off the main thread
+    /// and in resumable batches (never on the launch path). Naps of those days appear once it is done.
+    private func startStrapSleepStateBackfill() {
+        Task.detached(priority: .utility) { [weak self] in
+            let filled = NoopSQLiteStore.shared.backfillStrapSleepStateIfNeeded()
+            guard filled > 0 else { return }
+            await MainActor.run { self?.refreshBluetoothDataset() }
+        }
     }
 
     /// Loads again once the data becomes readable. There is only ever one `AppState`, with its Bluetooth manager.
@@ -392,10 +402,19 @@ final class AppState {
             ?? NoopAnalyticsEngine.emptyDay(date: date, journal: journalEnabled ? journalEntries : [:])
     }
 
-    /// The coach needs measurements: on a day without any, it talks about the latest one.
+    /// The coach needs measurements: on a day without any, it talks about the latest one,
+    /// but never silently drops today when the iPhone already has steps, meals, sessions, or today is selected.
     var coachDay: DaySummary {
         if let day = snapshot.days.first(where: { $0.date == selectedDate }) { return day }
-        if !showsExamples, !hasWhoopData || phoneDay(on: selectedDate) != nil { return selectedDay }
+        if !showsExamples {
+            let hasPhoneData = phoneDay(on: selectedDate) != nil
+                || stepsByDay[selectedDate] != nil
+                || sessions.contains { $0.date == selectedDate }
+                || !(nutrition.days[selectedDate]?.entries.isEmpty ?? true)
+            if !hasWhoopData || hasPhoneData || selectedDate == LocalDay.today {
+                return selectedDay
+            }
+        }
         return snapshot.latestDay
     }
 
@@ -602,8 +621,14 @@ final class AppState {
         case .calories: return .notCalculated
         case .skinTemp, .hrv, .rhr, .spo2, .respiratory:
             let day = whoopDay(on: date)
-            if tile == .hrv, day?.recovery?.score != nil { return .notMeasured }
             let isPending = day?.recovery?.scoreState == .pendingScore || day?.sleep?.scoreState == .pendingScore
+            if tile == .hrv, day?.recovery?.score != nil { return .notMeasured }
+            if (tile == .skinTemp || tile == .respiratory || tile == .spo2), snapshot.mode == .bluetooth {
+                if isPending { return .notCalculated }
+                if hasWhoopData || day?.sleep?.score != nil || day?.recovery?.score != nil {
+                    return .notMeasured
+                }
+            }
             return showsExamples || isPending ? .notCalculated : healthReason(healthKit.readsVitals)
         }
     }
@@ -874,6 +899,7 @@ final class AppState {
     /// Nil goes back to the usual steps.
     func setStepGoal(_ steps: Int?) {
         stepGoal = steps
+        refreshTodayStepGoalPoints()
         persist()
     }
 
@@ -1352,8 +1378,14 @@ final class AppState {
         let nutritionContext = await coachNutritionContext(loadsToday: showsExamples)
         let phone = showsExamples
             ? CoachPhoneData()
-            : CoachPhoneData(days: phoneDays, steps: stepsByDay, weights: weights, sessions: sessions)
-                .recent(today: LocalDay.today)
+            : CoachPhoneData(
+                days: phoneDays, steps: stepsByDay, weights: weights, sessions: sessions,
+                stepGoal: stepGoalInUse?.steps
+            ).recent(today: LocalDay.today)
+        let todayDate = nutritionContext?.today ?? LocalDay.today
+        let visualDate = (coachDay.date != todayDate && NoopCoachService.asksAboutToday(trimmed))
+            ? todayDate
+            : coachDay.date
         let reply = await coachService.reply(
             userMessage: trimmed,
             history: priorHistory,
@@ -1366,7 +1398,7 @@ final class AppState {
             nutrition: nutritionContext,
             server: server,
             phone: phone,
-            visualData: coachVisualData(nutrition: nutritionContext),
+            visualData: coachVisualData(nutrition: nutritionContext, ending: visualDate),
             actions: actions,
             page: selectedTab
         )

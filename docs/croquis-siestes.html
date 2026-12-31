@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Croquis — Siestes (Noop 1)</title>
+<style>
+  :root {
+    --bg: #000000;
+    --surface: #121318;
+    --surface-2: #1c1e26;
+    --border: rgba(255,255,255,0.08);
+    --text: #f4f5f7;
+    --muted: #8e92a0;
+    --purple: #a78bfa;
+    --green: #38d399;
+    --amber: #f5b14c;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #0a0b0f; color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif;
+    padding: 28px 20px 60px;
+  }
+  h1 { font-size: 22px; font-weight: 700; margin-bottom: 6px; }
+  .subtitle { color: var(--muted); font-size: 14px; margin-bottom: 26px; max-width: 820px; line-height: 1.5; }
+  .grid { display: flex; flex-wrap: wrap; gap: 28px; align-items: flex-start; }
+  .col { display: flex; flex-direction: column; gap: 10px; }
+  .col-label { font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 600; padding-left: 6px; }
+  .phone {
+    width: 340px; background: var(--bg); border-radius: 40px; border: 2px solid #262934;
+    padding: 16px 14px 18px; box-shadow: 0 24px 60px rgba(0,0,0,0.6);
+    display: flex; flex-direction: column; gap: 12px;
+  }
+  .statusbar { display: flex; justify-content: space-between; font-size: 12px; font-weight: 600; padding: 0 10px 2px; color: #d8dbe2; }
+  .page-title { font-size: 24px; font-weight: 800; padding: 0 4px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 14px; }
+  .card-title { font-size: 14px; font-weight: 700; }
+  .muted { color: var(--muted); font-size: 12px; line-height: 1.45; }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .frise { display: flex; flex-wrap: wrap; gap: 8px; padding: 2px 0; }
+  .pill {
+    flex-shrink: 0; border-radius: 999px; padding: 7px 11px; font-size: 12px; font-weight: 700;
+    background: var(--surface-2); border: 1px solid var(--border); color: #d8dbe2; white-space: nowrap;
+  }
+  .pill.sleep { color: var(--purple); border-color: rgba(167,139,250,0.35); }
+  .pill.new { background: rgba(167,139,250,0.18); color: var(--purple); border: 1px dashed rgba(167,139,250,0.7); }
+  .rings { display: flex; justify-content: space-around; padding: 6px 0; }
+  .ring { width: 74px; height: 74px; border-radius: 50%; border: 7px solid #2a2d38; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 15px; }
+  .ring.s { border-color: var(--purple); }
+  .ring.r { border-color: var(--green); }
+  .ring.t { border-color: #4ea8ff; }
+  .nap-item { background: var(--surface-2); border: 1px solid var(--border); border-radius: 15px; padding: 11px 12px; margin-top: 10px; }
+  .nap-time { font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .badge { font-size: 11px; font-weight: 700; color: var(--purple); background: rgba(167,139,250,0.16); border-radius: 999px; padding: 3px 8px; }
+  .need-line { display: flex; justify-content: space-between; font-size: 13px; padding: 6px 0; border-bottom: 1px solid var(--border); }
+  .need-line:last-child { border-bottom: none; font-weight: 800; }
+  .neg { color: var(--green); }
+  .new-tag { outline: 1px dashed rgba(167,139,250,0.7); outline-offset: 3px; border-radius: 12px; }
+  .notes { margin-top: 30px; max-width: 820px; font-size: 13.5px; line-height: 1.6; color: #c9ccd6; }
+  .notes li { margin-left: 18px; margin-bottom: 6px; }
+  .notes b { color: var(--text); }
+</style>
+</head>
+<body>
+  <h1>Croquis — Siestes</h1>
+  <p class="subtitle">
+    Une sieste est détectée quand le poignet est immobile 20 min à 3 h, avec une FC de repos, et que le bracelet
+    lui-même se dit « endormi ». Elle s'affiche à deux endroits. Les éléments nouveaux sont en pointillés violets.
+    Valeurs d'exemple, fictives.
+  </p>
+
+  <div class="grid">
+    <div class="col">
+      <div class="col-label">1 · Accueil — frise du jour</div>
+      <div class="phone">
+        <div class="statusbar"><span>17:05</span><span>●●● 82 %</span></div>
+        <div class="page-title">Aujourd'hui</div>
+        <div class="rings">
+          <div class="ring s">78%</div><div class="ring r">61%</div><div class="ring t">9.4</div>
+        </div>
+        <div class="card">
+          <div class="card-title" style="margin-bottom:10px">Ta journée</div>
+          <div class="frise">
+            <span class="pill sleep">☾ Réveil 07:12</span>
+            <span class="pill">Déjeuner 12:40</span>
+            <span class="pill new">☾ Sieste 14:30 · 35 min</span>
+            <span class="pill">Soir</span>
+          </div>
+          <p class="muted" style="margin-top:10px">Toucher la pastille ouvre l'onglet Sommeil sur la sieste.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="col">
+      <div class="col-label">2 · Sommeil — carte « Siestes »</div>
+      <div class="phone">
+        <div class="statusbar"><span>17:05</span><span>●●● 82 %</span></div>
+        <div class="page-title">Sommeil</div>
+        <div class="card">
+          <div class="row"><span class="card-title">Nuit</span><span class="muted">23:40 → 07:12</span></div>
+          <p class="muted" style="margin-top:6px">7 h 05 dormies · 78 %</p>
+        </div>
+        <div class="card new-tag">
+          <div class="row"><span class="card-title">Siestes</span><span class="badge">1 aujourd'hui</span></div>
+          <div class="nap-item">
+            <div class="row">
+              <span class="nap-time">14:30 → 15:05</span>
+              <span class="card-title">35 min</span>
+            </div>
+            <p class="muted" style="margin-top:4px">Confirmée par le bracelet. Réduit ton besoin de cette nuit de 35 min.</p>
+          </div>
+          <p class="muted" style="margin-top:10px">Pas de phases (profond / paradoxal) pour une sieste : seulement la durée.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="col">
+      <div class="col-label">3 · Sommeil — « Dette et besoin » (existe déjà)</div>
+      <div class="phone">
+        <div class="statusbar"><span>07:30</span><span>●●● 64 %</span></div>
+        <div class="page-title">Dette et besoin</div>
+        <div class="card">
+          <div class="need-line"><span>Besoin de sommeil</span><span>7 h 25</span></div>
+          <div class="need-line"><span>Dette de sommeil</span><span>20 min</span></div>
+          <div class="need-line"><span>Base habituelle</span><span>7 h 36</span></div>
+          <div class="need-line"><span>Effort récent</span><span>4 min</span></div>
+          <div class="need-line new-tag"><span>Siestes</span><span class="neg">−35 min</span></div>
+        </div>
+        <p class="muted" style="padding:0 6px">La baisse vaut le temps dormi en sieste, au plus la moitié de la base (3 h 48).</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="notes">
+    <p><b>À valider :</b></p>
+    <ul>
+      <li><b>Accueil</b> : une pastille « Sieste HH:MM · N min » dans la frise, entre les moments existants, à l'heure de la sieste.</li>
+      <li><b>Sommeil</b> : une carte « Siestes » sous la nuit, visible seulement s'il y a une sieste ce jour-là. Durée seule, pas de phases.</li>
+      <li><b>Besoin</b> : la ligne « Siestes » existe déjà dans « Dette et besoin » (elle affichait toujours 0). Elle montre maintenant la baisse. Aucun code d'écran à ajouter ici.</li>
+      <li>Une sieste à moins de 30 min de la nuit n'est jamais comptée : elle fait partie de la nuit.</li>
+      <li>Anciennes données sans l'état du bracelet : aucune sieste affichée (rien d'inventé).</li>
+      <li>Vigie Web n'affiche pas encore les siestes (ajout au backlog).</li>
+    </ul>
+  </div>
+</body>
+</html>

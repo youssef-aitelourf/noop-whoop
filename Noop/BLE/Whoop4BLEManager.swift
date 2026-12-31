@@ -597,10 +597,9 @@ final class Whoop4BLEManager: NSObject {
     private func handleNotification(characteristic uuid: CBUUID, data: Data) {
         keepRaw(characteristic: uuid, data: data)
         if uuid == UUIDs.batteryLevel {
-            if let level = data.first, level <= 100 {
-                status.batteryPercent = Double(level)
-                log("Batterie : \(level) %")
-            }
+            // WHOOP 4.0's standard GATT 0x2A19 frequently emits stale/bogus 10% (0x0A) readings
+            // even at >90% charge. Keep the raw frame in the journal above, but drive the UI
+            // exclusively from proprietary GET_BATTERY_LEVEL (cmd 26) and EVENT #3 (BATTERY_LEVEL).
             return
         }
         guard uuid == UUIDs.standardHRMeasurement || UUIDs.notifying.contains(uuid) else { return }
@@ -701,7 +700,7 @@ final class Whoop4BLEManager: NSObject {
         let sample = sample.at(Whoop4LiveClock.timestamp(strap: sample.timestamp, now: now))
         status.liveHeartRate = sample.heartRate
         status.liveRrMs = sample.rrIntervalsMs.last
-        status.onWrist = sample.skinContact
+        status.onWrist = sample.isWorn
         status.lastSampleAt = Date()
 
         pendingRealtime.append(sample)
@@ -842,6 +841,9 @@ final class Whoop4BLEManager: NSObject {
         status.lastHistorySyncAt = status.lastHistorySyncAt ?? Date()
         log("Synchro de la mémoire terminée")
         setState(peripheral?.state == .connected ? .connected : .disconnected)
+        if peripheral?.state == .connected, handshakeStep == .done {
+            write(Whoop4Command.getBatteryLevel(seq: nextSeq()))
+        }
         askForDetails()
         updateFullSignal()
         if lastPruneAt.map({ Date().timeIntervalSince($0) > 86_400 }) ?? true {
@@ -1065,9 +1067,6 @@ extension Whoop4BLEManager: CBPeripheralDelegate {
             if [UUIDs.deviceInformation, UUIDs.batteryService].contains(targetService.uuid) {
                 for characteristic in characteristics {
                     if characteristic.properties.contains(.read) { targetPeripheral.readValue(for: characteristic) }
-                    if characteristic.uuid == UUIDs.batteryLevel, characteristic.properties.contains(.notify) {
-                        targetPeripheral.setNotifyValue(true, for: characteristic)
-                    }
                 }
                 return
             }

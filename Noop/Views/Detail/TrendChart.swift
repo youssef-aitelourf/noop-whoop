@@ -77,14 +77,24 @@ private struct WeekBars: View {
 
     @ScaledMetric(relativeTo: .body) private var fullHeight = 180.0
     @ScaledMetric(relativeTo: .footnote) private var valueHeight = 22.0
+    @State private var touched: String?
 
     private var height: Double { fullHeight * heightScale }
     private var top: Double { max(points.compactMap(\.value).max() ?? 0, .leastNonzeroMagnitude) }
     /// Filled bar and bold label.
-    private var highlighted: String? { selection?.wrappedValue ?? points.last?.date }
+    private var highlighted: String? { selection?.wrappedValue ?? touched ?? points.last?.date }
+    private var activePoint: TrendPoint? {
+        guard let target = selection?.wrappedValue ?? touched else { return nil }
+        return points.first { $0.date == target }
+    }
 
     var body: some View {
-        VStack(spacing: NoopTheme.Space.xs) {
+        VStack(alignment: .leading, spacing: NoopTheme.Space.xs) {
+            if let active = activePoint {
+                Text(verbatim: String(localized: "\(DayKey.long(active.date)) : \(series.text(active.value))"))
+                    .font(.subheadline.weight(.semibold).monospacedDigit())
+                    .foregroundStyle(NoopTheme.textPrimary)
+            }
             HStack(alignment: .bottom, spacing: NoopTheme.Space.xs) {
                 ForEach(points) { point in
                     column(point)
@@ -110,19 +120,23 @@ private struct WeekBars: View {
                 }
             }
         }
-        // Over the bar and its label: the whole column of a day, empty or not.
+        // Over the bar and its label: any day can be tapped to read its exact date and value.
         .overlay {
-            if let selection {
-                HStack(spacing: NoopTheme.Space.xs) {
-                    ForEach(points) { point in
-                        // A tap, not a button: a button also fires at the end of a swipe to another period.
-                        Color.clear
-                            .contentShape(Rectangle())
-                            .onTapGesture { selection.wrappedValue = point.date }
-                    }
+            HStack(spacing: NoopTheme.Space.xs) {
+                ForEach(points) { point in
+                    Color.clear
+                        .contentShape(Rectangle())
+                        .onTapGesture {
+                            if let selection {
+                                selection.wrappedValue = point.date
+                            } else {
+                                touched = point.date
+                            }
+                        }
                 }
             }
         }
+        .noopFeedback(.selection, trigger: touched)
     }
 
     // A day without data keeps its column empty.

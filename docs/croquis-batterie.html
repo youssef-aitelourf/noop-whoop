@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Croquis — Bouton batterie rond (Noop 1)</title>
+<style>
+  :root { --text:#f4f5f7; --muted:#8e92a0; --activity:#5c98ff; --low:#ff5a5f; --mid:#f5ab57; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:#0a0b0f; color:var(--text); font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",sans-serif; padding:28px 20px 60px; }
+  h1 { font-size:22px; font-weight:700; margin-bottom:6px; }
+  .subtitle { color:var(--muted); font-size:14px; margin-bottom:22px; max-width:820px; line-height:1.5; }
+  h2 { font-size:13px; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); margin:26px 0 12px 4px; }
+  .grid { display:flex; flex-wrap:wrap; gap:22px; }
+  .col { display:flex; flex-direction:column; gap:8px; }
+  .col-label { font-size:12px; color:var(--muted); font-weight:600; padding-left:6px; }
+  .bar { width:320px; height:92px; border-radius:30px 30px 0 0; border:2px solid #262934; border-bottom:none; padding:40px 12px 0; display:flex; align-items:center; justify-content:space-between;
+         background:linear-gradient(to bottom, rgba(245,171,87,.35), rgba(245,171,87,.12)); position:relative; }
+  .status { position:absolute; top:12px; left:26px; right:26px; display:flex; justify-content:space-between; font-size:11px; font-weight:600; color:#d8dbe2; }
+  .glass { height:36px; min-width:36px; border-radius:999px; display:flex; align-items:center; justify-content:center; gap:6px; padding:0 11px;
+           background:rgba(255,255,255,.10); border:1px solid rgba(255,255,255,.16); font-size:12px; font-weight:700; }
+  .glass.round { width:36px; padding:0; font-size:15px; }
+  /* battery glyph: outline + proportional fill + number inside */
+  .batt { position:relative; width:24px; height:13px; border:1.6px solid currentColor; border-radius:3.5px; }
+  .batt::after { content:""; position:absolute; right:-4px; top:3.5px; width:2px; height:4px; border-radius:0 1.5px 1.5px 0; background:currentColor; }
+  .fill { position:absolute; left:1px; top:1px; bottom:1px; border-radius:1.8px; opacity:.35; background:currentColor; }
+  .num { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:8.5px; font-weight:800; letter-spacing:-.02em; font-variant-numeric:tabular-nums; color:var(--text); }
+  .low { color:var(--low); } .mid { color:var(--mid); } .ok { color:var(--text); }
+  .note { color:var(--muted); font-size:13px; line-height:1.55; max-width:820px; margin-top:6px; }
+  .note b { color:var(--text); }
+  .zoom { display:flex; gap:28px; align-items:center; padding:18px 22px; border:1px solid #262934; border-radius:18px; width:fit-content; }
+  .zoom .glass.round { transform:scale(2.2); margin:24px; }
+</style>
+</head>
+<body>
+<h1>Bouton batterie rond et petit</h1>
+<p class="subtitle">Accueil, en haut à droite. Aujourd'hui : une capsule « 🔋 64 % ». Proposé : un <b>rond de la même taille que le « + » d'Activité</b>, avec le chiffre écrit <b>dans</b> la pile (sans « % »). La pile se remplit selon le niveau. Si la batterie est inconnue, le bouton n'apparaît pas (comme aujourd'hui).</p>
+
+<h2>Aujourd'hui → proposé</h2>
+<div class="grid">
+  <div class="col"><div class="col-label">Aujourd'hui (capsule)</div>
+    <div class="bar"><div class="status"><span>9:41</span><span>●●●</span></div>
+      <div class="glass round">☰</div><div class="glass">‹ Aujourd'hui ›</div>
+      <div class="glass">🔋 <span style="color:#c9ccd5">64%</span></div></div></div>
+  <div class="col"><div class="col-label">Proposé (rond)</div>
+    <div class="bar"><div class="status"><span>9:41</span><span>●●●</span></div>
+      <div class="glass round">☰</div><div class="glass">‹ Aujourd'hui ›</div>
+      <div class="glass round ok"><div class="batt"><div class="fill" style="width:calc(64% - 2px)"></div><div class="num">64</div></div></div></div></div>
+  <div class="col"><div class="col-label">Pour comparer : Activité avec « + »</div>
+    <div class="bar" style="background:linear-gradient(to bottom, rgba(92,152,255,.35), rgba(92,152,255,.12))"><div class="status"><span>9:41</span><span>●●●</span></div>
+      <div class="glass round">☰</div><div class="glass">‹ Aujourd'hui ›</div>
+      <div class="glass round">＋</div></div></div>
+</div>
+
+<h2>Les niveaux (agrandis ×2,2)</h2>
+<div class="zoom">
+  <div class="col"><div class="glass round ok"><div class="batt"><div class="fill" style="width:calc(100% - 2px)"></div><div class="num">100</div></div></div><div class="col-label" style="text-align:center">100</div></div>
+  <div class="col"><div class="glass round ok"><div class="batt"><div class="fill" style="width:calc(64% - 2px)"></div><div class="num">64</div></div></div><div class="col-label" style="text-align:center">64</div></div>
+  <div class="col"><div class="glass round mid"><div class="batt"><div class="fill" style="width:calc(22% - 2px)"></div><div class="num">22</div></div></div><div class="col-label" style="text-align:center">22 · orange (16–30)</div></div>
+  <div class="col"><div class="glass round low"><div class="batt"><div class="fill" style="width:calc(8% - 2px)"></div><div class="num">8</div></div></div><div class="col-label" style="text-align:center">8 · rouge (≤ 15)</div></div>
+</div>
+
+<p class="note">Couleurs : mêmes seuils qu'aujourd'hui (≤ 15 rouge, 16–30 orange, sinon blanc). Toucher le bouton ouvre toujours la fiche du bracelet. VoiceOver : « Batterie du bracelet 64 pour cent ». À 100, le chiffre est plus serré mais tient dans la pile.</p>
+</body>
+</html>

@@ -487,7 +487,7 @@ public enum Whoop4Decoder {
             return decodeHistoricalRecord(raw: raw, innerEnd: innerEnd, packetType: frame.packetType)
 
         case 0x30: // 48 — EVENT
-            return .event(number: frame.cmd, raw: frame.payload)
+            return decodeEvent(frame: frame)
 
         case 49, 56: // 0x31 / 0x38 — HISTORY METADATA
             return decodeHistoryMetadata(raw: raw, innerEnd: innerEnd, packetType: frame.packetType)
@@ -587,6 +587,19 @@ public enum Whoop4Decoder {
         }
     }
 
+    /// WHOOP 4.0 proprietary events (`packetType == 0x30`).
+    /// Event #3 (`BATTERY_LEVEL`, emitted ~every 8 min) carries accurate tenths-of-a-percent SoC
+    /// at payload offset 10 (frame byte 17), unlike GATT `0x2A19` which frequently reports stale `10%`.
+    private static func decodeEvent(frame: Whoop4Frame) -> Whoop4Packet {
+        if frame.cmd == 3, frame.payload.count >= 12 {
+            let tenths = readUInt16LE(frame.payload, at: 10)
+            if (1...1_050).contains(tenths) {
+                return .batteryLevel(percent: min(100.0, Double(tenths) / 10.0))
+            }
+        }
+        return .event(number: frame.cmd, raw: frame.payload)
+    }
+
     private static func extractHarvardSerial(from body: Data) -> String? {
         let base = body.startIndex
         guard body.count >= 24, body[base + 23] == 0x00 else {
@@ -662,7 +675,9 @@ public enum Whoop4Decoder {
 
         let hr = Int(raw[base + 21])
         let rrCount = Int(raw[base + 22])
-        let rrEndBound = innerEnd >= 52 ? 40 : innerEnd
+        // R-R slots are frame[23...30] (4 x u16); frame[32] is the R-R quality flag and frame[35]
+        // beat confidence (noop_forge#86/#87). Same cap as raw_decoder.py (MAX_RR_PER_RECORD = 4).
+        let rrEndBound = min(31, innerEnd)
         var rrs: [Int] = []
         if rrCount > 0 {
             rrs.reserveCapacity(min(rrCount, 8))
@@ -702,11 +717,33 @@ public enum Whoop4Decoder {
             accelG = nil
         }
 
-        let skinContact: Bool = hasSensorBlock && innerEnd > 55 ? (raw[base + 55] != 0) : true
+        // frame[55] is the top byte of the f32 at frame[52] (noop_forge#86), not a contact flag:
+        // v24/v12 carry no wear bit here, so wear is derived from a valid HR (`BleSensorSample.isWorn`).
+        let skinContact = true
         let spo2RawRed: Int? = hasSensorBlock && innerEnd >= 70 ? Int(readUInt16LE(raw, at: 68)) : nil
         let spo2RawIr: Int? = hasSensorBlock && innerEnd >= 72 ? Int(readUInt16LE(raw, at: 70)) : nil
         let skinTempRaw: Int? = hasSensorBlock && innerEnd >= 74 ? Int(readUInt16LE(raw, at: 72)) : nil
+        let skinTempV24DeciC: Int? = {
+            guard hasSensorBlock, innerEnd >= 78 else { return nil }
+            let val = Int(readUInt16LE(raw, at: 76))
+            return (100...550).contains(val) ? val : nil
+        }()
         let respirationRaw: Int? = hasSensorBlock && innerEnd >= 82 ? Int(readUInt16LE(raw, at: 80)) : nil
+        // OpenStrap/protocol#90 & ryanbr/noop#2945: frame[86] emits a candidate strap-computed SpO2 %
+        // (70...100) only during ~30 s optical measurement windows (~every 19 min) when slots 2/3
+        // (frame[80], frame[82]) are active (idle values are 0x0c01 / 0x0c02).
+        let spo2CandidatePct: Int? = {
+            guard hasSensorBlock, innerEnd >= 87 else { return nil }
+            let slot2 = readUInt16LE(raw, at: 80)
+            let slot3 = readUInt16LE(raw, at: 82)
+            let slotsActive = (slot2 != 0x0C01 || slot3 != 0x0C02) && (slot2 != 0 || slot3 != 0)
+            guard slotsActive else { return nil }
+            let candidate = Int(raw[base + 86])
+            return (70...100).contains(candidate) ? candidate : nil
+        }()
+        // noop_forge#87, OpenStrap/edge#1374: frame[84] bits 4-5 = strap sleep state
+        // (0 wake, 1 still, 2 asleep, 3 up). Only known on v24.
+        let strapSleepState: Int? = version == 24 && innerEnd >= 85 ? Int((raw[base + 84] >> 4) & 0x03) : nil
 
         let sample = BleSensorSample(
             timestamp: unix,
@@ -718,9 +755,12 @@ public enum Whoop4Decoder {
             accelZ: accelZ,
             skinContact: skinContact,
             skinTempRaw: skinTempRaw,
+            skinTempV24DeciC: skinTempV24DeciC,
             spo2RawRed: spo2RawRed,
             spo2RawIr: spo2RawIr,
+            spo2CandidatePct: spo2CandidatePct,
             respirationRaw: respirationRaw,
+            strapSleepState: strapSleepState,
             source: .historical
         )
         return .historicalRecord(sample)

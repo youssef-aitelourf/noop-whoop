@@ -13,9 +13,11 @@ struct ActivityView: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: NoopTheme.Space.m) {
-                    SharedDaySwitcher()
                     if appState.liveWorkout.isActive {
                         LiveWorkoutHomeCard()
+                    }
+                    if appState.showsExamples || appState.hasWhoopData || appState.strapStatus.state.isOnline {
+                        LiveHeartRateCard()
                     }
                     DataTile(tile: .calories, size: .large, stepsAuthorized: stepsAuthorized)
                     SessionsCard()
@@ -32,9 +34,23 @@ struct ActivityView: View {
                 .animation(reduceMotion ? nil : .snappy, value: appState.selectedDay.date)
             }
             .refreshable { await appState.refreshAll() }
-            .background(NoopTheme.background.ignoresSafeArea())
+            .background(DayMomentBackground(page: .activity))
             .navigationTitle("Activité")
             .toolbarTitleDisplayMode(.inlineLarge)
+            .toolbar {
+                SideMenuToolbarItem()
+                ToolbarItem(placement: .principal) { ToolbarDaySwitcher() }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        editing = SessionEditing(date: appState.selectedDay.date, session: nil)
+                    } label: {
+                        Image(systemName: "plus")
+                            .noopToolbarCircle()
+                    }
+                    .accessibilityLabel("Nouvelle séance")
+                }
+            }
+            .noopTranslucentTopBar()
             .sessionEditorSheet($editing)
         }
         // Permission is not observable: read it again when coming back from the steps page.

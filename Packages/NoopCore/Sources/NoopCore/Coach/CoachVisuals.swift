@@ -142,7 +142,7 @@ extension CoachVisual {
 
 /// How the coach must answer and what it can show. Sent after the measurements, and never cut.
 enum CoachAnswerStyle {
-    static func instructions(_ data: CoachVisualData) -> String {
+    static func instructions(_ data: CoachVisualData, today: String = LocalDay.today) -> String {
         var measured: [(metric: CoachMetric, days: Int, today: Bool)] = []
         for metric in CoachMetric.allCases {
             let days = (data.series[metric] ?? []).filter { $0.value != nil }.count
@@ -162,23 +162,46 @@ enum CoachAnswerStyle {
         }
         tools.append(coreText("<show>{\"type\":\"plan\",\"title\":\"Séance du jour\",\"steps\":[{\"label\":\"Échauffement\",\"detail\":\"10 min, tranquille\"},{\"label\":\"Course\",\"detail\":\"25 min, tu peux parler\"}]}</show> : 2 à 6 étapes ; title 60 caractères au plus, label 40, detail 80."))
 
-        var blocks = [
-            coreText("""
+        let isEn = AppLanguage.current == .english
+        let styleBlock = isEn
+            ? """
+            === RESPONSE FORMAT (TAKES PRIORITY OVER EVERYTHING ELSE) ===
+            The athlete reads on their phone. Use clear, direct, everyday wording.
+            - First line: the concise takeaway, 15 words at most, no heading or #.
+            - With a visual: follow with 1 to 2 short sentences covering key items not shown in the visual (e.g. steps vs goal, strain vs target, remaining protein) and what to do. Without a visual: 2 to 3 short sentences. Never use bullet points.
+            - 65 words total by default, up to 140 for a full day recap or when the athlete asks for details.
+            - Do not repeat numbers already shown in the visual, but cite key numbers absent from the visual when they answer the question.
+            - Avoid jargon (ACWR, z-score, ln(rMSSD), CV, Z2) unless the athlete uses it.
+            - Judge trends by comparing averages, never a single day.
+            - If a value is missing: say so in one sentence, never invent anything.
+            - Illness or overload risk: state it clearly.
+            """
+            : """
             === FORME DE LA RÉPONSE (PASSE AVANT TOUT LE RESTE) ===
-            L'athlète lit sur son téléphone. Tutoie, avec des mots simples.
-            - Première ligne : la réponse, 12 mots au plus, sans titre ni #.
-            - Avec un visuel : ensuite une seule phrase de 15 mots au plus, sans aucun chiffre, qui dit pourquoi ou quoi faire. Sans visuel : 2 phrases courtes. Jamais de puces.
-            - 35 mots en tout, 120 seulement si l'athlète demande des détails.
-            - Le visuel montre déjà les chiffres et les étapes : ne les écris pas.
+            L'athlète lit sur son téléphone. Tutoie, avec des mots simples et directs.
+            - Première ligne : la réponse synthétique, 15 mots au plus, sans titre ni #.
+            - Avec un visuel : ensuite 1 à 2 phrases courtes qui complètent ce qui n'est pas dans le visuel (ex. pas vs objectif, strain vs cible, protéines restantes) et disent quoi faire. Sans visuel : 2 à 3 phrases courtes. Jamais de puces.
+            - 65 mots en tout par défaut, jusqu'à 140 pour un bilan global de la journée ou si l'athlète demande des détails.
+            - Ne répète pas inutilement un chiffre déjà montré dans le visuel, mais cite les chiffres clés absents du visuel quand ils répondent à la question.
             - Pas de jargon (ACWR, z-score, ln(rMSSD), CV, Z2) sauf si l'athlète emploie le mot.
             - Une tendance se juge en comparant les moyennes, jamais sur un seul jour.
             - Une donnée manque : dis-le en une phrase, n'invente rien.
             - Risque de maladie ou de surcharge : dis-le clairement.
-            """),
+            """
+        let visualDateNote: String
+        if let visualDate = data.date, visualDate != today {
+            visualDateNote = isEn
+                ? "\nNote: visuals reflect \(visualDate). Do not emit <show> type \"figures\" when answering about today (\(today))."
+                : "\nNote : les visuels affichent les mesures du \(visualDate). N'utilise pas <show> de type \"figures\" si tu réponds sur aujourd'hui (\(today))."
+        } else {
+            visualDateNote = ""
+        }
+        var blocks = [
+            styleBlock,
             coreText("""
             === VISUELS ===
             Pour afficher un visuel, écris une balise sur sa propre ligne : l'app la remplace par un dessin avec les vraies valeurs. N'écris jamais de valeur dans une balise. 2 visuels au plus. Ne parle pas de ces balises.
-            """) + "\n" + tools.joined(separator: "\n"),
+            """) + visualDateNote + "\n" + tools.joined(separator: "\n"),
         ]
         if measured.isEmpty {
             blocks.append(coreText("Aucune mesure ne peut être dessinée : seul plan reste possible."))

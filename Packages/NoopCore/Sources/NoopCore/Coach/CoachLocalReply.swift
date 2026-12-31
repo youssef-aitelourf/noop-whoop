@@ -18,11 +18,18 @@ extension NoopCoachService {
         selectedDate: String,
         telemetry: CoachTelemetryContext,
         phone: CoachPhoneData,
-        visualData: CoachVisualData
+        visualData: CoachVisualData,
+        today: String = LocalDay.today
     ) -> CoachLocalAnswer {
         let q = question
             .folding(options: [.diacriticInsensitive, .caseInsensitive], locale: Locale(identifier: "fr_FR"))
-        let day = CoachTelemetryBuilder.selectedDay(snapshot: snapshot, selectedDate: selectedDate)
+        let hasTodayData = snapshot.days.contains(where: { $0.date == today })
+            || phone.steps[today] != nil
+            || phone.days[today] != nil
+        let effectiveDate = (selectedDate != today && Self.asksAboutToday(question) && hasTodayData)
+            ? today
+            : selectedDate
+        let day = CoachTelemetryBuilder.selectedDay(snapshot: snapshot, selectedDate: effectiveDate)
 
         // The answers below are written for a day with all its WHOOP values.
         let isExample = snapshot.mode == .synthetic
@@ -32,8 +39,8 @@ extension NoopCoachService {
         let hasMonitor = isExample || snapshot.healthMonitor.count == 5
         func knownOnly() -> CoachLocalAnswer {
             realDataReply(
-                snapshot: snapshot, selectedDate: selectedDate, telemetry: telemetry, phone: phone,
-                visualData: visualData
+                snapshot: snapshot, selectedDate: effectiveDate, telemetry: telemetry, phone: phone,
+                visualData: visualData, today: today
             )
         }
 

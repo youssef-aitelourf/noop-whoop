@@ -10,6 +10,18 @@ public enum LocalDay {
     }
 
     public static var today: String { key(for: Date()) }
+
+    /// The local time `minutes` after midnight on the day `key` (`yyyy-MM-dd`); nil if the key is not a day.
+    public static func date(_ key: String, minutes: Int, timeZone: TimeZone = .current) -> Date? {
+        let parts = key.split(separator: "-").compactMap { Int($0) }
+        guard parts.count == 3 else { return nil }
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = timeZone
+        guard let midnight = calendar.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2])) else {
+            return nil
+        }
+        return calendar.date(byAdding: .minute, value: minutes, to: midnight)
+    }
 }
 
 public enum DaySelection {
