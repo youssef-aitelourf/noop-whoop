@@ -51,3 +51,11 @@ name: Se connecter, ajouter un aliment et le supprimer
     above: "Ajouter un aliment, Dîner"
 - longPressOn: "Banane, chair sans peau, crue.*kcal.*"
 - tapOn: "Supprimer"
+# Yesterday has twelve foods: scrolled away, the summary is a thin opaque band; touching it goes back to the top.
+- tapOn: "Jour précédent"
+- assertNotVisible: { id: "nutritionBand" }
+- swipe: { start: "50%,70%", end: "50%,20%" }
+- assertVisible: { id: "nutritionBand" }
+- takeScreenshot: bande
+- tapOn: { id: "nutritionBand" }
+- assertNotVisible: { id: "nutritionBand" }
