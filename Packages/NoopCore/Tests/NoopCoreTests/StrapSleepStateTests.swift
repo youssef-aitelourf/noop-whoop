@@ -97,12 +97,48 @@ struct StrapSleepStateTests {
             sqlite3_finalize(s)
         }
 
+        // Opening only adds the column: no replay of raw_history on the launch path (watchdog).
         let store = NoopSQLiteStore(databaseURL: dbURL)
+        let opened = store.fetchSamples(from: 1_798_509_999, to: 1_798_520_001)
+        #expect(opened.count == 2)
+        #expect(opened.first?.strapSleepState == nil)
+        #expect(opened.first?.rrIntervalsMs == [1090]) // the v24 backfill did not run again
+
+        // The strap state is filled apart, in the background, without touching the other columns.
+        #expect(store.backfillStrapSleepStateIfNeeded() == 1)
         let fetched = store.fetchSamples(from: 1_798_509_999, to: 1_798_520_001)
-        #expect(fetched.count == 2)
         #expect(fetched.first?.strapSleepState == 2)
         #expect(fetched.first?.skinTempV24DeciC == 344)
+        #expect(fetched.first?.rrIntervalsMs == [1090])
         #expect(fetched.last?.heartRate == 60)
         #expect(fetched.last?.strapSleepState == nil)
+        #expect(store.backfillStrapSleepStateIfNeeded() == 0)
+        // Done once for good: a new store on the same file does not start again.
+        #expect(NoopSQLiteStore(databaseURL: dbURL).backfillStrapSleepStateIfNeeded() == 0)
+    }
+
+    @Test("The strap state backfill resumes where it stopped")
+    func backfillResumesAfterInterruption() throws {
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("noop-strap-sleep-resume-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let dbURL = dir.appendingPathComponent("noop.sqlite")
+        let store = NoopSQLiteStore(databaseURL: dbURL)
+        let frames = (0..<3).map { i in
+            WearDetectionTests.makeV24Frame(unix: UInt32(1_798_510_000 + i), hr: 55, byte55: 0, byte84: 0x20)
+        }
+        // Rows and frames as an older version left them: the rows have no strap state yet.
+        try store.commitHistoryBatch(
+            samples: (0..<3).map { BleSensorSample(timestamp: Int64(1_798_510_000 + $0), heartRate: 55, source: .historical) },
+            rawFrames: frames,
+            trimCursor: 0
+        )
+
+        #expect(store.backfillStrapSleepStateIfNeeded(batchSize: 1, maxBatches: 1) == 1)
+        // A new launch (new store, same file) goes on from the saved cursor.
+        let again = NoopSQLiteStore(databaseURL: dbURL)
+        #expect(again.backfillStrapSleepStateIfNeeded(batchSize: 1) == 2)
+        #expect(again.fetchSamples(from: 1_798_510_000, to: 1_798_510_002).map(\.strapSleepState) == [2, 2, 2])
     }
 }

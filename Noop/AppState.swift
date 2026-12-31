@@ -336,7 +336,17 @@ final class AppState {
         if persisted.syntheticDataset == nil || persisted.realDataSince != realDataSince {
             persist()
         }
+        startStrapSleepStateBackfill()
+    }
 
+    /// Rows saved before the strap sleep state was decoded get it from raw_history, off the main thread
+    /// and in resumable batches (never on the launch path). Naps of those days appear once it is done.
+    private func startStrapSleepStateBackfill() {
+        Task.detached(priority: .utility) { [weak self] in
+            let filled = NoopSQLiteStore.shared.backfillStrapSleepStateIfNeeded()
+            guard filled > 0 else { return }
+            await MainActor.run { self?.refreshBluetoothDataset() }
+        }
     }
 
     /// Loads again once the data becomes readable. There is only ever one `AppState`, with its Bluetooth manager.
