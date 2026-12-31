@@ -7,10 +7,13 @@ import Testing
 @Suite("Wear detection — frame[55] is not a contact flag")
 struct WearDetectionTests {
 
-    static func makeV24Frame(unix: UInt32, hr: UInt8, byte55: UInt8, rrCount: UInt8 = 0, rrs: [UInt16] = []) -> Data {
-        var inner = Data(repeating: 0, count: 100) // 104-byte frame
+    static func makeV24Frame(
+        unix: UInt32, hr: UInt8, byte55: UInt8, rrCount: UInt8 = 0, rrs: [UInt16] = [],
+        byte84: UInt8 = 0, version: UInt8 = 24, innerCount: Int = 100
+    ) -> Data {
+        var inner = Data(repeating: 0, count: innerCount) // 104-byte frame by default
         inner[0] = 47
-        inner[1] = 24
+        inner[1] = version
         inner[7] = UInt8(unix & 0xFF)
         inner[8] = UInt8((unix >> 8) & 0xFF)
         inner[9] = UInt8((unix >> 16) & 0xFF)
@@ -31,6 +34,7 @@ struct WearDetectionTests {
         inner[77] = 0x0C
         inner[78] = 0x02
         inner[79] = 0x0C
+        if innerCount > 80 { inner[80] = byte84 } // frame[84]
         let lengthField = UInt16(inner.count + 4)
         let lenBytes: [UInt8] = [UInt8(lengthField & 0xFF), UInt8((lengthField >> 8) & 0xFF)]
         let crc32 = Whoop4CRC.crc32(inner)

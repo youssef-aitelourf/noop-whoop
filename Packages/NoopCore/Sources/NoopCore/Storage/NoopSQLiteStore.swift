@@ -174,8 +174,9 @@ public final class NoopSQLiteStore: @unchecked Sendable {
             spo2_ir,
             spo2_candidate_pct,
             resp_raw,
-            source
-        ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15)
+            source,
+            strap_sleep_state
+        ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16)
         ON CONFLICT(timestamp) DO UPDATE SET
             heart_rate = CASE
                 WHEN excluded.heart_rate > 0 THEN excluded.heart_rate
@@ -196,6 +197,7 @@ public final class NoopSQLiteStore: @unchecked Sendable {
             spo2_ir = COALESCE(excluded.spo2_ir, ble_samples.spo2_ir),
             spo2_candidate_pct = COALESCE(excluded.spo2_candidate_pct, ble_samples.spo2_candidate_pct),
             resp_raw = COALESCE(excluded.resp_raw, ble_samples.resp_raw),
+            strap_sleep_state = COALESCE(excluded.strap_sleep_state, ble_samples.strap_sleep_state),
             source = CASE
                 WHEN excluded.heart_rate = 0 AND ble_samples.heart_rate > 0 THEN ble_samples.source
                 WHEN ble_samples.source = 'historical' AND excluded.source != 'historical' THEN ble_samples.source
@@ -284,6 +286,12 @@ public final class NoopSQLiteStore: @unchecked Sendable {
 
             bindText(sample.source.rawValue, at: 15, in: statement)
 
+            if let state = sample.strapSleepState {
+                sqlite3_bind_int64(statement, 16, Int64(state))
+            } else {
+                sqlite3_bind_null(statement, 16)
+            }
+
             let stepCode = sqlite3_step(statement)
             guard stepCode == SQLITE_DONE else {
                 throw NoopSQLiteError.stepFailed(code: stepCode, message: lastErrorMessage(on: handle))
@@ -325,7 +333,8 @@ public final class NoopSQLiteStore: @unchecked Sendable {
             spo2_ir,
             spo2_candidate_pct,
             resp_raw,
-            source
+            source,
+            strap_sleep_state
         FROM ble_samples
         WHERE timestamp >= ?1 AND timestamp <= ?2
         ORDER BY timestamp ASC;
@@ -393,6 +402,10 @@ public final class NoopSQLiteStore: @unchecked Sendable {
             let sourceRaw = columnText(statement, index: 14) ?? BleSampleSource.historical.rawValue
             let source = BleSampleSource(rawValue: sourceRaw) ?? .historical
 
+            let strapSleepState: Int? = sqlite3_column_type(statement, 15) == SQLITE_NULL
+                ? nil
+                : Int(sqlite3_column_int64(statement, 15))
+
             results.append(
                 BleSensorSample(
                     timestamp: timestamp,
@@ -409,6 +422,7 @@ public final class NoopSQLiteStore: @unchecked Sendable {
                     spo2RawIr: spo2Ir,
                     spo2CandidatePct: spo2Cand,
                     respirationRaw: respRaw,
+                    strapSleepState: strapSleepState,
                     source: source
                 )
             )
@@ -604,7 +618,8 @@ public final class NoopSQLiteStore: @unchecked Sendable {
             spo2_ir INTEGER,
             spo2_candidate_pct INTEGER,
             resp_raw INTEGER,
-            source TEXT NOT NULL
+            source TEXT NOT NULL,
+            strap_sleep_state INTEGER
         );
 
         CREATE TABLE IF NOT EXISTS history_sync_log (
@@ -637,10 +652,13 @@ public final class NoopSQLiteStore: @unchecked Sendable {
             try execute(sql: schemaSQL, on: handle)
             let migratedColumns = try migrateBleSampleColumnsIfNeeded(on: handle)
             self.db = handle
-            let backfillPending = migratedColumns || !isSchemaFlagSet("v24_backfill_done", on: handle)
+            let backfillPending = migratedColumns
+                || !isSchemaFlagSet("v24_backfill_done", on: handle)
+                || !isSchemaFlagSet("strap_sleep_state_backfill_done", on: handle)
             if backfillPending {
                 try backfillDerivedFieldsFromRawHistory(on: handle)
                 try setSchemaFlag("v24_backfill_done", value: "1", on: handle)
+                try setSchemaFlag("strap_sleep_state_backfill_done", value: "1", on: handle)
             }
         } catch {
             if self.db == nil {
@@ -649,7 +667,7 @@ public final class NoopSQLiteStore: @unchecked Sendable {
         }
     }
 
-    /// Adds newer derived columns (`accel_x/y/z`, `skin_temp_v24_deci_c`, `spo2_candidate_pct`)
+    /// Adds newer derived columns (`accel_x/y/z`, `skin_temp_v24_deci_c`, `spo2_candidate_pct`, `strap_sleep_state`)
     /// to existing `ble_samples` tables without losing rows. Returns `true` if any column was added.
     private func migrateBleSampleColumnsIfNeeded(on handle: OpaquePointer) throws -> Bool {
         var existing: Set<String> = []
@@ -669,6 +687,7 @@ public final class NoopSQLiteStore: @unchecked Sendable {
             ("accel_z", "REAL"),
             ("skin_temp_v24_deci_c", "INTEGER"),
             ("spo2_candidate_pct", "INTEGER"),
+            ("strap_sleep_state", "INTEGER"),
         ]
         var added = false
         for (col, sqlType) in required where !existing.contains(col) {
@@ -705,7 +724,7 @@ public final class NoopSQLiteStore: @unchecked Sendable {
     }
 
     /// Replays already-stored `raw_history` frames in bounded batches until complete
-    /// to populate newly added derived fields (`accel_x/y/z`, `skin_temp_v24_deci_c`, `spo2_candidate_pct`)
+    /// to populate newly added derived fields (`accel_x/y/z`, `skin_temp_v24_deci_c`, `spo2_candidate_pct`, `strap_sleep_state`)
     /// without loading weeks of history into memory at once. Propagates errors so a failed run retries on next open.
     private func backfillDerivedFieldsFromRawHistory(on handle: OpaquePointer) throws {
         let batchSize = 2_000
@@ -734,7 +753,8 @@ public final class NoopSQLiteStore: @unchecked Sendable {
                 let raw = Data(bytes: bytes, count: Int(sqlite3_column_bytes(statement, 1)))
                 if let parsed = Whoop4Frame.validateAndParse(raw),
                    case .historicalRecord(let sample) = Whoop4Decoder.decode(frame: parsed),
-                   sample.accelX != nil || sample.skinTempV24DeciC != nil || sample.spo2CandidatePct != nil {
+                   sample.accelX != nil || sample.skinTempV24DeciC != nil || sample.spo2CandidatePct != nil
+                    || sample.strapSleepState != nil {
                     batch.append(sample)
                 }
             }

@@ -1021,6 +1021,9 @@ public struct BleSensorSample: Codable, Sendable, Equatable, Identifiable {
     /// only while optical slots 2/3 are active. Source: OpenStrap/protocol#90 & ryanbr/noop#2945.
     public let spo2CandidatePct: Int?
     public let respirationRaw: Int?
+    /// WHOOP 4.0 v24 frame[84] bits 4-5: the strap's own sleep state (0 wake, 1 still,
+    /// 2 asleep, 3 up). Source: noop_forge#87, OpenStrap/edge#1374. nil when absent.
+    public let strapSleepState: Int?
     public let source: BleSampleSource
 
     /// Strap on the wrist: a valid heart rate (25...250 bpm). WHOOP 4.0 v24 has no contact
@@ -1043,6 +1046,7 @@ public struct BleSensorSample: Codable, Sendable, Equatable, Identifiable {
         spo2RawIr: Int? = nil,
         spo2CandidatePct: Int? = nil,
         respirationRaw: Int? = nil,
+        strapSleepState: Int? = nil,
         source: BleSampleSource = .realtime
     ) {
         self.timestamp = timestamp
@@ -1059,6 +1063,7 @@ public struct BleSensorSample: Codable, Sendable, Equatable, Identifiable {
         self.spo2RawIr = spo2RawIr
         self.spo2CandidatePct = spo2CandidatePct
         self.respirationRaw = respirationRaw
+        self.strapSleepState = strapSleepState
         self.source = source
     }
 }
