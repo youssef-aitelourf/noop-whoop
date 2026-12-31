@@ -95,6 +95,16 @@ struct NapDetectionTests {
         #expect(nap.endUnix - nap.startUnix >= 30 * 60)
     }
 
+    @Test("A short nap starting 2 min before a slice limit is still found")
+    func shortNapJustBeforeSliceLimitIsFound() throws {
+        // Limit at h 24; a 22-min nap 23:58 → 0:20, so its trimmed start falls after the limit.
+        let samples = Self.block(Self.h(0), Self.h(24 - 2.0 / 60), .moving(hr: 82))
+            + Self.block(Self.h(24 - 2.0 / 60), Self.h(24 + 20.0 / 60), .still(hr: 63, strapState: Self.mostlyAsleep))
+            + Self.block(Self.h(24 + 20.0 / 60), Self.h(50), .moving(hr: 82))
+        let naps = LocalBiometricScorer.detectNapsBetweenNights(samples, nights: [], maxUserHR: Self.maxHR)
+        #expect(naps.count == 1)
+    }
+
     @Test("Two naps at 2:30 on the night the clocks go back get two ids")
     func napIdsDifferAcrossFallBack() {
         let paris = TimeZone(identifier: "Europe/Paris")!

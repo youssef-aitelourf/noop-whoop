@@ -32,8 +32,10 @@ public enum InsightTiming {
 
     /// Today, the last moment while it is recent, else the period of `now`. Another day keeps its last moment.
     /// Times are real elapsed time, so the hour the clocks change counts once. Nil without any moment.
+    /// `hasFigures` says if the moment a period shows has anything to show: a blank live card never replaces one.
     public static func choose(
-        lastMoment: DayMoment?, happenedAt: Date?, now: Date, isToday: Bool, timeZone: TimeZone
+        lastMoment: DayMoment?, happenedAt: Date?, now: Date, isToday: Bool, timeZone: TimeZone,
+        hasFigures: (DayMoment) -> Bool = { _ in true }
     ) -> InsightChoice? {
         guard let lastMoment else { return nil }
         guard isToday, let happenedAt, now.timeIntervalSince(happenedAt) >= staleAfter else {
@@ -42,6 +44,7 @@ public enum InsightTiming {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = timeZone
         let parts = calendar.dateComponents([.hour, .minute], from: now)
-        return .live(DayPeriod(minutes: (parts.hour ?? 0) * 60 + (parts.minute ?? 0)))
+        let period = DayPeriod(minutes: (parts.hour ?? 0) * 60 + (parts.minute ?? 0))
+        return hasFigures(period.factsMoment) ? .live(period) : .moment(lastMoment)
     }
 }

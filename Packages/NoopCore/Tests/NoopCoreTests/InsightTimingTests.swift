@@ -19,6 +19,17 @@ final class InsightTimingTests: XCTestCase {
         XCTAssertEqual(choose(.breakfast, at("2027-01-05", 10, 19), now: at("2027-01-05", 16, 2)), .live(.day))
     }
 
+    func testLiveCardWithoutFiguresKeepsTheMoment() {
+        // Strap only, no steps and no meals: the afternoon has nothing to show, waking up stays.
+        XCTAssertEqual(
+            InsightTiming.choose(
+                lastMoment: .wake, happenedAt: at("2027-01-05", 7, 30), now: at("2027-01-05", 14, 0),
+                isToday: true, timeZone: paris, hasFigures: { _ in false }
+            ),
+            .moment(.wake)
+        )
+    }
+
     func testFreshMomentStays() {
         XCTAssertEqual(choose(.lunch, at("2027-01-05", 15, 0), now: at("2027-01-05", 16, 2)), .moment(.lunch))
     }

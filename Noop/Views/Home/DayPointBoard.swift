@@ -38,7 +38,8 @@ struct DayPointBoard {
         self.date = date
         let choice = InsightTiming.choose(
             lastMoment: last, happenedAt: current == nil ? nil : appState.todayEvents.last?.at,
-            now: now, isToday: current != nil, timeZone: .current
+            now: now, isToday: current != nil, timeZone: .current,
+            hasFigures: { !appState.pointFacts(on: date, moment: $0).rows.isEmpty }
         )
         if case .live(let period) = choice, !moments.contains(period.factsMoment) {
             live = period
