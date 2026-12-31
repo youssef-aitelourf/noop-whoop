@@ -339,6 +339,8 @@ final class AppState {
             persist()
         }
         startStrapSleepStateBackfill()
+        // A widget added before the next calculation shows the figures already there.
+        updateWidgets()
     }
 
     /// Rows saved before the strap sleep state was decoded get it from raw_history, off the main thread
@@ -1789,7 +1791,9 @@ final class AppState {
     private func handleStrapStatus(_ status: StrapLiveStatus) {
         let wasSyncing = strapStatus.state == .syncingHistory
         let wasOnline = strapStatus.state.isOnline
+        let oldBattery = BatteryLevel(strapStatus.batteryPercent)?.percent
         strapStatus = status
+        if BatteryLevel(status.batteryPercent)?.percent != oldBattery { updateWidgets() }
         if !wasOnline && status.state.isOnline {
             strapAlarms.syncToStrap(strapConnected: true, force: true)
         }

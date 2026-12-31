@@ -15,7 +15,7 @@ extension AppState {
         let snapshot = WidgetSnapshot(
             recovery: figure(.recovery).map { Int($0.rounded()) },
             strain: figure(.strain),
-            sleepPercent: (day.sleep?.score?.sleepPerformancePercentage).map { Int($0.rounded()) },
+            sleepPercent: (day.sleep?.score?.sleepPerformancePercentage).flatMap { $0.isFinite ? Int($0.rounded()) : nil },
             battery: BatteryLevel(strapStatus.batteryPercent)?.percent,
             updatedAt: now
         )

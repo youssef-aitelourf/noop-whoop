@@ -21,8 +21,25 @@ public struct WidgetSnapshot: Codable, Equatable, Sendable {
         self.updatedAt = updatedAt
     }
 
-    public func isStale(now: Date) -> Bool {
-        now.timeIntervalSince(updatedAt) > Self.staleAfter
+    /// Past 12 h, or on another day than the one it was written: its time turns orange.
+    public func isStale(now: Date, calendar: Calendar = .current) -> Bool {
+        now.timeIntervalSince(updatedAt) > Self.staleAfter || !calendar.isDate(updatedAt, inSameDayAs: now)
+    }
+
+    /// What can be shown at `now`: the figures of the day stay on their day, the battery keeps its last level.
+    public func shown(at now: Date, calendar: Calendar = .current) -> WidgetSnapshot {
+        guard !calendar.isDate(updatedAt, inSameDayAs: now) else { return self }
+        return WidgetSnapshot(recovery: nil, strain: nil, sleepPercent: nil, battery: battery, updatedAt: updatedAt)
+    }
+
+    /// When the widget must be drawn again on its own: now, when the time turns orange, and at midnight.
+    /// The app reloads it when its figures change.
+    public static func entryDates(for snapshot: WidgetSnapshot?, now: Date, calendar: Calendar = .current) -> [Date] {
+        guard let snapshot else { return [now] }
+        let stale = snapshot.updatedAt.addingTimeInterval(staleAfter + 1)
+        guard let midnight = calendar.dateInterval(of: .day, for: snapshot.updatedAt)?.end else { return [now] }
+        // Orange from midnight anyway.
+        return [now] + [stale, midnight].filter { $0 > now && $0 <= midnight }.sorted()
     }
 
     /// Same figures, whenever written: the widgets need not be reloaded.

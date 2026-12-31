@@ -30,12 +30,12 @@ struct VitalsProvider: TimelineProvider {
         completion(VitalsEntry(date: Date(), snapshot: Self.load()))
     }
 
-    /// The app reloads the widgets when its figures change; the hourly entries only turn the time orange.
+    /// The app reloads the widgets when its figures change; the entries only turn the time orange and empty
+    /// the figures of a day that is over.
     func getTimeline(in context: Context, completion: @escaping (Timeline<VitalsEntry>) -> Void) {
         let snapshot = Self.load()
-        let now = Date()
-        let entries = (0..<13).map { VitalsEntry(date: now.addingTimeInterval(Double($0) * 3_600), snapshot: snapshot) }
-        completion(Timeline(entries: entries, policy: .atEnd))
+        let entries = WidgetSnapshot.entryDates(for: snapshot, now: Date()).map { VitalsEntry(date: $0, snapshot: snapshot) }
+        completion(Timeline(entries: entries, policy: .never))
     }
 
     static func load() -> WidgetSnapshot? {
@@ -57,7 +57,7 @@ struct VitalsWidgetView: View {
 
     @Environment(\.widgetFamily) private var family
 
-    private var snapshot: WidgetSnapshot? { entry.snapshot }
+    private var snapshot: WidgetSnapshot? { entry.snapshot?.shown(at: entry.date) }
     private var recovery: String { snapshot?.recovery.map { "\($0)" } ?? "—" }
     private var strain: String {
         snapshot?.strain.map { $0.formatted(.number.precision(.fractionLength(1))) } ?? "—"
