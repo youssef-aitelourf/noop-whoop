@@ -21,30 +21,68 @@ struct SharedDaySwitcher: View {
 /// between the account/menu button on the left and the minimal battery indicator on the right.
 struct ToolbarDaySwitcher: View {
     @Environment(AppState.self) private var appState
+
+    var body: some View {
+        TopBarDaySwitcher(
+            date: appState.selectedDay.date,
+            canGoBack: appState.canGoToPreviousDay,
+            canGoForward: appState.canGoToNextDay,
+            goBack: appState.goToPreviousDay,
+            goForward: appState.goToNextDay,
+            goToToday: appState.goToToday
+        )
+    }
+}
+
+/// Nutrition keeps its own day (meals of the account): same switcher, its own date.
+struct NutritionToolbarDaySwitcher: View {
+    @Environment(AppState.self) private var appState
+
+    var body: some View {
+        let nutrition = appState.nutrition
+        TopBarDaySwitcher(
+            date: nutrition.selectedDate,
+            canGoBack: true,
+            canGoForward: nutrition.canGoToNextDay,
+            goBack: { nutrition.moveSelectedDay(by: -1) },
+            goForward: { nutrition.moveSelectedDay(by: 1) },
+            goToToday: nutrition.goToToday
+        )
+    }
+}
+
+/// The day in the middle of the top bar, the same on every page: previous, the day (back to today), next.
+struct TopBarDaySwitcher: View {
+    let date: String
+    let canGoBack: Bool
+    let canGoForward: Bool
+    let goBack: () -> Void
+    let goForward: () -> Void
+    let goToToday: () -> Void
+
     @State private var taps = 0
 
-    private var date: String { appState.selectedDay.date }
-    private var isToday: Bool { !appState.canGoToNextDay }
+    private var isToday: Bool { !canGoForward }
 
     var body: some View {
         HStack(spacing: 4) {
             Button {
                 taps += 1
-                appState.goToPreviousDay()
+                goBack()
             } label: {
                 Image(systemName: "chevron.left")
                     .font(.caption.weight(.semibold))
-                    .foregroundStyle(appState.canGoToPreviousDay ? NoopTheme.textPrimary : NoopTheme.textMuted.opacity(0.4))
+                    .foregroundStyle(canGoBack ? NoopTheme.textPrimary : NoopTheme.textMuted.opacity(0.4))
                     .frame(width: 28, height: 28)
                     .contentShape(Rectangle())
             }
-            .disabled(!appState.canGoToPreviousDay)
+            .disabled(!canGoBack)
             .accessibilityLabel("Jour précédent")
 
             Button {
                 if !isToday {
                     taps += 1
-                    appState.goToToday()
+                    goToToday()
                 }
             } label: {
                 HStack(spacing: 4) {
@@ -67,15 +105,15 @@ struct ToolbarDaySwitcher: View {
 
             Button {
                 taps += 1
-                appState.goToNextDay()
+                goForward()
             } label: {
                 Image(systemName: "chevron.right")
                     .font(.caption.weight(.semibold))
-                    .foregroundStyle(appState.canGoToNextDay ? NoopTheme.textPrimary : NoopTheme.textMuted.opacity(0.4))
+                    .foregroundStyle(canGoForward ? NoopTheme.textPrimary : NoopTheme.textMuted.opacity(0.4))
                     .frame(width: 28, height: 28)
                     .contentShape(Rectangle())
             }
-            .disabled(!appState.canGoToNextDay)
+            .disabled(!canGoForward)
             .accessibilityLabel("Jour suivant")
         }
         .noopFeedback(.selection, trigger: taps)

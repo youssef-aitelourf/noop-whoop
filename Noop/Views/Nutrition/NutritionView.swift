@@ -61,9 +61,16 @@ struct NutritionView: View {
                 await load()
             }
             .safeAreaInset(edge: .bottom) { bottomBar }
-            .background(DayMomentBackground())
+            .background(DayMomentBackground(page: .nutrition))
             .navigationTitle("Nutrition")
             .toolbarTitleDisplayMode(.inlineLarge)
+            .toolbar {
+                SideMenuToolbarItem()
+                if nutrition.isConnected {
+                    ToolbarItem(placement: .principal) { NutritionToolbarDaySwitcher() }
+                }
+            }
+            .noopTranslucentTopBar()
         }
         .task(id: loadKey) { await load() }
         .task(id: loadKey) { await loadFavorites() }
@@ -100,9 +107,6 @@ struct NutritionView: View {
     @ViewBuilder
     private var connectedContent: some View {
         let date = nutrition.selectedDate
-        DaySwitcher(date: date, canGoForward: nutrition.canGoToNextDay, goToToday: nutrition.goToToday) {
-            nutrition.moveSelectedDay(by: $0)
-        }
         notice(for: date)
         if let day = nutrition.days[date] {
             // With the header's own margin, as far from the day as the meals are from each other.

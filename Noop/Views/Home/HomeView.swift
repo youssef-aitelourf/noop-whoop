@@ -25,7 +25,7 @@ struct HomeView: View {
             }
             .scrollBounceBehavior(.basedOnSize)
             .refreshable { await appState.refreshAll() }
-            .background(DayMomentBackground())
+            .background(DayMomentBackground(page: .home))
             .navigationTitle("")
             .toolbarTitleDisplayMode(.inline)
             .toolbar {
@@ -35,9 +35,7 @@ struct HomeView: View {
                 }
                 StrapBatteryToolbarItem()
             }
-            // Translucent top bar on Home only: the day gradient shows through and the
-            // score rings fade under it instead of being cut by an opaque black band.
-            .homeTranslucentTopBar()
+            .noopTranslucentTopBar()
         }
     }
 }
@@ -169,17 +167,3 @@ private struct VitalsSourceLine: View {
     }
 }
 
-private extension View {
-    /// iOS 26+: no bar background, the system soft scroll-edge blur fades content under the
-    /// glass items. Before iOS 26: a thin material bar.
-    @ViewBuilder
-    func homeTranslucentTopBar() -> some View {
-        if #available(iOS 26, *) {
-            toolbarBackgroundVisibility(.hidden, for: .navigationBar)
-                .scrollEdgeEffectStyle(.soft, for: .top)
-        } else {
-            toolbarBackground(.ultraThinMaterial, for: .navigationBar)
-                .toolbarBackground(.visible, for: .navigationBar)
-        }
-    }
-}

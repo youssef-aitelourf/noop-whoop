@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Croquis — Harmonisation UI (Noop 1)</title>
+<style>
+  :root {
+    --bg: #000;
+    --card: #121318;
+    --card-2: #1c1e26;
+    --border: rgba(255,255,255,0.08);
+    --text: #f4f5f7;
+    --muted: #8e92a0;
+    --sleep: #c3b2ff;
+    --activity: #5c98ff;
+    --nutrition: #7fd09a;
+    --rec: #3ecf8e;
+    --morning: #f5ab57;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #0a0b0f; color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif; padding: 28px 20px 60px; }
+  h1 { font-size: 22px; font-weight: 700; margin-bottom: 6px; }
+  .subtitle { color: var(--muted); font-size: 14px; margin-bottom: 22px; max-width: 900px; line-height: 1.5; }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 26px 0 12px 4px; }
+  .grid { display: flex; flex-wrap: wrap; gap: 22px; align-items: flex-start; }
+  .col { display: flex; flex-direction: column; gap: 8px; }
+  .col-label { font-size: 12px; color: var(--muted); font-weight: 600; padding-left: 6px; }
+  .phone { width: 300px; height: 560px; border-radius: 38px; border: 2px solid #262934; overflow: hidden; position: relative; background: var(--bg); box-shadow: 0 24px 60px rgba(0,0,0,.6); }
+  .bgfx { position: absolute; inset: 0; pointer-events: none; }
+  .content { position: absolute; inset: 0; padding: 104px 14px 20px; display: flex; flex-direction: column; gap: 10px; }
+  /* Same translucent bar on every page */
+  .bar { position: absolute; top: 0; left: 0; right: 0; height: 92px; padding: 40px 12px 0; display: flex; align-items: center; justify-content: space-between; z-index: 2;
+         background: linear-gradient(to bottom, rgba(0,0,0,.35), rgba(0,0,0,0)); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+  .status { position: absolute; top: 12px; left: 26px; right: 26px; display: flex; justify-content: space-between; font-size: 11px; font-weight: 600; color: #d8dbe2; z-index: 3; }
+  .glass { height: 36px; min-width: 36px; border-radius: 999px; display: flex; align-items: center; justify-content: center; gap: 5px; padding: 0 11px;
+           background: rgba(255,255,255,.10); border: 1px solid rgba(255,255,255,.16); font-size: 12px; font-weight: 700; color: var(--text); }
+  .glass.round { width: 36px; padding: 0; font-size: 15px; }
+  .glass.empty { visibility: hidden; }
+  .title { font-size: 26px; font-weight: 800; padding: 0 2px; }
+  .card { background: rgba(18,19,24,.82); border: 1px solid var(--border); border-radius: 18px; padding: 12px; }
+  .card h3 { font-size: 13px; font-weight: 700; display: flex; align-items: center; gap: 6px; }
+  .muted { color: var(--muted); font-size: 11px; line-height: 1.4; }
+  .big { font-size: 24px; font-weight: 800; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+  .rings { display: flex; justify-content: space-around; padding: 4px 0 2px; }
+  .ring { width: 64px; height: 64px; border-radius: 50%; border: 6px solid #2a2d38; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 13px; }
+  .compare { display: flex; flex-wrap: wrap; gap: 22px; }
+  .mini { width: 300px; }
+  .bars { display: flex; align-items: flex-end; gap: 7px; height: 70px; position: relative; margin-top: 8px; }
+  .bars span { flex: 1; border-radius: 4px 4px 2px 2px; background: rgba(195,178,255,.55); }
+  .avg { position: absolute; left: 0; right: 0; border-top: 1.5px dashed rgba(255,255,255,.75); }
+  .avg::after { content: "moy. 7 h 12"; position: absolute; right: 0; top: -15px; font-size: 10px; color: #e7e8ee; }
+  .tinted { background: linear-gradient(150deg, rgba(195,178,255,.20), rgba(18,19,24,.9) 65%); border-color: rgba(195,178,255,.35); }
+  .old h3 { font-size: 17px; }
+  .old .big { font-size: 30px; }
+  .tag { display: inline-block; font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: rgba(255,255,255,.08); color: var(--muted); }
+  .notes { margin-top: 28px; max-width: 900px; font-size: 13.5px; line-height: 1.6; color: #c9ccd6; }
+  .notes li { margin-left: 18px; margin-bottom: 6px; }
+  .notes b { color: var(--text); }
+  .q { color: var(--morning); font-weight: 700; }
+</style>
+</head>
+<body>
+  <h1>Croquis — Harmoniser fond, barre et boutons du haut</h1>
+  <p class="subtitle">
+    Une seule barre translucide sur les 4 pages, avec la même place pour chaque bouton :
+    profil à gauche, jour au centre, action de la page à droite. Chaque page a sa couleur de fond,
+    plus vive qu'aujourd'hui. Valeurs d'exemple, fictives.
+  </p>
+
+  <h2>Après — les 4 pages</h2>
+  <div class="grid">
+    <div class="col">
+      <div class="col-label">Accueil · selon l'heure (ici le matin)</div>
+      <div class="phone">
+        <div class="bgfx" style="background: linear-gradient(to bottom, rgba(245,171,87,.42) 0%, rgba(82,133,217,.18) 45%, rgba(0,0,0,0) 100%);"></div>
+        <div class="status"><span>8:12</span><span>●●● 82 %</span></div>
+        <div class="bar"><div class="glass round">👤</div><div class="glass">‹ Aujourd'hui ›</div><div class="glass">🔋 64 %</div></div>
+        <div class="content">
+          <div class="rings"><div class="ring" style="border-color:var(--sleep)">81%</div><div class="ring" style="border-color:var(--rec)">66%</div><div class="ring" style="border-color:var(--activity)">4.2</div></div>
+          <div class="card"><h3>☀️ Au réveil</h3><p class="muted" style="margin-top:4px">Bonne nuit, récupération correcte. Journée normale possible.</p></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col">
+      <div class="col-label">Activité · bleu</div>
+      <div class="phone">
+        <div class="bgfx" style="background: linear-gradient(to bottom, rgba(92,152,255,.42) 0%, rgba(37,88,216,.16) 45%, rgba(0,0,0,0) 100%);"></div>
+        <div class="status"><span>8:12</span><span>●●● 82 %</span></div>
+        <div class="bar"><div class="glass round">👤</div><div class="glass">‹ Aujourd'hui ›</div><div class="glass round">＋</div></div>
+        <div class="content">
+          <div class="title">Activité</div>
+          <div class="card"><h3>🏃 Effort</h3><div class="big" style="margin-top:4px">4.2</div><p class="muted">Cible du jour 8–11</p></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col">
+      <div class="col-label">Sommeil · violet</div>
+      <div class="phone">
+        <div class="bgfx" style="background: linear-gradient(to bottom, rgba(195,178,255,.40) 0%, rgba(90,53,192,.18) 45%, rgba(0,0,0,0) 100%);"></div>
+        <div class="status"><span>8:12</span><span>●●● 82 %</span></div>
+        <div class="bar"><div class="glass round">👤</div><div class="glass">‹ Aujourd'hui ›</div><div class="glass">⏰ 7:00</div></div>
+        <div class="content">
+          <div class="title">Sommeil</div>
+          <div class="card"><h3>🌙 La nuit</h3><div class="big" style="margin-top:4px">7 h 05</div><p class="muted">81 % du besoin</p></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col">
+      <div class="col-label">Nutrition · vert</div>
+      <div class="phone">
+        <div class="bgfx" style="background: linear-gradient(to bottom, rgba(127,208,154,.38) 0%, rgba(44,110,67,.18) 45%, rgba(0,0,0,0) 100%);"></div>
+        <div class="status"><span>8:12</span><span>●●● 82 %</span></div>
+        <div class="bar"><div class="glass round">👤</div><div class="glass">‹ Aujourd'hui ›</div><div class="glass round">＋</div></div>
+        <div class="content">
+          <div class="title">Nutrition</div>
+          <div class="card"><h3>🍽️ Aujourd'hui</h3><div class="big" style="margin-top:4px">620 / 2150</div><p class="muted">kcal mangées</p></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <h2>Cartes plus lisibles — avant / après (exemple : dette de sommeil)</h2>
+  <div class="compare">
+    <div class="mini">
+      <div class="col-label" style="margin-bottom:8px">Avant</div>
+      <div class="card old">
+        <h3>Dette et besoin</h3>
+        <div class="big" style="margin-top:6px">20 min</div>
+        <p class="muted">Dette de sommeil</p>
+        <div class="bars"><span style="height:60%"></span><span style="height:75%"></span><span style="height:52%"></span><span style="height:88%"></span><span style="height:70%"></span><span style="height:64%"></span><span style="height:80%"></span></div>
+      </div>
+    </div>
+    <div class="mini">
+      <div class="col-label" style="margin-bottom:8px">Après : texte plus petit, couleur, ligne de moyenne</div>
+      <div class="card tinted">
+        <h3 style="color:var(--sleep)">🌙 Dette et besoin <span class="tag">7 jours</span></h3>
+        <div class="big" style="margin-top:4px">20 min</div>
+        <p class="muted">Dette de sommeil</p>
+        <div class="bars"><span style="height:60%"></span><span style="height:75%"></span><span style="height:52%"></span><span style="height:88%"></span><span style="height:70%"></span><span style="height:64%"></span><span style="height:80%"></span><div class="avg" style="bottom:70%"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="notes">
+    <p><b>Ce qui change</b></p>
+    <ul>
+      <li><b>Barre du haut</b> : la même partout, translucide (verre natif sur iOS 26, flou sur iOS 17–25). Elle remplace la barre opaque d'Activité, Sommeil et Nutrition.</li>
+      <li><b>Boutons</b> : trois places fixes sur toutes les pages, même taille (36 pt) et même verre :
+        <ul>
+          <li>gauche : profil / menu (aujourd'hui seulement sur l'Accueil) ;</li>
+          <li>centre : le jour partagé (aujourd'hui en haut de l'Accueil, dans le contenu de Sommeil) ;</li>
+          <li>droite : l'action de la page — batterie (Accueil), alarme (Sommeil), « + » (Activité, Nutrition), ou vide.</li>
+        </ul>
+        La capsule « alarme » de Sommeil perd son double fond sur iOS 26.</li>
+      <li><b>Titre de page</b> : un grand titre sous la barre, qui part au défilement. Pas de titre sur l'Accueil.</li>
+      <li><b>Fonds</b> : une couleur par page, plus vive (Sommeil violet, Activité bleu, Nutrition vert). L'Accueil garde la couleur selon l'heure.</li>
+      <li><b>Cartes</b> : titres et chiffres plus petits, une ligne de moyenne sur les graphiques, les cartes « monotones » prennent la couleur de leur page.</li>
+    </ul>
+    <p style="margin-top:12px"><b>À valider</b></p>
+    <ul>
+      <li><span class="q">1.</span> Les boutons « + » d'Activité (ajouter une séance) et de Nutrition (ajouter un repas) : ils existent déjà dans le menu « + » du bas. Les dupliquer en haut, ou laisser vide à droite ?</li>
+      <li><span class="q">2.</span> Le jour au centre sur toutes les pages : OK, ou seulement sur l'Accueil et Sommeil ?</li>
+      <li><span class="q">3.</span> L'intensité des fonds : celle-ci, plus forte, ou plus douce ?</li>
+    </ul>
+  </div>
+</body>
+</html>

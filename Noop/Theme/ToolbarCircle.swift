@@ -26,3 +26,19 @@ extension View {
         }
     }
 }
+
+extension View {
+    /// The same top bar on every page: no opaque band, the page gradient shows through.
+    /// iOS 26+: no bar background, the system soft scroll-edge blur fades content under the
+    /// glass items. Before iOS 26: a thin material bar.
+    @ViewBuilder
+    func noopTranslucentTopBar() -> some View {
+        if #available(iOS 26, *) {
+            toolbarBackgroundVisibility(.hidden, for: .navigationBar)
+                .scrollEdgeEffectStyle(.soft, for: .top)
+        } else {
+            toolbarBackground(.ultraThinMaterial, for: .navigationBar)
+                .toolbarBackground(.visible, for: .navigationBar)
+        }
+    }
+}

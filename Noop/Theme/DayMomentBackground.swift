@@ -1,40 +1,58 @@
 import NoopCore
 import SwiftUI
 
-/// Subtle OLED-safe vertical gradient tinted by time of day (inspired by NOOP 12).
-/// Zero timers, zero motion sensors — recomputes lazily with the view hierarchy.
+/// Vertical gradient behind each page, down most of the screen (sketch croquis-ui-harmonisation, 31/12/2026).
+/// Each page has its own color — Sleep violet, Activity blue, Nutrition green — and Home follows the time of
+/// day (inspired by NOOP 12). Zero timers, zero motion sensors: recomputed lazily with the view hierarchy.
 struct DayMomentBackground: View {
+    var page: AppPage = .home
     var phase: AmbientDayPhase = .current()
 
     var body: some View {
-        ZStack(alignment: .top) {
+        ZStack {
             NoopTheme.background
             LinearGradient(
-                colors: [topTint.opacity(0.22), midTint.opacity(0.08), .clear],
+                stops: [
+                    .init(color: topTint.opacity(0.36), location: 0),
+                    .init(color: midTint.opacity(0.18), location: 0.45),
+                    .init(color: midTint.opacity(0.07), location: 0.8),
+                    .init(color: .clear, location: 1),
+                ],
                 startPoint: .top,
                 endPoint: .bottom
             )
-            .frame(height: 320)
         }
         .ignoresSafeArea()
         .accessibilityHidden(true)
     }
 
     private var topTint: Color {
-        switch phase {
-        case .morning: Color(red: 0.96, green: 0.67, blue: 0.34)
-        case .day: Color(red: 0.22, green: 0.56, blue: 0.92)
-        case .evening: Color(red: 0.72, green: 0.36, blue: 0.56)
-        case .night: Color(red: 0.26, green: 0.30, blue: 0.68)
+        switch page {
+        case .sleep: NoopTheme.Tints.sleep.ink
+        case .activity: NoopTheme.Tints.activity.ink
+        case .nutrition: NoopTheme.Tints.lunch.ink
+        case .home:
+            switch phase {
+            case .morning: Color(red: 0.96, green: 0.67, blue: 0.34)
+            case .day: Color(red: 0.22, green: 0.56, blue: 0.92)
+            case .evening: Color(red: 0.72, green: 0.36, blue: 0.56)
+            case .night: Color(red: 0.26, green: 0.30, blue: 0.68)
+            }
         }
     }
 
     private var midTint: Color {
-        switch phase {
-        case .morning: Color(red: 0.32, green: 0.52, blue: 0.85)
-        case .day: Color(red: 0.14, green: 0.38, blue: 0.66)
-        case .evening: Color(red: 0.34, green: 0.22, blue: 0.58)
-        case .night: Color(red: 0.14, green: 0.18, blue: 0.42)
+        switch page {
+        case .sleep: NoopTheme.sleepLavender
+        case .activity: NoopTheme.Tints.activity.ink
+        case .nutrition: NoopTheme.Tints.lunch.ink
+        case .home:
+            switch phase {
+            case .morning: Color(red: 0.32, green: 0.52, blue: 0.85)
+            case .day: Color(red: 0.14, green: 0.38, blue: 0.66)
+            case .evening: Color(red: 0.34, green: 0.22, blue: 0.58)
+            case .night: Color(red: 0.14, green: 0.18, blue: 0.42)
+            }
         }
     }
 }
