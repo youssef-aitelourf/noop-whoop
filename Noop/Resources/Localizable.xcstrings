@@ -981,6 +981,16 @@
         }
       }
     },
+    "Le bracelet n'a pas enregistré de nuit ce jour-là." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The strap recorded no night that day."
+          }
+        }
+      }
+    },
     "Reprendre %@" : {
       "localizations" : {
         "en" : {
@@ -997,6 +1007,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Back to the current activity"
+          }
+        }
+      }
+    },
+    "Ta nuit s'affichera après ton réveil, une fois le bracelet synchronisé." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your night will show after you wake up, once the strap has synced."
           }
         }
       }

@@ -6,6 +6,26 @@ final class Whoop4BLEAndScorerTests: XCTestCase {
 
     // MARK: - 1. CRC-8 & IEEE 802.3 CRC-32 Checksums
 
+    /// 0:24 on a new day, still awake: no night yet, so no recovery and no resting HR (no made-up 85 % sleep).
+    func testNoRecoveryBeforeTheNight() {
+        let profile = WhoopProfile(userId: 77, email: "ble@local", firstName: "Test", lastName: "BLE")
+        let body = WhoopBodyMeasurement(heightMeter: 1.79, weightKilogram: 75.0, maxHeartRate: 190)
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .current
+        let midnight = Int64(calendar.startOfDay(for: Date(timeIntervalSince1970: 1_798_800_000)).timeIntervalSince1970)
+        let samples = stride(from: midnight, to: midnight + 24 * 60, by: 5).map { t in
+            BleSensorSample(
+                timestamp: t, heartRate: 66, rrIntervalsMs: [900, 920], accelMagnitudeG: 1.0,
+                skinContact: true, source: .historical
+            )
+        }
+        let dataset = LocalBiometricScorer.buildDataset(
+            from: samples, profile: profile, bodyMeasurement: body,
+            referenceDate: Date(timeIntervalSince1970: TimeInterval(midnight + 24 * 60))
+        )
+        XCTAssertTrue(dataset.recoveries.isEmpty, "\(dataset.recoveries.compactMap(\.score?.recoveryScore))")
+    }
+
     func testCRC8AndCRC32StandardAndCaptureVectors() {
         // Standard check string "123456789"
         let asciiDigits = Array("123456789".utf8)
