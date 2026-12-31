@@ -59,7 +59,9 @@ struct NutritionSummary: View {
     // MARK: Calories
 
     /// What is left of the goal, or by how much it is passed, in the same calm color.
-    private var headline: (value: String, caption: String) {
+    private var headline: (value: String, caption: String) { Self.headline(totals, goalKcal: goalKcal) }
+
+    static func headline(_ totals: Nutrients, goalKcal: Double?) -> (value: String, caption: String) {
         guard let goalKcal else { return (NutritionFigure.text(totals.kcal), "kcal") }
         // From the figures as written, so that eaten and left add up to the goal.
         let left = NutritionFigure.tenths(goalKcal.rounded() - NutritionFigure.tenths(totals.kcal))
@@ -180,5 +182,67 @@ struct NutritionSummary: View {
 
     private func rounded(_ value: Double) -> String {
         value.appFormatted(decimals: 0)
+    }
+}
+
+/// The summary once it has scrolled away: one line of calories and three small macro bars, on an opaque band
+/// under the top bar (sketch croquis-nutrition-36, 31/12/2026). Touching it goes back to the top.
+struct NutritionBand: View {
+    let totals: Nutrients
+    let goal: NutritionGoal?
+
+    var body: some View {
+        let (value, caption) = NutritionSummary.headline(totals, goalKcal: goal?.kcal)
+        VStack(alignment: .leading, spacing: NoopTheme.Space.xxs) {
+            HStack(alignment: .firstTextBaseline, spacing: NoopTheme.Space.xs) {
+                Text(verbatim: value)
+                    .font(.headline.monospacedDigit())
+                    .foregroundStyle(NoopTheme.textPrimary)
+                Text(verbatim: caption)
+                    .font(.subheadline)
+                    .foregroundStyle(NoopTheme.textSecondary)
+                Spacer(minLength: 0)
+                if let kcal = goal?.kcal {
+                    Text(verbatim: "\(NutritionFigure.text(totals.kcal)) / \(kcal.appFormatted(decimals: 0))")
+                        .font(.caption.monospacedDigit())
+                        .foregroundStyle(NoopTheme.textSecondary)
+                }
+            }
+            HStack(spacing: NoopTheme.Space.s) {
+                ForEach(Macro.allCases) { macro in
+                    mini(macro)
+                }
+            }
+        }
+        .lineLimit(1)
+        .contentTransition(.numericText())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: "\(value) \(caption)"))
+        .accessibilityHint("Remonte en haut")
+    }
+
+    private func mini(_ macro: Macro) -> some View {
+        let grams = macro.grams(in: totals)
+        let target = goal.map { macro.grams(in: $0.targets) }
+        let figures = target.map { "\(grams.appFormatted(decimals: 0))/\($0.appFormatted(decimals: 0))" }
+            ?? grams.gramsText
+        return VStack(alignment: .leading, spacing: 2) {
+            Text(verbatim: "\(macro.letter) \(figures)")
+                .font(.caption2.weight(.semibold).monospacedDigit())
+                .foregroundStyle(NoopTheme.textSecondary)
+            if let target {
+                Capsule()
+                    .fill(NoopTheme.track)
+                    .overlay(alignment: .leading) {
+                        GeometryReader { geometry in
+                            Capsule()
+                                .fill(macro.fillColor)
+                                .frame(width: geometry.size.width * min(1, target > 0 ? grams / target : (grams > 0 ? 1 : 0)))
+                        }
+                    }
+                    .frame(height: 4)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }

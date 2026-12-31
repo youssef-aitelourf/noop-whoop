@@ -1,7 +1,7 @@
 import NoopCore
 import SwiftUI
 
-/// One meal of the day on a card of its color: calories, macros, then its foods.
+/// One meal of the day on a card of its color: its calories, then one line per food (croquis-nutrition-36).
 struct MealSection: View {
     let meal: Meal
     let date: String
@@ -18,7 +18,7 @@ struct MealSection: View {
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(AccessibilityOptions.self) private var options
-    @ScaledMetric(relativeTo: .title3) private var iconSide = 34.0
+    @ScaledMetric(relativeTo: .headline) private var iconSide = 26.0
 
     @State private var showsMenu = false
     @State private var menuDate = ""
@@ -28,19 +28,17 @@ struct MealSection: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            VStack(alignment: .leading, spacing: NoopTheme.Space.s) {
+            VStack(alignment: .leading, spacing: NoopTheme.Space.xs) {
                 header
                 if entries.isEmpty {
                     Text("Rien pour l'instant")
-                        .font(.subheadline)
+                        .font(NoopTheme.Fonts.note)
                         .foregroundStyle(NoopTheme.textSecondary)
-                } else {
-                    MacroBoxes(nutrients: entries.reduce(.zero) { $0 + $1.nutrients })
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, NoopTheme.Space.m)
-            .padding(.vertical, NoopTheme.Space.s)
+            .padding(.vertical, NoopTheme.Space.xs)
             // The rows reach the edges of the card, so that their menu preview has margins.
             ForEach(entries) { entry in
                 row(entry)
@@ -94,12 +92,12 @@ struct MealSection: View {
         let kcal = entries.reduce(0) { $0 + $1.nutrients.kcal }
         return layout {
             Text(meal.title)
-                .font(.title3.weight(.bold))
+                .font(NoopTheme.Fonts.cardTitle)
                 .foregroundStyle(tint.ink)
                 .frame(maxWidth: .infinity, alignment: .leading)
             if !entries.isEmpty {
                 Text(verbatim: isStacked ? kcal.kcalText : NutritionFigure.text(kcal))
-                    .font(.body.weight(.bold).monospacedDigit())
+                    .font(NoopTheme.Fonts.rowValue.monospacedDigit())
                     .foregroundStyle(NoopTheme.textPrimary)
                     .contentTransition(.numericText())
                     .accessibilityLabel(kcal.kcalText)

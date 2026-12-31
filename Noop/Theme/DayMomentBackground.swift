@@ -35,7 +35,9 @@ struct DayMomentBackground: View {
         .accessibilityHidden(true)
     }
 
-    private var topTint: Color {
+    private var topTint: Color { Self.topTint(page, phase) }
+
+    static func topTint(_ page: AppPage, _ phase: AmbientDayPhase) -> Color {
         switch page {
         case .sleep: NoopTheme.Tints.sleep.ink
         case .activity: NoopTheme.Tints.activity.ink
@@ -63,5 +65,23 @@ struct DayMomentBackground: View {
             case .night: Color(red: 0.14, green: 0.18, blue: 0.42)
             }
         }
+    }
+}
+
+/// Opaque, of the color the top of the page has: nothing scrolls through it (Nutrition band, #36).
+struct DayMomentBand: View {
+    var page: AppPage = .home
+    var phase: AmbientDayPhase = .current()
+
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    var body: some View {
+        let strength = contrast == .increased ? 0.3 : scheme == .light ? 0.55 : 1
+        ZStack {
+            NoopTheme.background
+            DayMomentBackground.topTint(page, phase).opacity(0.33 * strength)
+        }
+        .accessibilityHidden(true)
     }
 }

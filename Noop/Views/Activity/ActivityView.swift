@@ -35,8 +35,9 @@ struct ActivityView: View {
             }
             .refreshable { await appState.refreshAll() }
             .background(DayMomentBackground(page: .activity))
-            .navigationTitle("Activité")
-            .toolbarTitleDisplayMode(.inlineLarge)
+            // No title: the tab and the color of the page say where it is (#36).
+            .navigationTitle("")
+            .toolbarTitleDisplayMode(.inline)
             .toolbar {
                 SideMenuToolbarItem()
                 ToolbarItem(placement: .principal) { ToolbarDaySwitcher() }
