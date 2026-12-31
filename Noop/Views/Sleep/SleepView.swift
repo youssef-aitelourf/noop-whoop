@@ -90,9 +90,12 @@ struct SleepView: View {
                         .padding(.horizontal, 9)
                         .padding(.vertical, 5)
                         .noopToolbarCapsule(NoopTheme.cardElevated.opacity(0.75))
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(Rectangle())
                     }
                     .buttonStyle(.pressable)
                     .accessibilityLabel("Alarmes WHOOP")
+                    .accessibilityValue(nextAlarmShortTime ?? "")
                 }
             }
             .noopTranslucentTopBar()

@@ -23,6 +23,7 @@ extension View {
             self
         } else {
             background(fill, in: Capsule())
+                .noopContrastOutline(Capsule())
         }
     }
 }

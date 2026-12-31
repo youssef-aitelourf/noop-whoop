@@ -66,7 +66,7 @@ struct NutritionView: View {
             .toolbarTitleDisplayMode(.inlineLarge)
             .toolbar {
                 SideMenuToolbarItem()
-                if nutrition.isConnected {
+                if !nutrition.isUnreadable, nutrition.isConnected {
                     ToolbarItem(placement: .principal) { NutritionToolbarDaySwitcher() }
                 }
             }
@@ -109,8 +109,6 @@ struct NutritionView: View {
         let date = nutrition.selectedDate
         notice(for: date)
         if let day = nutrition.days[date] {
-            // With the header's own margin, as far from the day as the meals are from each other.
-            Color.clear.frame(height: NoopTheme.Space.xs)
             Section {
                 ForEach(Meal.allCases) { meal in
                     MealSection(
@@ -145,7 +143,8 @@ struct NutritionView: View {
         }
     }
 
-    /// Stays under the title while the meals scroll. Its backdrop hides them, up to the screen edges.
+    /// Stays under the title while the meals scroll. Its frosted backdrop blurs them, up to the screen
+    /// edges, and lets the page's green gradient show through (no opaque band under the translucent bar).
     private func summary(of day: NutritionDay, on date: String) -> some View {
         NutritionSummary(
             totals: day.totals,
@@ -156,17 +155,17 @@ struct NutritionView: View {
         .padding(.top, NoopTheme.Space.xs)
         .padding(.bottom, NoopTheme.Space.s)
         .background {
-            VStack(spacing: 0) {
-                NoopTheme.background
-                LinearGradient(
-                    colors: [NoopTheme.background, NoopTheme.background.opacity(0)],
-                    startPoint: .top,
-                    endPoint: .bottom
-                )
-                .frame(height: NoopTheme.Space.s)
-            }
-            .padding(.horizontal, -NoopTheme.Space.screen)
-            .ignoresSafeArea(edges: .top)
+            Rectangle()
+                .fill(.ultraThinMaterial)
+                .mask {
+                    VStack(spacing: 0) {
+                        Color.black
+                        LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom)
+                            .frame(height: NoopTheme.Space.s)
+                    }
+                }
+                .padding(.horizontal, -NoopTheme.Space.screen)
+                .ignoresSafeArea(edges: .top)
         }
     }
 

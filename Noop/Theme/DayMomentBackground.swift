@@ -8,14 +8,23 @@ struct DayMomentBackground: View {
     var page: AppPage = .home
     var phase: AmbientDayPhase = .current()
 
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    /// Lighter in light mode and with Increase Contrast, so the secondary text keeps its contrast.
+    private var strength: Double {
+        if contrast == .increased { return 0.3 }
+        return scheme == .light ? 0.55 : 1
+    }
+
     var body: some View {
         ZStack {
             NoopTheme.background
             LinearGradient(
                 stops: [
-                    .init(color: topTint.opacity(0.36), location: 0),
-                    .init(color: midTint.opacity(0.18), location: 0.45),
-                    .init(color: midTint.opacity(0.07), location: 0.8),
+                    .init(color: topTint.opacity(0.36 * strength), location: 0),
+                    .init(color: midTint.opacity(0.18 * strength), location: 0.45),
+                    .init(color: midTint.opacity(0.07 * strength), location: 0.8),
                     .init(color: .clear, location: 1),
                 ],
                 startPoint: .top,
