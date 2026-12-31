@@ -71,6 +71,16 @@
         }
       }
     },
+    "%@ endormi" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ asleep"
+          }
+        }
+      }
+    },
     "%@ g au-dessus" : {
       "localizations" : {
         "en" : {
@@ -871,6 +881,16 @@
         }
       }
     },
+    "Ajouter une séance passée" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add a past workout"
+          }
+        }
+      }
+    },
     "Alarmes WHOOP" : {
       "localizations" : {
         "en" : {
@@ -907,6 +927,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Strap battery %lld percent"
+          }
+        }
+      }
+    },
+    "De %@ à %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "From %1$@ to %2$@"
+          }
+        }
+      }
+    },
+    "Démarrer %@ en direct" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start %@ live"
+          }
+        }
+      }
+    },
+    "Reprendre %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resume %@"
+          }
+        }
+      }
+    },
+    "Revenir à l'activité en cours" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Back to the current activity"
           }
         }
       }

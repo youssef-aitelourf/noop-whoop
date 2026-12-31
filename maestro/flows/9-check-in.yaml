@@ -10,7 +10,7 @@ name: Le check-in suit la journée
 # The menu of the +: a session, from any page. The card follows at once.
 - tapOn: { text: "Ajouter", childOf: "Barre d.onglets" }
 - takeScreenshot: menu
-- tapOn: "Ajouter une activité"
+- tapOn: "Ajouter une séance passée"
 - assertVisible: "Nouvelle séance"
 - tapOn: "Enregistrer"
 - assertVisible: "Après ta séance"
