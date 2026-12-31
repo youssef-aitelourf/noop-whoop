@@ -10,7 +10,7 @@ struct SleepNapsCard: View {
     var body: some View {
         let tint = NoopTheme.Tints.sleep
         VStack(alignment: .leading, spacing: NoopTheme.Space.s) {
-            CardHeader(title: String(localized: "Siestes"), symbol: "moon.zzz.fill", tint: tint, font: .title3)
+            CardHeader(title: String(localized: "Siestes"), symbol: "moon.zzz.fill", tint: tint, font: NoopTheme.Fonts.cardTitle)
                 .accessibilityAddTraits(.isHeader)
             ForEach(naps) { nap in
                 row(nap)
@@ -47,7 +47,9 @@ struct SleepNapsCard: View {
                 .foregroundStyle(NoopTheme.textSecondary)
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(String(localized: "De \(start) à \(end), \(length) endormi"))
+        // The span names the nap; its length is the value VoiceOver reads after it.
+        .accessibilityLabel(String(localized: "De \(start) à \(end)"))
+        .accessibilityValue(String(localized: "\(length) endormi"))
         .accessibilityHint(String(localized: "Confirmée par le bracelet. Elle compte dans ton besoin de la nuit suivante."))
     }
 

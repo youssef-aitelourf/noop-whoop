@@ -103,6 +103,14 @@ public final class RawJournal: @unchecked Sendable {
         }
     }
 
+    /// Closes the file of one lane now, whatever its age.
+    public func closeFile(_ lane: RawLane) {
+        queue.sync {
+            try? writeWaiting(lane)
+            if open[lane] != nil { try? close(lane) }
+        }
+    }
+
     /// Files to send: the light lanes first, then the oldest.
     public func readyFiles() -> [RawFile] {
         queue.sync {

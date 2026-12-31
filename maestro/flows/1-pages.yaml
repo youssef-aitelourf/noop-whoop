@@ -26,7 +26,6 @@ name: Les quatre pages, le coach et le menu
 - assertVisible: "Journal.*"
 - assertVisible: "Objectifs.*"
 - assertVisible: "Bracelet.*"
-- assertVisible: "Apple Santé.*"
 - assertVisible: "Langue.*"
 - takeScreenshot: menu
 - tapOn: "Réglages"

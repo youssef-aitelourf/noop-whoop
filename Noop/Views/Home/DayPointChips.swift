@@ -67,7 +67,7 @@ struct DayPointChips: View {
         let length = NoopTheme.formatDuration(milli: nap.asleepMilli)
         let shape = RoundedRectangle(cornerRadius: NoopTheme.Radius.inner, style: .continuous)
         return Button {
-            appState.selectedTab = .sleep
+            appState.openSleepNight(on: board.date)
         } label: {
             HStack(spacing: NoopTheme.Space.xs) {
                 Image(systemName: "moon.zzz.fill")
@@ -95,15 +95,15 @@ struct DayPointChips: View {
 
     private func chip(_ moment: DayMoment) -> some View {
         let isSelected = moment == shown
-        let tint = DayPointText.tint(moment)
-        let name = DayPointText.name(moment)
+        let tint = board.tint(moment)
+        let name = board.name(moment)
         let time = board.time(moment, appState)
         let shape = RoundedRectangle(cornerRadius: NoopTheme.Radius.inner, style: .continuous)
         return Button {
             choose(moment)
         } label: {
             HStack(spacing: NoopTheme.Space.xs) {
-                Image(systemName: DayPointText.symbol(moment))
+                Image(systemName: board.symbol(moment))
                     .font(.footnote.weight(.semibold))
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 0) {

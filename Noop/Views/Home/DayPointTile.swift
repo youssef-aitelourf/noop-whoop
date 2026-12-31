@@ -9,17 +9,17 @@ struct DayPointTile: View {
 
     var body: some View {
         let page = board.page(board.standard, appState)
-        let title = DayPointText.title(page.facts.moment)
+        let title = page.title
         let row = Self.main(page.facts)
-        let tint = DayPointText.tint(page.facts.moment)
+        let tint = page.tint
         Button {
             appState.showCoach = true
         } label: {
             VStack(alignment: .leading, spacing: NoopTheme.Space.xs) {
                 // One word: the whole title would not fit half a row.
                 CardHeader(
-                    title: DayPointText.name(page.facts.moment) ?? page.time,
-                    symbol: DayPointText.symbol(page.facts.moment), tint: tint
+                    title: board.name(page.facts.moment) ?? page.time,
+                    symbol: page.symbol, tint: tint
                 )
                 if let row {
                     figure(row)

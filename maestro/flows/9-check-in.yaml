@@ -1,8 +1,10 @@
 appId: com.youssefaitelourf.noop
 name: Le check-in suit la journée
 ---
-# The night is known: the day starts with it, at the time of waking up.
+# The night is known, but waking up was hours ago: the card says where the afternoon stands.
 - launchApp: { arguments: { NoopTime: "17:04" } }
+- assertVisible: "Cet après-midi"
+- tapOn: "Réveil, .*"
 - assertVisible: "Au réveil"
 - assertNotVisible: "Le point de.*"
 - assertNotVisible: "Te prévenir à chaque point ?"
@@ -10,7 +12,7 @@ name: Le check-in suit la journée
 # The menu of the +: a session, from any page. The card follows at once.
 - tapOn: { text: "Ajouter", childOf: "Barre d.onglets" }
 - takeScreenshot: menu
-- tapOn: "Ajouter une activité"
+- tapOn: "Ajouter une séance passée"
 - assertVisible: "Nouvelle séance"
 - tapOn: "Enregistrer"
 - assertVisible: "Après ta séance"

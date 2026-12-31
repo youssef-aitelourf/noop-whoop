@@ -13,6 +13,8 @@ struct TrendChart: View {
     var isCompact = false
     /// The day touched. With it, every day can be, even one without a value.
     var selection: Binding<String>?
+    /// Weeks or months: their bars, so the line weighs the measured days as the caption does.
+    var bars: [TrendBar]?
 
     var body: some View {
         let stats = PeriodStats(points)
@@ -60,11 +62,11 @@ struct TrendChart: View {
         }
     }
 
-    /// The line the caption of a week speaks of.
+    /// The line the caption of the period speaks of, over a week as over months.
     private var average: Double? {
-        guard series.showsAverage, points.count <= 7, let stats = PeriodStats(points, unfinished: series.unfinishedDay), stats.count > 1
-        else { return nil }
-        return stats.average
+        guard series.showsAverage else { return nil }
+        if let bars, grouping != .day { return TrendBar.averageLine(bars, summed: series.summed) }
+        return PeriodStats.averageLine(points, unfinished: series.unfinishedDay)
     }
 }
 
@@ -103,10 +105,11 @@ private struct WeekBars: View {
             .frame(height: height + valueHeight, alignment: .bottom)
             .background(alignment: .bottom) {
                 if let average {
-                    Rectangle()
-                        .fill(NoopTheme.textPrimary)
-                        .frame(height: 3)
-                        .offset(y: -height * average / top + 1.5)
+                    // Dashed, as over longer periods.
+                    AverageRule()
+                        .stroke(NoopTheme.textPrimary.opacity(0.8), style: StrokeStyle(lineWidth: 1.5, dash: [4, 3]))
+                        .frame(height: 1.5)
+                        .offset(y: -height * average / top + 0.75)
                 }
             }
             HStack(spacing: NoopTheme.Space.xs) {
@@ -227,8 +230,14 @@ private struct PeriodChart: View {
         Chart {
             if let average {
                 RuleMark(y: .value("Moyenne", average))
-                    .foregroundStyle(NoopTheme.textPrimary)
-                    .lineStyle(StrokeStyle(lineWidth: 2))
+                    .foregroundStyle(NoopTheme.textPrimary.opacity(0.8))
+                    .lineStyle(StrokeStyle(lineWidth: 1.5, dash: [4, 3]))
+                    .annotation(position: .top, alignment: .trailing, spacing: 2) {
+                        Text("moy. \(series.format(average))")
+                            .font(.caption2.weight(.semibold).monospacedDigit())
+                            .foregroundStyle(NoopTheme.textPrimary)
+                            .accessibilityHidden(true)
+                    }
             }
             if usesLine {
                 lineMarks
@@ -395,5 +404,16 @@ struct TrendChartDescriptor: AXChartDescriptorRepresentable {
                 dataPoints: days.map { AXDataPoint(x: $0.name, y: $0.value) }
             )]
         )
+    }
+}
+
+
+/// A horizontal line across its frame.
+private struct AverageRule: Shape {
+    func path(in rect: CGRect) -> Path {
+        Path { path in
+            path.move(to: CGPoint(x: rect.minX, y: rect.midY))
+            path.addLine(to: CGPoint(x: rect.maxX, y: rect.midY))
+        }
     }
 }

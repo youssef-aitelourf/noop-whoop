@@ -42,6 +42,10 @@ struct NoopApp: App {
                 .environment(\.locale, AppLocale.current)
                 .tint(NoopTheme.accent)
                 .onChange(of: appState.nutrition.profile) { appState.profileChanged() }
+                // A widget touched: its figures are those of the home page.
+                .onOpenURL { url in
+                    if url.scheme == "noop", url.host() == "home" { appState.selectedTab = .home }
+                }
         }
         .backgroundTask(.appRefresh(Self.bgRefreshId)) {
             await MainActor.run {
@@ -57,6 +61,8 @@ struct NoopApp: App {
                 appState.syncStrapIfDue()
                 appState.syncStrapAlarms(force: false)
                 appState.refreshIntraday24h()
+                // Back after midnight: the widgets leave yesterday's figures.
+                appState.updateWidgets()
             } else {
                 // Saves are written in the background: they are on disk before the app can be suspended.
                 appState.liveWorkout.flushPersistence()

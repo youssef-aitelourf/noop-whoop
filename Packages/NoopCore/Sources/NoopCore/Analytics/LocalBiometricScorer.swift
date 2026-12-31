@@ -531,7 +531,7 @@ public enum LocalBiometricScorer {
 
     // MARK: - Sleep Detection & Staging Internals
 
-    private struct DetectedSleepResult {
+    struct DetectedSleepResult {
         let startUnix: Int64
         let endUnix: Int64
         let stageSummary: WhoopSleepStageSummary
@@ -554,7 +554,10 @@ public enum LocalBiometricScorer {
 
     /// Runs nap detection stretch by stretch: from the end of one main sleep to the start of the next
     /// (chunks of at most 24 h when no night is known), with the previous night's resting HR.
-    private static func detectNapsBetweenNights(
+    /// Longer than any nap (3 h at most), with room for the trim at its edges.
+    static let napOverreach = Int64(SleepStagerV2Port.maxNapSec + 3_600)
+
+    static func detectNapsBetweenNights(
         _ cleaned: [BleSensorSample],
         nights: [DetectedSleepResult],
         maxUserHR: Int
@@ -576,13 +579,16 @@ public enum LocalBiometricScorer {
             while from <= stretch.to {
                 let to = min(stretch.to, from + 86_400 - 1)
                 let neighbours = [stretch.previous, stretch.next].compactMap { $0 }.map { $0.startUnix...$0.endUnix }
-                naps += SleepStagerV2Port.detectNaps(
-                    in: sliceSamples(cleaned, from: from, to: to),
+                // A slice reads past its limit by the longest nap, so a nap across it is seen whole; it
+                // belongs to the slice it starts in, and the next slice starts after it.
+                let found = SleepStagerV2Port.detectNaps(
+                    in: sliceSamples(cleaned, from: from, to: min(stretch.to, to + napOverreach)),
                     excluding: neighbours,
                     maxUserHR: maxUserHR,
                     restingHR: stretch.previous?.restingHeartRate
-                )
-                from = to + 1
+                ).filter { $0.startUnix <= to }
+                naps += found
+                from = max(to, found.map(\.endUnix).max() ?? to) + 1
             }
         }
         return naps
@@ -601,7 +607,7 @@ public enum LocalBiometricScorer {
 
     /// A nap as a `WhoopSleep` (`nap: true`). Not staged: SleepStagerV2 is tuned for full nights, so
     /// the time asleep is reported as light sleep and no stage timeline is invented.
-    private static func buildNapSleep(
+    static func buildNapSleep(
         _ nap: SleepStagerV2Port.NapResult,
         cycleId: Int,
         userId: Int,
@@ -612,13 +618,12 @@ public enum LocalBiometricScorer {
     ) -> WhoopSleep {
         let startDate = Date(timeIntervalSince1970: TimeInterval(nap.startUnix))
         let endDate = Date(timeIntervalSince1970: TimeInterval(nap.endUnix))
-        let parts = calendar.dateComponents([.hour, .minute], from: startDate)
-        let hhmm = String(format: "%02d%02d", parts.hour ?? 0, parts.minute ?? 0)
         let inBedMilli = max(1, Int(nap.endUnix - nap.startUnix) * 1_000)
         let asleepMilli = min(nap.asleepMilli, inBedMilli)
         let ratio = Double(asleepMilli) / Double(inBedMilli) * 100.0
         return WhoopSleep(
-            id: "ble-nap-\(dateStr)-\(hhmm)",
+            // The start instant, not the wall clock: 2:30 happens twice the night the clocks go back.
+            id: "ble-nap-\(nap.startUnix)",
             cycleId: cycleId,
             userId: userId,
             createdAt: formatISO(endDate, timeZone: timeZone),

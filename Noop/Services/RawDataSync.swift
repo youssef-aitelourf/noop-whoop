@@ -246,7 +246,10 @@ final class RawDataSync {
                 contents.append(content)
             }
             for (name, content) in zip(files, contents) { journal.appendAppFile(name: name, content: content) }
-            return (try? journal.sync(.app)) != nil
+            guard (try? journal.sync(.app)) != nil else { return false }
+            // Ready at once: the files were closed before this copy, and it would wait 10 minutes.
+            journal.closeFile(.app)
+            return true
         }.value
         if isDone { UserDefaults.standard.set(Date(), forKey: key) }
     }

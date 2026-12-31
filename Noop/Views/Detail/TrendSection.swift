@@ -69,7 +69,7 @@ struct TrendSection: View {
             PeriodBrowser(browse: $browse, history: history) {
                 TrendChart(
                     points: window.points, series: window.series, grouping: window.grouping,
-                    selection: TrendWindow.selection($browse)
+                    selection: TrendWindow.selection($browse), bars: window.bars
                 )
             }
             caption(window)

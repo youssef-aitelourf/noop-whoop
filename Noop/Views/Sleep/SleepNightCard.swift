@@ -14,7 +14,7 @@ struct SleepNightCard: View {
         let night = NightSummary(day: day, phone: appState.phoneDay(on: day.date))
         let tint = night == nil ? NoopTheme.Tints.empty : NoopTheme.Tints.sleep
         VStack(alignment: .leading, spacing: NoopTheme.Space.s) {
-            CardHeader(title: title, symbol: VitalsMetric.sleep.symbol, tint: tint, font: .title3)
+            CardHeader(title: title, symbol: VitalsMetric.sleep.symbol, tint: tint, font: NoopTheme.Fonts.cardTitle)
                 .accessibilityAddTraits(.isHeader)
             if let night {
                 content(night)

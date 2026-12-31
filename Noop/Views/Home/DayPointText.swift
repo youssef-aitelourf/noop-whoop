@@ -44,6 +44,31 @@ enum DayPointText {
         }
     }
 
+    /// The card of where the day stands now.
+    static func liveTitle(_ period: DayPeriod) -> String {
+        switch period {
+        case .morning: String(localized: "Ce matin")
+        case .day: String(localized: "Cet après-midi")
+        case .evening: String(localized: "Ce soir")
+        }
+    }
+
+    static func liveTint(_ period: DayPeriod) -> Tint {
+        switch period {
+        case .morning: NoopTheme.Tints.breakfast
+        case .day: NoopTheme.Tints.activity
+        case .evening: NoopTheme.Tints.sleep
+        }
+    }
+
+    static func liveSymbol(_ period: DayPeriod) -> String {
+        switch period {
+        case .morning: "sun.max.fill"
+        case .day: "sun.min.fill"
+        case .evening: "moon.fill"
+        }
+    }
+
     static func tint(_ moment: DayMoment) -> Tint {
         switch moment {
         case .wake: NoopTheme.Tints.sleep

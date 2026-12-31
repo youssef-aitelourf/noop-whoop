@@ -291,7 +291,10 @@ public enum SyntheticWhoopGenerator {
             // 3. Primary Night Sleep Generation
             let baselineSleepMilli = 27_360_000 // 7h 36m physiological baseline
             let needFromStrainMilli = Int(max(0.0, (previousStrain - 8.0) * 180_000.0)) // up to ~38m for high strain
-            let needFromNapMilli = -Int(Double(previousNapMilli) * 0.55)
+            // Same rule as real naps (LocalBiometricScorer): time asleep, capped at half the baseline.
+            let needFromNapMilli = LocalBiometricScorer.napNeedReductionMilli(
+                napAsleepMilli: [previousNapMilli], baselineMilli: baselineSleepMilli
+            )
             let sleepNeeded = WhoopSleepNeeded(
                 baselineMilli: baselineSleepMilli,
                 needFromSleepDebtMilli: rollingSleepDebtMilli,

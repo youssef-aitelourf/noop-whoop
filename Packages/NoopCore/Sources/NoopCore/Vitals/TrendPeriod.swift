@@ -116,6 +116,16 @@ public struct TrendBar: Equatable, Sendable {
             )
         }
     }
+
+    /// The dashed line of the chart, nil under two measured days. Bars of averages weigh their days, as the
+    /// caption does; bars of sums give the average bar, in their own unit.
+    public static func averageLine(_ bars: [TrendBar], summed: Bool) -> Double? {
+        let days = bars.reduce(0) { $0 + $1.measuredDays }
+        guard days > 1 else { return nil }
+        guard summed else { return bars.reduce(0) { $0 + $1.total } / Double(days) }
+        let values = bars.compactMap(\.value)
+        return values.isEmpty ? nil : values.reduce(0, +) / Double(values.count)
+    }
 }
 
 /// Which period a chart shows, and which of its days is selected.

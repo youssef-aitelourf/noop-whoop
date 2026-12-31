@@ -7,6 +7,8 @@ struct SleepView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var browsed: TrendBrowse?
     @State private var showAlarms = false
+    /// A nap touched on the home page while weeks were shown: the switch back to days opens the night, at the top.
+    @State private var opensNight = false
 
     private static let page = "page"
     private static let trends = "trends"
@@ -60,7 +62,15 @@ struct SleepView: View {
                 }
                 // The cards above the period change with it: the period just touched must not slide under the title.
                 .onChange(of: isDay) { _, isDay in
-                    reader.scrollTo(isDay ? Self.trends : Self.page, anchor: .top)
+                    let opens = opensNight
+                    opensNight = false
+                    reader.scrollTo(isDay && !opens ? Self.trends : Self.page, anchor: .top)
+                }
+                // A nap touched on the home page: back to the period of days, at the night and its naps.
+                .onChange(of: appState.sleepNightRequest) {
+                    opensNight = browsed.map { $0.period.grouping != .day } ?? false
+                    browsed = nil
+                    reader.scrollTo(Self.page, anchor: .top)
                 }
             }
             .refreshable { await appState.refreshAll() }

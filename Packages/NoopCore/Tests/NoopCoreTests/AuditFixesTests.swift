@@ -391,6 +391,12 @@ struct AuditFixesTests {
         #expect(retimed.rrIntervalsMs == [940])
     }
 
+    @Test("BleSensorSample.at(_:) keeps the strap's own sleep state")
+    func bleSensorSampleAtKeepsStrapSleepState() {
+        let original = BleSensorSample(timestamp: 1_798_500_000, heartRate: 52, strapSleepState: 2, source: .historical)
+        #expect(original.at(1_798_500_042).strapSleepState == 2)
+    }
+
     @Test("NoopAnalyticsEngine.strainTarget covers all 5 recalibrated recovery tiers and boundaries")
     func strainTargetCoversAllRecoveryBoundaries() {
         let cases: [(Double, Double, Double)] = [

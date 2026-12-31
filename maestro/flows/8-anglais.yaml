@@ -7,7 +7,7 @@ name: En anglais
 - assertVisible: "Home"
 - takeScreenshot: home
 - tapOn: { text: "Add", childOf: "Tab bar" }
-- assertVisible: "Add an activity"
+- assertVisible: "Add a past workout"
 - assertVisible: "Search"
 - tapOn: "Close the add menu"
 - tapOn: { text: "Sleep", childOf: "Tab bar" }

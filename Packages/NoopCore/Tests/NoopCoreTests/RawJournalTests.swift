@@ -67,6 +67,19 @@ final class RawJournalTests: XCTestCase {
         XCTAssertEqual(journal.readyFiles().filter { $0.lane == .strap }.count, 1)
     }
 
+    /// "Send now" copies the app's files after closing the others: the copy is closed on its own, at once.
+    func testTheCopyOfTheAppCanBeClosedAlone() throws {
+        let journal = journal()
+        journal.append(.received, channel: 5, payload: Data([1]))
+        try journal.sync()
+        journal.appendAppFile(name: "state.json", content: Data("{}".utf8))
+        try journal.sync(.app)
+        journal.closeFile(.app)
+        let ready = journal.readyFiles()
+        XCTAssertEqual(ready.map(\.lane), [.app])
+        XCTAssertEqual(try records(XCTUnwrap(ready.first)).map(\.kind), [.appFile])
+    }
+
     /// The app is killed: what was written is found again, even with half a record at the end.
     func testAnInterruptedFileIsRecovered() throws {
         let first = journal()

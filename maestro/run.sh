@@ -80,7 +80,11 @@ for flow in maestro/flows/*.yaml; do
     # Every flow starts from the same data, signed out.
     xcrun simctl terminate "$device" "$app_id" 2>/dev/null || true
     xcrun simctl keychain "$device" reset
-    data="$(xcrun simctl get_app_container "$device" "$app_id" data)/Library/Application Support/Noop"
+    # The settings too: the daily copy of the app's files would otherwise skip the later flows.
+    container=$(xcrun simctl get_app_container "$device" "$app_id" data)
+    # By its path: the app's settings are in its own container, not in the simulator's.
+    xcrun simctl spawn "$device" defaults delete "$container/Library/Preferences/$app_id" 2>/dev/null || true
+    data="$container/Library/Application Support/Noop"
     rm -rf "$data"
     /usr/bin/python3 maestro/seed.py "$data" "http://localhost:$port"
     if ! maestro --device "$device" test -e PASSWORD="$password" --test-output-dir "$out/$name" "$flow" \

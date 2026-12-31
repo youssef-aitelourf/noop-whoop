@@ -701,37 +701,61 @@ public final class NoopSQLiteStore: @unchecked Sendable {
     private static let strapStateCursorKey = "strap_sleep_state_backfill_cursor"
 
     /// Fills `strap_sleep_state` of rows written before it was decoded, from `raw_history`. Meant to run
-    /// off the main thread: each batch holds the lock only for itself and saves its cursor in the same
+    /// off the main thread: each batch holds the lock only to read and to write (frames are decoded without
+    /// it, so the screens can read meanwhile) and saves its cursor in the same
     /// transaction, so an interrupted run goes on where it stopped. Only that column is written
     /// (`UPDATE ... WHERE strap_sleep_state IS NULL`). Returns the number of rows filled.
     @discardableResult
     public func backfillStrapSleepStateIfNeeded(batchSize: Int = 2_000, maxBatches: Int? = nil) -> Int {
+        let size = max(1, batchSize)
         var filled = 0
         var batches = 0
         while maxBatches.map({ batches < $0 }) ?? true {
             batches += 1
-            let step: (filled: Int, finished: Bool)? = {
+            // Read under the lock, decode without it (CRC + decoding of up to `size` frames), write under it.
+            let read: (frames: [Data], lastId: Int64, finished: Bool)?? = {
                 lock.lock()
                 defer { lock.unlock() }
                 guard let handle = try? requireDatabase() else { return nil }
-                if isSchemaFlagSet(Self.strapStateDoneKey, on: handle) { return (0, true) }
-                return try? strapStateBatch(batchSize: max(1, batchSize), on: handle)
+                if isSchemaFlagSet(Self.strapStateDoneKey, on: handle) { return .some(nil) }
+                return try? strapStateFrames(batchSize: size, on: handle)
             }()
-            guard let step else { break }
-            filled += step.filled
-            if step.finished { break }
+            guard let read, let batch = read else { break }
+            strapStateDecodeHook?()
+            let updates = Self.strapStates(in: batch.frames)
+            let written: Int? = {
+                lock.lock()
+                defer { lock.unlock() }
+                guard let handle = try? requireDatabase() else { return nil }
+                return try? writeStrapStates(updates, lastId: batch.lastId, finished: batch.finished, on: handle)
+            }()
+            guard let written else { break }
+            filled += written
+            if batch.finished { break }
         }
         return filled
     }
 
-    private func strapStateBatch(batchSize: Int, on handle: OpaquePointer) throws -> (filled: Int, finished: Bool) {
+    /// Called between reading a batch and decoding it, for the tests.
+    var strapStateDecodeHook: (() -> Void)?
+
+    func lockIsFreeForTests() -> Bool {
+        guard lock.try() else { return false }
+        lock.unlock()
+        return true
+    }
+
+    /// The next frames of `raw_history` after the saved cursor; cheap filter only (v24 historical records
+    /// long enough to hold frame[84]).
+    private func strapStateFrames(batchSize: Int, on handle: OpaquePointer) throws
+        -> (frames: [Data], lastId: Int64, finished: Bool) {
         var cursor: Int64 = 0
         let read = try prepare("SELECT value FROM schema_meta WHERE key = ?1;", on: handle)
         bindText(Self.strapStateCursorKey, at: 1, in: read)
         if sqlite3_step(read) == SQLITE_ROW, let text = columnText(read, index: 0) { cursor = Int64(text) ?? 0 }
         sqlite3_finalize(read)
 
-        var updates: [(ts: Int64, state: Int)] = []
+        var frames: [Data] = []
         var lastId = cursor
         var fetched = 0
         let select = try prepare("SELECT id, frame FROM raw_history WHERE id > ? ORDER BY id LIMIT ?;", on: handle)
@@ -742,15 +766,9 @@ public final class NoopSQLiteStore: @unchecked Sendable {
             fetched += 1
             lastId = sqlite3_column_int64(select, 0)
             let count = Int(sqlite3_column_bytes(select, 1))
-            // Cheap filter before the CRC check: v24 historical records long enough to hold frame[84].
             if count >= 89, let bytes = sqlite3_column_blob(select, 1) {
                 let raw = Data(bytes: bytes, count: count)
-                if raw[4] == 47, raw[5] == 24,
-                   let parsed = Whoop4Frame.validateAndParse(raw),
-                   case .historicalRecord(let sample) = Whoop4Decoder.decode(frame: parsed),
-                   let state = sample.strapSleepState {
-                    updates.append((sample.timestamp, state))
-                }
+                if raw[4] == 47, raw[5] == 24 { frames.append(raw) }
             }
             code = sqlite3_step(select)
         }
@@ -758,8 +776,21 @@ public final class NoopSQLiteStore: @unchecked Sendable {
         guard code == SQLITE_DONE else {
             throw NoopSQLiteError.stepFailed(code: code, message: lastErrorMessage(on: handle))
         }
+        return (frames, lastId, fetched < batchSize)
+    }
 
-        let finished = fetched < batchSize
+    static func strapStates(in frames: [Data]) -> [(ts: Int64, state: Int)] {
+        frames.compactMap { raw in
+            guard let parsed = Whoop4Frame.validateAndParse(raw),
+                  case .historicalRecord(let sample) = Whoop4Decoder.decode(frame: parsed),
+                  let state = sample.strapSleepState else { return nil }
+            return (sample.timestamp, state)
+        }
+    }
+
+    private func writeStrapStates(
+        _ updates: [(ts: Int64, state: Int)], lastId: Int64, finished: Bool, on handle: OpaquePointer
+    ) throws -> Int {
         var filled = 0
         try inTransaction(on: handle) {
             let update = try prepare(
@@ -780,7 +811,7 @@ public final class NoopSQLiteStore: @unchecked Sendable {
             try setSchemaFlag(Self.strapStateCursorKey, value: String(lastId), on: handle)
             if finished { try setSchemaFlag(Self.strapStateDoneKey, value: "1", on: handle) }
         }
-        return (filled, finished)
+        return filled
     }
 
 

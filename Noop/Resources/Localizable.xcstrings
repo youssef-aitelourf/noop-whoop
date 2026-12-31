@@ -71,6 +71,16 @@
         }
       }
     },
+    "%@ endormi" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ asleep"
+          }
+        }
+      }
+    },
     "%@ g au-dessus" : {
       "localizations" : {
         "en" : {
@@ -871,6 +881,16 @@
         }
       }
     },
+    "Ajouter une séance passée" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add a past workout"
+          }
+        }
+      }
+    },
     "Alarmes WHOOP" : {
       "localizations" : {
         "en" : {
@@ -907,6 +927,76 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Strap battery %lld percent"
+          }
+        }
+      }
+    },
+    "Ce matin" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This morning"
+          }
+        }
+      }
+    },
+    "Ce soir" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This evening"
+          }
+        }
+      }
+    },
+    "Cet après-midi" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This afternoon"
+          }
+        }
+      }
+    },
+    "De %@ à %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "From %1$@ to %2$@"
+          }
+        }
+      }
+    },
+    "Démarrer %@ en direct" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start %@ live"
+          }
+        }
+      }
+    },
+    "Reprendre %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resume %@"
+          }
+        }
+      }
+    },
+    "Revenir à l'activité en cours" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Back to the current activity"
           }
         }
       }
@@ -1387,6 +1477,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Daily goal"
+          }
+        }
+      }
+    },
+    "maintenant" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "now"
+          }
+        }
+      }
+    },
+    "moy. %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "avg. %@"
           }
         }
       }

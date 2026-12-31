@@ -114,6 +114,17 @@ enum NoopTheme {
         }
     }
 
+    /// Card text, one size below the system defaults (chosen with Youssef on 31/12/2026). All scale with Dynamic Type.
+    enum Fonts {
+        /// Title of a large card (night, naps).
+        static let cardTitle = Font.headline
+        /// Title of a section card.
+        static let sectionTitle = Font.subheadline.weight(.semibold)
+        static let rowName = Font.subheadline
+        static let rowValue = Font.subheadline.weight(.semibold)
+        static let note = Font.caption
+    }
+
     enum Space {
         static let xxs: CGFloat = 4
         static let xs: CGFloat = 8

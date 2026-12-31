@@ -53,6 +53,8 @@ private enum WhoopAuthError: LocalizedError {
 final class AppState {
     // MARK: Navigation & data
     var selectedTab: NoopTab = .home
+    /// Raised to open the sleep page on its night, whatever period it was left on.
+    private(set) var sleepNightRequest = 0
     var showSettings = false
     /// The coach panel, over the page of `selectedTab`.
     var showCoach = false
@@ -337,6 +339,8 @@ final class AppState {
             persist()
         }
         startStrapSleepStateBackfill()
+        // A widget added before the next calculation shows the figures already there.
+        updateWidgets()
     }
 
     /// Rows saved before the strap sleep state was decoded get it from raw_history, off the main thread
@@ -481,6 +485,13 @@ final class AppState {
     func selectDate(_ date: String) {
         guard selectableDates.contains(date) else { return }
         selectedDate = date
+    }
+
+    /// The sleep page, on the night (and naps) of `date`.
+    func openSleepNight(on date: String) {
+        selectDate(date)
+        sleepNightRequest += 1
+        selectedTab = .sleep
     }
 
     private var selectedDayIndex: Int? {
@@ -1780,7 +1791,9 @@ final class AppState {
     private func handleStrapStatus(_ status: StrapLiveStatus) {
         let wasSyncing = strapStatus.state == .syncingHistory
         let wasOnline = strapStatus.state.isOnline
+        let oldBattery = BatteryLevel(strapStatus.batteryPercent)?.percent
         strapStatus = status
+        if BatteryLevel(status.batteryPercent)?.percent != oldBattery { updateWidgets() }
         if !wasOnline && status.state.isOnline {
             strapAlarms.syncToStrap(strapConnected: true, force: true)
         }
@@ -1837,6 +1850,7 @@ final class AppState {
             today: LocalDay.today
         )
         knownToday = LocalDay.today
+        updateWidgets()
     }
 
     /// The state is taken now, then encoded and written off the main thread, in order.
