@@ -184,4 +184,76 @@ struct NapDetectionTests {
         #expect(with.map(\.end) == without.map(\.end))
         #expect(with.map { $0.score?.stageSummary } == without.map { $0.score?.stageSummary })
     }
+
+    // MARK: - Audit fixes (Gemini Neon review, 31/12/2026)
+
+    @Test("A 20-minute nap is kept despite the 3-minute trim at each edge of the stillness window")
+    func twentyMinuteNapIsKept() {
+        let naps = SleepStagerV2Port.detectNaps(
+            in: Self.afternoon(nap: .still(hr: 63, strapState: Self.mostlyAsleep), napFrom: 15, napTo: 15 + 21.0 / 60),
+            excluding: [], maxUserHR: Self.maxHR
+        )
+        #expect(naps.count == 1)
+    }
+
+    @Test("Live rows without strap state do not dilute the strap-asleep share")
+    func realtimeRowsDoNotDilute() {
+        // Historical rows on even seconds (60 % asleep), live rows on odd seconds without state.
+        let historical = Self.afternoon(nap: .still(hr: 63, strapState: Self.mostlyAsleep))
+        let live = Self.block(Self.h(15) + 1, Self.h(15 + 38.0 / 60), .still(hr: 63, strapState: { _ in nil }))
+        let naps = SleepStagerV2Port.detectNaps(
+            in: (historical + live).sorted { $0.timestamp < $1.timestamp },
+            excluding: [], maxUserHR: Self.maxHR
+        )
+        #expect(naps.count == 1)
+        #expect((naps.first?.strapAsleepFraction ?? 0) >= 0.5)
+    }
+
+    @Test("With the last night's resting HR, a still sofa at HR 92 is not a nap even if the strap says asleep")
+    func hrCapAnchoredOnRestingHR() {
+        let samples = Self.afternoon(nap: .still(hr: 92, strapState: Self.mostlyAsleep))
+        #expect(SleepStagerV2Port.detectNaps(in: samples, excluding: [], maxUserHR: Self.maxHR, restingHR: 52).isEmpty)
+        let real = Self.afternoon(nap: .still(hr: 70, strapState: Self.mostlyAsleep))
+        #expect(SleepStagerV2Port.detectNaps(in: real, excluding: [], maxUserHR: Self.maxHR, restingHR: 52).count == 1)
+    }
+
+    @Test("Naps count for at most the 24 h before the night, even after nights without the strap")
+    func napWindowIsBoundedTo24h() {
+        let start: Int64 = 1_000_000
+        #expect(LocalBiometricScorer.napWindowStart(lastMainSleepEnd: nil, sleepStart: start) == start - 86_400)
+        #expect(LocalBiometricScorer.napWindowStart(lastMainSleepEnd: start - 3 * 86_400, sleepStart: start) == start - 86_400)
+        #expect(LocalBiometricScorer.napWindowStart(lastMainSleepEnd: start - 16 * 3_600, sleepStart: start) == start - 16 * 3_600)
+    }
+
+    static let strapAwake: @Sendable (Int) -> Int? = { _ in 0 }
+    static let strapAsleep: @Sendable (Int) -> Int? = { _ in 2 }
+
+    static func threeNights(nap: Bool) -> [BleSensorSample] {
+        let sleeping = Kind.still(hr: 52, strapState: strapAsleep)
+        // Same still hour either way (same strain); only the strap state makes it a nap.
+        let stillHour = Kind.still(hr: 63, strapState: nap ? mostlyAsleep : strapAwake)
+        var samples: [BleSensorSample] = []
+        samples += block(h(-1), h(7), sleeping)
+        samples += block(h(7), h(15), .moving(hr: 82))
+        samples += block(h(15), h(16), stillHour)
+        samples += block(h(16), h(25), .moving(hr: 82))
+        samples += block(h(25), h(31), sleeping) // 6 h: short night
+        samples += block(h(31), h(47), .moving(hr: 82))
+        samples += block(h(47), h(55), sleeping)
+        samples += block(h(55), h(56), .moving(hr: 82))
+        return samples
+    }
+
+    @Test("A nap does not create sleep debt: the shortfall is measured against the need lowered by the nap")
+    func napDoesNotCreatePhantomDebt() {
+        func thirdNightDebt(_ nap: Bool) -> Int? {
+            LocalBiometricScorer.buildDataset(
+                from: Self.threeNights(nap: nap), profile: Self.profile, bodyMeasurement: Self.body,
+                referenceDate: Date(timeIntervalSince1970: TimeInterval(Self.h(57)))
+            ).sleeps.filter { !$0.nap }.sorted { $0.start < $1.start }.last?.score?.sleepNeeded.needFromSleepDebtMilli
+        }
+        let with = thirdNightDebt(true), without = thirdNightDebt(false)
+        #expect(with != nil && without != nil)
+        #expect((with ?? .max) < (without ?? .min))
+    }
 }

@@ -25,9 +25,15 @@ struct StrapSleepStateTests {
         #expect(try #require(try Self.decode(byte84: 0xF0)).strapSleepState == 3)
     }
 
+    @Test("v12 records have no strap sleep state: frame[84] is only known on v24")
+    func v12HasNoState() throws {
+        let s = try #require(try Self.decode(byte84: 0x20, version: 12))
+        #expect(s.strapSleepState == nil)
+    }
+
     @Test("A record too short to hold frame[84] has no strap sleep state")
     func shortRecordHasNoState() throws {
-        let s = try #require(try Self.decode(byte84: 0x20, version: 12, innerCount: 80))
+        let s = try #require(try Self.decode(byte84: 0x20, version: 24, innerCount: 80))
         #expect(s.strapSleepState == nil)
     }
 

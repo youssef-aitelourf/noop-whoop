@@ -220,10 +220,10 @@ public enum LocalBiometricScorer {
             }
         }
 
-        // Pass 1b: naps over the whole day, outside (and >= 30 min away from) every main sleep.
-        let detectedNaps = SleepStagerV2Port.detectNaps(
-            in: cleaned,
-            excluding: consumedSleepRanges,
+        // Pass 1b: naps in each waking stretch between main sleeps (bounded memory), >= 30 min away from them.
+        let detectedNaps = detectNapsBetweenNights(
+            cleaned,
+            nights: detectedSleepByDayIndex.values.sorted { $0.startUnix < $1.startUnix },
             maxUserHR: maxUserHR
         )
         var lastMainSleepEndUnix: Int64?
@@ -263,7 +263,7 @@ public enum LocalBiometricScorer {
                 let baselineSleepMilli = 27_360_000 // 7h 36m physiological adult baseline
                 let needFromStrainMilli = Int(max(0.0, (previousCycleStrain - 8.0) * 180_000.0))
                 // Naps since the previous main sleep ended (or in the 24 h before this one) lower the need.
-                let napWindowStart = lastMainSleepEndUnix ?? (detected.startUnix - 86_400)
+                let napWindowStart = napWindowStart(lastMainSleepEnd: lastMainSleepEndUnix, sleepStart: detected.startUnix)
                 let recentNapMilli = detectedNaps
                     .filter { $0.startUnix >= napWindowStart && $0.endUnix <= detected.startUnix }
                     .map(\.asleepMilli)
@@ -335,7 +335,8 @@ public enum LocalBiometricScorer {
                 sleeps.append(builtSleep)
                 mainSleep = builtSleep
 
-                let baseNeedMilli = baselineSleepMilli + needFromStrainMilli
+                // The nap is part of the need: sleeping the lowered need leaves no debt.
+                let baseNeedMilli = max(0, baselineSleepMilli + needFromStrainMilli + sleepNeeded.needFromRecentNapMilli)
                 let shortfall = baseNeedMilli - totalAsleepMilli
                 rollingSleepDebtMilli = Int(
                     clamp(
@@ -549,6 +550,47 @@ public enum LocalBiometricScorer {
         let movementSD: Double
         let samples: [BleSensorSample]
         let isQuiescent: Bool
+    }
+
+    /// Runs nap detection stretch by stretch: from the end of one main sleep to the start of the next
+    /// (chunks of at most 24 h when no night is known), with the previous night's resting HR.
+    private static func detectNapsBetweenNights(
+        _ cleaned: [BleSensorSample],
+        nights: [DetectedSleepResult],
+        maxUserHR: Int
+    ) -> [SleepStagerV2Port.NapResult] {
+        guard let first = cleaned.first?.timestamp, let last = cleaned.last?.timestamp else { return [] }
+        var stretches: [(from: Int64, to: Int64, previous: DetectedSleepResult?, next: DetectedSleepResult?)] = []
+        var cursor = first
+        var previous: DetectedSleepResult?
+        for night in nights {
+            if night.startUnix > cursor { stretches.append((cursor, night.startUnix - 1, previous, night)) }
+            cursor = max(cursor, night.endUnix + 1)
+            previous = night
+        }
+        if last >= cursor { stretches.append((cursor, last, previous, nil)) }
+
+        var naps: [SleepStagerV2Port.NapResult] = []
+        for stretch in stretches {
+            var from = stretch.from
+            while from <= stretch.to {
+                let to = min(stretch.to, from + 86_400 - 1)
+                let neighbours = [stretch.previous, stretch.next].compactMap { $0 }.map { $0.startUnix...$0.endUnix }
+                naps += SleepStagerV2Port.detectNaps(
+                    in: sliceSamples(cleaned, from: from, to: to),
+                    excluding: neighbours,
+                    maxUserHR: maxUserHR,
+                    restingHR: stretch.previous?.restingHeartRate
+                )
+                from = to + 1
+            }
+        }
+        return naps
+    }
+
+    /// Start of the window whose naps lower the need of a night starting at `sleepStart`.
+    static func napWindowStart(lastMainSleepEnd: Int64?, sleepStart: Int64) -> Int64 {
+        max(lastMainSleepEnd ?? .min, sleepStart - 86_400)
     }
 
     /// Next-night need reduction from recent naps: their time asleep, capped at half the baseline.

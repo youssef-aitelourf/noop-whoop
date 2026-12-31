@@ -282,19 +282,26 @@ enum SleepStagerV2Port {
     static let maxNapSec: Int = 3 * 3600
     static let napStrapAsleepMinFraction: Double = 0.30
     static let napMainSleepGuardSec: Int64 = 30 * 60
+    /// The centered 15-min stillness window needs 70 % still samples, so a run starts and ends
+    /// ~3 min inside the real still period. Added back when checking the 20-min minimum.
+    static let napEdgeTrimSec: Int = Int(Double(stillWindowSec) * (stillFraction - 0.5))
+    /// During the day the HR cap is anchored on the last night's resting HR (daytime p20 is too high).
+    static let napHRAboveRestingBpm: Double = 25
+    /// Strap states needed in the window before its share of "asleep" is trusted.
+    static let napMinKnownStates: Int = 60
 
-    /// Naps over the whole day: same 3D stillness spine and HR cap as the night, 20 min ... 3 h,
-    /// corroborated by the strap's own sleep state (>= 30 % of samples in state 2). Rows without
-    /// that state (older history) never produce a nap. A run overlapping a main sleep, or within
-    /// 30 min of one, is skipped so the night is never counted twice.
+    /// Naps over a waking stretch: same 3D stillness spine as the night, 20 min ... 3 h, corroborated by
+    /// the strap's own sleep state (>= 30 % of the rows that carry it in state 2). Rows without that state
+    /// (older history, live rows) never count; no state at all gives no nap. HR cap: last night's resting
+    /// HR + 25 bpm when known, else the night rule. A run overlapping a main sleep, or within 30 min of
+    /// one, is skipped so the night is never counted twice. `samples` must be sorted by time.
     static func detectNaps(
         in samples: [BleSensorSample],
         excluding consumed: [ClosedRange<Int64>],
-        maxUserHR: Int
+        maxUserHR: Int,
+        restingHR: Double? = nil
     ) -> [NapResult] {
-        let worn = samples
-            .filter { s in s.isWorn && !consumed.contains(where: { $0.contains(s.timestamp) }) }
-            .sorted { $0.timestamp < $1.timestamp }
+        let worn = samples.filter { s in s.isWorn && !consumed.contains(where: { $0.contains(s.timestamp) }) }
         let grav: [GravSample] = worn.compactMap { s in
             guard let x = s.accelX, let y = s.accelY, let z = s.accelZ,
                   x.isFinite, y.isFinite, z.isFinite else { return nil }
@@ -312,27 +319,28 @@ enum SleepStagerV2Port {
         }
 
         var naps: [NapResult] = []
-        for run in stillRuns(grav: grav, samples: worn, maxUserHR: maxUserHR) {
+        let hrCap = restingHR.map { min(Double(maxUserHR) * 0.58, max(66.0, $0 + napHRAboveRestingBpm)) }
+        for run in stillRuns(grav: grav, samples: worn, maxUserHR: maxUserHR, hrCapOverride: hrCap) {
             let span = run.end - run.start
-            guard span >= minNapSec, span <= maxNapSec, run.stillSec >= minNapSec else { continue }
+            guard span + 2 * napEdgeTrimSec >= minNapSec, span <= maxNapSec,
+                  run.stillSec + 2 * napEdgeTrimSec >= minNapSec else { continue }
             let start = Int64(run.start), end = Int64(run.end)
             let nearMainSleep = consumed.contains { c in
                 start < c.upperBound + napMainSleepGuardSec && end > c.lowerBound - napMainSleepGuardSec
             }
             guard !nearMainSleep else { continue }
 
-            var total = 0, known = 0, asleep = 0
+            var known = 0, asleep = 0
             var i = lowerBound(start)
             while i < worn.count, worn[i].timestamp <= end {
-                total += 1
                 if let state = worn[i].strapSleepState {
                     known += 1
                     if state == 2 { asleep += 1 }
                 }
                 i += 1
             }
-            guard total > 0, known > 0 else { continue }
-            let fraction = Double(asleep) / Double(total)
+            guard known >= napMinKnownStates else { continue }
+            let fraction = Double(asleep) / Double(known)
             guard fraction >= napStrapAsleepMinFraction else { continue }
             naps.append(NapResult(
                 startUnix: start,
@@ -388,7 +396,8 @@ enum SleepStagerV2Port {
     private static func stillRuns(
         grav: [GravSample],
         samples: [BleSensorSample],
-        maxUserHR: Int
+        maxUserHR: Int,
+        hrCapOverride: Double? = nil
     ) -> [StillRun] {
         let n = grav.count
         guard n >= 60 else { return [] }
@@ -433,9 +442,14 @@ enum SleepStagerV2Port {
         let halfWin = winSamples / 2
 
         // Also compute an HR sleep cap so motionless sitting at high HR doesn't merge into sleep
-        let sortedHRs = samples.map { Double($0.heartRate) }.sorted()
-        let p20HR = sortedHRs.isEmpty ? 60.0 : sortedHRs[Int(Double(sortedHRs.count - 1) * 0.20)]
-        let sleepHRCap = min(Double(maxUserHR) * 0.58, max(66.0, p20HR + 16.0))
+        let sleepHRCap: Double
+        if let hrCapOverride {
+            sleepHRCap = hrCapOverride
+        } else {
+            let sortedHRs = samples.map { Double($0.heartRate) }.sorted()
+            let p20HR = sortedHRs.isEmpty ? 60.0 : sortedHRs[Int(Double(sortedHRs.count - 1) * 0.20)]
+            sleepHRCap = min(Double(maxUserHR) * 0.58, max(66.0, p20HR + 16.0))
+        }
         var hrByTs: [Int: Double] = [:]
         hrByTs.reserveCapacity(samples.count)
         for s in samples { hrByTs[Int(s.timestamp)] = Double(s.heartRate) }

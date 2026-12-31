@@ -742,8 +742,8 @@ public enum Whoop4Decoder {
             return (70...100).contains(candidate) ? candidate : nil
         }()
         // noop_forge#87, OpenStrap/edge#1374: frame[84] bits 4-5 = strap sleep state
-        // (0 wake, 1 still, 2 asleep, 3 up).
-        let strapSleepState: Int? = hasSensorBlock && innerEnd >= 85 ? Int((raw[base + 84] >> 4) & 0x03) : nil
+        // (0 wake, 1 still, 2 asleep, 3 up). Only known on v24.
+        let strapSleepState: Int? = version == 24 && innerEnd >= 85 ? Int((raw[base + 84] >> 4) & 0x03) : nil
 
         let sample = BleSensorSample(
             timestamp: unix,
