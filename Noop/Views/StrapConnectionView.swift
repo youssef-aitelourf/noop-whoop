@@ -282,11 +282,7 @@ struct StrapConnectionCard: View {
                 appState.disconnectStrap()
             }
             .buttonStyle(.noopSecondary)
-
-            Button("Oublier le bracelet", role: .destructive) {
-                appState.forgetStrap()
-            }
-            .buttonStyle(.noopDestructive)
+            // No "forget strap" here: one tap, no confirmation, and the pairing was gone (31/12/2026).
         }
     }
 
