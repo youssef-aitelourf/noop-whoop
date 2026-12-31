@@ -40,55 +40,27 @@ struct HomeView: View {
     }
 }
 
-/// Minimal strap battery indicator in the top-right bar; hidden when no battery reading is known.
+/// Strap battery in the top-right bar: a round button, the size of the "+" on Activité, with the percent
+/// written inside the battery (sketch croquis-batterie). Hidden when no battery reading is known.
 private struct StrapBatteryToolbarItem: ToolbarContent {
     @Environment(AppState.self) private var appState
     @State private var showStrap = false
 
     var body: some ToolbarContent {
-        if let battery = appState.strapStatus.batteryPercent {
-            let value = max(0, min(100, Int(battery.rounded())))
+        if let level = BatteryLevel(appState.strapStatus.batteryPercent) {
             ToolbarItem(placement: .topBarTrailing) {
                 Button {
                     showStrap = true
                 } label: {
-                    HStack(spacing: 3) {
-                        Image(systemName: symbol(for: value))
-                            .font(.caption2.weight(.semibold))
-                            .foregroundStyle(tint(for: value))
-                        Text("\(value)%")
-                            .font(.caption2.weight(.semibold).monospacedDigit())
-                            .foregroundStyle(NoopTheme.textSecondary)
-                    }
-                    .padding(.horizontal, 6)
-                    .padding(.vertical, 3)
-                    .noopToolbarCapsule(NoopTheme.cardElevated.opacity(0.75))
+                    BatteryGlyph(level: level)
+                        .noopToolbarCircle()
                 }
-                .buttonStyle(.pressable)
-                .accessibilityLabel("Batterie du bracelet \(value) pour cent")
+                .accessibilityLabel("Batterie du bracelet \(level.percent) pour cent")
                 .sheet(isPresented: $showStrap) {
                     StrapConnectionSheet()
                         .statusToast()
                 }
             }
-        }
-    }
-
-    private func tint(for percent: Int) -> Color {
-        switch percent {
-        case ...15: NoopTheme.Tints.recoveryLow.ink
-        case 16...30: NoopTheme.Tints.recoveryMedium.ink
-        default: NoopTheme.textPrimary
-        }
-    }
-
-    private func symbol(for percent: Int) -> String {
-        switch percent {
-        case 90...: "battery.100percent"
-        case 65..<90: "battery.75percent"
-        case 40..<65: "battery.50percent"
-        case 15..<40: "battery.25percent"
-        default: "battery.0percent"
         }
     }
 }
