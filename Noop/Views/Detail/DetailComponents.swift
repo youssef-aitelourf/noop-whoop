@@ -2,18 +2,24 @@ import SwiftUI
 
 struct DetailSection<Content: View>: View {
     let title: LocalizedStringKey
+    /// The color of its page, for a card of a few figures; nil keeps the plain card.
+    var tint: Tint?
     @ViewBuilder var content: Content
 
     var body: some View {
-        VStack(alignment: .leading, spacing: NoopTheme.Space.s) {
+        let stack = VStack(alignment: .leading, spacing: NoopTheme.Space.s) {
             Text(title)
-                .font(.title3.weight(.semibold))
-                .foregroundStyle(NoopTheme.textPrimary)
+                .font(NoopTheme.Fonts.sectionTitle)
+                .foregroundStyle(tint?.ink ?? NoopTheme.textPrimary)
                 .accessibilityAddTraits(.isHeader)
             content
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .noopCard()
+        if let tint {
+            stack.noopTintedCard(tint)
+        } else {
+            stack.noopCard()
+        }
     }
 }
 
@@ -40,12 +46,12 @@ struct DetailRow: View {
             }
             if let remark {
                 Text(verbatim: remark)
-                    .font(.footnote.weight(.semibold))
+                    .font(NoopTheme.Fonts.note.weight(.semibold))
                     .foregroundStyle(remarkColor)
             }
             if let explanation {
                 Text(verbatim: explanation)
-                    .font(.footnote)
+                    .font(NoopTheme.Fonts.note)
                     .foregroundStyle(NoopTheme.textSecondary)
             }
         }
@@ -54,13 +60,13 @@ struct DetailRow: View {
 
     private var nameText: some View {
         Text(verbatim: name)
-            .font(.body)
+            .font(NoopTheme.Fonts.rowName)
             .foregroundStyle(NoopTheme.textPrimary)
     }
 
     private var valueText: some View {
         Text(verbatim: value)
-            .font(.body.weight(.semibold))
+            .font(NoopTheme.Fonts.rowValue)
             .monospacedDigit()
             .foregroundStyle(NoopTheme.textPrimary)
     }
@@ -75,7 +81,7 @@ struct DetailNote: View {
 
     var body: some View {
         Text(text)
-            .font(.footnote)
+            .font(NoopTheme.Fonts.note)
             .foregroundStyle(NoopTheme.textSecondary)
     }
 }

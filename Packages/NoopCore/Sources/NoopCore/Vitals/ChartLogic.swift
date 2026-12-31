@@ -52,6 +52,12 @@ public struct PeriodStats: Equatable, Sendable {
     public init?(_ points: [TrendPoint], unfinished day: String?) {
         self.init(points.filter { $0.date != day })
     }
+
+    /// Where a chart draws its average line: over any period, from two measured days on.
+    public static func averageLine(_ points: [TrendPoint], unfinished day: String?) -> Double? {
+        guard let stats = PeriodStats(points, unfinished: day), stats.count > 1 else { return nil }
+        return stats.average
+    }
 }
 
 public enum ChartScale {

@@ -11,7 +11,7 @@ struct SleepFigures: View {
         need
         efficiency
         if let percentage = score.sleepConsistencyPercentage {
-            DetailSection(title: "Régularité") {
+            DetailSection(title: "Régularité", tint: NoopTheme.Tints.sleep) {
                 DetailRow(
                     name: String(localized: "Régularité des horaires"),
                     value: VitalsMetric.sleep.format(percentage),
@@ -22,7 +22,11 @@ struct SleepFigures: View {
     }
 
     private var need: some View {
-        DetailSection(title: "Dette et besoin") {
+        // Orange once the debt passes an hour.
+        DetailSection(
+            title: "Dette et besoin",
+            tint: SleepDebtAlert.isHigh(debtMilli: debtMilli) ? NoopTheme.Tints.recoveryMedium : NoopTheme.Tints.sleep
+        ) {
             DetailRow(name: String(localized: "Besoin de sommeil"), value: time(neededMilli))
             Hairline()
             DetailRow(
@@ -41,7 +45,7 @@ struct SleepFigures: View {
     }
 
     private var efficiency: some View {
-        DetailSection(title: "Efficacité") {
+        DetailSection(title: "Efficacité", tint: NoopTheme.Tints.sleep) {
             DetailRow(
                 name: String(localized: "Temps au lit passé à dormir"),
                 value: VitalsMetric.sleep.format(score.sleepEfficiencyPercentage)

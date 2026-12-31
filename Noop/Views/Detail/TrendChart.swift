@@ -60,11 +60,10 @@ struct TrendChart: View {
         }
     }
 
-    /// The line the caption of a week speaks of.
+    /// The line the caption of the period speaks of, over a week as over months.
     private var average: Double? {
-        guard series.showsAverage, points.count <= 7, let stats = PeriodStats(points, unfinished: series.unfinishedDay), stats.count > 1
-        else { return nil }
-        return stats.average
+        guard series.showsAverage else { return nil }
+        return PeriodStats.averageLine(points, unfinished: series.unfinishedDay)
     }
 }
 
@@ -227,8 +226,14 @@ private struct PeriodChart: View {
         Chart {
             if let average {
                 RuleMark(y: .value("Moyenne", average))
-                    .foregroundStyle(NoopTheme.textPrimary)
-                    .lineStyle(StrokeStyle(lineWidth: 2))
+                    .foregroundStyle(NoopTheme.textPrimary.opacity(0.8))
+                    .lineStyle(StrokeStyle(lineWidth: 1.5, dash: [4, 3]))
+                    .annotation(position: .top, alignment: .trailing, spacing: 2) {
+                        Text("moy. \(series.format(average))")
+                            .font(.caption2.weight(.semibold).monospacedDigit())
+                            .foregroundStyle(NoopTheme.textPrimary)
+                            .accessibilityHidden(true)
+                    }
             }
             if usesLine {
                 lineMarks

@@ -10,7 +10,7 @@ struct SleepNapsCard: View {
     var body: some View {
         let tint = NoopTheme.Tints.sleep
         VStack(alignment: .leading, spacing: NoopTheme.Space.s) {
-            CardHeader(title: String(localized: "Siestes"), symbol: "moon.zzz.fill", tint: tint, font: .title3)
+            CardHeader(title: String(localized: "Siestes"), symbol: "moon.zzz.fill", tint: tint, font: NoopTheme.Fonts.cardTitle)
                 .accessibilityAddTraits(.isHeader)
             ForEach(naps) { nap in
                 row(nap)
