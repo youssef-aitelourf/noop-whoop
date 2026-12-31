@@ -54,4 +54,10 @@ final class InsightTimingTests: XCTestCase {
     func testMomentWithoutTimeStays() {
         XCTAssertEqual(choose(.lunch, nil, now: at("2027-01-05", 16, 2)), .moment(.lunch))
     }
+
+    func testLivePeriodsShowTheFiguresOfTheirTimeOfDay() {
+        XCTAssertEqual(DayPeriod.morning.factsMoment, .morning)
+        XCTAssertEqual(DayPeriod.day.factsMoment, .afternoon)
+        XCTAssertEqual(DayPeriod.evening.factsMoment, .evening)
+    }
 }

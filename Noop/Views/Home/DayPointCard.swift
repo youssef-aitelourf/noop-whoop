@@ -29,8 +29,8 @@ private struct DayPointSheet: View {
     @Environment(AppState.self) private var appState
 
     var body: some View {
-        let title = DayPointText.title(page.facts.moment)
-        let tint = DayPointText.tint(page.facts.moment)
+        let title = page.title
+        let tint = page.tint
         Button {
             appState.showCoach = true
         } label: {
@@ -84,13 +84,13 @@ private struct DayPointSheet: View {
     }
 
     private func heading(_ title: String, _ tint: Tint) -> some View {
-        CardHeader(title: title, symbol: DayPointText.symbol(page.facts.moment), tint: tint)
+        CardHeader(title: title, symbol: page.symbol, tint: tint)
     }
 
     /// When it happened. The title of a fixed hour says it already.
     @ViewBuilder
     private var time: some View {
-        if page.facts.moment.fixedMinutes == nil {
+        if page.showsTime {
             Text(verbatim: page.time)
                 .font(.footnote)
                 .monospacedDigit()

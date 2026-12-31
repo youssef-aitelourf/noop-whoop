@@ -8,8 +8,9 @@ struct CoachCard: View {
     @Environment(AppState.self) private var appState
 
     var body: some View {
-        Group {
-            if let board = DayPointBoard(appState) {
+        // Every minute: a moment over 3 hours old gives way to the card of now.
+        TimelineView(.everyMinute) { _ in
+            if let board = DayPointBoard(appState, now: AppClock.now) {
                 if isLarge {
                     DayPointCard(board: board)
                 } else {

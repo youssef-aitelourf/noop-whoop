@@ -8,6 +8,16 @@ public enum DayPeriod: String, Sendable, Equatable {
     public init(minutes: Int) {
         self = minutes < 11 * 60 ? .morning : minutes < 18 * 60 ? .day : .evening
     }
+
+    /// The moment whose figures the live card shows: the night and what is left in the morning, what is left
+    /// during the day, the totals in the evening.
+    public var factsMoment: DayMoment {
+        switch self {
+        case .morning: .morning
+        case .day: .afternoon
+        case .evening: .evening
+        }
+    }
 }
 
 /// What the card of the home page shows: a moment of the day, or where the day stands now.
