@@ -6,6 +6,8 @@ struct HomeView: View {
     @Environment(AppState.self) private var appState
     @Environment(AccessibilityOptions.self) private var options
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// Here, not in the toolbar item: the item goes away when the battery is unknown, the sheet must not.
+    @State private var showStrap = false
 
     var body: some View {
         NavigationStack {
@@ -25,7 +27,7 @@ struct HomeView: View {
             }
             .scrollBounceBehavior(.basedOnSize)
             .refreshable { await appState.refreshAll() }
-            .background(DayMomentBackground())
+            .background(DayMomentBackground(page: .home))
             .navigationTitle("")
             .toolbarTitleDisplayMode(.inline)
             .toolbar {
@@ -33,64 +35,42 @@ struct HomeView: View {
                 ToolbarItem(placement: .principal) {
                     ToolbarDaySwitcher()
                 }
-                StrapBatteryToolbarItem()
+                StrapBatteryToolbarItem(showStrap: $showStrap)
             }
-            // Translucent top bar on Home only: the day gradient shows through and the
-            // score rings fade under it instead of being cut by an opaque black band.
-            .homeTranslucentTopBar()
+            .noopTranslucentTopBar()
+            .sheet(isPresented: $showStrap) {
+                StrapConnectionSheet()
+                    .statusToast()
+            }
         }
     }
 }
 
-/// Minimal strap battery indicator in the top-right bar; hidden when no battery reading is known.
+/// Strap battery in the top-right bar: a round button, the size of the "+" on Activité, with the percent
+/// written inside the battery (sketch croquis-batterie). Hidden when no battery reading is known.
 private struct StrapBatteryToolbarItem: ToolbarContent {
     @Environment(AppState.self) private var appState
-    @State private var showStrap = false
+    @Binding var showStrap: Bool
 
     var body: some ToolbarContent {
-        if let battery = appState.strapStatus.batteryPercent {
-            let value = max(0, min(100, Int(battery.rounded())))
+        if let level = BatteryLevel(appState.strapStatus.batteryPercent) {
             ToolbarItem(placement: .topBarTrailing) {
                 Button {
                     showStrap = true
                 } label: {
-                    HStack(spacing: 3) {
-                        Image(systemName: symbol(for: value))
-                            .font(.caption2.weight(.semibold))
-                            .foregroundStyle(tint(for: value))
-                        Text("\(value)%")
-                            .font(.caption2.weight(.semibold).monospacedDigit())
-                            .foregroundStyle(NoopTheme.textSecondary)
-                    }
-                    .padding(.horizontal, 6)
-                    .padding(.vertical, 3)
-                    .noopToolbarCapsule(NoopTheme.cardElevated.opacity(0.75))
+                    // Always an image: a bar button made of text is drawn as a wide capsule (see SideMenu).
+                    Image(systemName: "plus")
+                        .opacity(0)
+                        .overlay { BatteryGlyph(level: level) }
+                        .noopToolbarCircle()
                 }
-                .buttonStyle(.pressable)
-                .accessibilityLabel("Batterie du bracelet \(value) pour cent")
-                .sheet(isPresented: $showStrap) {
-                    StrapConnectionSheet()
-                        .statusToast()
+                // The figure stays small at every text size: a long press shows it large.
+                .accessibilityShowsLargeContentViewer {
+                    Label("Batterie du bracelet \(level.percent) pour cent", systemImage: "battery.100percent")
                 }
+                .accessibilityLabel("Batterie du bracelet \(level.percent) pour cent")
+                .accessibilityHint("Ouvre la page du bracelet")
             }
-        }
-    }
-
-    private func tint(for percent: Int) -> Color {
-        switch percent {
-        case ...15: NoopTheme.Tints.recoveryLow.ink
-        case 16...30: NoopTheme.Tints.recoveryMedium.ink
-        default: NoopTheme.textPrimary
-        }
-    }
-
-    private func symbol(for percent: Int) -> String {
-        switch percent {
-        case 90...: "battery.100percent"
-        case 65..<90: "battery.75percent"
-        case 40..<65: "battery.50percent"
-        case 15..<40: "battery.25percent"
-        default: "battery.0percent"
         }
     }
 }
@@ -169,17 +149,3 @@ private struct VitalsSourceLine: View {
     }
 }
 
-private extension View {
-    /// iOS 26+: no bar background, the system soft scroll-edge blur fades content under the
-    /// glass items. Before iOS 26: a thin material bar.
-    @ViewBuilder
-    func homeTranslucentTopBar() -> some View {
-        if #available(iOS 26, *) {
-            toolbarBackgroundVisibility(.hidden, for: .navigationBar)
-                .scrollEdgeEffectStyle(.soft, for: .top)
-        } else {
-            toolbarBackground(.ultraThinMaterial, for: .navigationBar)
-                .toolbarBackground(.visible, for: .navigationBar)
-        }
-    }
-}
