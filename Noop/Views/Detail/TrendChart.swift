@@ -102,10 +102,11 @@ private struct WeekBars: View {
             .frame(height: height + valueHeight, alignment: .bottom)
             .background(alignment: .bottom) {
                 if let average {
-                    Rectangle()
-                        .fill(NoopTheme.textPrimary)
-                        .frame(height: 3)
-                        .offset(y: -height * average / top + 1.5)
+                    // Dashed, as over longer periods.
+                    AverageRule()
+                        .stroke(NoopTheme.textPrimary.opacity(0.8), style: StrokeStyle(lineWidth: 1.5, dash: [4, 3]))
+                        .frame(height: 1.5)
+                        .offset(y: -height * average / top + 0.75)
                 }
             }
             HStack(spacing: NoopTheme.Space.xs) {
@@ -400,5 +401,16 @@ struct TrendChartDescriptor: AXChartDescriptorRepresentable {
                 dataPoints: days.map { AXDataPoint(x: $0.name, y: $0.value) }
             )]
         )
+    }
+}
+
+
+/// A horizontal line across its frame.
+private struct AverageRule: Shape {
+    func path(in rect: CGRect) -> Path {
+        Path { path in
+            path.move(to: CGPoint(x: rect.minX, y: rect.midY))
+            path.addLine(to: CGPoint(x: rect.maxX, y: rect.midY))
+        }
     }
 }
