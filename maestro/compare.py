@@ -11,8 +11,8 @@ from PIL import Image, ImageChops
 
 # Flow, capture: card -> left, top, right, bottom in points, on an iPhone 17 Pro.
 CARDS = {
-    ("4-sommeil", "nuit"): {"nuit": (20, 168, 382, 445), "vfc-et-fc": (20, 560, 382, 722)},
-    ("7-grand-texte", "sommeil"): {"nuit-sombre-grand-texte": (20, 189, 382, 740)},
+    ("4-sommeil", "nuit"): {"nuit": (20, 116, 382, 393), "vfc-et-fc": (20, 508, 382, 670)},
+    ("7-grand-texte", "sommeil"): {"nuit-sombre-grand-texte": (20, 116, 382, 667)},
 }
 SCALE = 3
 # A pixel differs above this gap, out of 255; a card above this share of its pixels.

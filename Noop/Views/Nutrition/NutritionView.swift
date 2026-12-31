@@ -6,6 +6,7 @@ struct NutritionView: View {
     @Environment(AccessibilityOptions.self) private var options
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// Last load error of each day, so that a late answer never speaks about another day.
     @State private var failures: [String: String] = [:]
     @State private var favoritesAccount: String?
@@ -34,27 +35,49 @@ struct NutritionView: View {
         nutrition.account.map { "\($0.serverURL.absoluteString) \($0.email)" }
     }
 
-    /// From the size at which each macro takes several lines, the summary would fill half the screen.
-    private var pinnedViews: PinnedScrollableViews {
-        dynamicTypeSize >= .xxLarge ? [] : .sectionHeaders
+    /// From the size at which each macro takes several lines, the band would fill half the screen.
+    private var hasBand: Bool { dynamicTypeSize < .xxLarge }
+
+    /// Where the meals start under the top bar, and where the summary ends, on screen.
+    @State private var contentTop: CGFloat = 0
+    @State private var summaryBottom: CGFloat = .infinity
+    private static let top = "top"
+
+    private var showsBand: Bool {
+        hasBand && nutrition.days[nutrition.selectedDate] != nil && summaryBottom < contentTop
     }
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                // No spacing of its own: each part pads itself.
-                LazyVStack(spacing: 0, pinnedViews: pinnedViews) {
-                    if nutrition.isUnreadable {
-                        NutritionSkeleton()
-                            .padding(.top, NoopTheme.Space.m)
-                    } else if nutrition.isConnected {
-                        connectedContent
-                    } else {
-                        signedOutContent
+            ScrollViewReader { reader in
+                ScrollView {
+                    // No spacing of its own: each part pads itself.
+                    LazyVStack(spacing: 0) {
+                        Color.clear.frame(height: 0).id(Self.top)
+                        if nutrition.isUnreadable {
+                            NutritionSkeleton()
+                                .padding(.top, NoopTheme.Space.m)
+                        } else if nutrition.isConnected {
+                            connectedContent
+                        } else {
+                            signedOutContent
+                        }
+                    }
+                    .padding(.horizontal, NoopTheme.Space.screen)
+                    .padding(.bottom, NoopTheme.Space.m)
+                }
+                .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY + $0.safeAreaInsets.top } action: {
+                    contentTop = $0
+                }
+                .overlay(alignment: .top) {
+                    if showsBand, let day = nutrition.days[nutrition.selectedDate] {
+                        band(of: day, on: nutrition.selectedDate) {
+                            withAnimation(reduceMotion ? nil : .snappy) { reader.scrollTo(Self.top, anchor: .top) }
+                        }
+                        .transition(.opacity)
                     }
                 }
-                .padding(.horizontal, NoopTheme.Space.screen)
-                .padding(.bottom, NoopTheme.Space.m)
+                .animation(reduceMotion ? nil : .easeOut(duration: 0.15), value: showsBand)
             }
             .refreshable {
                 await appState.refreshAll(loadsDay: false)
@@ -62,8 +85,9 @@ struct NutritionView: View {
             }
             .safeAreaInset(edge: .bottom) { bottomBar }
             .background(DayMomentBackground(page: .nutrition))
-            .navigationTitle("Nutrition")
-            .toolbarTitleDisplayMode(.inlineLarge)
+            // No title: the tab and the color of the page say where it is (#36).
+            .navigationTitle("")
+            .toolbarTitleDisplayMode(.inline)
             .toolbar {
                 SideMenuToolbarItem()
                 if !nutrition.isUnreadable, nutrition.isConnected {
@@ -109,7 +133,8 @@ struct NutritionView: View {
         let date = nutrition.selectedDate
         notice(for: date)
         if let day = nutrition.days[date] {
-            Section {
+            summary(of: day, on: date)
+            Group {
                 ForEach(Meal.allCases) { meal in
                     MealSection(
                         meal: meal,
@@ -128,8 +153,6 @@ struct NutritionView: View {
                     .padding(.top, meal == Meal.allCases.first ? NoopTheme.Space.xxs : NoopTheme.Space.s)
                 }
                 setup
-            } header: {
-                summary(of: day, on: date)
             }
         } else {
             if nutrition.needsPassword || (nutrition.isOffline && failures[date] != nil) {
@@ -143,8 +166,7 @@ struct NutritionView: View {
         }
     }
 
-    /// Stays under the title while the meals scroll. Its frosted backdrop blurs them, up to the screen
-    /// edges, and lets the page's green gradient show through (no opaque band under the translucent bar).
+    /// At the top of the day; once it has scrolled under the top bar, `band` takes its place.
     private func summary(of day: NutritionDay, on date: String) -> some View {
         NutritionSummary(
             totals: day.totals,
@@ -154,22 +176,25 @@ struct NutritionView: View {
         )
         .padding(.top, NoopTheme.Space.xs)
         .padding(.bottom, NoopTheme.Space.s)
-        .background {
-            // Only while it is pinned: at the largest text sizes it scrolls with the meals.
-            if pinnedViews == .sectionHeaders {
-                Rectangle()
-                    .fill(.ultraThinMaterial)
-                    .mask {
-                        VStack(spacing: 0) {
-                            Color.black
-                            LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom)
-                                .frame(height: NoopTheme.Space.s)
-                        }
-                    }
-                    .padding(.horizontal, -NoopTheme.Space.screen)
-                    .ignoresSafeArea(edges: .top)
-            }
+        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { summaryBottom = $0 }
+    }
+
+    /// Opaque up to the top of the screen: the meals never show through the bar.
+    private func band(of day: NutritionDay, on date: String, toTop: @escaping () -> Void) -> some View {
+        Button(action: toTop) {
+            NutritionBand(totals: day.totals, goal: nutrition.goal(on: date) ?? day.goal)
+                .padding(.horizontal, NoopTheme.Space.screen)
+                .padding(.vertical, NoopTheme.Space.xs)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background {
+                    DayMomentBand(page: .nutrition)
+                        .overlay(alignment: .bottom) { Hairline() }
+                        .ignoresSafeArea(edges: .top)
+                }
+                .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("nutritionBand")
     }
 
     @ViewBuilder

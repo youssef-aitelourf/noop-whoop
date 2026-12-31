@@ -75,8 +75,9 @@ struct SleepView: View {
             }
             .refreshable { await appState.refreshAll() }
             .background(DayMomentBackground(page: .sleep))
-            .navigationTitle("Sommeil")
-            .toolbarTitleDisplayMode(.inlineLarge)
+            // No title: the tab and the color of the page say where it is (#36).
+            .navigationTitle("")
+            .toolbarTitleDisplayMode(.inline)
             .toolbar {
                 SideMenuToolbarItem()
                 // The day only means something for one night; the periods have their own header.
