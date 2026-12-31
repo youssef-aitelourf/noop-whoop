@@ -1846,6 +1846,7 @@ final class AppState {
             today: LocalDay.today
         )
         knownToday = LocalDay.today
+        updateWidgets()
     }
 
     /// The state is taken now, then encoded and written off the main thread, in order.
