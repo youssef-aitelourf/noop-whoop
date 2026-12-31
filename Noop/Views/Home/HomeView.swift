@@ -35,6 +35,9 @@ struct HomeView: View {
                 }
                 StrapBatteryToolbarItem()
             }
+            // Translucent top bar on Home only: the day gradient shows through and the
+            // score rings fade under it instead of being cut by an opaque black band.
+            .homeTranslucentTopBar()
         }
     }
 }
@@ -61,7 +64,7 @@ private struct StrapBatteryToolbarItem: ToolbarContent {
                     }
                     .padding(.horizontal, 6)
                     .padding(.vertical, 3)
-                    .background(NoopTheme.cardElevated.opacity(0.75), in: Capsule())
+                    .noopToolbarCapsule(NoopTheme.cardElevated.opacity(0.75))
                 }
                 .buttonStyle(.pressable)
                 .accessibilityLabel("Batterie du bracelet \(value) pour cent")
@@ -162,6 +165,21 @@ private struct VitalsSourceLine: View {
         case .handshaking: String(localized: "Préparation du bracelet…")
         case .connected: String(localized: "Bracelet connecté")
         case .syncingHistory: String(localized: "Synchronisation du bracelet…")
+        }
+    }
+}
+
+private extension View {
+    /// iOS 26+: no bar background, the system soft scroll-edge blur fades content under the
+    /// glass items. Before iOS 26: a thin material bar.
+    @ViewBuilder
+    func homeTranslucentTopBar() -> some View {
+        if #available(iOS 26, *) {
+            toolbarBackgroundVisibility(.hidden, for: .navigationBar)
+                .scrollEdgeEffectStyle(.soft, for: .top)
+        } else {
+            toolbarBackground(.ultraThinMaterial, for: .navigationBar)
+                .toolbarBackground(.visible, for: .navigationBar)
         }
     }
 }
