@@ -24,6 +24,9 @@ extension View {
         } else {
             background(fill, in: Capsule())
                 .noopContrastOutline(Capsule())
+                // Before iOS 26 the bar does not enlarge the target: 44 pt, as Apple asks.
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Rectangle())
         }
     }
 }

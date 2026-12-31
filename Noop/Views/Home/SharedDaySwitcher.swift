@@ -76,7 +76,7 @@ struct TopBarDaySwitcher: View {
             }
             .buttonStyle(.pressable)
             .accessibilityShowsLargeContentViewer {
-                Label("Revenir à aujourd'hui", systemImage: "arrow.uturn.backward")
+                Label(DayKey.long(date), systemImage: "arrow.uturn.backward")
             }
             .accessibilityLabel("Revenir à aujourd'hui")
             .accessibilityValue(DayKey.long(date))

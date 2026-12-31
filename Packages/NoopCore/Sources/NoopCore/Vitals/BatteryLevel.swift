@@ -13,7 +13,8 @@ public struct BatteryLevel: Equatable, Sendable {
     /// Nil when no reading is known: the button is not shown, no value is made up.
     public init?(_ reading: Double?) {
         guard let reading, reading.isFinite else { return nil }
-        percent = max(0, min(100, Int(reading.rounded())))
+        // Clamped as a Double first: a huge finite reading would overflow Int.
+        percent = Int(min(100, max(0, reading)).rounded())
         alert = switch percent {
         case ...15: .low
         case 16...30: .medium

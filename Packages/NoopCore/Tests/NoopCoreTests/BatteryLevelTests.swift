@@ -16,6 +16,19 @@ final class BatteryLevelTests: XCTestCase {
         XCTAssertEqual(BatteryLevel(100)?.percent, 100)
     }
 
+    func testHugeFiniteReadingsDoNotCrash() {
+        XCTAssertNil(BatteryLevel(-.infinity))
+        XCTAssertEqual(BatteryLevel(.greatestFiniteMagnitude)?.percent, 100)
+        XCTAssertEqual(BatteryLevel(-.greatestFiniteMagnitude)?.percent, 0)
+        XCTAssertEqual(BatteryLevel(-1e20)?.percent, 0)
+    }
+
+    func testHalfPercentRoundsUp() {
+        XCTAssertEqual(BatteryLevel(15.5)?.percent, 16)
+        XCTAssertEqual(BatteryLevel(15.5)?.alert, .medium)
+        XCTAssertEqual(BatteryLevel(30.5)?.alert, .normal)
+    }
+
     func testAlertThresholds() {
         XCTAssertEqual(BatteryLevel(0)?.alert, .low)
         XCTAssertEqual(BatteryLevel(15)?.alert, .low)

@@ -6,6 +6,8 @@ import SwiftUI
 struct BatteryGlyph: View {
     let level: BatteryLevel
 
+    @Environment(\.colorSchemeContrast) private var contrast
+
     private let width: CGFloat = 24
     private let height: CGFloat = 13
     private let line: CGFloat = 1.6
@@ -16,12 +18,15 @@ struct BatteryGlyph: View {
                 RoundedRectangle(cornerRadius: 3.5)
                     .strokeBorder(tint, lineWidth: line)
                 RoundedRectangle(cornerRadius: 1.8)
-                    .fill(tint.opacity(0.35))
+                    .fill(tint.opacity(contrast == .increased ? 0.2 : 0.28))
                     .frame(width: max(0, (width - 2 * (line + 1)) * level.fill))
                     .padding(line + 1)
-                Text("\(level.percent)")
+                Text(verbatim: "\(level.percent)")
                     .font(.system(size: level.percent == 100 ? 8 : 9, weight: .heavy).monospacedDigit())
                     .foregroundStyle(NoopTheme.textPrimary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+                    .padding(.horizontal, line)
                     .frame(maxWidth: .infinity)
             }
             .frame(width: width, height: height)

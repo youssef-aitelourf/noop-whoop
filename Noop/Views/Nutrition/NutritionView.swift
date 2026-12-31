@@ -155,17 +155,20 @@ struct NutritionView: View {
         .padding(.top, NoopTheme.Space.xs)
         .padding(.bottom, NoopTheme.Space.s)
         .background {
-            Rectangle()
-                .fill(.ultraThinMaterial)
-                .mask {
-                    VStack(spacing: 0) {
-                        Color.black
-                        LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom)
-                            .frame(height: NoopTheme.Space.s)
+            // Only while it is pinned: at the largest text sizes it scrolls with the meals.
+            if pinnedViews == .sectionHeaders {
+                Rectangle()
+                    .fill(.ultraThinMaterial)
+                    .mask {
+                        VStack(spacing: 0) {
+                            Color.black
+                            LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom)
+                                .frame(height: NoopTheme.Space.s)
+                        }
                     }
-                }
-                .padding(.horizontal, -NoopTheme.Space.screen)
-                .ignoresSafeArea(edges: .top)
+                    .padding(.horizontal, -NoopTheme.Space.screen)
+                    .ignoresSafeArea(edges: .top)
+            }
         }
     }
 

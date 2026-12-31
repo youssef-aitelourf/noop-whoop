@@ -6,6 +6,8 @@ struct HomeView: View {
     @Environment(AppState.self) private var appState
     @Environment(AccessibilityOptions.self) private var options
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// Here, not in the toolbar item: the item goes away when the battery is unknown, the sheet must not.
+    @State private var showStrap = false
 
     var body: some View {
         NavigationStack {
@@ -33,9 +35,13 @@ struct HomeView: View {
                 ToolbarItem(placement: .principal) {
                     ToolbarDaySwitcher()
                 }
-                StrapBatteryToolbarItem()
+                StrapBatteryToolbarItem(showStrap: $showStrap)
             }
             .noopTranslucentTopBar()
+            .sheet(isPresented: $showStrap) {
+                StrapConnectionSheet()
+                    .statusToast()
+            }
         }
     }
 }
@@ -44,7 +50,7 @@ struct HomeView: View {
 /// written inside the battery (sketch croquis-batterie). Hidden when no battery reading is known.
 private struct StrapBatteryToolbarItem: ToolbarContent {
     @Environment(AppState.self) private var appState
-    @State private var showStrap = false
+    @Binding var showStrap: Bool
 
     var body: some ToolbarContent {
         if let level = BatteryLevel(appState.strapStatus.batteryPercent) {
@@ -52,14 +58,18 @@ private struct StrapBatteryToolbarItem: ToolbarContent {
                 Button {
                     showStrap = true
                 } label: {
-                    BatteryGlyph(level: level)
+                    // Always an image: a bar button made of text is drawn as a wide capsule (see SideMenu).
+                    Image(systemName: "plus")
+                        .opacity(0)
+                        .overlay { BatteryGlyph(level: level) }
                         .noopToolbarCircle()
                 }
-                .accessibilityLabel("Batterie du bracelet \(level.percent) pour cent")
-                .sheet(isPresented: $showStrap) {
-                    StrapConnectionSheet()
-                        .statusToast()
+                // The figure stays small at every text size: a long press shows it large.
+                .accessibilityShowsLargeContentViewer {
+                    Label("Batterie du bracelet \(level.percent) pour cent", systemImage: "battery.100percent")
                 }
+                .accessibilityLabel("Batterie du bracelet \(level.percent) pour cent")
+                .accessibilityHint("Ouvre la page du bracelet")
             }
         }
     }
