@@ -1,0 +1,2866 @@
+[
+  {
+    "caloriesBurned" : 2065,
+    "cycle" : {
+      "created_at" : "2026-03-25T00:00:00+01:00",
+      "end" : "2026-03-26T00:00:00+01:00",
+      "id" : 20260325,
+      "score" : {
+        "average_heart_rate" : 71,
+        "kilojoules" : 8639,
+        "max_heart_rate" : 94,
+        "strain" : 5.8
+      },
+      "score_state" : "SCORED",
+      "start" : "2026-03-25T00:00:00+01:00",
+      "timezone_offset" : "+02:00",
+      "updated_at" : "2026-03-25T23:59:59+01:00",
+      "user_id" : 404040
+    },
+    "cycleId" : 20260325,
+    "date" : "2026-03-25",
+    "naps" : [
+
+    ],
+    "recoveryZone" : "yellow",
+    "sleepDebtMilli" : 0,
+    "sleepDurationMilli" : 0,
+    "sleepNeededMilli" : 0,
+    "strainTarget" : {
+      "labelFr" : "",
+      "max" : 0,
+      "min" : 0
+    },
+    "workouts" : [
+
+    ]
+  },
+  {
+    "caloriesBurned" : 2068,
+    "cycle" : {
+      "created_at" : "2026-03-25T22:48:42+01:00",
+      "end" : "2026-03-27T00:00:00+01:00",
+      "id" : 20260326,
+      "score" : {
+        "average_heart_rate" : 65,
+        "kilojoules" : 8654.4,
+        "max_heart_rate" : 94,
+        "strain" : 10.1
+      },
+      "score_state" : "SCORED",
+      "start" : "2026-03-25T22:48:42+01:00",
+      "timezone_offset" : "+02:00",
+      "updated_at" : "2026-03-26T19:59:59+01:00",
+      "user_id" : 404040
+    },
+    "cycleId" : 20260326,
+    "date" : "2026-03-26",
+    "naps" : [
+
+    ],
+    "recovery" : {
+      "created_at" : "2026-03-26T07:16:08+01:00",
+      "cycle_id" : 20260326,
+      "score" : {
+        "hrv_rmssd_milli" : 77.6,
+        "recovery_score" : 85,
+        "resting_heart_rate" : 49,
+        "skin_temp_celsius" : 34.5,
+        "spo2_is_candidate_estimate" : true,
+        "spo2_percentage" : 95,
+        "user_calibrating" : true
+      },
+      "score_state" : "SCORED",
+      "sleep_id" : "ble-sleep-2026-03-26",
+      "updated_at" : "2026-03-26T07:16:08+01:00",
+      "user_id" : 404040
+    },
+    "recoveryZone" : "green",
+    "sleep" : {
+      "created_at" : "2026-03-26T07:15:38+01:00",
+      "cycle_id" : 20260326,
+      "end" : "2026-03-26T07:15:38+01:00",
+      "id" : "ble-sleep-2026-03-26",
+      "nap" : false,
+      "score" : {
+        "respiratory_rate" : 11.6,
+        "sleep_efficiency_percentage" : 98.3,
+        "sleep_needed" : {
+          "baseline_milli" : 27360000,
+          "need_from_recent_nap_milli" : 0,
+          "need_from_recent_strain_milli" : 0,
+          "need_from_sleep_debt_milli" : 0
+        },
+        "sleep_performance_percentage" : 100,
+        "stage_summary" : {
+          "disturbance_count" : 10,
+          "sleep_cycle_count" : 6,
+          "total_awake_time_milli" : 528000,
+          "total_in_bed_time_milli" : 30416000,
+          "total_light_sleep_time_milli" : 25500000,
+          "total_no_data_time_milli" : 0,
+          "total_rem_sleep_time_milli" : 3488000,
+          "total_slow_wave_sleep_time_milli" : 900000
+        },
+        "stages" : [
+          {
+            "endUnix" : 1774475370,
+            "stage" : "awake",
+            "startUnix" : 1774475322
+          },
+          {
+            "endUnix" : 1774475490,
+            "stage" : "light",
+            "startUnix" : 1774475370
+          },
+          {
+            "endUnix" : 1774475520,
+            "stage" : "awake",
+            "startUnix" : 1774475490
+          },
+          {
+            "endUnix" : 1774475670,
+            "stage" : "light",
+            "startUnix" : 1774475520
+          },
+          {
+            "endUnix" : 1774475730,
+            "stage" : "awake",
+            "startUnix" : 1774475670
+          },
+          {
+            "endUnix" : 1774475850,
+            "stage" : "light",
+            "startUnix" : 1774475730
+          },
+          {
+            "endUnix" : 1774475910,
+            "stage" : "awake",
+            "startUnix" : 1774475850
+          },
+          {
+            "endUnix" : 1774476630,
+            "stage" : "light",
+            "startUnix" : 1774475910
+          },
+          {
+            "endUnix" : 1774477410,
+            "stage" : "deep",
+            "startUnix" : 1774476630
+          },
+          {
+            "endUnix" : 1774481280,
+            "stage" : "light",
+            "startUnix" : 1774477410
+          },
+          {
+            "endUnix" : 1774481400,
+            "stage" : "deep",
+            "startUnix" : 1774481280
+          },
+          {
+            "endUnix" : 1774498530,
+            "stage" : "light",
+            "startUnix" : 1774481400
+          },
+          {
+            "endUnix" : 1774499640,
+            "stage" : "rem",
+            "startUnix" : 1774498530
+          },
+          {
+            "endUnix" : 1774500480,
+            "stage" : "light",
+            "startUnix" : 1774499640
+          },
+          {
+            "endUnix" : 1774500960,
+            "stage" : "rem",
+            "startUnix" : 1774500480
+          },
+          {
+            "endUnix" : 1774501500,
+            "stage" : "light",
+            "startUnix" : 1774500960
+          },
+          {
+            "endUnix" : 1774502130,
+            "stage" : "rem",
+            "startUnix" : 1774501500
+          },
+          {
+            "endUnix" : 1774502370,
+            "stage" : "light",
+            "startUnix" : 1774502130
+          },
+          {
+            "endUnix" : 1774502940,
+            "stage" : "rem",
+            "startUnix" : 1774502370
+          },
+          {
+            "endUnix" : 1774504650,
+            "stage" : "light",
+            "startUnix" : 1774502940
+          },
+          {
+            "endUnix" : 1774504890,
+            "stage" : "rem",
+            "startUnix" : 1774504650
+          },
+          {
+            "endUnix" : 1774505010,
+            "stage" : "awake",
+            "startUnix" : 1774504890
+          },
+          {
+            "endUnix" : 1774505040,
+            "stage" : "light",
+            "startUnix" : 1774505010
+          },
+          {
+            "endUnix" : 1774505250,
+            "stage" : "rem",
+            "startUnix" : 1774505040
+          },
+          {
+            "endUnix" : 1774505460,
+            "stage" : "awake",
+            "startUnix" : 1774505250
+          },
+          {
+            "endUnix" : 1774505490,
+            "stage" : "light",
+            "startUnix" : 1774505460
+          },
+          {
+            "endUnix" : 1774505738,
+            "stage" : "rem",
+            "startUnix" : 1774505490
+          }
+        ]
+      },
+      "score_state" : "SCORED",
+      "start" : "2026-03-25T22:48:42+01:00",
+      "timezone_offset" : "+02:00",
+      "updated_at" : "2026-03-26T07:15:38+01:00",
+      "user_id" : 404040
+    },
+    "sleepDebtMilli" : 0,
+    "sleepDurationMilli" : 29888000,
+    "sleepNeededMilli" : 27360000,
+    "strainTarget" : {
+      "labelFr" : "All Out \/ Pic",
+      "max" : 16,
+      "min" : 13
+    },
+    "workouts" : [
+
+    ]
+  },
+  {
+    "caloriesBurned" : 3126,
+    "cycle" : {
+      "created_at" : "2026-03-26T20:00:00+01:00",
+      "end" : "2026-03-28T00:00:00+01:00",
+      "id" : 20260327,
+      "score" : {
+        "average_heart_rate" : 69,
+        "kilojoules" : 13080.8,
+        "max_heart_rate" : 174,
+        "strain" : 13.1
+      },
+      "score_state" : "SCORED",
+      "start" : "2026-03-26T20:00:00+01:00",
+      "timezone_offset" : "+02:00",
+      "updated_at" : "2026-03-27T20:00:03+01:00",
+      "user_id" : 404040
+    },
+    "cycleId" : 20260327,
+    "date" : "2026-03-27",
+    "naps" : [
+
+    ],
+    "recovery" : {
+      "created_at" : "2026-03-27T07:27:23+01:00",
+      "cycle_id" : 20260327,
+      "score" : {
+        "hrv_rmssd_milli" : 84.3,
+        "recovery_score" : 83,
+        "resting_heart_rate" : 47,
+        "skin_temp_celsius" : 34.4,
+        "spo2_is_candidate_estimate" : true,
+        "spo2_percentage" : 95,
+        "user_calibrating" : true
+      },
+      "score_state" : "SCORED",
+      "sleep_id" : "ble-sleep-2026-03-27",
+      "updated_at" : "2026-03-27T07:27:23+01:00",
+      "user_id" : 404040
+    },
+    "recoveryZone" : "green",
+    "sleep" : {
+      "created_at" : "2026-03-27T07:26:53+01:00",
+      "cycle_id" : 20260327,
+      "end" : "2026-03-27T07:26:53+01:00",
+      "id" : "ble-sleep-2026-03-27",
+      "nap" : false,
+      "score" : {
+        "respiratory_rate" : 11.1,
+        "sleep_efficiency_percentage" : 79.4,
+        "sleep_needed" : {
+          "baseline_milli" : 27360000,
+          "need_from_recent_nap_milli" : 0,
+          "need_from_recent_strain_milli" : 377999,
+          "need_from_sleep_debt_milli" : 0
+        },
+        "sleep_performance_percentage" : 100,
+        "stage_summary" : {
+          "disturbance_count" : 28,
+          "sleep_cycle_count" : 6,
+          "total_awake_time_milli" : 8490000,
+          "total_in_bed_time_milli" : 41213000,
+          "total_light_sleep_time_milli" : 25673000,
+          "total_no_data_time_milli" : 0,
+          "total_rem_sleep_time_milli" : 4650000,
+          "total_slow_wave_sleep_time_milli" : 2400000
+        },
+        "stages" : [
+          {
+            "endUnix" : 1774551960,
+            "stage" : "awake",
+            "startUnix" : 1774551600
+          },
+          {
+            "endUnix" : 1774552200,
+            "stage" : "light",
+            "startUnix" : 1774551960
+          },
+          {
+            "endUnix" : 1774552320,
+            "stage" : "awake",
+            "startUnix" : 1774552200
+          },
+          {
+            "endUnix" : 1774552770,
+            "stage" : "light",
+            "startUnix" : 1774552320
+          },
+          {
+            "endUnix" : 1774553010,
+            "stage" : "awake",
+            "startUnix" : 1774552770
+          },
+          {
+            "endUnix" : 1774553100,
+            "stage" : "light",
+            "startUnix" : 1774553010
+          },
+          {
+            "endUnix" : 1774553910,
+            "stage" : "awake",
+            "startUnix" : 1774553100
+          },
+          {
+            "endUnix" : 1774554000,
+            "stage" : "light",
+            "startUnix" : 1774553910
+          },
+          {
+            "endUnix" : 1774554120,
+            "stage" : "awake",
+            "startUnix" : 1774554000
+          },
+          {
+            "endUnix" : 1774554420,
+            "stage" : "light",
+            "startUnix" : 1774554120
+          },
+          {
+            "endUnix" : 1774555170,
+            "stage" : "awake",
+            "startUnix" : 1774554420
+          },
+          {
+            "endUnix" : 1774555260,
+            "stage" : "light",
+            "startUnix" : 1774555170
+          },
+          {
+            "endUnix" : 1774555410,
+            "stage" : "awake",
+            "startUnix" : 1774555260
+          },
+          {
+            "endUnix" : 1774555620,
+            "stage" : "light",
+            "startUnix" : 1774555410
+          },
+          {
+            "endUnix" : 1774555740,
+            "stage" : "awake",
+            "startUnix" : 1774555620
+          },
+          {
+            "endUnix" : 1774555830,
+            "stage" : "light",
+            "startUnix" : 1774555740
+          },
+          {
+            "endUnix" : 1774556460,
+            "stage" : "awake",
+            "startUnix" : 1774555830
+          },
+          {
+            "endUnix" : 1774556490,
+            "stage" : "light",
+            "startUnix" : 1774556460
+          },
+          {
+            "endUnix" : 1774556640,
+            "stage" : "rem",
+            "startUnix" : 1774556490
+          },
+          {
+            "endUnix" : 1774556760,
+            "stage" : "awake",
+            "startUnix" : 1774556640
+          },
+          {
+            "endUnix" : 1774556790,
+            "stage" : "light",
+            "startUnix" : 1774556760
+          },
+          {
+            "endUnix" : 1774557060,
+            "stage" : "rem",
+            "startUnix" : 1774556790
+          },
+          {
+            "endUnix" : 1774558140,
+            "stage" : "awake",
+            "startUnix" : 1774557060
+          },
+          {
+            "endUnix" : 1774558170,
+            "stage" : "light",
+            "startUnix" : 1774558140
+          },
+          {
+            "endUnix" : 1774559100,
+            "stage" : "rem",
+            "startUnix" : 1774558170
+          },
+          {
+            "endUnix" : 1774559220,
+            "stage" : "awake",
+            "startUnix" : 1774559100
+          },
+          {
+            "endUnix" : 1774559490,
+            "stage" : "light",
+            "startUnix" : 1774559220
+          },
+          {
+            "endUnix" : 1774559880,
+            "stage" : "awake",
+            "startUnix" : 1774559490
+          },
+          {
+            "endUnix" : 1774560030,
+            "stage" : "light",
+            "startUnix" : 1774559880
+          },
+          {
+            "endUnix" : 1774560390,
+            "stage" : "awake",
+            "startUnix" : 1774560030
+          },
+          {
+            "endUnix" : 1774560630,
+            "stage" : "light",
+            "startUnix" : 1774560390
+          },
+          {
+            "endUnix" : 1774560930,
+            "stage" : "awake",
+            "startUnix" : 1774560630
+          },
+          {
+            "endUnix" : 1774561140,
+            "stage" : "light",
+            "startUnix" : 1774560930
+          },
+          {
+            "endUnix" : 1774561350,
+            "stage" : "rem",
+            "startUnix" : 1774561140
+          },
+          {
+            "endUnix" : 1774561470,
+            "stage" : "awake",
+            "startUnix" : 1774561350
+          },
+          {
+            "endUnix" : 1774561590,
+            "stage" : "light",
+            "startUnix" : 1774561470
+          },
+          {
+            "endUnix" : 1774561950,
+            "stage" : "awake",
+            "startUnix" : 1774561590
+          },
+          {
+            "endUnix" : 1774562070,
+            "stage" : "light",
+            "startUnix" : 1774561950
+          },
+          {
+            "endUnix" : 1774562250,
+            "stage" : "rem",
+            "startUnix" : 1774562070
+          },
+          {
+            "endUnix" : 1774562430,
+            "stage" : "awake",
+            "startUnix" : 1774562250
+          },
+          {
+            "endUnix" : 1774562550,
+            "stage" : "light",
+            "startUnix" : 1774562430
+          },
+          {
+            "endUnix" : 1774563000,
+            "stage" : "awake",
+            "startUnix" : 1774562550
+          },
+          {
+            "endUnix" : 1774563030,
+            "stage" : "light",
+            "startUnix" : 1774563000
+          },
+          {
+            "endUnix" : 1774563270,
+            "stage" : "rem",
+            "startUnix" : 1774563030
+          },
+          {
+            "endUnix" : 1774563630,
+            "stage" : "awake",
+            "startUnix" : 1774563270
+          },
+          {
+            "endUnix" : 1774563660,
+            "stage" : "light",
+            "startUnix" : 1774563630
+          },
+          {
+            "endUnix" : 1774564380,
+            "stage" : "rem",
+            "startUnix" : 1774563660
+          },
+          {
+            "endUnix" : 1774564680,
+            "stage" : "awake",
+            "startUnix" : 1774564380
+          },
+          {
+            "endUnix" : 1774564710,
+            "stage" : "light",
+            "startUnix" : 1774564680
+          },
+          {
+            "endUnix" : 1774565190,
+            "stage" : "rem",
+            "startUnix" : 1774564710
+          },
+          {
+            "endUnix" : 1774565430,
+            "stage" : "awake",
+            "startUnix" : 1774565190
+          },
+          {
+            "endUnix" : 1774565460,
+            "stage" : "light",
+            "startUnix" : 1774565430
+          },
+          {
+            "endUnix" : 1774565880,
+            "stage" : "rem",
+            "startUnix" : 1774565460
+          },
+          {
+            "endUnix" : 1774566180,
+            "stage" : "awake",
+            "startUnix" : 1774565880
+          },
+          {
+            "endUnix" : 1774566210,
+            "stage" : "light",
+            "startUnix" : 1774566180
+          },
+          {
+            "endUnix" : 1774566570,
+            "stage" : "rem",
+            "startUnix" : 1774566210
+          },
+          {
+            "endUnix" : 1774566810,
+            "stage" : "awake",
+            "startUnix" : 1774566570
+          },
+          {
+            "endUnix" : 1774566840,
+            "stage" : "light",
+            "startUnix" : 1774566810
+          },
+          {
+            "endUnix" : 1774567350,
+            "stage" : "rem",
+            "startUnix" : 1774566840
+          },
+          {
+            "endUnix" : 1774567470,
+            "stage" : "awake",
+            "startUnix" : 1774567350
+          },
+          {
+            "endUnix" : 1774567560,
+            "stage" : "light",
+            "startUnix" : 1774567470
+          },
+          {
+            "endUnix" : 1774567710,
+            "stage" : "awake",
+            "startUnix" : 1774567560
+          },
+          {
+            "endUnix" : 1774567740,
+            "stage" : "light",
+            "startUnix" : 1774567710
+          },
+          {
+            "endUnix" : 1774567920,
+            "stage" : "rem",
+            "startUnix" : 1774567740
+          },
+          {
+            "endUnix" : 1774568220,
+            "stage" : "light",
+            "startUnix" : 1774567920
+          },
+          {
+            "endUnix" : 1774568730,
+            "stage" : "deep",
+            "startUnix" : 1774568220
+          },
+          {
+            "endUnix" : 1774571040,
+            "stage" : "light",
+            "startUnix" : 1774568730
+          },
+          {
+            "endUnix" : 1774571310,
+            "stage" : "deep",
+            "startUnix" : 1774571040
+          },
+          {
+            "endUnix" : 1774573110,
+            "stage" : "light",
+            "startUnix" : 1774571310
+          },
+          {
+            "endUnix" : 1774573320,
+            "stage" : "deep",
+            "startUnix" : 1774573110
+          },
+          {
+            "endUnix" : 1774578270,
+            "stage" : "light",
+            "startUnix" : 1774573320
+          },
+          {
+            "endUnix" : 1774578480,
+            "stage" : "deep",
+            "startUnix" : 1774578270
+          },
+          {
+            "endUnix" : 1774579170,
+            "stage" : "light",
+            "startUnix" : 1774578480
+          },
+          {
+            "endUnix" : 1774579410,
+            "stage" : "deep",
+            "startUnix" : 1774579170
+          },
+          {
+            "endUnix" : 1774584810,
+            "stage" : "light",
+            "startUnix" : 1774579410
+          },
+          {
+            "endUnix" : 1774585170,
+            "stage" : "deep",
+            "startUnix" : 1774584810
+          },
+          {
+            "endUnix" : 1774590090,
+            "stage" : "light",
+            "startUnix" : 1774585170
+          },
+          {
+            "endUnix" : 1774590690,
+            "stage" : "deep",
+            "startUnix" : 1774590090
+          },
+          {
+            "endUnix" : 1774592813,
+            "stage" : "light",
+            "startUnix" : 1774590690
+          }
+        ]
+      },
+      "score_state" : "SCORED",
+      "start" : "2026-03-26T20:00:00+01:00",
+      "timezone_offset" : "+02:00",
+      "updated_at" : "2026-03-27T07:26:53+01:00",
+      "user_id" : 404040
+    },
+    "sleepDebtMilli" : 0,
+    "sleepDurationMilli" : 32723000,
+    "sleepNeededMilli" : 27737999,
+    "strainTarget" : {
+      "labelFr" : "Optimal élevé",
+      "max" : 14,
+      "min" : 11
+    },
+    "workouts" : [
+      {
+        "created_at" : "2026-03-27T08:06:00+01:00",
+        "end" : "2026-03-27T08:06:00+01:00",
+        "id" : "ble-workout-2026-03-27-1",
+        "score" : {
+          "average_heart_rate" : 149,
+          "kilojoules" : 2157.2,
+          "max_heart_rate" : 173,
+          "percent_recorded" : 100,
+          "strain" : 10.1,
+          "zone_durations" : {
+            "zone_five_milli" : 15000,
+            "zone_four_milli" : 968000,
+            "zone_one_milli" : 0,
+            "zone_three_milli" : 1173000,
+            "zone_two_milli" : 4000,
+            "zone_zero_milli" : 0
+          }
+        },
+        "score_state" : "SCORED",
+        "sport_id" : 0,
+        "sport_name" : "Running",
+        "start" : "2026-03-27T07:30:00+01:00",
+        "timezone_offset" : "+02:00",
+        "updated_at" : "2026-03-27T08:06:00+01:00",
+        "user_id" : 404040
+      },
+      {
+        "created_at" : "2026-03-27T18:45:00+01:00",
+        "end" : "2026-03-27T18:45:00+01:00",
+        "id" : "ble-workout-2026-03-27-2",
+        "score" : {
+          "average_heart_rate" : 151,
+          "kilojoules" : 2764,
+          "max_heart_rate" : 174,
+          "percent_recorded" : 100,
+          "strain" : 10.8,
+          "zone_durations" : {
+            "zone_five_milli" : 36000,
+            "zone_four_milli" : 1508000,
+            "zone_one_milli" : 0,
+            "zone_three_milli" : 1144000,
+            "zone_two_milli" : 12000,
+            "zone_zero_milli" : 0
+          }
+        },
+        "score_state" : "SCORED",
+        "sport_id" : 0,
+        "sport_name" : "Running",
+        "start" : "2026-03-27T18:00:00+01:00",
+        "timezone_offset" : "+02:00",
+        "updated_at" : "2026-03-27T18:45:00+01:00",
+        "user_id" : 404040
+      }
+    ]
+  },
+  {
+    "caloriesBurned" : 2073,
+    "cycle" : {
+      "created_at" : "2026-03-27T20:00:04+01:00",
+      "end" : "2026-03-29T00:00:00+01:00",
+      "id" : 20260328,
+      "score" : {
+        "average_heart_rate" : 69,
+        "kilojoules" : 8672.4,
+        "max_heart_rate" : 96,
+        "strain" : 9.5
+      },
+      "score_state" : "SCORED",
+      "start" : "2026-03-27T20:00:04+01:00",
+      "timezone_offset" : "+02:00",
+      "updated_at" : "2026-03-28T19:59:59+01:00",
+      "user_id" : 404040
+    },
+    "cycleId" : 20260328,
+    "date" : "2026-03-28",
+    "naps" : [
+
+    ],
+    "recovery" : {
+      "created_at" : "2026-03-28T12:00:31+01:00",
+      "cycle_id" : 20260328,
+      "score" : {
+        "hrv_rmssd_milli" : 60.3,
+        "recovery_score" : 47,
+        "resting_heart_rate" : 55,
+        "skin_temp_celsius" : 33.5,
+        "spo2_is_candidate_estimate" : true,
+        "spo2_percentage" : 95,
+        "user_calibrating" : true
+      },
+      "score_state" : "SCORED",
+      "sleep_id" : "ble-sleep-2026-03-28",
+      "updated_at" : "2026-03-28T12:00:31+01:00",
+      "user_id" : 404040
+    },
+    "recoveryZone" : "yellow",
+    "sleep" : {
+      "created_at" : "2026-03-28T12:00:01+01:00",
+      "cycle_id" : 20260328,
+      "end" : "2026-03-28T12:00:01+01:00",
+      "id" : "ble-sleep-2026-03-28",
+      "nap" : false,
+      "score" : {
+        "respiratory_rate" : 10.8,
+        "sleep_efficiency_percentage" : 79.8,
+        "sleep_needed" : {
+          "baseline_milli" : 27360000,
+          "need_from_recent_nap_milli" : 0,
+          "need_from_recent_strain_milli" : 917999,
+          "need_from_sleep_debt_milli" : 0
+        },
+        "sleep_performance_percentage" : 100,
+        "stage_summary" : {
+          "disturbance_count" : 42,
+          "sleep_cycle_count" : 8,
+          "total_awake_time_milli" : 11606000,
+          "total_in_bed_time_milli" : 57597000,
+          "total_light_sleep_time_milli" : 8821000,
+          "total_no_data_time_milli" : 0,
+          "total_rem_sleep_time_milli" : 15030000,
+          "total_slow_wave_sleep_time_milli" : 22140000
+        },
+        "stages" : [
+          {
+            "endUnix" : 1774638510,
+            "stage" : "awake",
+            "startUnix" : 1774638004
+          },
+          {
+            "endUnix" : 1774638990,
+            "stage" : "light",
+            "startUnix" : 1774638510
+          },
+          {
+            "endUnix" : 1774639200,
+            "stage" : "awake",
+            "startUnix" : 1774638990
+          },
+          {
+            "endUnix" : 1774639320,
+            "stage" : "light",
+            "startUnix" : 1774639200
+          },
+          {
+            "endUnix" : 1774639740,
+            "stage" : "awake",
+            "startUnix" : 1774639320
+          },
+          {
+            "endUnix" : 1774639890,
+            "stage" : "light",
+            "startUnix" : 1774639740
+          },
+          {
+            "endUnix" : 1774639950,
+            "stage" : "awake",
+            "startUnix" : 1774639890
+          },
+          {
+            "endUnix" : 1774640190,
+            "stage" : "light",
+            "startUnix" : 1774639950
+          },
+          {
+            "endUnix" : 1774640580,
+            "stage" : "awake",
+            "startUnix" : 1774640190
+          },
+          {
+            "endUnix" : 1774640760,
+            "stage" : "light",
+            "startUnix" : 1774640580
+          },
+          {
+            "endUnix" : 1774640910,
+            "stage" : "awake",
+            "startUnix" : 1774640760
+          },
+          {
+            "endUnix" : 1774641000,
+            "stage" : "light",
+            "startUnix" : 1774640910
+          },
+          {
+            "endUnix" : 1774641060,
+            "stage" : "awake",
+            "startUnix" : 1774641000
+          },
+          {
+            "endUnix" : 1774641180,
+            "stage" : "light",
+            "startUnix" : 1774641060
+          },
+          {
+            "endUnix" : 1774641240,
+            "stage" : "awake",
+            "startUnix" : 1774641180
+          },
+          {
+            "endUnix" : 1774641420,
+            "stage" : "light",
+            "startUnix" : 1774641240
+          },
+          {
+            "endUnix" : 1774641570,
+            "stage" : "awake",
+            "startUnix" : 1774641420
+          },
+          {
+            "endUnix" : 1774641870,
+            "stage" : "light",
+            "startUnix" : 1774641570
+          },
+          {
+            "endUnix" : 1774642080,
+            "stage" : "awake",
+            "startUnix" : 1774641870
+          },
+          {
+            "endUnix" : 1774642290,
+            "stage" : "light",
+            "startUnix" : 1774642080
+          },
+          {
+            "endUnix" : 1774643160,
+            "stage" : "rem",
+            "startUnix" : 1774642290
+          },
+          {
+            "endUnix" : 1774643370,
+            "stage" : "awake",
+            "startUnix" : 1774643160
+          },
+          {
+            "endUnix" : 1774643640,
+            "stage" : "light",
+            "startUnix" : 1774643370
+          },
+          {
+            "endUnix" : 1774643970,
+            "stage" : "awake",
+            "startUnix" : 1774643640
+          },
+          {
+            "endUnix" : 1774644000,
+            "stage" : "light",
+            "startUnix" : 1774643970
+          },
+          {
+            "endUnix" : 1774644330,
+            "stage" : "rem",
+            "startUnix" : 1774644000
+          },
+          {
+            "endUnix" : 1774644750,
+            "stage" : "awake",
+            "startUnix" : 1774644330
+          },
+          {
+            "endUnix" : 1774644780,
+            "stage" : "light",
+            "startUnix" : 1774644750
+          },
+          {
+            "endUnix" : 1774645200,
+            "stage" : "rem",
+            "startUnix" : 1774644780
+          },
+          {
+            "endUnix" : 1774645770,
+            "stage" : "awake",
+            "startUnix" : 1774645200
+          },
+          {
+            "endUnix" : 1774645800,
+            "stage" : "light",
+            "startUnix" : 1774645770
+          },
+          {
+            "endUnix" : 1774646010,
+            "stage" : "rem",
+            "startUnix" : 1774645800
+          },
+          {
+            "endUnix" : 1774646700,
+            "stage" : "awake",
+            "startUnix" : 1774646010
+          },
+          {
+            "endUnix" : 1774646730,
+            "stage" : "light",
+            "startUnix" : 1774646700
+          },
+          {
+            "endUnix" : 1774647150,
+            "stage" : "rem",
+            "startUnix" : 1774646730
+          },
+          {
+            "endUnix" : 1774647330,
+            "stage" : "light",
+            "startUnix" : 1774647150
+          },
+          {
+            "endUnix" : 1774655970,
+            "stage" : "deep",
+            "startUnix" : 1774647330
+          },
+          {
+            "endUnix" : 1774656840,
+            "stage" : "light",
+            "startUnix" : 1774655970
+          },
+          {
+            "endUnix" : 1774660470,
+            "stage" : "deep",
+            "startUnix" : 1774656840
+          },
+          {
+            "endUnix" : 1774661610,
+            "stage" : "light",
+            "startUnix" : 1774660470
+          },
+          {
+            "endUnix" : 1774668600,
+            "stage" : "deep",
+            "startUnix" : 1774661610
+          },
+          {
+            "endUnix" : 1774669500,
+            "stage" : "light",
+            "startUnix" : 1774668600
+          },
+          {
+            "endUnix" : 1774671180,
+            "stage" : "deep",
+            "startUnix" : 1774669500
+          },
+          {
+            "endUnix" : 1774672290,
+            "stage" : "light",
+            "startUnix" : 1774671180
+          },
+          {
+            "endUnix" : 1774673490,
+            "stage" : "deep",
+            "startUnix" : 1774672290
+          },
+          {
+            "endUnix" : 1774673850,
+            "stage" : "light",
+            "startUnix" : 1774673490
+          },
+          {
+            "endUnix" : 1774674390,
+            "stage" : "rem",
+            "startUnix" : 1774673850
+          },
+          {
+            "endUnix" : 1774674630,
+            "stage" : "awake",
+            "startUnix" : 1774674390
+          },
+          {
+            "endUnix" : 1774674660,
+            "stage" : "light",
+            "startUnix" : 1774674630
+          },
+          {
+            "endUnix" : 1774674930,
+            "stage" : "rem",
+            "startUnix" : 1774674660
+          },
+          {
+            "endUnix" : 1774675230,
+            "stage" : "awake",
+            "startUnix" : 1774674930
+          },
+          {
+            "endUnix" : 1774675260,
+            "stage" : "light",
+            "startUnix" : 1774675230
+          },
+          {
+            "endUnix" : 1774675560,
+            "stage" : "rem",
+            "startUnix" : 1774675260
+          },
+          {
+            "endUnix" : 1774675650,
+            "stage" : "awake",
+            "startUnix" : 1774675560
+          },
+          {
+            "endUnix" : 1774675680,
+            "stage" : "light",
+            "startUnix" : 1774675650
+          },
+          {
+            "endUnix" : 1774676610,
+            "stage" : "rem",
+            "startUnix" : 1774675680
+          },
+          {
+            "endUnix" : 1774676700,
+            "stage" : "awake",
+            "startUnix" : 1774676610
+          },
+          {
+            "endUnix" : 1774676730,
+            "stage" : "light",
+            "startUnix" : 1774676700
+          },
+          {
+            "endUnix" : 1774676880,
+            "stage" : "rem",
+            "startUnix" : 1774676730
+          },
+          {
+            "endUnix" : 1774677090,
+            "stage" : "awake",
+            "startUnix" : 1774676880
+          },
+          {
+            "endUnix" : 1774677150,
+            "stage" : "light",
+            "startUnix" : 1774677090
+          },
+          {
+            "endUnix" : 1774677450,
+            "stage" : "rem",
+            "startUnix" : 1774677150
+          },
+          {
+            "endUnix" : 1774677600,
+            "stage" : "awake",
+            "startUnix" : 1774677450
+          },
+          {
+            "endUnix" : 1774677660,
+            "stage" : "light",
+            "startUnix" : 1774677600
+          },
+          {
+            "endUnix" : 1774678080,
+            "stage" : "rem",
+            "startUnix" : 1774677660
+          },
+          {
+            "endUnix" : 1774678170,
+            "stage" : "awake",
+            "startUnix" : 1774678080
+          },
+          {
+            "endUnix" : 1774678200,
+            "stage" : "light",
+            "startUnix" : 1774678170
+          },
+          {
+            "endUnix" : 1774678680,
+            "stage" : "rem",
+            "startUnix" : 1774678200
+          },
+          {
+            "endUnix" : 1774679010,
+            "stage" : "awake",
+            "startUnix" : 1774678680
+          },
+          {
+            "endUnix" : 1774679040,
+            "stage" : "light",
+            "startUnix" : 1774679010
+          },
+          {
+            "endUnix" : 1774679280,
+            "stage" : "rem",
+            "startUnix" : 1774679040
+          },
+          {
+            "endUnix" : 1774679430,
+            "stage" : "awake",
+            "startUnix" : 1774679280
+          },
+          {
+            "endUnix" : 1774679580,
+            "stage" : "light",
+            "startUnix" : 1774679430
+          },
+          {
+            "endUnix" : 1774679820,
+            "stage" : "awake",
+            "startUnix" : 1774679580
+          },
+          {
+            "endUnix" : 1774679880,
+            "stage" : "light",
+            "startUnix" : 1774679820
+          },
+          {
+            "endUnix" : 1774680840,
+            "stage" : "rem",
+            "startUnix" : 1774679880
+          },
+          {
+            "endUnix" : 1774681380,
+            "stage" : "awake",
+            "startUnix" : 1774680840
+          },
+          {
+            "endUnix" : 1774681410,
+            "stage" : "light",
+            "startUnix" : 1774681380
+          },
+          {
+            "endUnix" : 1774681650,
+            "stage" : "rem",
+            "startUnix" : 1774681410
+          },
+          {
+            "endUnix" : 1774681830,
+            "stage" : "awake",
+            "startUnix" : 1774681650
+          },
+          {
+            "endUnix" : 1774681860,
+            "stage" : "light",
+            "startUnix" : 1774681830
+          },
+          {
+            "endUnix" : 1774682700,
+            "stage" : "rem",
+            "startUnix" : 1774681860
+          },
+          {
+            "endUnix" : 1774682940,
+            "stage" : "light",
+            "startUnix" : 1774682700
+          },
+          {
+            "endUnix" : 1774683090,
+            "stage" : "awake",
+            "startUnix" : 1774682940
+          },
+          {
+            "endUnix" : 1774683120,
+            "stage" : "light",
+            "startUnix" : 1774683090
+          },
+          {
+            "endUnix" : 1774683480,
+            "stage" : "rem",
+            "startUnix" : 1774683120
+          },
+          {
+            "endUnix" : 1774683660,
+            "stage" : "awake",
+            "startUnix" : 1774683480
+          },
+          {
+            "endUnix" : 1774683690,
+            "stage" : "light",
+            "startUnix" : 1774683660
+          },
+          {
+            "endUnix" : 1774684410,
+            "stage" : "rem",
+            "startUnix" : 1774683690
+          },
+          {
+            "endUnix" : 1774684620,
+            "stage" : "awake",
+            "startUnix" : 1774684410
+          },
+          {
+            "endUnix" : 1774684650,
+            "stage" : "light",
+            "startUnix" : 1774684620
+          },
+          {
+            "endUnix" : 1774684830,
+            "stage" : "rem",
+            "startUnix" : 1774684650
+          },
+          {
+            "endUnix" : 1774685190,
+            "stage" : "awake",
+            "startUnix" : 1774684830
+          },
+          {
+            "endUnix" : 1774685310,
+            "stage" : "light",
+            "startUnix" : 1774685190
+          },
+          {
+            "endUnix" : 1774685580,
+            "stage" : "awake",
+            "startUnix" : 1774685310
+          },
+          {
+            "endUnix" : 1774685640,
+            "stage" : "light",
+            "startUnix" : 1774685580
+          },
+          {
+            "endUnix" : 1774687290,
+            "stage" : "rem",
+            "startUnix" : 1774685640
+          },
+          {
+            "endUnix" : 1774687500,
+            "stage" : "awake",
+            "startUnix" : 1774687290
+          },
+          {
+            "endUnix" : 1774687590,
+            "stage" : "light",
+            "startUnix" : 1774687500
+          },
+          {
+            "endUnix" : 1774688130,
+            "stage" : "awake",
+            "startUnix" : 1774687590
+          },
+          {
+            "endUnix" : 1774688160,
+            "stage" : "light",
+            "startUnix" : 1774688130
+          },
+          {
+            "endUnix" : 1774689120,
+            "stage" : "rem",
+            "startUnix" : 1774688160
+          },
+          {
+            "endUnix" : 1774689690,
+            "stage" : "awake",
+            "startUnix" : 1774689120
+          },
+          {
+            "endUnix" : 1774689810,
+            "stage" : "light",
+            "startUnix" : 1774689690
+          },
+          {
+            "endUnix" : 1774690080,
+            "stage" : "awake",
+            "startUnix" : 1774689810
+          },
+          {
+            "endUnix" : 1774690110,
+            "stage" : "light",
+            "startUnix" : 1774690080
+          },
+          {
+            "endUnix" : 1774690980,
+            "stage" : "rem",
+            "startUnix" : 1774690110
+          },
+          {
+            "endUnix" : 1774691220,
+            "stage" : "awake",
+            "startUnix" : 1774690980
+          },
+          {
+            "endUnix" : 1774691250,
+            "stage" : "light",
+            "startUnix" : 1774691220
+          },
+          {
+            "endUnix" : 1774692210,
+            "stage" : "rem",
+            "startUnix" : 1774691250
+          },
+          {
+            "endUnix" : 1774692390,
+            "stage" : "awake",
+            "startUnix" : 1774692210
+          },
+          {
+            "endUnix" : 1774692420,
+            "stage" : "light",
+            "startUnix" : 1774692390
+          },
+          {
+            "endUnix" : 1774692540,
+            "stage" : "rem",
+            "startUnix" : 1774692420
+          },
+          {
+            "endUnix" : 1774692660,
+            "stage" : "light",
+            "startUnix" : 1774692540
+          },
+          {
+            "endUnix" : 1774692870,
+            "stage" : "rem",
+            "startUnix" : 1774692660
+          },
+          {
+            "endUnix" : 1774693290,
+            "stage" : "awake",
+            "startUnix" : 1774692870
+          },
+          {
+            "endUnix" : 1774693320,
+            "stage" : "light",
+            "startUnix" : 1774693290
+          },
+          {
+            "endUnix" : 1774694220,
+            "stage" : "rem",
+            "startUnix" : 1774693320
+          },
+          {
+            "endUnix" : 1774694850,
+            "stage" : "awake",
+            "startUnix" : 1774694220
+          },
+          {
+            "endUnix" : 1774694910,
+            "stage" : "light",
+            "startUnix" : 1774694850
+          },
+          {
+            "endUnix" : 1774695090,
+            "stage" : "rem",
+            "startUnix" : 1774694910
+          },
+          {
+            "endUnix" : 1774695420,
+            "stage" : "awake",
+            "startUnix" : 1774695090
+          },
+          {
+            "endUnix" : 1774695601,
+            "stage" : "light",
+            "startUnix" : 1774695420
+          }
+        ]
+      },
+      "score_state" : "SCORED",
+      "start" : "2026-03-27T20:00:04+01:00",
+      "timezone_offset" : "+02:00",
+      "updated_at" : "2026-03-28T12:00:01+01:00",
+      "user_id" : 404040
+    },
+    "sleepDebtMilli" : 0,
+    "sleepDurationMilli" : 45991000,
+    "sleepNeededMilli" : 28277999,
+    "strainTarget" : {
+      "labelFr" : "Modéré",
+      "max" : 10.5,
+      "min" : 7.5
+    },
+    "workouts" : [
+
+    ]
+  },
+  {
+    "caloriesBurned" : 2709,
+    "cycle" : {
+      "created_at" : "2026-03-28T20:00:00+01:00",
+      "end" : "2026-03-30T00:00:00+02:00",
+      "id" : 20260329,
+      "score" : {
+        "average_heart_rate" : 67,
+        "kilojoules" : 11333.4,
+        "max_heart_rate" : 172,
+        "strain" : 12.2
+      },
+      "score_state" : "SCORED",
+      "start" : "2026-03-28T20:00:00+01:00",
+      "timezone_offset" : "+02:00",
+      "updated_at" : "2026-03-29T21:49:27+02:00",
+      "user_id" : 404040
+    },
+    "cycleId" : 20260329,
+    "date" : "2026-03-29",
+    "naps" : [
+
+    ],
+    "recovery" : {
+      "created_at" : "2026-03-29T10:17:10+02:00",
+      "cycle_id" : 20260329,
+      "score" : {
+        "hrv_rmssd_milli" : 80.2,
+        "recovery_score" : 79,
+        "resting_heart_rate" : 48,
+        "skin_temp_celsius" : 34.4,
+        "spo2_is_candidate_estimate" : true,
+        "spo2_percentage" : 95,
+        "user_calibrating" : true
+      },
+      "score_state" : "SCORED",
+      "sleep_id" : "ble-sleep-2026-03-29",
+      "updated_at" : "2026-03-29T10:17:10+02:00",
+      "user_id" : 404040
+    },
+    "recoveryZone" : "green",
+    "sleep" : {
+      "created_at" : "2026-03-29T10:16:40+02:00",
+      "cycle_id" : 20260329,
+      "end" : "2026-03-29T10:16:40+02:00",
+      "id" : "ble-sleep-2026-03-29",
+      "nap" : false,
+      "score" : {
+        "respiratory_rate" : 11.1,
+        "sleep_efficiency_percentage" : 84.3,
+        "sleep_needed" : {
+          "baseline_milli" : 27360000,
+          "need_from_recent_nap_milli" : 0,
+          "need_from_recent_strain_milli" : 270000,
+          "need_from_sleep_debt_milli" : 0
+        },
+        "sleep_performance_percentage" : 100,
+        "stage_summary" : {
+          "disturbance_count" : 27,
+          "sleep_cycle_count" : 7,
+          "total_awake_time_milli" : 7510000,
+          "total_in_bed_time_milli" : 47800000,
+          "total_light_sleep_time_milli" : 30870000,
+          "total_no_data_time_milli" : 0,
+          "total_rem_sleep_time_milli" : 5520000,
+          "total_slow_wave_sleep_time_milli" : 3900000
+        },
+        "stages" : [
+          {
+            "endUnix" : 1774725360,
+            "stage" : "light",
+            "startUnix" : 1774724400
+          },
+          {
+            "endUnix" : 1774725720,
+            "stage" : "awake",
+            "startUnix" : 1774725360
+          },
+          {
+            "endUnix" : 1774725900,
+            "stage" : "light",
+            "startUnix" : 1774725720
+          },
+          {
+            "endUnix" : 1774726110,
+            "stage" : "awake",
+            "startUnix" : 1774725900
+          },
+          {
+            "endUnix" : 1774726530,
+            "stage" : "light",
+            "startUnix" : 1774726110
+          },
+          {
+            "endUnix" : 1774726740,
+            "stage" : "awake",
+            "startUnix" : 1774726530
+          },
+          {
+            "endUnix" : 1774726830,
+            "stage" : "light",
+            "startUnix" : 1774726740
+          },
+          {
+            "endUnix" : 1774727070,
+            "stage" : "awake",
+            "startUnix" : 1774726830
+          },
+          {
+            "endUnix" : 1774727250,
+            "stage" : "light",
+            "startUnix" : 1774727070
+          },
+          {
+            "endUnix" : 1774727370,
+            "stage" : "awake",
+            "startUnix" : 1774727250
+          },
+          {
+            "endUnix" : 1774727580,
+            "stage" : "light",
+            "startUnix" : 1774727370
+          },
+          {
+            "endUnix" : 1774727700,
+            "stage" : "awake",
+            "startUnix" : 1774727580
+          },
+          {
+            "endUnix" : 1774728240,
+            "stage" : "light",
+            "startUnix" : 1774727700
+          },
+          {
+            "endUnix" : 1774728870,
+            "stage" : "awake",
+            "startUnix" : 1774728240
+          },
+          {
+            "endUnix" : 1774728960,
+            "stage" : "light",
+            "startUnix" : 1774728870
+          },
+          {
+            "endUnix" : 1774729710,
+            "stage" : "awake",
+            "startUnix" : 1774728960
+          },
+          {
+            "endUnix" : 1774729800,
+            "stage" : "light",
+            "startUnix" : 1774729710
+          },
+          {
+            "endUnix" : 1774730100,
+            "stage" : "awake",
+            "startUnix" : 1774729800
+          },
+          {
+            "endUnix" : 1774730130,
+            "stage" : "light",
+            "startUnix" : 1774730100
+          },
+          {
+            "endUnix" : 1774730760,
+            "stage" : "rem",
+            "startUnix" : 1774730130
+          },
+          {
+            "endUnix" : 1774731150,
+            "stage" : "awake",
+            "startUnix" : 1774730760
+          },
+          {
+            "endUnix" : 1774731270,
+            "stage" : "light",
+            "startUnix" : 1774731150
+          },
+          {
+            "endUnix" : 1774731420,
+            "stage" : "rem",
+            "startUnix" : 1774731270
+          },
+          {
+            "endUnix" : 1774731600,
+            "stage" : "awake",
+            "startUnix" : 1774731420
+          },
+          {
+            "endUnix" : 1774731660,
+            "stage" : "light",
+            "startUnix" : 1774731600
+          },
+          {
+            "endUnix" : 1774731780,
+            "stage" : "rem",
+            "startUnix" : 1774731660
+          },
+          {
+            "endUnix" : 1774732200,
+            "stage" : "awake",
+            "startUnix" : 1774731780
+          },
+          {
+            "endUnix" : 1774732230,
+            "stage" : "light",
+            "startUnix" : 1774732200
+          },
+          {
+            "endUnix" : 1774732470,
+            "stage" : "rem",
+            "startUnix" : 1774732230
+          },
+          {
+            "endUnix" : 1774732620,
+            "stage" : "awake",
+            "startUnix" : 1774732470
+          },
+          {
+            "endUnix" : 1774732650,
+            "stage" : "light",
+            "startUnix" : 1774732620
+          },
+          {
+            "endUnix" : 1774732740,
+            "stage" : "rem",
+            "startUnix" : 1774732650
+          },
+          {
+            "endUnix" : 1774732890,
+            "stage" : "awake",
+            "startUnix" : 1774732740
+          },
+          {
+            "endUnix" : 1774733010,
+            "stage" : "light",
+            "startUnix" : 1774732890
+          },
+          {
+            "endUnix" : 1774733220,
+            "stage" : "awake",
+            "startUnix" : 1774733010
+          },
+          {
+            "endUnix" : 1774733310,
+            "stage" : "light",
+            "startUnix" : 1774733220
+          },
+          {
+            "endUnix" : 1774734000,
+            "stage" : "awake",
+            "startUnix" : 1774733310
+          },
+          {
+            "endUnix" : 1774734030,
+            "stage" : "light",
+            "startUnix" : 1774734000
+          },
+          {
+            "endUnix" : 1774734270,
+            "stage" : "rem",
+            "startUnix" : 1774734030
+          },
+          {
+            "endUnix" : 1774734660,
+            "stage" : "awake",
+            "startUnix" : 1774734270
+          },
+          {
+            "endUnix" : 1774734690,
+            "stage" : "light",
+            "startUnix" : 1774734660
+          },
+          {
+            "endUnix" : 1774734960,
+            "stage" : "rem",
+            "startUnix" : 1774734690
+          },
+          {
+            "endUnix" : 1774735170,
+            "stage" : "awake",
+            "startUnix" : 1774734960
+          },
+          {
+            "endUnix" : 1774735320,
+            "stage" : "light",
+            "startUnix" : 1774735170
+          },
+          {
+            "endUnix" : 1774735590,
+            "stage" : "awake",
+            "startUnix" : 1774735320
+          },
+          {
+            "endUnix" : 1774735620,
+            "stage" : "light",
+            "startUnix" : 1774735590
+          },
+          {
+            "endUnix" : 1774735860,
+            "stage" : "rem",
+            "startUnix" : 1774735620
+          },
+          {
+            "endUnix" : 1774735950,
+            "stage" : "awake",
+            "startUnix" : 1774735860
+          },
+          {
+            "endUnix" : 1774735980,
+            "stage" : "light",
+            "startUnix" : 1774735950
+          },
+          {
+            "endUnix" : 1774736250,
+            "stage" : "rem",
+            "startUnix" : 1774735980
+          },
+          {
+            "endUnix" : 1774736460,
+            "stage" : "light",
+            "startUnix" : 1774736250
+          },
+          {
+            "endUnix" : 1774736850,
+            "stage" : "deep",
+            "startUnix" : 1774736460
+          },
+          {
+            "endUnix" : 1774737300,
+            "stage" : "light",
+            "startUnix" : 1774736850
+          },
+          {
+            "endUnix" : 1774738470,
+            "stage" : "deep",
+            "startUnix" : 1774737300
+          },
+          {
+            "endUnix" : 1774741020,
+            "stage" : "light",
+            "startUnix" : 1774738470
+          },
+          {
+            "endUnix" : 1774742250,
+            "stage" : "deep",
+            "startUnix" : 1774741020
+          },
+          {
+            "endUnix" : 1774743120,
+            "stage" : "light",
+            "startUnix" : 1774742250
+          },
+          {
+            "endUnix" : 1774743420,
+            "stage" : "deep",
+            "startUnix" : 1774743120
+          },
+          {
+            "endUnix" : 1774754250,
+            "stage" : "light",
+            "startUnix" : 1774743420
+          },
+          {
+            "endUnix" : 1774754340,
+            "stage" : "deep",
+            "startUnix" : 1774754250
+          },
+          {
+            "endUnix" : 1774754670,
+            "stage" : "light",
+            "startUnix" : 1774754340
+          },
+          {
+            "endUnix" : 1774755390,
+            "stage" : "deep",
+            "startUnix" : 1774754670
+          },
+          {
+            "endUnix" : 1774767450,
+            "stage" : "light",
+            "startUnix" : 1774755390
+          },
+          {
+            "endUnix" : 1774770030,
+            "stage" : "rem",
+            "startUnix" : 1774767450
+          },
+          {
+            "endUnix" : 1774770090,
+            "stage" : "awake",
+            "startUnix" : 1774770030
+          },
+          {
+            "endUnix" : 1774770120,
+            "stage" : "light",
+            "startUnix" : 1774770090
+          },
+          {
+            "endUnix" : 1774770210,
+            "stage" : "rem",
+            "startUnix" : 1774770120
+          },
+          {
+            "endUnix" : 1774771380,
+            "stage" : "awake",
+            "startUnix" : 1774770210
+          },
+          {
+            "endUnix" : 1774771410,
+            "stage" : "light",
+            "startUnix" : 1774771380
+          },
+          {
+            "endUnix" : 1774772010,
+            "stage" : "rem",
+            "startUnix" : 1774771410
+          },
+          {
+            "endUnix" : 1774772200,
+            "stage" : "awake",
+            "startUnix" : 1774772010
+          }
+        ]
+      },
+      "score_state" : "SCORED",
+      "start" : "2026-03-28T20:00:00+01:00",
+      "timezone_offset" : "+02:00",
+      "updated_at" : "2026-03-29T10:16:40+02:00",
+      "user_id" : 404040
+    },
+    "sleepDebtMilli" : 0,
+    "sleepDurationMilli" : 40290000,
+    "sleepNeededMilli" : 27630000,
+    "strainTarget" : {
+      "labelFr" : "Optimal élevé",
+      "max" : 14,
+      "min" : 11
+    },
+    "workouts" : [
+      {
+        "created_at" : "2026-03-29T19:45:00+02:00",
+        "end" : "2026-03-29T19:45:00+02:00",
+        "id" : "ble-workout-2026-03-29-1",
+        "score" : {
+          "average_heart_rate" : 147,
+          "kilojoules" : 2649.3,
+          "max_heart_rate" : 172,
+          "percent_recorded" : 100,
+          "strain" : 10.6,
+          "zone_durations" : {
+            "zone_five_milli" : 13000,
+            "zone_four_milli" : 1003000,
+            "zone_one_milli" : 0,
+            "zone_three_milli" : 1668000,
+            "zone_two_milli" : 16000,
+            "zone_zero_milli" : 0
+          }
+        },
+        "score_state" : "SCORED",
+        "sport_id" : 0,
+        "sport_name" : "Running",
+        "start" : "2026-03-29T19:00:00+02:00",
+        "timezone_offset" : "+02:00",
+        "updated_at" : "2026-03-29T19:45:00+02:00",
+        "user_id" : 404040
+      }
+    ]
+  },
+  {
+    "caloriesBurned" : 2537,
+    "cycle" : {
+      "created_at" : "2026-03-29T21:49:28+02:00",
+      "end" : "2026-03-31T00:00:00+02:00",
+      "id" : 20260330,
+      "score" : {
+        "average_heart_rate" : 67,
+        "kilojoules" : 10614.3,
+        "max_heart_rate" : 173,
+        "strain" : 12.2
+      },
+      "score_state" : "SCORED",
+      "start" : "2026-03-29T21:49:28+02:00",
+      "timezone_offset" : "+02:00",
+      "updated_at" : "2026-03-30T19:59:59+02:00",
+      "user_id" : 404040
+    },
+    "cycleId" : 20260330,
+    "date" : "2026-03-30",
+    "naps" : [
+
+    ],
+    "recovery" : {
+      "created_at" : "2026-03-30T06:45:30+02:00",
+      "cycle_id" : 20260330,
+      "score" : {
+        "hrv_rmssd_milli" : 89.6,
+        "recovery_score" : 87,
+        "resting_heart_rate" : 46,
+        "skin_temp_celsius" : 34.5,
+        "spo2_is_candidate_estimate" : true,
+        "spo2_percentage" : 95,
+        "user_calibrating" : false
+      },
+      "score_state" : "SCORED",
+      "sleep_id" : "ble-sleep-2026-03-30",
+      "updated_at" : "2026-03-30T06:45:30+02:00",
+      "user_id" : 404040
+    },
+    "recoveryZone" : "green",
+    "sleep" : {
+      "created_at" : "2026-03-30T06:45:00+02:00",
+      "cycle_id" : 20260330,
+      "end" : "2026-03-30T06:45:00+02:00",
+      "id" : "ble-sleep-2026-03-30",
+      "nap" : false,
+      "score" : {
+        "respiratory_rate" : 11.4,
+        "sleep_efficiency_percentage" : 84.3,
+        "sleep_needed" : {
+          "baseline_milli" : 27360000,
+          "need_from_recent_nap_milli" : 0,
+          "need_from_recent_strain_milli" : 755999,
+          "need_from_sleep_debt_milli" : 0
+        },
+        "sleep_performance_percentage" : 96,
+        "stage_summary" : {
+          "disturbance_count" : 14,
+          "sleep_cycle_count" : 5,
+          "total_awake_time_milli" : 5042000,
+          "total_in_bed_time_milli" : 32132000,
+          "total_light_sleep_time_milli" : 24540000,
+          "total_no_data_time_milli" : 0,
+          "total_rem_sleep_time_milli" : 2280000,
+          "total_slow_wave_sleep_time_milli" : 270000
+        },
+        "stages" : [
+          {
+            "endUnix" : 1774814550,
+            "stage" : "awake",
+            "startUnix" : 1774813768
+          },
+          {
+            "endUnix" : 1774814820,
+            "stage" : "light",
+            "startUnix" : 1774814550
+          },
+          {
+            "endUnix" : 1774815330,
+            "stage" : "awake",
+            "startUnix" : 1774814820
+          },
+          {
+            "endUnix" : 1774815540,
+            "stage" : "light",
+            "startUnix" : 1774815330
+          },
+          {
+            "endUnix" : 1774815840,
+            "stage" : "awake",
+            "startUnix" : 1774815540
+          },
+          {
+            "endUnix" : 1774815960,
+            "stage" : "light",
+            "startUnix" : 1774815840
+          },
+          {
+            "endUnix" : 1774816020,
+            "stage" : "awake",
+            "startUnix" : 1774815960
+          },
+          {
+            "endUnix" : 1774816110,
+            "stage" : "light",
+            "startUnix" : 1774816020
+          },
+          {
+            "endUnix" : 1774816650,
+            "stage" : "awake",
+            "startUnix" : 1774816110
+          },
+          {
+            "endUnix" : 1774816740,
+            "stage" : "light",
+            "startUnix" : 1774816650
+          },
+          {
+            "endUnix" : 1774816890,
+            "stage" : "awake",
+            "startUnix" : 1774816740
+          },
+          {
+            "endUnix" : 1774817220,
+            "stage" : "light",
+            "startUnix" : 1774816890
+          },
+          {
+            "endUnix" : 1774818090,
+            "stage" : "awake",
+            "startUnix" : 1774817220
+          },
+          {
+            "endUnix" : 1774818180,
+            "stage" : "light",
+            "startUnix" : 1774818090
+          },
+          {
+            "endUnix" : 1774818750,
+            "stage" : "awake",
+            "startUnix" : 1774818180
+          },
+          {
+            "endUnix" : 1774818840,
+            "stage" : "light",
+            "startUnix" : 1774818750
+          },
+          {
+            "endUnix" : 1774819050,
+            "stage" : "awake",
+            "startUnix" : 1774818840
+          },
+          {
+            "endUnix" : 1774819080,
+            "stage" : "light",
+            "startUnix" : 1774819050
+          },
+          {
+            "endUnix" : 1774819200,
+            "stage" : "rem",
+            "startUnix" : 1774819080
+          },
+          {
+            "endUnix" : 1774819410,
+            "stage" : "awake",
+            "startUnix" : 1774819200
+          },
+          {
+            "endUnix" : 1774819440,
+            "stage" : "light",
+            "startUnix" : 1774819410
+          },
+          {
+            "endUnix" : 1774820250,
+            "stage" : "rem",
+            "startUnix" : 1774819440
+          },
+          {
+            "endUnix" : 1774820610,
+            "stage" : "awake",
+            "startUnix" : 1774820250
+          },
+          {
+            "endUnix" : 1774820700,
+            "stage" : "light",
+            "startUnix" : 1774820610
+          },
+          {
+            "endUnix" : 1774820760,
+            "stage" : "awake",
+            "startUnix" : 1774820700
+          },
+          {
+            "endUnix" : 1774820970,
+            "stage" : "light",
+            "startUnix" : 1774820760
+          },
+          {
+            "endUnix" : 1774821180,
+            "stage" : "awake",
+            "startUnix" : 1774820970
+          },
+          {
+            "endUnix" : 1774821210,
+            "stage" : "light",
+            "startUnix" : 1774821180
+          },
+          {
+            "endUnix" : 1774821420,
+            "stage" : "rem",
+            "startUnix" : 1774821210
+          },
+          {
+            "endUnix" : 1774821630,
+            "stage" : "awake",
+            "startUnix" : 1774821420
+          },
+          {
+            "endUnix" : 1774821660,
+            "stage" : "light",
+            "startUnix" : 1774821630
+          },
+          {
+            "endUnix" : 1774821750,
+            "stage" : "rem",
+            "startUnix" : 1774821660
+          },
+          {
+            "endUnix" : 1774827600,
+            "stage" : "light",
+            "startUnix" : 1774821750
+          },
+          {
+            "endUnix" : 1774827870,
+            "stage" : "deep",
+            "startUnix" : 1774827600
+          },
+          {
+            "endUnix" : 1774842720,
+            "stage" : "light",
+            "startUnix" : 1774827870
+          },
+          {
+            "endUnix" : 1774843470,
+            "stage" : "rem",
+            "startUnix" : 1774842720
+          },
+          {
+            "endUnix" : 1774845600,
+            "stage" : "light",
+            "startUnix" : 1774843470
+          },
+          {
+            "endUnix" : 1774845900,
+            "stage" : "rem",
+            "startUnix" : 1774845600
+          }
+        ]
+      },
+      "score_state" : "SCORED",
+      "start" : "2026-03-29T21:49:28+02:00",
+      "timezone_offset" : "+02:00",
+      "updated_at" : "2026-03-30T06:45:00+02:00",
+      "user_id" : 404040
+    },
+    "sleepDebtMilli" : 0,
+    "sleepDurationMilli" : 27090000,
+    "sleepNeededMilli" : 28115999,
+    "strainTarget" : {
+      "labelFr" : "All Out \/ Pic",
+      "max" : 16,
+      "min" : 13
+    },
+    "workouts" : [
+      {
+        "created_at" : "2026-03-30T08:06:00+02:00",
+        "end" : "2026-03-30T08:06:00+02:00",
+        "id" : "ble-workout-2026-03-30-1",
+        "score" : {
+          "average_heart_rate" : 150,
+          "kilojoules" : 2179.4,
+          "max_heart_rate" : 173,
+          "percent_recorded" : 100,
+          "strain" : 10.2,
+          "zone_durations" : {
+            "zone_five_milli" : 12000,
+            "zone_four_milli" : 1108000,
+            "zone_one_milli" : 0,
+            "zone_three_milli" : 1033000,
+            "zone_two_milli" : 7000,
+            "zone_zero_milli" : 0
+          }
+        },
+        "score_state" : "SCORED",
+        "sport_id" : 0,
+        "sport_name" : "Running",
+        "start" : "2026-03-30T07:30:00+02:00",
+        "timezone_offset" : "+02:00",
+        "updated_at" : "2026-03-30T08:06:00+02:00",
+        "user_id" : 404040
+      }
+    ]
+  },
+  {
+    "caloriesBurned" : 2517,
+    "cycle" : {
+      "created_at" : "2026-03-30T20:00:00+02:00",
+      "id" : 20260331,
+      "score" : {
+        "average_heart_rate" : 68,
+        "kilojoules" : 10530.7,
+        "max_heart_rate" : 174,
+        "strain" : 11.7
+      },
+      "score_state" : "SCORED",
+      "start" : "2026-03-30T20:00:00+02:00",
+      "timezone_offset" : "+02:00",
+      "updated_at" : "2026-03-31T19:59:59+02:00",
+      "user_id" : 404040
+    },
+    "cycleId" : 20260331,
+    "date" : "2026-03-31",
+    "naps" : [
+
+    ],
+    "recovery" : {
+      "created_at" : "2026-03-31T10:00:22+02:00",
+      "cycle_id" : 20260331,
+      "score" : {
+        "hrv_rmssd_milli" : 69.4,
+        "recovery_score" : 51,
+        "resting_heart_rate" : 51,
+        "skin_temp_celsius" : 34.4,
+        "spo2_is_candidate_estimate" : true,
+        "spo2_percentage" : 95,
+        "user_calibrating" : false
+      },
+      "score_state" : "SCORED",
+      "sleep_id" : "ble-sleep-2026-03-31",
+      "updated_at" : "2026-03-31T10:00:22+02:00",
+      "user_id" : 404040
+    },
+    "recoveryZone" : "yellow",
+    "sleep" : {
+      "created_at" : "2026-03-31T09:59:52+02:00",
+      "cycle_id" : 20260331,
+      "end" : "2026-03-31T09:59:52+02:00",
+      "id" : "ble-sleep-2026-03-31",
+      "nap" : false,
+      "score" : {
+        "respiratory_rate" : 10.7,
+        "sleep_efficiency_percentage" : 83,
+        "sleep_needed" : {
+          "baseline_milli" : 27360000,
+          "need_from_recent_nap_milli" : 0,
+          "need_from_recent_strain_milli" : 755999,
+          "need_from_sleep_debt_milli" : 769499
+        },
+        "sleep_performance_percentage" : 100,
+        "stage_summary" : {
+          "disturbance_count" : 35,
+          "sleep_cycle_count" : 8,
+          "total_awake_time_milli" : 8542000,
+          "total_in_bed_time_milli" : 50392000,
+          "total_light_sleep_time_milli" : 23730000,
+          "total_no_data_time_milli" : 0,
+          "total_rem_sleep_time_milli" : 10290000,
+          "total_slow_wave_sleep_time_milli" : 7830000
+        },
+        "stages" : [
+          {
+            "endUnix" : 1774893630,
+            "stage" : "awake",
+            "startUnix" : 1774893600
+          },
+          {
+            "endUnix" : 1774893930,
+            "stage" : "light",
+            "startUnix" : 1774893630
+          },
+          {
+            "endUnix" : 1774894080,
+            "stage" : "awake",
+            "startUnix" : 1774893930
+          },
+          {
+            "endUnix" : 1774894170,
+            "stage" : "light",
+            "startUnix" : 1774894080
+          },
+          {
+            "endUnix" : 1774894350,
+            "stage" : "awake",
+            "startUnix" : 1774894170
+          },
+          {
+            "endUnix" : 1774894470,
+            "stage" : "light",
+            "startUnix" : 1774894350
+          },
+          {
+            "endUnix" : 1774894860,
+            "stage" : "awake",
+            "startUnix" : 1774894470
+          },
+          {
+            "endUnix" : 1774895070,
+            "stage" : "light",
+            "startUnix" : 1774894860
+          },
+          {
+            "endUnix" : 1774895220,
+            "stage" : "awake",
+            "startUnix" : 1774895070
+          },
+          {
+            "endUnix" : 1774895670,
+            "stage" : "light",
+            "startUnix" : 1774895220
+          },
+          {
+            "endUnix" : 1774895850,
+            "stage" : "awake",
+            "startUnix" : 1774895670
+          },
+          {
+            "endUnix" : 1774896570,
+            "stage" : "light",
+            "startUnix" : 1774895850
+          },
+          {
+            "endUnix" : 1774896750,
+            "stage" : "awake",
+            "startUnix" : 1774896570
+          },
+          {
+            "endUnix" : 1774897080,
+            "stage" : "light",
+            "startUnix" : 1774896750
+          },
+          {
+            "endUnix" : 1774897200,
+            "stage" : "awake",
+            "startUnix" : 1774897080
+          },
+          {
+            "endUnix" : 1774897560,
+            "stage" : "light",
+            "startUnix" : 1774897200
+          },
+          {
+            "endUnix" : 1774897950,
+            "stage" : "awake",
+            "startUnix" : 1774897560
+          },
+          {
+            "endUnix" : 1774898190,
+            "stage" : "light",
+            "startUnix" : 1774897950
+          },
+          {
+            "endUnix" : 1774898340,
+            "stage" : "awake",
+            "startUnix" : 1774898190
+          },
+          {
+            "endUnix" : 1774898460,
+            "stage" : "light",
+            "startUnix" : 1774898340
+          },
+          {
+            "endUnix" : 1774898760,
+            "stage" : "awake",
+            "startUnix" : 1774898460
+          },
+          {
+            "endUnix" : 1774898790,
+            "stage" : "light",
+            "startUnix" : 1774898760
+          },
+          {
+            "endUnix" : 1774899150,
+            "stage" : "rem",
+            "startUnix" : 1774898790
+          },
+          {
+            "endUnix" : 1774899600,
+            "stage" : "awake",
+            "startUnix" : 1774899150
+          },
+          {
+            "endUnix" : 1774900350,
+            "stage" : "light",
+            "startUnix" : 1774899600
+          },
+          {
+            "endUnix" : 1774900530,
+            "stage" : "awake",
+            "startUnix" : 1774900350
+          },
+          {
+            "endUnix" : 1774900560,
+            "stage" : "light",
+            "startUnix" : 1774900530
+          },
+          {
+            "endUnix" : 1774900770,
+            "stage" : "rem",
+            "startUnix" : 1774900560
+          },
+          {
+            "endUnix" : 1774901460,
+            "stage" : "awake",
+            "startUnix" : 1774900770
+          },
+          {
+            "endUnix" : 1774901490,
+            "stage" : "light",
+            "startUnix" : 1774901460
+          },
+          {
+            "endUnix" : 1774902000,
+            "stage" : "rem",
+            "startUnix" : 1774901490
+          },
+          {
+            "endUnix" : 1774902330,
+            "stage" : "awake",
+            "startUnix" : 1774902000
+          },
+          {
+            "endUnix" : 1774902450,
+            "stage" : "light",
+            "startUnix" : 1774902330
+          },
+          {
+            "endUnix" : 1774902750,
+            "stage" : "rem",
+            "startUnix" : 1774902450
+          },
+          {
+            "endUnix" : 1774903020,
+            "stage" : "awake",
+            "startUnix" : 1774902750
+          },
+          {
+            "endUnix" : 1774903260,
+            "stage" : "light",
+            "startUnix" : 1774903020
+          },
+          {
+            "endUnix" : 1774903500,
+            "stage" : "awake",
+            "startUnix" : 1774903260
+          },
+          {
+            "endUnix" : 1774903530,
+            "stage" : "light",
+            "startUnix" : 1774903500
+          },
+          {
+            "endUnix" : 1774904100,
+            "stage" : "rem",
+            "startUnix" : 1774903530
+          },
+          {
+            "endUnix" : 1774904250,
+            "stage" : "awake",
+            "startUnix" : 1774904100
+          },
+          {
+            "endUnix" : 1774904280,
+            "stage" : "light",
+            "startUnix" : 1774904250
+          },
+          {
+            "endUnix" : 1774905240,
+            "stage" : "rem",
+            "startUnix" : 1774904280
+          },
+          {
+            "endUnix" : 1774905720,
+            "stage" : "awake",
+            "startUnix" : 1774905240
+          },
+          {
+            "endUnix" : 1774905750,
+            "stage" : "light",
+            "startUnix" : 1774905720
+          },
+          {
+            "endUnix" : 1774906260,
+            "stage" : "rem",
+            "startUnix" : 1774905750
+          },
+          {
+            "endUnix" : 1774906410,
+            "stage" : "awake",
+            "startUnix" : 1774906260
+          },
+          {
+            "endUnix" : 1774906440,
+            "stage" : "light",
+            "startUnix" : 1774906410
+          },
+          {
+            "endUnix" : 1774906590,
+            "stage" : "rem",
+            "startUnix" : 1774906440
+          },
+          {
+            "endUnix" : 1774907070,
+            "stage" : "awake",
+            "startUnix" : 1774906590
+          },
+          {
+            "endUnix" : 1774907100,
+            "stage" : "light",
+            "startUnix" : 1774907070
+          },
+          {
+            "endUnix" : 1774907250,
+            "stage" : "rem",
+            "startUnix" : 1774907100
+          },
+          {
+            "endUnix" : 1774907430,
+            "stage" : "light",
+            "startUnix" : 1774907250
+          },
+          {
+            "endUnix" : 1774909590,
+            "stage" : "deep",
+            "startUnix" : 1774907430
+          },
+          {
+            "endUnix" : 1774911720,
+            "stage" : "light",
+            "startUnix" : 1774909590
+          },
+          {
+            "endUnix" : 1774913490,
+            "stage" : "deep",
+            "startUnix" : 1774911720
+          },
+          {
+            "endUnix" : 1774914570,
+            "stage" : "light",
+            "startUnix" : 1774913490
+          },
+          {
+            "endUnix" : 1774915050,
+            "stage" : "deep",
+            "startUnix" : 1774914570
+          },
+          {
+            "endUnix" : 1774918830,
+            "stage" : "light",
+            "startUnix" : 1774915050
+          },
+          {
+            "endUnix" : 1774921020,
+            "stage" : "deep",
+            "startUnix" : 1774918830
+          },
+          {
+            "endUnix" : 1774923090,
+            "stage" : "light",
+            "startUnix" : 1774921020
+          },
+          {
+            "endUnix" : 1774923570,
+            "stage" : "deep",
+            "startUnix" : 1774923090
+          },
+          {
+            "endUnix" : 1774930140,
+            "stage" : "light",
+            "startUnix" : 1774923570
+          },
+          {
+            "endUnix" : 1774930500,
+            "stage" : "deep",
+            "startUnix" : 1774930140
+          },
+          {
+            "endUnix" : 1774931820,
+            "stage" : "light",
+            "startUnix" : 1774930500
+          },
+          {
+            "endUnix" : 1774932210,
+            "stage" : "deep",
+            "startUnix" : 1774931820
+          },
+          {
+            "endUnix" : 1774933950,
+            "stage" : "light",
+            "startUnix" : 1774932210
+          },
+          {
+            "endUnix" : 1774934790,
+            "stage" : "rem",
+            "startUnix" : 1774933950
+          },
+          {
+            "endUnix" : 1774935330,
+            "stage" : "awake",
+            "startUnix" : 1774934790
+          },
+          {
+            "endUnix" : 1774935360,
+            "stage" : "light",
+            "startUnix" : 1774935330
+          },
+          {
+            "endUnix" : 1774935960,
+            "stage" : "rem",
+            "startUnix" : 1774935360
+          },
+          {
+            "endUnix" : 1774936110,
+            "stage" : "awake",
+            "startUnix" : 1774935960
+          },
+          {
+            "endUnix" : 1774936350,
+            "stage" : "light",
+            "startUnix" : 1774936110
+          },
+          {
+            "endUnix" : 1774936680,
+            "stage" : "awake",
+            "startUnix" : 1774936350
+          },
+          {
+            "endUnix" : 1774936770,
+            "stage" : "light",
+            "startUnix" : 1774936680
+          },
+          {
+            "endUnix" : 1774937130,
+            "stage" : "awake",
+            "startUnix" : 1774936770
+          },
+          {
+            "endUnix" : 1774937160,
+            "stage" : "light",
+            "startUnix" : 1774937130
+          },
+          {
+            "endUnix" : 1774937400,
+            "stage" : "rem",
+            "startUnix" : 1774937160
+          },
+          {
+            "endUnix" : 1774937520,
+            "stage" : "awake",
+            "startUnix" : 1774937400
+          },
+          {
+            "endUnix" : 1774937550,
+            "stage" : "light",
+            "startUnix" : 1774937520
+          },
+          {
+            "endUnix" : 1774938000,
+            "stage" : "rem",
+            "startUnix" : 1774937550
+          },
+          {
+            "endUnix" : 1774938120,
+            "stage" : "awake",
+            "startUnix" : 1774938000
+          },
+          {
+            "endUnix" : 1774938150,
+            "stage" : "light",
+            "startUnix" : 1774938120
+          },
+          {
+            "endUnix" : 1774939380,
+            "stage" : "rem",
+            "startUnix" : 1774938150
+          },
+          {
+            "endUnix" : 1774939950,
+            "stage" : "awake",
+            "startUnix" : 1774939380
+          },
+          {
+            "endUnix" : 1774939980,
+            "stage" : "light",
+            "startUnix" : 1774939950
+          },
+          {
+            "endUnix" : 1774940550,
+            "stage" : "rem",
+            "startUnix" : 1774939980
+          },
+          {
+            "endUnix" : 1774940700,
+            "stage" : "awake",
+            "startUnix" : 1774940550
+          },
+          {
+            "endUnix" : 1774940730,
+            "stage" : "light",
+            "startUnix" : 1774940700
+          },
+          {
+            "endUnix" : 1774941180,
+            "stage" : "rem",
+            "startUnix" : 1774940730
+          },
+          {
+            "endUnix" : 1774941510,
+            "stage" : "awake",
+            "startUnix" : 1774941180
+          },
+          {
+            "endUnix" : 1774941540,
+            "stage" : "light",
+            "startUnix" : 1774941510
+          },
+          {
+            "endUnix" : 1774943490,
+            "stage" : "rem",
+            "startUnix" : 1774941540
+          },
+          {
+            "endUnix" : 1774943670,
+            "stage" : "awake",
+            "startUnix" : 1774943490
+          },
+          {
+            "endUnix" : 1774943700,
+            "stage" : "light",
+            "startUnix" : 1774943670
+          },
+          {
+            "endUnix" : 1774943940,
+            "stage" : "rem",
+            "startUnix" : 1774943700
+          },
+          {
+            "endUnix" : 1774943992,
+            "stage" : "awake",
+            "startUnix" : 1774943940
+          }
+        ]
+      },
+      "score_state" : "SCORED",
+      "start" : "2026-03-30T20:00:00+02:00",
+      "timezone_offset" : "+02:00",
+      "updated_at" : "2026-03-31T09:59:52+02:00",
+      "user_id" : 404040
+    },
+    "sleepDebtMilli" : 769499,
+    "sleepDurationMilli" : 41850000,
+    "sleepNeededMilli" : 28885498,
+    "strainTarget" : {
+      "labelFr" : "Maintien actif",
+      "max" : 12.5,
+      "min" : 9.5
+    },
+    "workouts" : [
+      {
+        "created_at" : "2026-03-31T18:45:00+02:00",
+        "end" : "2026-03-31T18:45:00+02:00",
+        "id" : "ble-workout-2026-03-31-1",
+        "score" : {
+          "average_heart_rate" : 149,
+          "kilojoules" : 2703.7,
+          "max_heart_rate" : 174,
+          "percent_recorded" : 100,
+          "strain" : 10.6,
+          "zone_durations" : {
+            "zone_five_milli" : 13000,
+            "zone_four_milli" : 1317000,
+            "zone_one_milli" : 0,
+            "zone_three_milli" : 1349000,
+            "zone_two_milli" : 21000,
+            "zone_zero_milli" : 0
+          }
+        },
+        "score_state" : "SCORED",
+        "sport_id" : 0,
+        "sport_name" : "Running",
+        "start" : "2026-03-31T18:00:00+02:00",
+        "timezone_offset" : "+02:00",
+        "updated_at" : "2026-03-31T18:45:00+02:00",
+        "user_id" : 404040
+      }
+    ]
+  }
+]

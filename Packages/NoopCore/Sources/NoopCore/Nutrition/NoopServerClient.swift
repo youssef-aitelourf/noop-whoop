@@ -373,16 +373,19 @@ public struct NoopServerClient: Sendable {
         }
         if (200..<300).contains(status) { return answer.data }
 
+        throw Self.failure(status: status, body: answer.data)
+    }
+
+    /// What a refusal of the server means. Also used for Vigie, which answers the same way.
+    static func failure(status: Int, body: Data) -> NoopServerError {
         struct Failure: Decodable { let detail: String }
-        let message = (try? JSONDecoder().decode(Failure.self, from: answer.data))?.detail
+        let message = (try? JSONDecoder().decode(Failure.self, from: body))?.detail
         switch status {
-        case 401: throw NoopServerError.unauthorized(message ?? coreText("Session terminée."))
+        case 401: return .unauthorized(message ?? coreText("Session terminée."))
         // The proxy answers these when the server behind it is stopped.
-        case 502...504 where message == nil: throw NoopServerError.offline
+        case 502...504 where message == nil: return .offline
         default:
-            throw NoopServerError.refused(
-                status: status, message: message ?? coreText("Le serveur a refusé la demande (\(status)).")
-            )
+            return .refused(status: status, message: message ?? coreText("Le serveur a refusé la demande (\(status))."))
         }
     }
 
@@ -415,7 +418,7 @@ public struct NoopServerClient: Sendable {
     }()
 
     /// Python writes fractions of a second only when there are some.
-    @Sendable private static func decodeDate(_ decoder: any Decoder) throws -> Date {
+    @Sendable static func decodeDate(_ decoder: any Decoder) throws -> Date {
         let container = try decoder.singleValueContainer()
         let text = try container.decode(String.self)
         if let date = try? Date(text, strategy: .iso8601) { return date }
@@ -425,7 +428,7 @@ public struct NoopServerClient: Sendable {
 }
 
 /// The session token must never follow a redirection to another address.
-private final class RedirectRefusal: NSObject, URLSessionTaskDelegate {
+final class RedirectRefusal: NSObject, URLSessionTaskDelegate {
     func urlSession(
         _ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
         newRequest request: URLRequest

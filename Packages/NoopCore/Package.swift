@@ -10,6 +10,6 @@ let package = Package(
     ],
     targets: [
         .target(name: "NoopCore", resources: [.process("Resources")]),
-        .testTarget(name: "NoopCoreTests", dependencies: ["NoopCore"]),
+        .testTarget(name: "NoopCoreTests", dependencies: ["NoopCore"], resources: [.copy("Fixtures")]),
     ]
 )
