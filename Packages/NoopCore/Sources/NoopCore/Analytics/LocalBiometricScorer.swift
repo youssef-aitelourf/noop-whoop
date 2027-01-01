@@ -407,47 +407,8 @@ public enum LocalBiometricScorer {
                 ))
             }
 
-            // Sparse daytime-only fallback recovery if athlete streamed resting RR data without overnight sleep
-            if mainSleep == nil, !wakingDaySamples.isEmpty {
-                let restingSamples = wakingDaySamples.filter {
-                    Double($0.heartRate) <= Double(maxUserHR) * 0.55
-                }
-                let restingRRs = restingSamples.flatMap(\.rrIntervalsMs)
-                if restingSamples.count >= 10, let daytimeRmssd = computeRMSSD(rrIntervalsMs: restingRRs) {
-                    let sortedHRs = restingSamples.map { Double($0.heartRate) }.sorted()
-                    let p05Idx = max(0, min(sortedHRs.count - 1, Int(Double(sortedHRs.count) * 0.05)))
-                    let rhrEst = sortedHRs[p05Idx]
-                    let lnToday = log(max(5.0, daytimeRmssd))
-                    let prior21 = Array(autonomicHistory.suffix(21))
-                    let recPct = computePersonalizedRecovery(
-                        lnRmssdToday: lnToday,
-                        rhrToday: rhrEst,
-                        sleepPerformancePct: 85.0,
-                        priorHistory: prior21.map { ($0.lnRmssd, $0.rhr) }
-                    )
-                    // Daytime fallback reads the 21-day nocturnal baseline without polluting it.
-
-                    let recTimestamp = Date(timeIntervalSince1970: TimeInterval(restingSamples.last!.timestamp))
-                    recoveries.append(
-                        WhoopRecovery(
-                            cycleId: cycleId,
-                            sleepId: "ble-rest-\(dateStr)",
-                            userId: profile.userId,
-                            createdAt: formatISO(recTimestamp, timeZone: timeZone),
-                            updatedAt: formatISO(recTimestamp, timeZone: timeZone),
-                            scoreState: .scored,
-                            score: WhoopRecoveryScore(
-                                userCalibrating: true,
-                                recoveryScore: recPct,
-                                restingHeartRate: roundTo(rhrEst, places: 0),
-                                hrvRmssdMilli: roundTo(daytimeRmssd, places: 1),
-                                spo2Percentage: nil,
-                                skinTempCelsius: nil
-                            )
-                        )
-                    )
-                }
-            }
+            // No night, no recovery: the daytime fallback assumed an 85 % sleep and read awake HR as resting
+            // (removed 01/01/2027 with Youssef). The day shows "—" until its night is synced.
 
             // 4. Sustained Workout Bouts (Hybrid 3D gravity + HR when 3D axes present, HR-only fallback otherwise)
             let dayRHR = detectedSleep?.restingHeartRate ?? 56.0

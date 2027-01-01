@@ -116,7 +116,12 @@ struct SleepNightCard: View {
     private var noNight: some View {
         DetailNote("Pas de données de sommeil")
         if !appState.showsExamples {
-            if appState.healthKit.isEnabled && appState.healthKit.readsVitals {
+            if appState.hasWhoopData {
+                // With the strap, a missing night is one not over yet, or one it did not record.
+                DetailNote(day.date == LocalDay.today
+                    ? "Ta nuit s'affichera après ton réveil, une fois le bracelet synchronisé."
+                    : "Le bracelet n'a pas enregistré de nuit ce jour-là.")
+            } else if appState.healthKit.isEnabled && appState.healthKit.readsVitals {
                 DetailNote("Une montre, l'iPhone ou une autre app doit enregistrer ton sommeil dans Apple Santé.")
             } else {
                 NavigationLink("Régler Apple Santé") {
