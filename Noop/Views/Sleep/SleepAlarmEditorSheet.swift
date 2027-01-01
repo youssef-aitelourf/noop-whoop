@@ -117,7 +117,7 @@ struct SleepAlarmEditorSheet: View {
                         }
                     }
 
-                    Text("Le WHOOP 4.0 stocke la prochaine alarme à venir dans sa mémoire. Si tu en as plusieurs dans la journée, Noop programme automatiquement la suivante dès que la précédente est passée. Garde un réveil de secours sur ton iPhone pour un réveil critique.")
+                    Text("Le WHOOP 4.0 stocke la prochaine alarme à venir dans sa mémoire. Si tu en as plusieurs dans la journée, Vigie programme automatiquement la suivante dès que la précédente est passée. Garde un réveil de secours sur ton iPhone pour un réveil critique.")
                         .font(.caption2)
                         .foregroundStyle(NoopTheme.textSecondary)
                         .multilineTextAlignment(.center)

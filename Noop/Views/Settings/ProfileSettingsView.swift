@@ -18,7 +18,7 @@ struct ProfileSettingsView: View {
     var body: some View {
         SettingsPage("Âge, taille et sexe") {
             if appState.nutrition.needsPassword {
-                SettingsNote("Ta session est terminée. Saisis ton mot de passe dans la page Compte Noop.")
+                SettingsNote("Ta session est terminée. Saisis ton mot de passe dans la page Compte Vigie.")
             }
             ProfileFields(draft: $draft)
             SettingsNote("Ces informations servent à estimer les calories que tu dépenses.")

@@ -15,6 +15,7 @@ cd "$(dirname "$0")/.."
 app_id=com.youssefaitelourf.noop
 device_name=${DEVICE_NAME:-Noop Tests}
 port=${PORT:-8766}
+vigie_port=${VIGIE_PORT:-$((port + 100))} # maestro/vigie_stub.py, for the calcul-serveur flows.
 password=mot-de-passe-de-test # The local test account of server/scripts/dev.sh.
 out=${OUT:-build/maestro}
 foods=${FOODS_PATH:-$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")/server/build/foods.db}
@@ -37,8 +38,10 @@ if [ -z "$device" ]; then
 fi
 
 server_pid=
+vigie_pid=
 finish() {
     [ -z "$server_pid" ] || kill "$server_pid" 2>/dev/null || true
+    [ -z "$vigie_pid" ] || kill "$vigie_pid" 2>/dev/null || true
     [ -n "${KEEP:-}" ] || xcrun simctl shutdown "$device" 2>/dev/null || true
 }
 trap finish EXIT
@@ -54,6 +57,9 @@ unset OPENROUTER_API_KEY || true
     exec $python uvicorn app.main:create_app --factory --no-access-log --host 127.0.0.1 --port $port
 ) >"$out/server.log" 2>&1 &
 server_pid=$!
+# Made-up day scores, as Vigie would compute them.
+/usr/bin/python3 maestro/vigie_stub.py "$vigie_port" >"$out/vigie.log" 2>&1 &
+vigie_pid=$!
 
 xcrun simctl bootstatus "$device" -b >/dev/null
 if [ -z "${NO_BUILD:-}" ]; then
@@ -87,7 +93,9 @@ for flow in maestro/flows/*.yaml; do
     data="$container/Library/Application Support/Noop"
     rm -rf "$data"
     /usr/bin/python3 maestro/seed.py "$data" "http://localhost:$port"
-    if ! maestro --device "$device" test -e PASSWORD="$password" --test-output-dir "$out/$name" "$flow" \
+    # A day the iPhone computes itself, from made-up strap heart rate.
+    case "$name" in *hors-ligne*) /usr/bin/python3 maestro/seed_strap.py "$data" ;; esac
+    if ! maestro --device "$device" test -e PASSWORD="$password" -e VIGIE_URL="http://127.0.0.1:$vigie_port" --test-output-dir "$out/$name" "$flow" \
         >"$out/$name.log" 2>&1; then
         echo "FAILED  $name: $(grep -m1 -E 'FAILED|rror' "$out/$name.log")"
         failed="$failed $name"

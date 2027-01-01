@@ -46,7 +46,7 @@ struct LanguageSettingsView: View {
             }
             SettingsNote("Le coach répond dans la langue de ton message.")
             if selection != LanguagePreference.atLaunch {
-                SettingsNote("Ferme puis rouvre Noop pour changer de langue.")
+                SettingsNote("Ferme puis rouvre Vigie pour changer de langue.")
             }
         }
     }

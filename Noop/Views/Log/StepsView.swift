@@ -248,7 +248,7 @@ private struct StepsActivationCard: View {
     var body: some View {
         StepsNoticeCard(
             title: "Compte tes pas",
-            message: "Noop peut lire les pas comptés par ton iPhone. iOS te demandera ton accord."
+            message: "Vigie peut lire les pas comptés par ton iPhone. iOS te demandera ton accord."
         ) {
             Button(action: activate) {
                 Text("Activer les pas")
@@ -265,7 +265,7 @@ private struct StepsDeniedCard: View {
     var body: some View {
         StepsNoticeCard(
             title: "Accès aux pas refusé",
-            message: "Pour l'autoriser, ouvre les réglages d'iOS, puis Noop, et active « Mouvement et forme »."
+            message: "Pour l'autoriser, ouvre les réglages d'iOS, puis Vigie, et active « Mouvement et forme »."
         ) {
             Button {
                 if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }

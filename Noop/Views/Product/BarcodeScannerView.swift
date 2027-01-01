@@ -124,7 +124,7 @@ struct BarcodeScannerView: View {
         case .checking, .ready:
             EmptyView()
         case .refused:
-            note("Noop n'a pas accès à l'appareil photo. Autorise-le dans les réglages de l'iPhone, ou saisis le code.")
+            note("Vigie n'a pas accès à l'appareil photo. Autorise-le dans les réglages de l'iPhone, ou saisis le code.")
             SettingsButton(title: "Ouvrir les réglages") {
                 if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
             }

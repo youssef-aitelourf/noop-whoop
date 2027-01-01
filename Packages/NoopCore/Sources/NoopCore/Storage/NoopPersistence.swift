@@ -141,6 +141,24 @@ public enum StoredFile<Value: Sendable>: Sendable {
         }
     }
 
+    /// The file and the copies kept when it was corrupt.
+    public static func remove(at url: URL) {
+        let manager = FileManager.default
+        try? manager.removeItem(at: url)
+        for name in corruptCopies(of: url) {
+            try? manager.removeItem(at: url.deletingLastPathComponent().appendingPathComponent(name))
+        }
+    }
+
+    /// Oldest first.
+    private static func corruptCopies(of url: URL) -> [String] {
+        let prefix = url.deletingPathExtension().lastPathComponent + ".corrupt-"
+        let folder = url.deletingLastPathComponent()
+        return ((try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? [])
+            .filter { $0.hasPrefix(prefix) }
+            .sorted()
+    }
+
     /// The 3 newest copies are enough to recover from, and cannot fill the iPhone.
     private static func keepCorruptCopy(of url: URL) {
         let manager = FileManager.default
@@ -148,10 +166,7 @@ public enum StoredFile<Value: Sendable>: Sendable {
         let prefix = url.deletingPathExtension().lastPathComponent + ".corrupt-"
         let copy = folder.appendingPathComponent("\(prefix)\(Int(Date().timeIntervalSince1970)).json")
         try? manager.copyItem(at: url, to: copy)
-        let copies = ((try? manager.contentsOfDirectory(atPath: folder.path)) ?? [])
-            .filter { $0.hasPrefix(prefix) }
-            .sorted()
-        for name in copies.dropLast(3) {
+        for name in corruptCopies(of: url).dropLast(3) {
             try? manager.removeItem(at: folder.appendingPathComponent(name))
         }
     }

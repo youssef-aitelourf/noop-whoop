@@ -10,7 +10,7 @@ struct VitalsWidget: Widget {
                 .containerBackground(for: .widget) { Color(red: 0.08, green: 0.09, blue: 0.12) }
                 .widgetURL(URL(string: "noop://home"))
         }
-        .configurationDisplayName("Noop")
+        .configurationDisplayName("Vigie")
         .description("Recovery, Strain et Sommeil du jour.")
         .supportedFamilies([.systemSmall, .systemMedium, .accessoryCircular, .accessoryRectangular])
     }
@@ -145,7 +145,7 @@ struct VitalsWidgetView: View {
                 ? "mis à jour \(time)" : "mis à jour \(snapshot.updatedAt.formatted(.dateTime.weekday(.wide))) \(time)"
             Text(verbatim: text).foregroundStyle(isStale ? Ink.stale : Ink.muted)
         } else {
-            Text(verbatim: "ouvre Noop")
+            Text(verbatim: "ouvre Vigie")
         }
     }
 

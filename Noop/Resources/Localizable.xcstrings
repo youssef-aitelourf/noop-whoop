@@ -811,12 +811,12 @@
         }
       }
     },
-    "2. Colle dans son champ « Redirect URI » cette adresse, qui permet à WHOOP de te renvoyer vers Noop." : {
+    "2. Colle dans son champ « Redirect URI » cette adresse, qui permet à WHOOP de te renvoyer vers Vigie." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "2. Paste this address into its “Redirect URI” field, so that WHOOP can send you back to Noop."
+            "value" : "2. Paste this address into its “Redirect URI” field, so that WHOOP can send you back to Vigie."
           }
         }
       }
@@ -927,6 +927,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Strap battery %lld percent"
+          }
+        }
+      }
+    },
+    "Calcul hors ligne" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Computed offline"
+          }
+        }
+      }
+    },
+    "Calculé le %@ à %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Computed on %1$@ at %2$@"
+          }
+        }
+      }
+    },
+    "Calculé à %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Computed at %@"
           }
         }
       }
@@ -1111,12 +1141,12 @@
         }
       }
     },
-    "Connecte ton compte Noop pour que ces données partent sur ton serveur." : {
+    "Connecte ton compte Vigie pour que ces données partent sur ton serveur." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Connect your Noop account to send this data to your server."
+            "value" : "Connect your Vigie account to send this data to your server."
           }
         }
       }
@@ -1391,22 +1421,22 @@
         }
       }
     },
-    "Le signal optique et le mouvement, environ 100 fois par seconde. Il n'existe qu'en direct : garde l'iPhone près de toi et ne ferme pas Noop. Il use plus la batterie du bracelet et prend environ 330 Mo par jour." : {
+    "Le signal optique et le mouvement, environ 100 fois par seconde. Il n'existe qu'en direct : garde l'iPhone près de toi et ne ferme pas Vigie. Il use plus la batterie du bracelet et prend environ 330 Mo par jour." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The optical signal and the movement, about 100 times a second. It only exists live: keep the iPhone near you and do not close Noop. It uses more of the strap's battery and takes about 330 MB a day."
+            "value" : "The optical signal and the movement, about 100 times a second. It only exists live: keep the iPhone near you and do not close Vigie. It uses more of the strap's battery and takes about 330 MB a day."
           }
         }
       }
     },
-    "Les objectifs de calories et de macros sont gardés dans ton compte Noop." : {
+    "Les objectifs de calories et de macros sont gardés dans ton compte Vigie." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Calorie and macro goals are kept in your Noop account."
+            "value" : "Calorie and macro goals are kept in your Vigie account."
           }
         }
       }
@@ -1471,12 +1501,12 @@
         }
       }
     },
-    "Noop garde tout ce que ton bracelet envoie, sans rien trier, puis le copie sur ton serveur." : {
+    "Vigie garde tout ce que ton bracelet envoie, sans rien trier, puis le copie sur ton serveur." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Noop keeps everything your strap sends, without sorting it, then copies it to your server."
+            "value" : "Vigie keeps everything your strap sends, without sorting it, then copies it to your server."
           }
         }
       }
@@ -1691,12 +1721,12 @@
         }
       }
     },
-    "Rien n'a été envoyé à ton serveur depuis 24 heures. Ouvre Noop près de ton bracelet." : {
+    "Rien n'a été envoyé à ton serveur depuis 24 heures. Ouvre Vigie près de ton bracelet." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nothing has been sent to your server for 24 hours. Open Noop near your strap."
+            "value" : "Nothing has been sent to your server for 24 hours. Open Vigie near your strap."
           }
         }
       }
@@ -2151,12 +2181,12 @@
         }
       }
     },
-    "Le compte Noop garde tes repas sur ton serveur, avec une copie des données de cet iPhone. L'accueil et le coach marchent sans compte." : {
+    "Le compte Vigie garde tes repas sur ton serveur, avec une copie des données de cet iPhone. L'accueil et le coach marchent sans compte." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The Noop account keeps your meals on your server, with a copy of this iPhone's data. Home and the coach work without an account."
+            "value" : "The Vigie account keeps your meals on your server, with a copy of this iPhone's data. Home and the coach work without an account."
           }
         }
       }
@@ -2261,12 +2291,12 @@
         }
       }
     },
-    "Noop utilise Apple Santé pour compléter ton poids, tes pas, tes séances, ton sommeil, ton cœur et ta respiration, jusqu'à deux ans en arrière, et pour y enregistrer tes repas. Ton poids, tes pas et tes séances sont aussi copiés sur ton serveur Noop si tu y es connecté." : {
+    "Vigie utilise Apple Santé pour compléter ton poids, tes pas, tes séances, ton sommeil, ton cœur et ta respiration, jusqu'à deux ans en arrière, et pour y enregistrer tes repas. Ton poids, tes pas et tes séances sont aussi copiés sur ton serveur Vigie si tu y es connecté." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Noop uses Apple Health to fill in your weight, steps, workouts, sleep, heart and breathing up to two years back, and to save your meals there. Your weight, steps and workouts are also copied to your Noop server if you are signed in to it."
+            "value" : "Vigie uses Apple Health to fill in your weight, steps, workouts, sleep, heart and breathing up to two years back, and to save your meals there. Your weight, steps and workouts are also copied to your Vigie server if you are signed in to it."
           }
         }
       }
@@ -2591,12 +2621,12 @@
         }
       }
     },
-    "Accès à Apple Santé refusé. Vérifie les autorisations dans Réglages iOS → Santé → Accès aux données et appareils → Noop." : {
+    "Accès à Apple Santé refusé. Vérifie les autorisations dans Réglages iOS → Santé → Accès aux données et appareils → Vigie." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Apple Health access was denied. Check permissions in iOS Settings → Health → Data Access & Devices → Noop."
+            "value" : "Apple Health access was denied. Check permissions in iOS Settings → Health → Data Access & Devices → Vigie."
           }
         }
       }
@@ -3861,12 +3891,12 @@
         }
       }
     },
-    "Compte Noop" : {
+    "Compte Vigie" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Noop account"
+            "value" : "Vigie account"
           }
         }
       }
@@ -3911,32 +3941,32 @@
         }
       }
     },
-    "Connecte-toi à ton compte Noop dans les réglages pour chercher un aliment." : {
+    "Connecte-toi à ton compte Vigie dans les réglages pour chercher un aliment." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sign in to your Noop account in Settings to search for a food."
+            "value" : "Sign in to your Vigie account in Settings to search for a food."
           }
         }
       }
     },
-    "Connecte-toi à ton compte Noop dans les réglages." : {
+    "Connecte-toi à ton compte Vigie dans les réglages." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sign in to your Noop account in Settings."
+            "value" : "Sign in to your Vigie account in Settings."
           }
         }
       }
     },
-    "Connecte-toi à ton compte Noop." : {
+    "Connecte-toi à ton compte Vigie." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sign in to your Noop account."
+            "value" : "Sign in to your Vigie account."
           }
         }
       }
@@ -4061,12 +4091,12 @@
         }
       }
     },
-    "Copie enregistrée dans Fichiers > Sur mon iPhone > Noop." : {
+    "Copie enregistrée dans Fichiers > Sur mon iPhone > Vigie." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Copy saved to Files > On My iPhone > Noop."
+            "value" : "Copy saved to Files > On My iPhone > Vigie."
           }
         }
       }
@@ -4911,12 +4941,12 @@
         }
       }
     },
-    "Ferme puis rouvre Noop pour changer de langue." : {
+    "Ferme puis rouvre Vigie pour changer de langue." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Close Noop and open it again to change the language."
+            "value" : "Close Vigie and open it again to change the language."
           }
         }
       }
@@ -5141,12 +5171,12 @@
         }
       }
     },
-    "Il manque ton profil : âge, taille et sexe. Il est enregistré dans ton compte Noop." : {
+    "Il manque ton profil : âge, taille et sexe. Il est enregistré dans ton compte Vigie." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your profile is missing: age, height and sex. It is saved in your Noop account."
+            "value" : "Your profile is missing: age, height and sex. It is saved in your Vigie account."
           }
         }
       }
@@ -5691,12 +5721,12 @@
         }
       }
     },
-    "L'autorisation Apple Santé a été retirée à l'installation de Noop. Active HealthKit pour Noop depuis ton Mac (scripts/enable-healthkit.sh), puis mets l'app à jour dans SideStore." : {
+    "L'autorisation Apple Santé a été retirée à l'installation de Vigie. Active HealthKit pour Vigie depuis ton Mac (scripts/enable-healthkit.sh), puis mets l'app à jour dans SideStore." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The Apple Health permission was removed when Noop was installed. Turn HealthKit on for Noop from your Mac (scripts/enable-healthkit.sh), then update the app in SideStore."
+            "value" : "The Apple Health permission was removed when Vigie was installed. Turn HealthKit on for Vigie from your Mac (scripts/enable-healthkit.sh), then update the app in SideStore."
           }
         }
       }
@@ -6251,42 +6281,42 @@
         }
       }
     },
-    "Noop n'a pas accès à l'appareil photo. Autorise-le dans les réglages de l'iPhone, ou saisis le code." : {
+    "Vigie n'a pas accès à l'appareil photo. Autorise-le dans les réglages de l'iPhone, ou saisis le code." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Noop cannot use the camera. Allow it in the iPhone settings, or type the code."
+            "value" : "Vigie cannot use the camera. Allow it in the iPhone settings, or type the code."
           }
         }
       }
     },
-    "Noop n'a pas accès à l'appareil photo. Autorise-le dans les réglages, ou choisis une photo." : {
+    "Vigie n'a pas accès à l'appareil photo. Autorise-le dans les réglages, ou choisis une photo." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Noop cannot use the camera. Allow it in Settings, or choose a photo."
+            "value" : "Vigie cannot use the camera. Allow it in Settings, or choose a photo."
           }
         }
       }
     },
-    "Noop peut lire les pas comptés par ton iPhone, pour les afficher et estimer ta dépense. iOS va te demander ton accord." : {
+    "Vigie peut lire les pas comptés par ton iPhone, pour les afficher et estimer ta dépense. iOS va te demander ton accord." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Noop can read the steps counted by your iPhone, to show them and estimate what you burn. iOS will ask for your permission."
+            "value" : "Vigie can read the steps counted by your iPhone, to show them and estimate what you burn. iOS will ask for your permission."
           }
         }
       }
     },
-    "Noop peut lire les pas comptés par ton iPhone. iOS te demandera ton accord." : {
+    "Vigie peut lire les pas comptés par ton iPhone. iOS te demandera ton accord." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Noop can read the steps counted by your iPhone. iOS will ask for your permission."
+            "value" : "Vigie can read the steps counted by your iPhone. iOS will ask for your permission."
           }
         }
       }
@@ -6901,12 +6931,12 @@
         }
       }
     },
-    "Pour l'autoriser, ouvre les réglages d'iOS, puis Noop, et active « Mouvement et forme »." : {
+    "Pour l'autoriser, ouvre les réglages d'iOS, puis Vigie, et active « Mouvement et forme »." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "To allow it, open the iOS settings, then Noop, and turn on “Motion & Fitness”."
+            "value" : "To allow it, open the iOS settings, then Vigie, and turn on “Motion & Fitness”."
           }
         }
       }
@@ -7778,12 +7808,12 @@
         }
       }
     },
-    "SideStore installe Noop sur ton iPhone. Ajoute-lui cette adresse comme source pour installer les nouvelles versions." : {
+    "SideStore installe Vigie sur ton iPhone. Ajoute-lui cette adresse comme source pour installer les nouvelles versions." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "SideStore installs Noop on your iPhone. Add this address to it as a source to install new versions."
+            "value" : "SideStore installs Vigie on your iPhone. Add this address to it as a source to install new versions."
           }
         }
       }
@@ -8178,22 +8208,22 @@
         }
       }
     },
-    "Ta session est terminée. Saisis ton mot de passe dans Compte Noop." : {
+    "Ta session est terminée. Saisis ton mot de passe dans Compte Vigie." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your session has ended. Enter your password in Noop account."
+            "value" : "Your session has ended. Enter your password in Vigie account."
           }
         }
       }
     },
-    "Ta session est terminée. Saisis ton mot de passe dans la page Compte Noop." : {
+    "Ta session est terminée. Saisis ton mot de passe dans la page Compte Vigie." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your session has ended. Type your password on the Noop account page."
+            "value" : "Your session has ended. Type your password on the Vigie account page."
           }
         }
       }
@@ -8768,12 +8798,12 @@
         }
       }
     },
-    "Vérifie que le Bluetooth est activé et autorisé pour Noop." : {
+    "Vérifie que le Bluetooth est activé et autorisé pour Vigie." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Check that Bluetooth is on and allowed for Noop."
+            "value" : "Check that Bluetooth is on and allowed for Vigie."
           }
         }
       }
@@ -9498,12 +9528,12 @@
         }
       }
     },
-    "Ouvre la page de Noop dans Réglages. Reviens ensuite en arrière, puis ouvre Accessibilité." : {
+    "Ouvre la page de Vigie dans Réglages. Reviens ensuite en arrière, puis ouvre Accessibilité." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Opens Noop's page in Settings. Then go back and open Accessibility."
+            "value" : "Opens Vigie's page in Settings. Then go back and open Accessibility."
           }
         }
       }
@@ -10618,12 +10648,12 @@
         }
       }
     },
-    "Calculé par Noop avec ton poids, la durée et l'intensité habituelle du sport." : {
+    "Calculé par Vigie avec ton poids, la durée et l'intensité habituelle du sport." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Calculated by Noop from your weight, the duration and the sport's usual intensity."
+            "value" : "Calculated by Vigie from your weight, the duration and the sport's usual intensity."
           }
         }
       }
@@ -10748,22 +10778,22 @@
         }
       }
     },
-    "Des données de Noop étaient illisibles sur cet iPhone. Une copie a été gardée." : {
+    "Des données de Vigie étaient illisibles sur cet iPhone. Une copie a été gardée." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Some Noop data on this iPhone couldn't be read. A copy was kept."
+            "value" : "Some Vigie data on this iPhone couldn't be read. A copy was kept."
           }
         }
       }
     },
-    "Apple Santé n'a pas pris ta dernière modification. Elle reste dans Noop." : {
+    "Apple Santé n'a pas pris ta dernière modification. Elle reste dans Vigie." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Apple Health didn't take your last change. It stays in Noop."
+            "value" : "Apple Health didn't take your last change. It stays in Vigie."
           }
         }
       }
@@ -11288,12 +11318,12 @@
         }
       }
     },
-    "Noop compare ce que tu manges à l'évolution de ton poids pour trouver ce que tu dépenses vraiment." : {
+    "Vigie compare ce que tu manges à l'évolution de ton poids pour trouver ce que tu dépenses vraiment." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Noop compares what you eat with how your weight changes to find what you really burn."
+            "value" : "Vigie compares what you eat with how your weight changes to find what you really burn."
           }
         }
       }
@@ -11318,12 +11348,12 @@
         }
       }
     },
-    "Le calibrage a besoin de tes repas, gardés sur ton compte Noop." : {
+    "Le calibrage a besoin de tes repas, gardés sur ton compte Vigie." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Calibration needs your meals, kept on your Noop account."
+            "value" : "Calibration needs your meals, kept on your Vigie account."
           }
         }
       }
@@ -11388,12 +11418,12 @@
         }
       }
     },
-    "Calcul de Noop" : {
+    "Calcul de Vigie" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Noop's calculation"
+            "value" : "Vigie's calculation"
           }
         }
       }

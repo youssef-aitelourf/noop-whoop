@@ -52,7 +52,7 @@ struct GoalsSettingsView: View {
 
             if isConnected {
                 if appState.nutrition.needsPassword {
-                    SettingsNote("Ta session est terminée. Saisis ton mot de passe dans la page Compte Noop.")
+                    SettingsNote("Ta session est terminée. Saisis ton mot de passe dans la page Compte Vigie.")
                 }
                 MacroGoalEditor(targets: $targets)
                 SettingsNote("Le changement compte à partir d'aujourd'hui. Les jours passés gardent leur objectif.")
@@ -60,8 +60,8 @@ struct GoalsSettingsView: View {
                     FormMessage(text: String(localized: "Choisis au moins quelques grammes."))
                 }
             } else {
-                SettingsNote("Les objectifs de calories et de macros sont gardés dans ton compte Noop.")
-                SettingsGroup("Compte Noop") {
+                SettingsNote("Les objectifs de calories et de macros sont gardés dans ton compte Vigie.")
+                SettingsGroup("Compte Vigie") {
                     NavigationLink {
                         NoopAccountSettingsView()
                     } label: {

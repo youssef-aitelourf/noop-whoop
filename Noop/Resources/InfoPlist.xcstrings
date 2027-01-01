@@ -7,13 +7,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Noop connects to your WHOOP 4.0 strap to get your readings."
+            "value" : "Vigie connects to your WHOOP 4.0 strap to get your readings."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Noop se connecte à ton bracelet WHOOP 4.0 pour récupérer tes mesures."
+            "value" : "Vigie se connecte à ton bracelet WHOOP 4.0 pour récupérer tes mesures."
           }
         }
       }
@@ -24,13 +24,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Noop uses the camera to read a barcode or a nutrition label."
+            "value" : "Vigie uses the camera to read a barcode or a nutrition label."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Noop utilise l'appareil photo pour lire un code-barres ou une étiquette nutritionnelle."
+            "value" : "Vigie utilise l'appareil photo pour lire un code-barres ou une étiquette nutritionnelle."
           }
         }
       }
@@ -41,13 +41,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Noop reads your weight, steps, workouts, sleep, heart, breathing and wrist temperature from Apple Health to complete your measures, calories burned and the coach's advice."
+            "value" : "Vigie reads your weight, steps, workouts, sleep, heart, breathing and wrist temperature from Apple Health to complete your measures, calories burned and the coach's advice."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Noop lit depuis Apple Santé ton poids, tes pas, tes séances, ton sommeil, ton cœur, ta respiration et ta température au poignet, pour compléter tes mesures, tes dépenses et les conseils du coach."
+            "value" : "Vigie lit depuis Apple Santé ton poids, tes pas, tes séances, ton sommeil, ton cœur, ta respiration et ta température au poignet, pour compléter tes mesures, tes dépenses et les conseils du coach."
           }
         }
       }
@@ -58,13 +58,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Noop saves your weight and meals (calories and macros) to Apple Health."
+            "value" : "Vigie saves your weight and meals (calories and macros) to Apple Health."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Noop enregistre ton poids et tes repas (calories et macros) dans Apple Santé."
+            "value" : "Vigie enregistre ton poids et tes repas (calories et macros) dans Apple Santé."
           }
         }
       }
@@ -75,13 +75,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Noop uses the microphone when you dictate what you ate or a question for the coach."
+            "value" : "Vigie uses the microphone when you dictate what you ate or a question for the coach."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Noop utilise le micro quand tu dictes ce que tu as mangé ou une question au coach."
+            "value" : "Vigie utilise le micro quand tu dictes ce que tu as mangé ou une question au coach."
           }
         }
       }
@@ -92,13 +92,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Noop reads the steps counted by your iPhone to show them in Noop."
+            "value" : "Vigie reads the steps counted by your iPhone to show them in Vigie."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Noop lit les pas comptés par ton iPhone pour les afficher dans Noop."
+            "value" : "Vigie lit les pas comptés par ton iPhone pour les afficher dans Vigie."
           }
         }
       }
@@ -109,13 +109,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Noop turns your voice into text to log your meal or ask the coach a question."
+            "value" : "Vigie turns your voice into text to log your meal or ask the coach a question."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Noop transforme ta voix en texte pour noter ton repas ou poser une question au coach."
+            "value" : "Vigie transforme ta voix en texte pour noter ton repas ou poser une question au coach."
           }
         }
       }

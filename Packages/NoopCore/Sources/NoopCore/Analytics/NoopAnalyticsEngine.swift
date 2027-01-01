@@ -33,14 +33,29 @@ public enum NoopAnalyticsEngine {
         journal: [String: JournalEntry],
         scenario: SyntheticScenario
     ) -> DashboardSnapshot {
-        let days = buildDaySummaries(dataset: dataset, journal: journal)
+        buildSnapshot(
+            days: buildDaySummaries(dataset: dataset, journal: journal),
+            dataset: dataset, journal: journal, scenario: scenario
+        )
+    }
+
+    /// The same from days computed elsewhere (Vigie): baselines, health monitor and habits are computed on
+    /// these days exactly as on the iPhone's own. `dataset` gives the profile and the body; `mode` replaces its
+    /// source when the days do not come from it.
+    public static func buildSnapshot(
+        days: [DaySummary],
+        dataset: WhoopDataset,
+        journal: [String: JournalEntry],
+        scenario: SyntheticScenario,
+        mode: DataMode? = nil
+    ) -> DashboardSnapshot {
         let latestDay = days.last ?? emptyDay(date: LocalDay.today, journal: journal)
         let baselines = computeBaselines(days: days)
         let healthMonitor = computeHealthMonitor(days: days, latestDay: latestDay, baselines: baselines)
         let habitImpacts = computeHabitImpacts(days: days, journal: journal)
 
         return DashboardSnapshot(
-            mode: dataset.source,
+            mode: mode ?? dataset.source,
             scenario: dataset.scenario ?? scenario,
             profile: dataset.profile,
             bodyMeasurement: dataset.bodyMeasurement,

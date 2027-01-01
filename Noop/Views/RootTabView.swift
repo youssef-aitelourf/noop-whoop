@@ -79,8 +79,12 @@ struct RootTabView: View {
         .onChange(of: appState.nutrition.account) { old, new in
             if old != new { appState.handleAccountChange() }
             appState.syncCoachHistory()
+            appState.serverDaysAccountChanged()
         }
-        .onChange(of: appState.nutrition.needsPassword) { appState.syncCoachHistory() }
+        .onChange(of: appState.nutrition.needsPassword) {
+            appState.syncCoachHistory()
+            appState.serverDaysAccountChanged()
+        }
         // Again each time something happens: a meal, a session, the step goal.
         .task(id: [scenePhase == .active ? "active" : ""] + appState.checkInKey) {
             guard scenePhase == .active else { return }

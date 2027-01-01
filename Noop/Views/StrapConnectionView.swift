@@ -165,7 +165,7 @@ struct StrapConnectionCard: View {
                 if status.pairingRefused { pairingRefusedNote }
                 scanControls
                 if status.state == .bluetoothUnavailable {
-                    Text("Vérifie que le Bluetooth est activé et autorisé pour Noop.")
+                    Text("Vérifie que le Bluetooth est activé et autorisé pour Vigie.")
                         .font(.footnote)
                         .foregroundStyle(NoopTheme.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -313,7 +313,7 @@ struct StrapConnectionCard: View {
             .disabled(raw.isSending || !connected)
 
             if !connected {
-                Text("Connecte ton compte Noop dans Réglages pour envoyer vers le serveur.")
+                Text("Connecte ton compte Vigie dans Réglages pour envoyer vers le serveur.")
                     .font(.caption)
                     .foregroundStyle(NoopTheme.textSecondary)
             } else if let sentAt = raw.lastSentAt {

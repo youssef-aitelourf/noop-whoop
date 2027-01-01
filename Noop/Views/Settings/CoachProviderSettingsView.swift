@@ -45,7 +45,7 @@ struct CoachProviderSettingsView: View {
                 ? "Le coach utilise ta clé : ton serveur ne reçoit pas tes messages."
                 : "La clé d'IA reste sur ton serveur. Tes mesures passent par lui jusqu'au modèle d'IA.")
             if appState.nutrition.needsPassword {
-                SettingsNote("Ta session est terminée. Saisis ton mot de passe dans Compte Noop.")
+                SettingsNote("Ta session est terminée. Saisis ton mot de passe dans Compte Vigie.")
             } else if let server = appState.coachServer {
                 modelList(server)
             } else if loadError == nil {

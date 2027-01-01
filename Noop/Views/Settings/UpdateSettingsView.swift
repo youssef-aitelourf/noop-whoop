@@ -6,7 +6,7 @@ struct UpdateSettingsView: View {
 
     var body: some View {
         SettingsPage("Mise à jour SideStore") {
-            SettingsNote("SideStore installe Noop sur ton iPhone. Ajoute-lui cette adresse comme source pour installer les nouvelles versions.")
+            SettingsNote("SideStore installe Vigie sur ton iPhone. Ajoute-lui cette adresse comme source pour installer les nouvelles versions.")
             CopyableValue(value: Self.sourceURL)
         }
     }

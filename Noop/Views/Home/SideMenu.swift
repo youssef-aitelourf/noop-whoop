@@ -120,7 +120,7 @@ private struct SideMenuPanel: View {
     private var header: some View {
         HStack(alignment: .top, spacing: NoopTheme.Space.s) {
             VStack(alignment: .leading, spacing: NoopTheme.Space.xxs) {
-                Text(verbatim: "Noop")
+                Text(verbatim: "Vigie")
                     .font(.title2.weight(.bold))
                     .foregroundStyle(NoopTheme.textPrimary)
                     .accessibilityAddTraits(.isHeader)

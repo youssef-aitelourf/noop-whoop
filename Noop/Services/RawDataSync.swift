@@ -25,6 +25,8 @@ final class RawDataSync {
     private(set) var refusedFiles = 0
     private(set) var isSending = false
     private(set) var lastSentAt: Date?
+    /// Last strap-lane file confirmed for this account: the only lane Vigie computes the days from.
+    var lastStrapSentAt: Date? { strapMark.date(for: nutrition.account.map(Self.ownerKey)) }
     private(set) var lastReceivedAt: Date?
     private(set) var lastHeavyAt: Date?
     private(set) var lastError: String?
@@ -48,7 +50,10 @@ final class RawDataSync {
 
     @ObservationIgnored let journal: RawJournal
     @ObservationIgnored var onFullSignalChanged: () -> Void = {}
+    /// At least one strap file reached the server: Vigie computes the days again.
+    @ObservationIgnored var onStrapSent: () -> Void = {}
     @ObservationIgnored private let nutrition: NutritionStore
+    @ObservationIgnored private let strapMark = StrapUploadMark()
     @ObservationIgnored private let folder: URL
     @ObservationIgnored private let monitor = NWPathMonitor()
     @ObservationIgnored private var hasNetwork = true
@@ -116,6 +121,11 @@ final class RawDataSync {
 
     // MARK: Sending
 
+    /// Signed out, or another account: its last strap upload no longer judges anyone's days.
+    func forgetStrapUpload() {
+        strapMark.forget()
+    }
+
     func sendNow() async {
         journal.closeFiles(all: true)
         await tick()
@@ -146,8 +156,10 @@ final class RawDataSync {
         // While the account's file cannot be read, whose data this is stays unknown.
         guard !nutrition.isUnreadable, journal.setOwner(nutrition.account.map(Self.ownerKey)) else { return }
         await copyAppDataIfDue()
+        let strapSentBefore = lastStrapSentAt
         await send()
         refresh()
+        if lastStrapSentAt != strapSentBefore { onStrapSent() }
     }
 
     private func send() async {
@@ -164,7 +176,7 @@ final class RawDataSync {
             do {
                 try await nutrition.call { try await $0.sendRaw(file, content: content) }
                 journal.markSent(file)
-                confirmed()
+                confirmed(file.lane, for: account)
             } catch NoopServerError.refused(let status, let message) where status == 413 || status == 422 {
                 journal.markRefused(file)
                 lastError = message
@@ -181,10 +193,12 @@ final class RawDataSync {
         }
     }
 
-    private func confirmed() {
+    private func confirmed(_ lane: RawLane, for account: NutritionStore.Account) {
         lastError = nil
-        lastSentAt = Date()
-        UserDefaults.standard.set(lastSentAt, forKey: Keys.lastSent)
+        let now = Date()
+        lastSentAt = now
+        UserDefaults.standard.set(now, forKey: Keys.lastSent)
+        if lane == .strap { strapMark.record(now, for: Self.ownerKey(account)) }
         if Date().timeIntervalSince(lastReminderAt) > 600 { armReminder() }
     }
 
@@ -270,7 +284,7 @@ final class RawDataSync {
         lastReminderAt = Date()
         let content = UNMutableNotificationContent()
         content.title = String(localized: "Données du bracelet")
-        content.body = String(localized: "Rien n'a été envoyé à ton serveur depuis 24 heures. Ouvre Noop près de ton bracelet.")
+        content.body = String(localized: "Rien n'a été envoyé à ton serveur depuis 24 heures. Ouvre Vigie près de ton bracelet.")
         content.sound = .default
         let trigger = UNTimeIntervalNotificationTrigger(timeInterval: Self.silence, repeats: false)
         let request = UNNotificationRequest(identifier: Keys.reminder, content: content, trigger: trigger)

@@ -38,7 +38,7 @@ struct ProductEditorView: View {
 
     private var accountMessage: String? {
         if !appState.nutrition.isConnected {
-            return String(localized: "Connecte-toi à ton compte Noop dans les réglages.")
+            return String(localized: "Connecte-toi à ton compte Vigie dans les réglages.")
         }
         if appState.nutrition.needsPassword {
             return String(localized: "Ta session est terminée. Saisis ton mot de passe dans les réglages.")
