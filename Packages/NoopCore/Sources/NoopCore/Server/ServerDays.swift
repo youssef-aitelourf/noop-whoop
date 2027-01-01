@@ -87,7 +87,9 @@ public enum ServerDays {
               let computedAt = server.computedAt,
               lastUploadAt.map({ computedAt >= $0.addingTimeInterval(-clockTolerance) }) ?? true,
               // A day the iPhone has and Vigie has not computed yet is never hidden.
-              local.allSatisfy({ $0.date <= last })
+              local.allSatisfy({ $0.date <= last }),
+              // Without any strap file Vigie answers today's empty day only: that is not a computation.
+              serverDays.contains(where: \.hasMeasurement)
         else { return (local, .offline) }
         var journals: [String: JournalEntry] = [:]
         for day in local {
@@ -97,9 +99,24 @@ public enum ServerDays {
         let computed = serverDays.map { $0.replacingJournal(journals[$0.date]) }
         return ((older + computed).sorted { $0.date < $1.date }, .server(computedAt: computedAt))
     }
+
+    /// Whether the days kept for an account leave the iPhone, once the account has changed: signed out, another
+    /// account, or a kept file that could not be understood. Never while the account itself cannot be read.
+    public static func forgetsKept<Account: Equatable>(
+        kept: Account?, current: Account?, wasCorrupt: Bool, accountUnreadable: Bool
+    ) -> Bool {
+        guard !accountUnreadable else { return false }
+        guard let current, !wasCorrupt else { return true }
+        return kept.map { $0 != current } ?? false
+    }
 }
 
 private extension DaySummary {
+    /// Anything the strap measured that day.
+    var hasMeasurement: Bool {
+        cycle != nil || recovery != nil || sleep != nil || !naps.isEmpty || !workouts.isEmpty
+    }
+
     func replacingJournal(_ journal: JournalEntry?) -> DaySummary {
         DaySummary(
             date: date, cycleId: cycleId, recovery: recovery, cycle: cycle, sleep: sleep, naps: naps,

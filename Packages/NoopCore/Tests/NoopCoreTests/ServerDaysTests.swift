@@ -243,6 +243,102 @@ final class ServerDaysTests: XCTestCase {
         XCTAssertEqual(chosen.days.map(\.date), ["2026-03-25", "2026-03-26", "2026-03-27", "2026-03-29", "2026-03-30"])
     }
 
+    /// What Vigie answers when Socle has no strap file (`vigie-core` `days::summaries`): today's empty day only.
+    private var placeholder: ServerDaysResponse {
+        server([NoopAnalyticsEngine.emptyDay(date: "2026-03-31")])
+    }
+
+    func testPlaceholderDayWithoutStrapDataIsOffline() {
+        let chosen = ServerDays.choose(server: placeholder, local: [], lastUploadAt: nil)
+        XCTAssertEqual(chosen.origin, .offline)
+        XCTAssertEqual(chosen.days, [])
+    }
+
+    /// Signed in before the first upload: today's figures computed by the iPhone stay.
+    func testPlaceholderDayKeepsLocalToday() {
+        let chosen = ServerDays.choose(server: placeholder, local: Self.fixtureDays, lastUploadAt: nil)
+        XCTAssertEqual(chosen.origin, .offline)
+        XCTAssertEqual(chosen.days, Self.fixtureDays)
+    }
+
+    /// The exact shape Rust writes for it (`empty_day`), as Vigie forwards it.
+    func testPlaceholderAsVigieWritesItIsOffline() throws {
+        let day = #"[{"date":"2026-03-31","cycleId":0,"recovery":null,"cycle":null,"sleep":null,"naps":[],"workouts":[],"journal":null,"recoveryZone":"yellow","strainTarget":{"min":0.0,"max":0.0,"labelFr":""},"sleepDurationMilli":0,"sleepNeededMilli":0,"sleepDebtMilli":0,"caloriesBurned":0}]"#
+        let answer = try ServerDaysResponse.decode(Self.response(days: day))
+        XCTAssertEqual(answer.days?.count, 1)
+        XCTAssertEqual(ServerDays.choose(server: answer, local: [], lastUploadAt: nil).origin, .offline)
+    }
+
+    /// One measured day is enough: the empty days around it are Vigie's too.
+    func testEmptyDaysBesideAMeasuredOneAreUsed() {
+        let days = [NoopAnalyticsEngine.emptyDay(date: "2026-03-30"), Self.fixtureDays[6]]
+        let chosen = ServerDays.choose(server: server(days), local: [], lastUploadAt: nil)
+        XCTAssertEqual(chosen.origin, .server(computedAt: Self.date("2027-01-01T12:00:00Z")))
+        XCTAssertEqual(chosen.days, days)
+    }
+
+    // MARK: Kept file and account
+
+    func testKeptDaysLeaveWithTheirAccount() {
+        // Signed out, or another account.
+        XCTAssertTrue(ServerDays.forgetsKept(kept: "a", current: nil, wasCorrupt: false, accountUnreadable: false))
+        XCTAssertTrue(ServerDays.forgetsKept(kept: "a", current: "b", wasCorrupt: false, accountUnreadable: false))
+        // Same account: kept.
+        XCTAssertFalse(ServerDays.forgetsKept(kept: "a", current: "a", wasCorrupt: false, accountUnreadable: false))
+        // Nothing kept, signed in: nothing to remove.
+        XCTAssertFalse(ServerDays.forgetsKept(kept: String?.none, current: "b", wasCorrupt: false, accountUnreadable: false))
+        // Nothing kept, signed out: whatever is on disk goes.
+        XCTAssertTrue(ServerDays.forgetsKept(kept: String?.none, current: nil, wasCorrupt: false, accountUnreadable: false))
+    }
+
+    /// A file that could not be understood belongs to no known account: it goes at the next change of account.
+    func testCorruptKeptFileLeavesAtAnyAccountChange() {
+        XCTAssertTrue(ServerDays.forgetsKept(kept: String?.none, current: "b", wasCorrupt: true, accountUnreadable: false))
+        XCTAssertTrue(ServerDays.forgetsKept(kept: String?.none, current: nil, wasCorrupt: true, accountUnreadable: false))
+    }
+
+    /// The account's own file cannot be read yet (locked iPhone): nothing is removed.
+    func testNothingLeavesWhileTheAccountIsUnreadable() {
+        XCTAssertFalse(ServerDays.forgetsKept(kept: "a", current: nil, wasCorrupt: false, accountUnreadable: true))
+        XCTAssertFalse(ServerDays.forgetsKept(kept: String?.none, current: nil, wasCorrupt: true, accountUnreadable: true))
+    }
+
+    // MARK: Last strap upload of an account
+
+    private func mark() -> (StrapUploadMark, UserDefaults) {
+        let suite = "noop.tests.strap-mark.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        addTeardownBlock { UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite) }
+        return (StrapUploadMark(defaults: defaults), defaults)
+    }
+
+    func testStrapUploadIsOnlyTheAccountsOwn() {
+        let (mark, _) = mark()
+        let at = Self.date("2027-01-01T14:00:00Z")
+        mark.record(at, for: "a")
+        XCTAssertEqual(mark.date(for: "a"), at)
+        // Another account, or none, never sees it: its fresh days are not judged by it.
+        XCTAssertNil(mark.date(for: "b"))
+        XCTAssertNil(mark.date(for: nil))
+        // Kept across launches.
+        XCTAssertEqual(StrapUploadMark(defaults: mark.defaults).date(for: "a"), at)
+    }
+
+    func testStrapUploadIsForgottenOnSignOut() {
+        let (mark, defaults) = mark()
+        mark.record(Self.date("2027-01-01T14:00:00Z"), for: "a")
+        mark.forget()
+        XCTAssertNil(mark.date(for: "a"))
+        XCTAssertNil(defaults.object(forKey: StrapUploadMark.key))
+    }
+
+    /// Written by the version before, without its account: read as no upload, never as another account's.
+    func testStrapUploadOfTheVersionBeforeIsNotTrusted() {
+        let (mark, defaults) = mark()
+        defaults.set(Self.date("2027-01-01T14:00:00Z"), forKey: StrapUploadMark.key)
+        XCTAssertNil(mark.date(for: "a"))
+    }
+
     func testRangeIsThirtyFiveDaysEndingToday() {
         let range = ServerDays.range(today: "2027-01-01")
         XCTAssertEqual(range.from, "2026-11-28")
