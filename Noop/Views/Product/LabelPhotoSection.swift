@@ -72,7 +72,7 @@ struct LabelPhotoSection: View {
         let status = AVCaptureDevice.authorizationStatus(for: .video)
         if status == .denied || status == .restricted {
             isRefused = true
-            message = String(localized: "Noop n'a pas accès à l'appareil photo. Autorise-le dans les réglages, ou choisis une photo.")
+            message = String(localized: "Vigie n'a pas accès à l'appareil photo. Autorise-le dans les réglages, ou choisis une photo.")
         } else {
             showsCamera = true
         }

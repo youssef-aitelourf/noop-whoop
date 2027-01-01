@@ -5,7 +5,7 @@ struct NoopAccountSettingsView: View {
     @Environment(AppState.self) private var appState
 
     var body: some View {
-        SettingsPage("Compte Noop") {
+        SettingsPage("Compte Vigie") {
             if appState.backup.needsChoice {
                 BackupChoiceCard(confirms: true)
             }
@@ -14,7 +14,7 @@ struct NoopAccountSettingsView: View {
             } else if let account = appState.nutrition.account {
                 NoopConnectedAccount(account: account)
             } else {
-                SettingsNote("Le compte Noop garde tes repas sur ton serveur, avec une copie des données de cet iPhone. L'accueil et le coach marchent sans compte.")
+                SettingsNote("Le compte Vigie garde tes repas sur ton serveur, avec une copie des données de cet iPhone. L'accueil et le coach marchent sans compte.")
                 NoopLoginForm(onConnected: connected)
             }
         }

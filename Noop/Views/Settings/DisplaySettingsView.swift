@@ -235,7 +235,7 @@ struct DisplaySettingsView: View {
                 SettingsRow(title: "Taille du texte, gras, animations", value: "iPhone")
             }
             .buttonStyle(.pressable)
-            Text("Ouvre la page de Noop dans Réglages. Reviens ensuite en arrière, puis ouvre Accessibilité.")
+            Text("Ouvre la page de Vigie dans Réglages. Reviens ensuite en arrière, puis ouvre Accessibilité.")
                 .font(.footnote)
                 .foregroundStyle(NoopTheme.textSecondary)
         }

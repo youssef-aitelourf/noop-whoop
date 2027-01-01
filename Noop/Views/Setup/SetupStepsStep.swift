@@ -7,7 +7,7 @@ struct SetupStepsStep: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: NoopTheme.Space.m) {
-            SettingsNote("Noop peut lire les pas comptés par ton iPhone, pour les afficher et estimer ta dépense. iOS va te demander ton accord.")
+            SettingsNote("Vigie peut lire les pas comptés par ton iPhone, pour les afficher et estimer ta dépense. iOS va te demander ton accord.")
             if let errorText {
                 FormMessage(text: errorText)
             }

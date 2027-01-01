@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Turns HealthKit on for the App ID that SideStore uses. SideStore cannot ask Apple for it, but keeps it
-# when the App ID already has it. Run once, then update Noop in SideStore: a refresh does not sign it again.
+# when the App ID already has it. Run once, then update Vigie in SideStore: a refresh does not sign it again.
 #
 #   ./scripts/enable-healthkit.sh             # the free team Xcode is signed in to
 #   NOOP_TEAM_ID=XXXXXXXXXX ./scripts/enable-healthkit.sh
@@ -56,7 +56,7 @@ xcodebuild -project NoopHealth.xcodeproj -scheme NoopHealth -destination "generi
 
 PROFILE="DerivedData/Build/Products/Debug-iphoneos/NoopHealth.app/embedded.mobileprovision"
 if security cms -D -i "${PROFILE}" | grep -q "com.apple.developer.healthkit"; then
-  echo "HealthKit est actif pour ${BUNDLE_ID}. Mets Noop à jour dans SideStore."
+  echo "HealthKit est actif pour ${BUNDLE_ID}. Mets Vigie à jour dans SideStore."
 else
   echo "Le profil d'Apple ne contient pas HealthKit." >&2
   exit 1

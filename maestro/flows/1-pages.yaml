@@ -29,5 +29,5 @@ name: Les quatre pages, le coach et le menu
 - assertVisible: "Langue.*"
 - takeScreenshot: menu
 - tapOn: "Réglages"
-- assertVisible: "Compte Noop"
+- assertVisible: "Compte Vigie"
 - takeScreenshot: reglages

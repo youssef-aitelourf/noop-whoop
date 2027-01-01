@@ -392,7 +392,7 @@ final class AppState {
     }
 
     private func reportCorruptData() {
-        showError(String(localized: "Des données de Noop étaient illisibles sur cet iPhone. Une copie a été gardée."))
+        showError(String(localized: "Des données de Vigie étaient illisibles sur cet iPhone. Une copie a été gardée."))
     }
 
     /// The account file was damaged: the conversation on screen may be that account's, so it must not
@@ -1164,7 +1164,7 @@ final class AppState {
             } catch {
                 guard !hasReportedHealthWriteFailure else { return }
                 hasReportedHealthWriteFailure = true
-                showError(String(localized: "Apple Santé n'a pas pris ta dernière modification. Elle reste dans Noop."))
+                showError(String(localized: "Apple Santé n'a pas pris ta dernière modification. Elle reste dans Vigie."))
             }
         }
     }

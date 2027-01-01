@@ -11,7 +11,7 @@ struct SettingsHomeView: View {
     var body: some View {
         NavigationStack {
             SettingsPage("Réglages", titleDisplayMode: .inlineLarge) {
-                SettingsGroup("Compte Noop") {
+                SettingsGroup("Compte Vigie") {
                     link("Connexion et copie", value: accountValue) { NoopAccountSettingsView() }
                 }
                 SettingsGroup("Bracelet et données") {

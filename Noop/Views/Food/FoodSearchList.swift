@@ -80,7 +80,7 @@ struct FoodSearchList: View {
     var body: some View {
         VStack(spacing: 0) {
             if !nutrition.isConnected {
-                note("Connecte-toi à ton compte Noop dans les réglages pour chercher un aliment.")
+                note("Connecte-toi à ton compte Vigie dans les réglages pour chercher un aliment.")
                     .padding(NoopTheme.Space.screen)
                 Spacer()
             } else if nutrition.needsPassword {

@@ -9,7 +9,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Noop</string>
+	<string>Vigie</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -50,19 +50,19 @@
 		<true/>
 	</dict>
 	<key>NSBluetoothAlwaysUsageDescription</key>
-	<string>Noop se connecte à ton bracelet WHOOP 4.0 pour récupérer tes mesures.</string>
+	<string>Vigie se connecte à ton bracelet WHOOP 4.0 pour récupérer tes mesures.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>Noop utilise l'appareil photo pour lire un code-barres ou une étiquette nutritionnelle.</string>
+	<string>Vigie utilise l'appareil photo pour lire un code-barres ou une étiquette nutritionnelle.</string>
 	<key>NSHealthShareUsageDescription</key>
-	<string>Noop lit depuis Apple Santé ton poids, tes pas, tes séances, ton sommeil, ton cœur, ta respiration et ta température au poignet, pour compléter tes mesures, tes dépenses et les conseils du coach.</string>
+	<string>Vigie lit depuis Apple Santé ton poids, tes pas, tes séances, ton sommeil, ton cœur, ta respiration et ta température au poignet, pour compléter tes mesures, tes dépenses et les conseils du coach.</string>
 	<key>NSHealthUpdateUsageDescription</key>
-	<string>Noop enregistre ton poids et tes repas (calories et macros) dans Apple Santé.</string>
+	<string>Vigie enregistre ton poids et tes repas (calories et macros) dans Apple Santé.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Noop utilise le micro quand tu dictes ce que tu as mangé ou une question au coach.</string>
+	<string>Vigie utilise le micro quand tu dictes ce que tu as mangé ou une question au coach.</string>
 	<key>NSMotionUsageDescription</key>
-	<string>Noop lit les pas comptés par ton iPhone pour les afficher dans Noop.</string>
+	<string>Vigie lit les pas comptés par ton iPhone pour les afficher dans Vigie.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
-	<string>Noop transforme ta voix en texte pour noter ton repas ou poser une question au coach.</string>
+	<string>Vigie transforme ta voix en texte pour noter ton repas ou poser une question au coach.</string>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
 	<key>NoopDefaultServerURL</key>

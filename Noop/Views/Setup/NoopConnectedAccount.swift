@@ -101,7 +101,7 @@ struct NoopConnectedAccount: View {
             defer { isExporting = false }
             do {
                 try await appState.backup.export()
-                message = String(localized: "Copie enregistrée dans Fichiers > Sur mon iPhone > Noop.")
+                message = String(localized: "Copie enregistrée dans Fichiers > Sur mon iPhone > Vigie.")
             } catch is CancellationError {
             } catch {
                 errorText = error.localizedDescription

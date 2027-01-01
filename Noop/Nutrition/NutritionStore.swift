@@ -389,7 +389,7 @@ final class NutritionStore {
         _ request: @Sendable (NoopServerClient) async throws -> Answer
     ) async throws -> Answer {
         guard let client, let usedToken = token else {
-            throw NoopServerError.unauthorized(String(localized: "Connecte-toi à ton compte Noop."))
+            throw NoopServerError.unauthorized(String(localized: "Connecte-toi à ton compte Vigie."))
         }
         do {
             let answer = try await request(client)

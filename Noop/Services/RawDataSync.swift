@@ -282,7 +282,7 @@ final class RawDataSync {
         lastReminderAt = Date()
         let content = UNMutableNotificationContent()
         content.title = String(localized: "Données du bracelet")
-        content.body = String(localized: "Rien n'a été envoyé à ton serveur depuis 24 heures. Ouvre Noop près de ton bracelet.")
+        content.body = String(localized: "Rien n'a été envoyé à ton serveur depuis 24 heures. Ouvre Vigie près de ton bracelet.")
         content.sound = .default
         let trigger = UNTimeIntervalNotificationTrigger(timeInterval: Self.silence, repeats: false)
         let request = UNNotificationRequest(identifier: Keys.reminder, content: content, trigger: trigger)

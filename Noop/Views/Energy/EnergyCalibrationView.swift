@@ -29,7 +29,7 @@ struct EnergyCalibrationView: View {
 
     var body: some View {
         SettingsPage("Calibrage") {
-            SettingsNote("Noop compare ce que tu manges à l'évolution de ton poids pour trouver ce que tu dépenses vraiment.")
+            SettingsNote("Vigie compare ce que tu manges à l'évolution de ton poids pour trouver ce que tu dépenses vraiment.")
             SettingsNote("Des repas oubliés donnent un résultat trop bas. Rien n'est appliqué sans ton accord.")
             if let correction = appState.energyCorrection {
                 applied(correction)
@@ -49,11 +49,11 @@ struct EnergyCalibrationView: View {
             SettingsNote("Le calibrage n'utilise pas les données d'exemple. Choisis « Mes données » dans Source des données.")
         } else if !appState.nutrition.isConnected || appState.nutrition.needsPassword {
             if appState.nutrition.needsPassword {
-                SettingsNote("Ta session est terminée. Saisis ton mot de passe dans la page Compte Noop.")
+                SettingsNote("Ta session est terminée. Saisis ton mot de passe dans la page Compte Vigie.")
             } else {
-                SettingsNote("Le calibrage a besoin de tes repas, gardés sur ton compte Noop.")
+                SettingsNote("Le calibrage a besoin de tes repas, gardés sur ton compte Vigie.")
             }
-            NavigationLink("Compte Noop") { NoopAccountSettingsView() }
+            NavigationLink("Compte Vigie") { NoopAccountSettingsView() }
                 .buttonStyle(.noopSecondary)
         } else if appState.nutrition.profile == nil {
             SettingsNote("Complète d'abord ton âge, ta taille et ton sexe.")
@@ -131,7 +131,7 @@ struct EnergyCalibrationView: View {
                 .font(.title3.weight(.semibold))
                 .foregroundStyle(NoopTheme.textPrimary)
                 .monospacedDigit()
-            DetailRow(name: String(localized: "Calcul de Noop"), value: CalibrationFigure.text(proposal.estimate))
+            DetailRow(name: String(localized: "Calcul de Vigie"), value: CalibrationFigure.text(proposal.estimate))
             DetailRow(name: String(localized: "Correction"), value: CalibrationFigure.signed(proposal.correction))
             if !isApplied {
                 SettingsButton(title: "Appliquer la correction", isProminent: true) {

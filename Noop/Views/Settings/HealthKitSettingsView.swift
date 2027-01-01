@@ -13,7 +13,7 @@ struct HealthKitSettingsView: View {
             if let error = appState.healthKitError {
                 errorCard(error)
             }
-            SettingsNote("Noop utilise Apple Santé pour compléter ton poids, tes pas, tes séances, ton sommeil, ton cœur et ta respiration, jusqu'à deux ans en arrière, et pour y enregistrer tes repas. Ton poids, tes pas et tes séances sont aussi copiés sur ton serveur Noop si tu y es connecté.")
+            SettingsNote("Vigie utilise Apple Santé pour compléter ton poids, tes pas, tes séances, ton sommeil, ton cœur et ta respiration, jusqu'à deux ans en arrière, et pour y enregistrer tes repas. Ton poids, tes pas et tes séances sont aussi copiés sur ton serveur Vigie si tu y es connecté.")
         }
     }
 

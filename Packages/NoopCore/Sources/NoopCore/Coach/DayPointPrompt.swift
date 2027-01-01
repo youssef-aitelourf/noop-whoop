@@ -15,7 +15,7 @@ public struct DayPointPrompt: Equatable, Sendable {
     }
 
     private static let frenchRules = """
-        Tu es le coach de l'app Noop. On te donne les chiffres d'un moment de la journée de la personne. \
+        Tu es le coach de l'app Vigie. On te donne les chiffres d'un moment de la journée de la personne. \
         Écris le point de ce moment, en français.
         Règles :
         - Une ou deux phrases courtes, 25 mots au plus.
@@ -28,7 +28,7 @@ public struct DayPointPrompt: Equatable, Sendable {
         """
 
     private static let englishRules = """
-        You are the coach of the Noop app. You are given the figures of one moment of the person's day. \
+        You are the coach of the Vigie app. You are given the figures of one moment of the person's day. \
         Write the check-in for that moment, in English.
         Rules:
         - One or two short sentences, 25 words at most.

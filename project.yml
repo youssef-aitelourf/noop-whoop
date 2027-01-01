@@ -26,7 +26,7 @@ targets:
     info:
       path: Noop/Resources/Info.plist
       properties:
-        CFBundleDisplayName: Noop
+        CFBundleDisplayName: Vigie
         CFBundleLocalizations:
           - fr
           - en
@@ -39,13 +39,13 @@ targets:
           - arm64
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
-        NSBluetoothAlwaysUsageDescription: Noop se connecte à ton bracelet WHOOP 4.0 pour récupérer tes mesures.
-        NSMotionUsageDescription: Noop lit les pas comptés par ton iPhone pour les afficher dans Noop.
-        NSCameraUsageDescription: Noop utilise l'appareil photo pour lire un code-barres ou une étiquette nutritionnelle.
-        NSMicrophoneUsageDescription: Noop utilise le micro quand tu dictes ce que tu as mangé ou une question au coach.
-        NSSpeechRecognitionUsageDescription: Noop transforme ta voix en texte pour noter ton repas ou poser une question au coach.
-        NSHealthShareUsageDescription: Noop lit depuis Apple Santé ton poids, tes pas, tes séances, ton sommeil, ton cœur, ta respiration et ta température au poignet, pour compléter tes mesures, tes dépenses et les conseils du coach.
-        NSHealthUpdateUsageDescription: Noop enregistre ton poids et tes repas (calories et macros) dans Apple Santé.
+        NSBluetoothAlwaysUsageDescription: Vigie se connecte à ton bracelet WHOOP 4.0 pour récupérer tes mesures.
+        NSMotionUsageDescription: Vigie lit les pas comptés par ton iPhone pour les afficher dans Vigie.
+        NSCameraUsageDescription: Vigie utilise l'appareil photo pour lire un code-barres ou une étiquette nutritionnelle.
+        NSMicrophoneUsageDescription: Vigie utilise le micro quand tu dictes ce que tu as mangé ou une question au coach.
+        NSSpeechRecognitionUsageDescription: Vigie transforme ta voix en texte pour noter ton repas ou poser une question au coach.
+        NSHealthShareUsageDescription: Vigie lit depuis Apple Santé ton poids, tes pas, tes séances, ton sommeil, ton cœur, ta respiration et ta température au poignet, pour compléter tes mesures, tes dépenses et les conseils du coach.
+        NSHealthUpdateUsageDescription: Vigie enregistre ton poids et tes repas (calories et macros) dans Apple Santé.
         NoopDefaultServerURL: $(NOOP_DEFAULT_SERVER_URL)
         VigieDefaultURL: $(VIGIE_DEFAULT_URL)
         UIFileSharingEnabled: true
@@ -97,7 +97,7 @@ targets:
     info:
       path: NoopWidgets/Info.plist
       properties:
-        CFBundleDisplayName: Noop Widgets
+        CFBundleDisplayName: Vigie Widgets
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSExtension:

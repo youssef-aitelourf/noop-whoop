@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Génère le source.json lu par SideStore / AltStore pour Noop."""
+"""Génère le source.json lu par SideStore / AltStore pour Vigie."""
 import argparse
 import datetime
 import json
 import os
 
-APP_NAME = "Noop"
+APP_NAME = "Noop"  # IPA file name, kept.
+DISPLAY_NAME = "Vigie"
 BUNDLE_ID = "com.youssefaitelourf.noop"
 
 p = argparse.ArgumentParser()
@@ -22,11 +23,11 @@ now = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"
 base = f"https://github.com/{a.repo}/releases/download/latest"
 
 source = {
-    "name": APP_NAME,
+    "name": DISPLAY_NAME,
     "identifier": f"{BUNDLE_ID}.source",
     "iconURL": f"{base}/AppIcon.png",
     "apps": [{
-        "name": APP_NAME,
+        "name": DISPLAY_NAME,
         "bundleIdentifier": BUNDLE_ID,
         "developerName": "Youssef AIT ELOURF",
         "localizedDescription": "Compagnon personnel WHOOP 4.0 & Coach IA Performance (Récupération, Strain, Sommeil, Journal & Analyse physiologique).",
@@ -41,13 +42,13 @@ source = {
                 "com.apple.developer.healthkit",
             ],
             "privacy": {
-                "NSBluetoothAlwaysUsageDescription": "Noop se connecte à ton bracelet WHOOP 4.0 pour récupérer tes mesures.",
-                "NSMotionUsageDescription": "Noop lit les pas comptés par ton iPhone pour les afficher dans Vitals.",
-                "NSCameraUsageDescription": "Noop utilise l'appareil photo pour lire un code-barres ou une étiquette nutritionnelle.",
-                "NSMicrophoneUsageDescription": "Noop utilise le micro quand tu dictes ce que tu as mangé.",
-                "NSSpeechRecognitionUsageDescription": "Noop transforme ta voix en texte pour noter ton repas.",
-                "NSHealthShareUsageDescription": "Noop lit ton poids, tes pas et tes séances depuis Apple Santé pour compléter Vitals et tes dépenses.",
-                "NSHealthUpdateUsageDescription": "Noop enregistre ton poids et tes repas (calories et macros) dans Apple Santé.",
+                "NSBluetoothAlwaysUsageDescription": "Vigie se connecte à ton bracelet WHOOP 4.0 pour récupérer tes mesures.",
+                "NSMotionUsageDescription": "Vigie lit les pas comptés par ton iPhone pour les afficher dans Vigie.",
+                "NSCameraUsageDescription": "Vigie utilise l'appareil photo pour lire un code-barres ou une étiquette nutritionnelle.",
+                "NSMicrophoneUsageDescription": "Vigie utilise le micro quand tu dictes ce que tu as mangé.",
+                "NSSpeechRecognitionUsageDescription": "Vigie transforme ta voix en texte pour noter ton repas.",
+                "NSHealthShareUsageDescription": "Vigie lit ton poids, tes pas et tes séances depuis Apple Santé pour compléter Vigie et tes dépenses.",
+                "NSHealthUpdateUsageDescription": "Vigie enregistre ton poids et tes repas (calories et macros) dans Apple Santé.",
             },
         },
         "versions": [{

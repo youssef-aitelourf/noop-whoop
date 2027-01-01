@@ -10,9 +10,9 @@ struct RawDataSettingsView: View {
     var body: some View {
         @Bindable var raw = appState.rawData
         SettingsPage("Données brutes") {
-            SettingsNote("Noop garde tout ce que ton bracelet envoie, sans rien trier, puis le copie sur ton serveur.")
+            SettingsNote("Vigie garde tout ce que ton bracelet envoie, sans rien trier, puis le copie sur ton serveur.")
             if !appState.nutrition.isConnected {
-                SettingsNote("Connecte ton compte Noop pour que ces données partent sur ton serveur.")
+                SettingsNote("Connecte ton compte Vigie pour que ces données partent sur ton serveur.")
             }
             SettingsGroup("Copie") {
                 RawDataLine(title: "État", value: stateValue)
@@ -48,7 +48,7 @@ struct RawDataSettingsView: View {
                     .foregroundStyle(NoopTheme.textPrimary)
                     .padding(.vertical, NoopTheme.Space.s)
             }
-            SettingsNote("Le signal optique et le mouvement, environ 100 fois par seconde. Il n'existe qu'en direct : garde l'iPhone près de toi et ne ferme pas Noop. Il use plus la batterie du bracelet et prend environ 330 Mo par jour.")
+            SettingsNote("Le signal optique et le mouvement, environ 100 fois par seconde. Il n'existe qu'en direct : garde l'iPhone près de toi et ne ferme pas Vigie. Il use plus la batterie du bracelet et prend environ 330 Mo par jour.")
             if !raw.hasRoom {
                 SettingsNote("L'iPhone a moins de 3 Go libres : le signal complet est en pause. Les autres mesures continuent.")
             }

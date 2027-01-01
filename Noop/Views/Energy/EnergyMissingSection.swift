@@ -30,7 +30,7 @@ struct EnergyMissingSection: View {
 
     @ViewBuilder
     private var profile: some View {
-        Text("Il manque ton profil : âge, taille et sexe. Il est enregistré dans ton compte Noop.")
+        Text("Il manque ton profil : âge, taille et sexe. Il est enregistré dans ton compte Vigie.")
             .font(.subheadline)
             .foregroundStyle(NoopTheme.textSecondary)
         if let step = appState.nutrition.nextSetupStep, step == .login || step == .profile {
