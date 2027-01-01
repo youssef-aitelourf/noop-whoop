@@ -123,10 +123,62 @@ final class ServerDaysTests: XCTestCase {
         let local = [NoopAnalyticsEngine.emptyDay(date: "2026-03-31")]
         let chosen = ServerDays.choose(
             server: server(Self.fixtureDays, at: "2027-01-01T12:00:00Z"), local: local,
-            lastUploadAt: Self.date("2027-01-01T12:00:01Z")
+            lastUploadAt: Self.date("2027-01-01T12:00:03Z")
         )
         XCTAssertEqual(chosen.origin, .offline)
         XCTAssertEqual(chosen.days, local)
+    }
+
+    /// Vigie writes whole seconds with its own clock: up to 2 s before the upload still counts as after it.
+    func testServerWithinClockToleranceIsUsed() {
+        let chosen = ServerDays.choose(
+            server: server(Self.fixtureDays, at: "2027-01-01T12:00:00Z"), local: [],
+            lastUploadAt: Self.date("2027-01-01T12:00:01.900Z")
+        )
+        XCTAssertEqual(chosen.origin, .server(computedAt: Self.date("2027-01-01T12:00:00Z")))
+        let edge = ServerDays.choose(
+            server: server(Self.fixtureDays, at: "2027-01-01T12:00:00Z"), local: [],
+            lastUploadAt: Self.date("2027-01-01T12:00:02Z")
+        )
+        XCTAssertEqual(edge.origin, .server(computedAt: Self.date("2027-01-01T12:00:00Z")))
+        XCTAssertEqual(ServerDays.clockTolerance, 2)
+    }
+
+    func testServerBeyondClockToleranceFallsBackOffline() {
+        let chosen = ServerDays.choose(
+            server: server(Self.fixtureDays, at: "2027-01-01T12:00:00Z"), local: Self.fixtureDays,
+            lastUploadAt: Self.date("2027-01-01T12:00:02.100Z")
+        )
+        XCTAssertEqual(chosen.origin, .offline)
+        XCTAssertEqual(chosen.days, Self.fixtureDays)
+    }
+
+    /// The iPhone has a day Vigie has not computed yet (data not sent, no network): its own days, all of them,
+    /// exactly as before Vigie.
+    func testNewerLocalDaysAreNotDropped() {
+        let today = NoopAnalyticsEngine.emptyDay(date: "2026-04-01", journal: ["2026-04-01": journal("2026-04-01")])
+        let local = Self.fixtureDays + [today]
+        let chosen = ServerDays.choose(server: server(Self.fixtureDays), local: local, lastUploadAt: nil)
+        XCTAssertEqual(chosen.origin, .offline)
+        XCTAssertEqual(chosen.days, local)
+    }
+
+    /// Vigie's zone ends its days earlier than the iPhone's: today on the iPhone is never hidden.
+    func testServerDayBehindPhoneTodayKeepsToday() {
+        let serverDays = Array(Self.fixtureDays.dropLast())
+        let chosen = ServerDays.choose(server: server(serverDays), local: Self.fixtureDays, lastUploadAt: nil)
+        XCTAssertEqual(chosen.origin, .offline)
+        XCTAssertEqual(chosen.days.last?.date, "2026-03-31")
+        XCTAssertEqual(chosen.days, Self.fixtureDays)
+    }
+
+    /// Vigie has a day the iPhone does not (another iPhone, or data already gone from this one): Vigie's.
+    func testServerAheadOfPhoneIsUsed() {
+        let chosen = ServerDays.choose(
+            server: server(Self.fixtureDays), local: Array(Self.fixtureDays.prefix(3)), lastUploadAt: nil
+        )
+        XCTAssertEqual(chosen.origin, .server(computedAt: Self.date("2027-01-01T12:00:00Z")))
+        XCTAssertEqual(chosen.days, Self.fixtureDays)
     }
 
     func testNoNetworkIsOffline() {
@@ -298,7 +350,19 @@ final class ServerDaysTests: XCTestCase {
         }
     }
 
-    func testServerTroubleIsOffline() async {
+    /// What Vigie itself answers when Socle or the computation fails.
+    func testServerTroubleIsRefused() async {
+        VigieStub.answer(502, #"{"detail":"Le calcul a échoué."}"#)
+        do {
+            _ = try await client.days(from: "2026-11-28", to: "2027-01-01")
+            XCTFail("expected an error")
+        } catch {
+            XCTAssertEqual(error as? NoopServerError, .refused(status: 502, message: "Le calcul a échoué."))
+        }
+    }
+
+    /// The proxy in front of a stopped Vigie answers 502 with no body.
+    func testStoppedServerIsOffline() async {
         VigieStub.answer(502, "")
         do {
             _ = try await client.days(from: "2026-11-28", to: "2027-01-01")
@@ -329,10 +393,10 @@ final class ServerDaysTests: XCTestCase {
     }
 
     func testUnreachableIsOffline() async {
-        // Nothing listens on port 9 of this machine.
-        let vigie = VigieClient(baseURL: URL(string: "http://127.0.0.1:9")!, token: "t")
+        VigieStub.failConnection()
+        defer { VigieStub.answer(200, "") }
         do {
-            _ = try await vigie.days(from: "2026-11-28", to: "2027-01-01")
+            _ = try await client.days(from: "2026-11-28", to: "2027-01-01")
             XCTFail("expected an error")
         } catch {
             XCTAssertEqual(error as? NoopServerError, .offline)
@@ -352,12 +416,21 @@ private final class VigieStub: URLProtocol, @unchecked Sendable {
 
     private static let lock = NSLock()
     nonisolated(unsafe) private static var reply = (status: 200, body: "")
+    nonisolated(unsafe) private static var failsConnection = false
     nonisolated(unsafe) private static var seen: Request?
 
     static var last: Request? { lock.withLock { seen } }
 
     static func answer(_ status: Int, _ body: String) {
-        lock.withLock { reply = (status, body) }
+        lock.withLock {
+            reply = (status, body)
+            failsConnection = false
+        }
+    }
+
+    /// As if nothing listened at that address.
+    static func failConnection() {
+        lock.withLock { failsConnection = true }
     }
 
     override class func canInit(with request: URLRequest) -> Bool { true }
@@ -365,6 +438,10 @@ private final class VigieStub: URLProtocol, @unchecked Sendable {
     override func stopLoading() {}
 
     override func startLoading() {
+        if Self.lock.withLock({ Self.failsConnection }) {
+            client?.urlProtocol(self, didFailWithError: URLError(.cannotConnectToHost))
+            return
+        }
         let answer = Self.lock.withLock {
             Self.seen = Request(
                 method: request.httpMethod ?? "", path: request.url?.path ?? "", query: request.url?.query,

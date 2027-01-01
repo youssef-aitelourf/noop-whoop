@@ -65,14 +65,23 @@ public enum ServerDays {
         return (String(format: "%04d-%02d-%02d", components.year!, components.month!, components.day!), today)
     }
 
-    /// The server's days when it has some, computed after the last upload of raw files (no upload yet counts
-    /// as after), otherwise the iPhone's own days, marked offline. With the server's days, the days older
-    /// than its first one come from the iPhone, and every day keeps the journal written on this iPhone.
+    /// Vigie writes `computed_at` in whole seconds, with its own clock.
+    public static let clockTolerance: TimeInterval = 2
+
+    /// The server's days when it has some, computed after the last upload of strap files, the only ones Vigie
+    /// computes from (`clockTolerance` allowed; no upload yet counts as after), and when they reach the iPhone's
+    /// latest day. Otherwise the iPhone's own days, all of them, marked offline: exactly as before Vigie.
+    /// With the server's days, the days older than its first one come from the iPhone, and every day keeps the
+    /// journal written on this iPhone.
     public static func choose(
         server: ServerDaysResponse?, local: [DaySummary], lastUploadAt: Date?
     ) -> (days: [DaySummary], origin: DaysOrigin) {
-        guard let server, let serverDays = server.days, let first = serverDays.map(\.date).min(),
-              let computedAt = server.computedAt, lastUploadAt.map({ computedAt >= $0 }) ?? true
+        guard let server, let serverDays = server.days,
+              let first = serverDays.map(\.date).min(), let last = serverDays.map(\.date).max(),
+              let computedAt = server.computedAt,
+              lastUploadAt.map({ computedAt >= $0.addingTimeInterval(-clockTolerance) }) ?? true,
+              // A day the iPhone has and Vigie has not computed yet is never hidden.
+              local.allSatisfy({ $0.date <= last })
         else { return (local, .offline) }
         var journals: [String: JournalEntry] = [:]
         for day in local {
