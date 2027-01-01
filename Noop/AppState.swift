@@ -112,6 +112,9 @@ final class AppState {
     /// What this iPhone computed itself: the `whoop_days` copy sends these, whatever is on screen.
     @ObservationIgnored private var localDays: [DaySummary] = []
     @ObservationIgnored private var localHasWhoopData = false
+    @ObservationIgnored private var localComputation: LocalComputation?
+    /// The strap upload Vigie's days were last compared with, kept while a request runs.
+    @ObservationIgnored private var settledStrapUploadAt: Date?
 
     // MARK: Transient UI state
     var isSendingCoach: Bool = false
@@ -216,7 +219,7 @@ final class AppState {
 
         configureBluetoothCallbacks()
         serverDays.onChange = { [weak self] in self?.serverDaysChanged() }
-        rawData.onSent = { [weak self] in self?.serverDays.refresh() }
+        rawData.onStrapSent = { [weak self] in self?.serverDays.refresh() }
         rawData.start()
         if !showsExamples { serverDays.refresh() }
         configureHealthKitCallbacks()
@@ -367,6 +370,7 @@ final class AppState {
 
     /// Loads again once the data becomes readable. There is only ever one `AppState`, with its Bluetooth manager.
     func reloadIfBlocked() {
+        if serverDays.reloadIfUnreadable() { serverDaysChanged() }
         guard isStorageBlocked || nutrition.isUnreadable || backup.isUnreadable else { return }
         if nutrition.isUnreadable {
             nutrition.reload()
@@ -1848,12 +1852,15 @@ final class AppState {
         let dataset = showsExamples
             ? syntheticDataset
             : WhoopDataset.real(strap: bluetoothDataset, account: liveDataset)
-        let rebuilt = withServerDays(
+        show(withServerDays(
             dataset: weights.last.map { dataset.replacingWeight($0.kilograms) } ?? dataset,
             journal: journalEnabled ? journalEntries : [:],
             scenario: scenario,
             showsExamples: showsExamples
-        )
+        ))
+    }
+
+    private func show(_ rebuilt: DashboardSnapshot) {
         // With my data the latest day is today, with or without data.
         let previousLatest = showsExamples ? snapshot.latestDay.date : knownToday
         snapshot = rebuilt
@@ -1867,41 +1874,62 @@ final class AppState {
         updateWidgets()
     }
 
-    /// The iPhone computes its days, then takes Vigie's when they are newer than the last raw upload
-    /// (`ServerDays.choose`). Without an address for Vigie, the days are always the iPhone's, marked offline.
+    /// What the iPhone computed last, kept so that an answer of Vigie only chooses the days again.
+    private struct LocalComputation {
+        let snapshot: DashboardSnapshot
+        let dataset: WhoopDataset
+        let journal: [String: JournalEntry]
+        let scenario: SyntheticScenario
+        let showsExamples: Bool
+    }
+
+    /// The iPhone computes its days, then `choosingDays` takes Vigie's when they can be trusted.
     private func withServerDays(
         dataset: WhoopDataset, journal: [String: JournalEntry], scenario: SyntheticScenario, showsExamples: Bool
     ) -> DashboardSnapshot {
         let local = NoopAnalyticsEngine.buildSnapshot(dataset: dataset, journal: journal, scenario: scenario)
         localDays = local.days
         localHasWhoopData = local.mode == .bluetooth || local.mode == .live
+        let computation = LocalComputation(
+            snapshot: local, dataset: dataset, journal: journal, scenario: scenario, showsExamples: showsExamples
+        )
+        localComputation = computation
+        return choosingDays(computation)
+    }
+
+    /// Vigie's days when they are newer than the last strap upload and reach the iPhone's latest day
+    /// (`ServerDays.choose`). While Vigie is asked, the upload compared is the one before the request, so that
+    /// its days stay on screen until the answer. Without an address for Vigie: the iPhone's days, offline.
+    private func choosingDays(_ local: LocalComputation) -> DashboardSnapshot {
         // Vigie computes from the strap: a WHOOP account's own days stay as they are.
-        guard !showsExamples, local.mode != .live else {
-            daysOrigin = showsExamples || !localHasWhoopData ? nil : .offline
-            return local
+        guard !local.showsExamples, local.snapshot.mode != .live else {
+            daysOrigin = local.showsExamples || !localHasWhoopData ? nil : .offline
+            return local.snapshot
         }
+        if !serverDays.isFetching { settledStrapUploadAt = rawData.lastStrapSentAt }
         let chosen = ServerDays.choose(
-            server: serverDays.baseURL == nil ? nil : serverDays.response, local: local.days,
-            lastUploadAt: rawData.lastSentAt
+            server: serverDays.baseURL == nil ? nil : serverDays.response, local: local.snapshot.days,
+            lastUploadAt: settledStrapUploadAt
         )
         guard case .server = chosen.origin else {
             daysOrigin = localHasWhoopData ? .offline : nil
-            return local
+            return local.snapshot
         }
         daysOrigin = chosen.origin
         return NoopAnalyticsEngine.buildSnapshot(
-            days: chosen.days, dataset: dataset, journal: journal, scenario: scenario, mode: .bluetooth
+            days: chosen.days, dataset: local.dataset, journal: local.journal, scenario: local.scenario, mode: .bluetooth
         )
     }
 
-    /// Vigie answered, or could not: the days are chosen again.
+    /// Vigie answered, or could not: the days are chosen again, without computing the iPhone's again.
     private func serverDaysChanged() {
-        guard !showsExamples else { return }
-        rebuildSnapshot()
+        guard !showsExamples, let localComputation, !localComputation.showsExamples else { return }
+        show(choosingDays(localComputation))
     }
 
-    /// Signed in, out, or again: the kept days belong to one account.
+    /// Signed in, out, or again: the kept days belong to one account, and leave with it.
     func serverDaysAccountChanged() {
+        serverDays.accountChanged()
         serverDaysChanged()
         serverDays.refresh()
     }

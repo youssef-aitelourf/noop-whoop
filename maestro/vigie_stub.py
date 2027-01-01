@@ -51,8 +51,8 @@ class Vigie(http.server.BaseHTTPRequestHandler):
         query = urllib.parse.parse_qs(url.query)
         first, last = query.get("from", [""])[0], query.get("to", [""])[0]
         days = [d for d in days_until(datetime.date.today()) if first <= d["date"] <= last]
-        # With its fractions: an upload a moment earlier is older than this.
-        now = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="microseconds").replace("+00:00", "Z")
+        # Whole seconds, cut down, as the real Vigie writes them: the app allows for it.
+        now = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
         self.answer(200, {"days": days, "computed_at": now, "algo_version": "stub", "stale": False})
 
     def answer(self, status, body):

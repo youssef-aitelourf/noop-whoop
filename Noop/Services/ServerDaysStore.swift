@@ -9,14 +9,21 @@ import Observation
 final class ServerDaysStore {
     /// Vigie's address, set at build time (`VIGIE_URL`). Nil: Vigie is never asked, the days are always offline.
     let baseURL: URL?
-    private(set) var isFetching = false
+    /// A request, or its retries, is running: the days on screen stay as they were chosen before it.
+    @ObservationIgnored private(set) var isFetching = false
 
-    /// Called after each answer or failure: the days on screen are chosen again.
+    /// Called after each answer, and once the request and its retries are over: the days are chosen again.
     @ObservationIgnored var onChange: () -> Void = {}
     @ObservationIgnored private let nutrition: NutritionStore
     @ObservationIgnored private let file: URL
     @ObservationIgnored private var kept: (account: NutritionStore.Account, response: ServerDaysResponse)?
+    /// Its file could not be read (before the first unlock): read again later, never written over meanwhile.
+    @ObservationIgnored private var isUnreadable = false
     @ObservationIgnored private var task: Task<Void, Never>?
+    /// Which request is the current one: a cancelled one no longer changes anything.
+    @ObservationIgnored private var generation = 0
+    /// Writes and removals reach the disk in the order they were asked for.
+    @ObservationIgnored private let disk = DispatchQueue(label: "com.youssefaitelourf.noop.server-days", qos: .utility)
 
     /// `stale: true`: Vigie is still computing. Asked again after these, then not before the next trigger.
     static let retryDelays: [Duration] = [.seconds(10), .seconds(30), .seconds(60)]
@@ -34,11 +41,27 @@ final class ServerDaysStore {
         self.nutrition = nutrition
         self.baseURL = baseURL
         self.file = file
-        let saved = StoredFile.read(at: file) { data -> (NutritionStore.Account, ServerDaysResponse) in
+        reload()
+    }
+
+    private func reload() {
+        let read = StoredFile.read(at: file) { data -> (NutritionStore.Account, ServerDaysResponse) in
             let saved = try JSONDecoder().decode(Saved.self, from: data)
             return (saved.account, try ServerDaysResponse.decode(saved.response))
         }
-        kept = saved.value.map { (account: $0.0, response: $0.1) }
+        isUnreadable = read.isUnreadable
+        if let value = read.value { kept = (account: value.0, response: value.1) }
+    }
+
+    /// Once the iPhone is unlocked, the file kept before can be read.
+    @discardableResult
+    func reloadIfUnreadable() -> Bool {
+        guard isUnreadable else { return false }
+        let newer = kept
+        reload()
+        // An answer received meanwhile is newer than the file.
+        if let newer { kept = newer }
+        return !isUnreadable
     }
 
     /// The last good answer, only for the account it was given to.
@@ -47,16 +70,37 @@ final class ServerDaysStore {
         return kept.response
     }
 
-    /// After an upload of raw files and when the app comes back: the last `ServerDays.windowDays` days.
+    /// Signed out, or another account: the days of the previous one leave the iPhone.
+    func accountChanged() {
+        guard !nutrition.isUnreadable, let kept, kept.account != nutrition.account else { return }
+        self.kept = nil
+        task?.cancel()
+        let file = file
+        disk.async { try? FileManager.default.removeItem(at: file) }
+    }
+
+    /// After an upload of strap files, when the app comes back and when the account changes:
+    /// the last `ServerDays.windowDays` days.
     func refresh() {
+        reloadIfUnreadable()
         guard let baseURL, nutrition.isConnected, !nutrition.needsPassword else { return }
         task?.cancel()
-        task = Task { [weak self] in await self?.fetch(from: baseURL) }
+        generation += 1
+        let current = generation
+        isFetching = true
+        task = Task { [weak self] in
+            await self?.fetch(from: baseURL)
+            self?.finish(current)
+        }
+    }
+
+    private func finish(_ request: Int) {
+        guard request == generation else { return }
+        isFetching = false
+        onChange()
     }
 
     private func fetch(from baseURL: URL) async {
-        isFetching = true
-        defer { isFetching = false }
         for attempt in 0...Self.retryDelays.count {
             guard !Task.isCancelled, let account = nutrition.account,
                   let client = nutrition.vigieClient(baseURL: baseURL)
@@ -66,25 +110,25 @@ final class ServerDaysStore {
             do {
                 answer = try await client.days(from: range.from, to: range.to)
             } catch {
-                // Offline, or refused: what is kept stays, and the choice says how old it is.
-                if !(error is CancellationError) { onChange() }
+                // Offline, or refused: what is kept stays, and the choice at the end says how old it is.
                 return
             }
             // Signed out, or another account, while the answer was on its way.
             guard !Task.isCancelled, nutrition.account == account else { return }
             if answer.days != nil { keep(answer, for: account) }
-            onChange()
             guard answer.stale, attempt < Self.retryDelays.count else { return }
+            onChange()
             try? await Task.sleep(for: Self.retryDelays[attempt])
         }
     }
 
     private func keep(_ answer: ServerDaysResponse, for account: NutritionStore.Account) {
-        guard let data = try? answer.encoded(), let encoded = try? JSONEncoder().encode(Saved(account: account, response: data))
-        else { return }
         kept = (account, answer)
+        guard !isUnreadable, let data = try? answer.encoded(),
+              let encoded = try? JSONEncoder().encode(Saved(account: account, response: data))
+        else { return }
         let file = file
-        Task.detached(priority: .utility) {
+        disk.async {
             try? FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
             try? encoded.write(to: file, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
         }
