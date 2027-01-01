@@ -931,6 +931,36 @@
         }
       }
     },
+    "Calcul hors ligne" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Computed offline"
+          }
+        }
+      }
+    },
+    "Calculé le %@ à %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Computed on %1$@ at %2$@"
+          }
+        }
+      }
+    },
+    "Calculé à %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Computed at %@"
+          }
+        }
+      }
+    },
     "Ce matin" : {
       "localizations" : {
         "en" : {

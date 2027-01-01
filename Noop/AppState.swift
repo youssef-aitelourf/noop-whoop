@@ -67,6 +67,8 @@ final class AppState {
     /// What is typed to the coach and not sent: kept while the panel is closed.
     var coachDraft = ""
     var snapshot: DashboardSnapshot
+    /// Where the days of `snapshot` were computed. Nil with the examples, or before any WHOOP day.
+    private(set) var daysOrigin: DaysOrigin?
     var selectedDate: String
     var coachMessages: [CoachMessage]
 
@@ -105,6 +107,11 @@ final class AppState {
     let nutrition: NutritionStore
     let backup: BackupSync
     let history: CoachHistory
+    /// The day scores computed by Vigie. The iPhone's own calculation is the offline fallback.
+    let serverDays: ServerDaysStore
+    /// What this iPhone computed itself: the `whoop_days` copy sends these, whatever is on screen.
+    @ObservationIgnored private var localDays: [DaySummary] = []
+    @ObservationIgnored private var localHasWhoopData = false
 
     // MARK: Transient UI state
     var isSendingCoach: Bool = false
@@ -181,6 +188,7 @@ final class AppState {
         self.nutrition = nutrition
         self.backup = BackupSync(nutrition: nutrition)
         self.history = CoachHistory(nutrition: nutrition)
+        self.serverDays = ServerDaysStore(nutrition: nutrition)
         let rawData = RawDataSync(nutrition: nutrition)
         self.rawData = rawData
         self.stepCalibration = StepCalibrationStore()
@@ -207,7 +215,10 @@ final class AppState {
         adopt(NoopPersistence.shared.load())
 
         configureBluetoothCallbacks()
+        serverDays.onChange = { [weak self] in self?.serverDaysChanged() }
+        rawData.onSent = { [weak self] in self?.serverDays.refresh() }
         rawData.start()
+        if !showsExamples { serverDays.refresh() }
         configureHealthKitCallbacks()
         backup.source = self
         refreshExampleData()
@@ -320,10 +331,11 @@ final class AppState {
         let activeDataset = resolvedMode == .synthetic
             ? syntheticDataset
             : WhoopDataset.real(strap: storedBluetooth, account: tokens == nil ? nil : live)
-        let initial = NoopAnalyticsEngine.buildSnapshot(
+        let initial = withServerDays(
             dataset: savedWeight.map(activeDataset.replacingWeight) ?? activeDataset,
             journal: persisted.journalEnabled == true ? journal : [:],
-            scenario: scenario
+            scenario: scenario,
+            showsExamples: resolvedMode == .synthetic
         )
         self.snapshot = initial
         self.selectedDate = resolvedMode == .synthetic ? initial.latestDay.date : LocalDay.today
@@ -526,6 +538,7 @@ final class AppState {
         if !showsExamples { refreshBluetoothDataset() }
         refreshIntraday24h()
         refreshExampleData()
+        if !showsExamples { serverDays.refresh() }
     }
 
     /// Recomputes the rolling 24-hour intraday summary off the main actor from SQLite BLE samples.
@@ -1835,10 +1848,11 @@ final class AppState {
         let dataset = showsExamples
             ? syntheticDataset
             : WhoopDataset.real(strap: bluetoothDataset, account: liveDataset)
-        let rebuilt = NoopAnalyticsEngine.buildSnapshot(
+        let rebuilt = withServerDays(
             dataset: weights.last.map { dataset.replacingWeight($0.kilograms) } ?? dataset,
             journal: journalEnabled ? journalEntries : [:],
-            scenario: scenario
+            scenario: scenario,
+            showsExamples: showsExamples
         )
         // With my data the latest day is today, with or without data.
         let previousLatest = showsExamples ? snapshot.latestDay.date : knownToday
@@ -1851,6 +1865,45 @@ final class AppState {
         )
         knownToday = LocalDay.today
         updateWidgets()
+    }
+
+    /// The iPhone computes its days, then takes Vigie's when they are newer than the last raw upload
+    /// (`ServerDays.choose`). Without an address for Vigie, the days are always the iPhone's, marked offline.
+    private func withServerDays(
+        dataset: WhoopDataset, journal: [String: JournalEntry], scenario: SyntheticScenario, showsExamples: Bool
+    ) -> DashboardSnapshot {
+        let local = NoopAnalyticsEngine.buildSnapshot(dataset: dataset, journal: journal, scenario: scenario)
+        localDays = local.days
+        localHasWhoopData = local.mode == .bluetooth || local.mode == .live
+        // Vigie computes from the strap: a WHOOP account's own days stay as they are.
+        guard !showsExamples, local.mode != .live else {
+            daysOrigin = showsExamples || !localHasWhoopData ? nil : .offline
+            return local
+        }
+        let chosen = ServerDays.choose(
+            server: serverDays.baseURL == nil ? nil : serverDays.response, local: local.days,
+            lastUploadAt: rawData.lastSentAt
+        )
+        guard case .server = chosen.origin else {
+            daysOrigin = localHasWhoopData ? .offline : nil
+            return local
+        }
+        daysOrigin = chosen.origin
+        return NoopAnalyticsEngine.buildSnapshot(
+            days: chosen.days, dataset: dataset, journal: journal, scenario: scenario, mode: .bluetooth
+        )
+    }
+
+    /// Vigie answered, or could not: the days are chosen again.
+    private func serverDaysChanged() {
+        guard !showsExamples else { return }
+        rebuildSnapshot()
+    }
+
+    /// Signed in, out, or again: the kept days belong to one account.
+    func serverDaysAccountChanged() {
+        serverDaysChanged()
+        serverDays.refresh()
     }
 
     /// The state is taken now, then encoded and written off the main thread, in order.
@@ -1925,7 +1978,8 @@ final class AppState {
                 maxHeartRate: maxHeartRate, calibration: energyCorrection, homeCards: homeCards.map(\.rawValue),
                 resizedCards: savedResizedCards, stepGoal: stepGoal, dayPoints: dayPoints
             ),
-            whoopDays: hasWhoopData ? snapshot.days : nil
+            // The iPhone's own days, format unchanged: Vigie reads them.
+            whoopDays: localHasWhoopData ? localDays : nil
         )
     }
 

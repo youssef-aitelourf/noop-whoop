@@ -378,6 +378,12 @@ final class NutritionStore {
         return NoopServerClient(baseURL: account.serverURL, token: token)
     }
 
+    /// Vigie checks this account's token with the server: it has no account of its own.
+    func vigieClient(baseURL: URL) -> VigieClient? {
+        guard account != nil, let token else { return nil }
+        return VigieClient(baseURL: baseURL, token: token)
+    }
+
     /// Every request goes through here, so the offline and expired states are always right.
     func call<Answer: Sendable>(
         _ request: @Sendable (NoopServerClient) async throws -> Answer

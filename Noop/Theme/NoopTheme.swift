@@ -76,6 +76,8 @@ enum NoopTheme {
     static let fat = Color(0x007893, 0x3FB6C9, high: (0x1F5866, 0x8CCFDB))
     /// Amber bars and chart marks.
     static let amberFill = recoveryYellow
+    /// Figures computed by the iPhone because the server's could not be used.
+    static let offlineOrange = Tints.breakfast.ink
 
     enum Tints {
         static let breakfast = tint(ink: (0xA8480F, 0xFFA36B), fill: (0xFCEFE6, 0x2A1A10), highInk: (0x7A3208, 0xFFC19B))

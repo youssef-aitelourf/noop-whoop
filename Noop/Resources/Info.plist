@@ -87,5 +87,7 @@
 	<array>
 		<string>UIInterfaceOrientationPortrait</string>
 	</array>
+	<key>VigieDefaultURL</key>
+	<string>$(VIGIE_DEFAULT_URL)</string>
 </dict>
 </plist>

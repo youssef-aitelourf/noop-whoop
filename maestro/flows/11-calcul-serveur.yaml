@@ -1,0 +1,27 @@
+appId: com.youssefaitelourf.noop
+name: Les chiffres du jour viennent de Vigie, « Calculé à … »
+---
+# maestro/vigie_stub.py answers with made-up days computed "now". This iPhone has no strap data:
+# the rings only come from Vigie.
+- launchApp: { arguments: { NoopVigieURL: "${VIGIE_URL}" } }
+# Signed out, nothing computed yet: no rings, no line.
+- assertNotVisible: "Calcul.*"
+- tapOn: { text: "Nutrition", childOf: "Barre d.onglets" }
+- tapOn: "Ouvrir les réglages"
+- tapOn: "Connexion et copie.*"
+- tapOn: { text: "Mot de passe", index: 0 }
+- inputText: ${PASSWORD}
+- tapOn: "Se connecter"
+- tapOn: { text: "Plus tard|Pas maintenant", optional: true }
+- assertVisible: "Se déconnecter"
+- tapOn: { id: "BackButton" }
+# Everything sent: Vigie's answer must be newer than the last upload.
+- tapOn: "Données brutes.*"
+- tapOn: "Envoyer maintenant"
+- extendedWaitUntil: { visible: "État.*À jour", timeout: 20000 }
+- tapOn: { id: "BackButton" }
+- tapOn: "Fermer"
+- tapOn: { text: "Accueil", childOf: "Barre d.onglets" }
+- scrollUntilVisible: { element: "Calculé à .*", timeout: 30000 }
+- assertNotVisible: "Calcul hors ligne"
+- takeScreenshot: serveur

@@ -21,7 +21,10 @@ struct HomeBoard: View {
         )
         VStack(spacing: NoopTheme.Space.m) {
             if showsRings {
-                ThreeScoresRow(date: appState.selectedDay.date)
+                VStack(spacing: NoopTheme.Space.xxs) {
+                    ThreeScoresRow(date: appState.selectedDay.date)
+                    if let origin = appState.daysOrigin { CalculationStampLine(origin: origin) }
+                }
             }
             ForEach(rows, id: \.self) { row in
                 let isHalf = !oneColumn && !row[0].isFullWidth(resized: appState.resizedCards)

@@ -19,6 +19,8 @@ VERSION_FLAGS=()
 [[ -n "${APP_VERSION:-}" ]] && VERSION_FLAGS+=(MARKETING_VERSION="${APP_VERSION}")
 [[ -n "${BUILD_NUMBER:-}" ]] && VERSION_FLAGS+=(CURRENT_PROJECT_VERSION="${BUILD_NUMBER}")
 [[ -n "${NOOP_SERVER_URL:-}" ]] && VERSION_FLAGS+=(NOOP_DEFAULT_SERVER_URL="${NOOP_SERVER_URL}")
+# Vigie, which computes the day scores (e.g. vigie.example.com). Without it the iPhone computes them itself.
+[[ -n "${VIGIE_URL:-}" ]] && VERSION_FLAGS+=(VIGIE_DEFAULT_URL="${VIGIE_URL}")
 
 xcodebuild \
   -project "${APP_NAME}.xcodeproj" \

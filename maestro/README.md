@@ -1,6 +1,6 @@
 # UI flows
 
-Ten flows that [Maestro](https://maestro.dev) plays in the iOS simulator, before a release.
+Twelve flows that [Maestro](https://maestro.dev) plays in the iOS simulator, before a release.
 
 ```bash
 brew install openjdk@17 mobile-dev-inc/tap/maestro uv xcodegen
@@ -19,8 +19,11 @@ maestro/run.sh
 | 8-anglais | The app in English |
 | 9-check-in | The check-in at waking up, after a session added from the +, in the evening, on earlier days; a step goal kept |
 | 10-donnees-brutes | Made-up packets left open by a stopped app are found again, sent, and read back from the server byte for byte |
+| 11-calcul-serveur | The day scores come from Vigie (`vigie_stub.py`): « Calculé à … » under the rings, without any strap data on the iPhone |
+| 12-calcul-serveur-hors-ligne | Vigie unreachable, strap data on the iPhone (`seed_strap.py`): its own figures, « Calcul hors ligne » in orange |
 
 `-NoopTime 17:04` starts a Debug build at that time, for the check-in only.
+`-NoopVigieURL http://localhost:8866` points a Debug build at another Vigie; release builds take `VIGIE_URL` at build time.
 
 
 - `run.sh` creates its own simulator, "Noop Tests", and its own local server. Every flow starts from the same made-up

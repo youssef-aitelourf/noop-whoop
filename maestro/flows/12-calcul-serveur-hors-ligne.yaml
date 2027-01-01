@@ -1,0 +1,23 @@
+appId: com.youssefaitelourf.noop
+name: Vigie injoignable, « Calcul hors ligne »
+---
+# maestro/seed_strap.py gave this iPhone three hours of made-up heart rate: it computes the day itself.
+# Nothing listens on port 9.
+- launchApp: { arguments: { NoopVigieURL: "http://127.0.0.1:9" } }
+- scrollUntilVisible: { element: "Calcul hors ligne", timeout: 30000 }
+- takeScreenshot: hors-ligne-deconnecte
+- tapOn: { text: "Nutrition", childOf: "Barre d.onglets" }
+- tapOn: "Ouvrir les réglages"
+- tapOn: "Connexion et copie.*"
+- tapOn: { text: "Mot de passe", index: 0 }
+- inputText: ${PASSWORD}
+- tapOn: "Se connecter"
+- tapOn: { text: "Plus tard|Pas maintenant", optional: true }
+- assertVisible: "Se déconnecter"
+- tapOn: { id: "BackButton" }
+- tapOn: "Fermer"
+- tapOn: { text: "Accueil", childOf: "Barre d.onglets" }
+# Signed in, Vigie asked and not reached: still the iPhone's own figures.
+- scrollUntilVisible: { element: "Calcul hors ligne", timeout: 30000 }
+- assertNotVisible: "Calculé à .*"
+- takeScreenshot: hors-ligne

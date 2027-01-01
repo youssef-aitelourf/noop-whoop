@@ -48,6 +48,8 @@ final class RawDataSync {
 
     @ObservationIgnored let journal: RawJournal
     @ObservationIgnored var onFullSignalChanged: () -> Void = {}
+    /// At least one file reached the server: its days can be computed again.
+    @ObservationIgnored var onSent: () -> Void = {}
     @ObservationIgnored private let nutrition: NutritionStore
     @ObservationIgnored private let folder: URL
     @ObservationIgnored private let monitor = NWPathMonitor()
@@ -146,8 +148,10 @@ final class RawDataSync {
         // While the account's file cannot be read, whose data this is stays unknown.
         guard !nutrition.isUnreadable, journal.setOwner(nutrition.account.map(Self.ownerKey)) else { return }
         await copyAppDataIfDue()
+        let sentBefore = lastSentAt
         await send()
         refresh()
+        if lastSentAt != sentBefore { onSent() }
     }
 
     private func send() async {
