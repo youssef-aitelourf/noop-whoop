@@ -115,6 +115,8 @@ final class AppState {
     @ObservationIgnored private var localComputation: LocalComputation?
     /// The strap upload Vigie's days were last compared with, kept while a request runs.
     @ObservationIgnored private var settledStrapUploadAt: Date?
+    /// The account the strap upload and the kept days belong to. Nil: not known yet (its file was unreadable).
+    @ObservationIgnored private var serverDaysAccount: NutritionStore.Account??
 
     // MARK: Transient UI state
     var isSendingCoach: Bool = false
@@ -196,6 +198,7 @@ final class AppState {
         self.rawData = rawData
         // Before any upload of this launch: the comparison starts from the last one of the previous.
         settledStrapUploadAt = rawData.lastStrapSentAt
+        serverDaysAccount = nutrition.isUnreadable ? nil : .some(nutrition.account)
         self.stepCalibration = StepCalibrationStore()
         self.bleManager = Whoop4BLEManager(journal: rawData.journal)
 
@@ -398,6 +401,10 @@ final class AppState {
     /// The account file was damaged: the conversation on screen may be that account's, so it must not
     /// follow the next one signed in. The history keeps it.
     private func forgetUnknownConversation() {
+        // The account was lost with its file: its days and its last strap upload go too.
+        forgetStrapUpload()
+        serverDaysAccount = .some(nutrition.account)
+        serverDays.accountChanged()
         coachMessages = []
         reportCorruptData()
         persist()
@@ -1347,6 +1354,8 @@ final class AppState {
             useMyData()
             refreshBluetoothDataset()
             connectPhoneSources()
+            // The examples never ask Vigie: my data does, at once.
+            serverDays.refresh()
         }
         persist()
     }
@@ -1932,11 +1941,21 @@ final class AppState {
         show(choosingDays(localComputation))
     }
 
-    /// Signed in, out, or again: the kept days belong to one account, and leave with it.
+    /// Signed in, out, or again: the kept days and the last strap upload belong to one account, and leave with it.
     func serverDaysAccountChanged() {
+        if !nutrition.isUnreadable {
+            if let previous = serverDaysAccount, previous != nutrition.account { forgetStrapUpload() }
+            serverDaysAccount = .some(nutrition.account)
+        }
         serverDays.accountChanged()
         serverDaysChanged()
         serverDays.refresh()
+    }
+
+    /// Nothing of another account judges the freshness of the next one's days.
+    private func forgetStrapUpload() {
+        rawData.forgetStrapUpload()
+        settledStrapUploadAt = nil
     }
 
     /// The state is taken now, then encoded and written off the main thread, in order.

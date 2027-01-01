@@ -25,8 +25,8 @@ final class RawDataSync {
     private(set) var refusedFiles = 0
     private(set) var isSending = false
     private(set) var lastSentAt: Date?
-    /// Last strap-lane file confirmed: the only lane Vigie computes the days from.
-    @ObservationIgnored private(set) var lastStrapSentAt: Date?
+    /// Last strap-lane file confirmed for this account: the only lane Vigie computes the days from.
+    var lastStrapSentAt: Date? { strapMark.date(for: nutrition.account.map(Self.ownerKey)) }
     private(set) var lastReceivedAt: Date?
     private(set) var lastHeavyAt: Date?
     private(set) var lastError: String?
@@ -53,6 +53,7 @@ final class RawDataSync {
     /// At least one strap file reached the server: Vigie computes the days again.
     @ObservationIgnored var onStrapSent: () -> Void = {}
     @ObservationIgnored private let nutrition: NutritionStore
+    @ObservationIgnored private let strapMark = StrapUploadMark()
     @ObservationIgnored private let folder: URL
     @ObservationIgnored private let monitor = NWPathMonitor()
     @ObservationIgnored private var hasNetwork = true
@@ -64,7 +65,6 @@ final class RawDataSync {
         static let fullSignalOff = "raw.fullSignalOff"
         static let heavyOnMobile = "raw.heavyOnMobile"
         static let lastSent = "raw.lastSentAt"
-        static let lastStrapSent = "raw.lastStrapSentAt"
         static let lastCopy = "raw.lastAppCopyAt."
         static let reminder = "noop.raw.silence"
     }
@@ -81,7 +81,6 @@ final class RawDataSync {
         recordsFullSignal = !UserDefaults.standard.bool(forKey: Keys.fullSignalOff)
         sendsHeavyOnMobile = UserDefaults.standard.bool(forKey: Keys.heavyOnMobile)
         lastSentAt = UserDefaults.standard.object(forKey: Keys.lastSent) as? Date
-        lastStrapSentAt = UserDefaults.standard.object(forKey: Keys.lastStrapSent) as? Date
     }
 
     func start() {
@@ -121,6 +120,11 @@ final class RawDataSync {
     }
 
     // MARK: Sending
+
+    /// Signed out, or another account: its last strap upload no longer judges anyone's days.
+    func forgetStrapUpload() {
+        strapMark.forget()
+    }
 
     func sendNow() async {
         journal.closeFiles(all: true)
@@ -172,7 +176,7 @@ final class RawDataSync {
             do {
                 try await nutrition.call { try await $0.sendRaw(file, content: content) }
                 journal.markSent(file)
-                confirmed(file.lane)
+                confirmed(file.lane, for: account)
             } catch NoopServerError.refused(let status, let message) where status == 413 || status == 422 {
                 journal.markRefused(file)
                 lastError = message
@@ -189,14 +193,12 @@ final class RawDataSync {
         }
     }
 
-    private func confirmed(_ lane: RawLane) {
+    private func confirmed(_ lane: RawLane, for account: NutritionStore.Account) {
         lastError = nil
-        lastSentAt = Date()
-        UserDefaults.standard.set(lastSentAt, forKey: Keys.lastSent)
-        if lane == .strap {
-            lastStrapSentAt = lastSentAt
-            UserDefaults.standard.set(lastStrapSentAt, forKey: Keys.lastStrapSent)
-        }
+        let now = Date()
+        lastSentAt = now
+        UserDefaults.standard.set(now, forKey: Keys.lastSent)
+        if lane == .strap { strapMark.record(now, for: Self.ownerKey(account)) }
         if Date().timeIntervalSince(lastReminderAt) > 600 { armReminder() }
     }
 

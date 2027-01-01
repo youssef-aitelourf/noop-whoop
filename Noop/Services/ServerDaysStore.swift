@@ -19,6 +19,8 @@ final class ServerDaysStore {
     @ObservationIgnored private var kept: (account: NutritionStore.Account, response: ServerDaysResponse)?
     /// Its file could not be read (before the first unlock): read again later, never written over meanwhile.
     @ObservationIgnored private var isUnreadable = false
+    /// Its file could not be understood: whose it was is unknown, so it leaves at the next change of account.
+    @ObservationIgnored private var wasCorrupt = false
     @ObservationIgnored private var task: Task<Void, Never>?
     /// Which request is the current one: a cancelled one no longer changes anything.
     @ObservationIgnored private var generation = 0
@@ -50,6 +52,7 @@ final class ServerDaysStore {
             return (saved.account, try ServerDaysResponse.decode(saved.response))
         }
         isUnreadable = read.isUnreadable
+        if read.isCorrupt { wasCorrupt = true }
         if let value = read.value { kept = (account: value.0, response: value.1) }
     }
 
@@ -70,16 +73,21 @@ final class ServerDaysStore {
         return kept.response
     }
 
-    /// Signed out, or another account: the days of the previous one leave the iPhone. Signed out, a file that
-    /// could not be understood, and its copies, leave too.
+    /// Signed out, another account, or a kept file that could not be understood: the days of the previous
+    /// account, and the copies of a corrupt file, leave the iPhone (`ServerDays.forgetsKept`). A request on
+    /// its way no longer counts.
     func accountChanged() {
-        guard !nutrition.isUnreadable else { return }
-        if let account = nutrition.account {
-            guard let kept, kept.account != account else { return }
-        }
+        guard ServerDays.forgetsKept(
+            kept: kept?.account, current: nutrition.account, wasCorrupt: wasCorrupt,
+            accountUnreadable: nutrition.isUnreadable
+        ) else { return }
         kept = nil
         isUnreadable = false
+        wasCorrupt = false
         task?.cancel()
+        task = nil
+        generation += 1
+        isFetching = false
         let file = file
         disk.async { StoredFile<ServerDaysResponse>.remove(at: file) }
     }
