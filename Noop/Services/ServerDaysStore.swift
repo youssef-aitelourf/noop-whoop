@@ -70,13 +70,18 @@ final class ServerDaysStore {
         return kept.response
     }
 
-    /// Signed out, or another account: the days of the previous one leave the iPhone.
+    /// Signed out, or another account: the days of the previous one leave the iPhone. Signed out, a file that
+    /// could not be understood, and its copies, leave too.
     func accountChanged() {
-        guard !nutrition.isUnreadable, let kept, kept.account != nutrition.account else { return }
-        self.kept = nil
+        guard !nutrition.isUnreadable else { return }
+        if let account = nutrition.account {
+            guard let kept, kept.account != account else { return }
+        }
+        kept = nil
+        isUnreadable = false
         task?.cancel()
         let file = file
-        disk.async { try? FileManager.default.removeItem(at: file) }
+        disk.async { StoredFile<ServerDaysResponse>.remove(at: file) }
     }
 
     /// After an upload of strap files, when the app comes back and when the account changes:

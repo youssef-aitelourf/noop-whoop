@@ -194,6 +194,8 @@ final class AppState {
         self.serverDays = ServerDaysStore(nutrition: nutrition)
         let rawData = RawDataSync(nutrition: nutrition)
         self.rawData = rawData
+        // Before any upload of this launch: the comparison starts from the last one of the previous.
+        settledStrapUploadAt = rawData.lastStrapSentAt
         self.stepCalibration = StepCalibrationStore()
         self.bleManager = Whoop4BLEManager(journal: rawData.journal)
 
@@ -1906,7 +1908,10 @@ final class AppState {
             daysOrigin = local.showsExamples || !localHasWhoopData ? nil : .offline
             return local.snapshot
         }
-        if !serverDays.isFetching { settledStrapUploadAt = rawData.lastStrapSentAt }
+        settledStrapUploadAt = ServerDays.comparedUpload(
+            settled: settledStrapUploadAt, latest: rawData.lastStrapSentAt,
+            isBusy: serverDays.isFetching || rawData.isSending
+        )
         let chosen = ServerDays.choose(
             server: serverDays.baseURL == nil ? nil : serverDays.response, local: local.snapshot.days,
             lastUploadAt: settledStrapUploadAt

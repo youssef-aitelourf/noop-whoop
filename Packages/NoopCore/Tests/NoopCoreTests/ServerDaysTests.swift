@@ -250,6 +250,35 @@ final class ServerDaysTests: XCTestCase {
         XCTAssertEqual(ServerDays.windowDays, 35)
     }
 
+    /// A strap file is confirmed, the request to Vigie only starts at the end of the upload: meanwhile the
+    /// days are still compared with the upload before, and do not flip to offline.
+    func testUploadInProgressKeepsTheComparedTime() {
+        let before = Self.date("2027-01-01T11:00:00Z")
+        let confirmed = Self.date("2027-01-01T13:00:00Z")
+        let compared = ServerDays.comparedUpload(settled: before, latest: confirmed, isBusy: true)
+        XCTAssertEqual(compared, before)
+        let chosen = ServerDays.choose(server: server(Self.fixtureDays), local: [], lastUploadAt: compared)
+        XCTAssertEqual(chosen.origin, .server(computedAt: Self.date("2027-01-01T12:00:00Z")))
+        XCTAssertEqual(ServerDays.comparedUpload(settled: before, latest: confirmed, isBusy: false), confirmed)
+        XCTAssertNil(ServerDays.comparedUpload(settled: nil, latest: confirmed, isBusy: true))
+    }
+
+    /// Sign-out: the file, and the copies kept because it was corrupt, leave the iPhone. Nothing else does.
+    func testRemovingAKeptFileAlsoRemovesItsCorruptCopies() throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let file = folder.appending(path: "server-days.json")
+        try Data("not json".utf8).write(to: file)
+        try Data("{}".utf8).write(to: folder.appending(path: "state.json"))
+        let read = StoredFile.read(at: file) { try ServerDaysResponse.decode($0) }
+        XCTAssertTrue(read.isCorrupt)
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: folder.path).count, 3)
+
+        StoredFile<ServerDaysResponse>.remove(at: file)
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: folder.path), ["state.json"])
+    }
+
     // MARK: Snapshot from given days
 
     func testSnapshotFromLocallyBuiltDaysIsUnchanged() {

@@ -68,6 +68,12 @@ public enum ServerDays {
     /// Vigie writes `computed_at` in whole seconds, with its own clock.
     public static let clockTolerance: TimeInterval = 2
 
+    /// The strap upload the server's days are compared with. While files are being sent, it stays the one of
+    /// before: Vigie is only asked once they have all left.
+    public static func comparedUpload(settled: Date?, latest: Date?, isBusy: Bool) -> Date? {
+        isBusy ? settled : latest
+    }
+
     /// The server's days when it has some, computed after the last upload of strap files, the only ones Vigie
     /// computes from (`clockTolerance` allowed; no upload yet counts as after), and when they reach the iPhone's
     /// latest day. Otherwise the iPhone's own days, all of them, marked offline: exactly as before Vigie.
