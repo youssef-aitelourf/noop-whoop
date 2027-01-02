@@ -1,0 +1,198 @@
+name: UI flows (Maestro)
+
+# The flows of maestro/flows, on GitHub's Macs. Nothing is published and no secret is used.
+# No pull_request trigger: a pull request from a fork cannot start this workflow.
+on:
+  push:
+    branches: ["ci/**", "refonte/**", "feat/**"]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  # The Xcode that drew the reference images. On this image it comes with the iOS 27.2 simulator.
+  DEVELOPER_DIR: /Applications/Xcode_27.3.app/Contents/Developer
+  LANG: en_US.UTF-8
+
+# bash by name adds pipefail: a failure before a | is seen.
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  # Fails when a flow is in no job, or in two.
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      matrix: ${{ steps.shards.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Every flow in exactly one job
+        id: shards
+        run: |
+          matrix=$(python3 maestro/shards.py)
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: plan
+    runs-on: xcode-27
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install XcodeGen
+        env:
+          VERSION: 2.46.0
+          SHA256: 4d9e34b62172d645eed6457cac13fc222569974098ef4ee9c3368bedf0196806
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/xcodegen.zip" \
+            "https://github.com/yonaskolb/XcodeGen/releases/download/$VERSION/xcodegen.zip"
+          echo "$SHA256  $RUNNER_TEMP/xcodegen.zip" | shasum -a 256 -c -
+          unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/xcodegen/bin" >> "$GITHUB_PATH"
+
+      # The same build as maestro/run.sh. The simulator is only named, never started.
+      - name: Build the app for the simulator
+        run: |
+          xcodebuild -version
+          mkdir -p build
+          xcodegen -q
+          device=$(xcrun simctl create "Build only" "iPhone 17 Pro")
+          xcodebuild -project Noop.xcodeproj -scheme Noop \
+            -configuration Debug -destination "platform=iOS Simulator,id=$device" \
+            -derivedDataPath build/SimDerivedData CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- \
+            COMPILER_INDEX_STORE_ENABLE=NO \
+            build > build/build.log 2>&1 || { grep -E "error:" build/build.log || tail -n 40 build/build.log; exit 1; }
+          # tar keeps the file modes and the links, the artifact alone does not.
+          tar -C build/SimDerivedData/Build/Products/Debug-iphonesimulator -cf build/Noop.app.tar Noop.app
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: simulator-app
+          path: build/Noop.app.tar
+          if-no-files-found: error
+          retention-days: 1
+
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: failed-build
+          path: build/build.log
+          retention-days: 3
+
+  flows:
+    name: flows ${{ matrix.name }}
+    needs: [plan, build]
+    runs-on: xcode-27
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    env:
+      FLOWS: ${{ matrix.flows }}
+      FOODS_PATH: ${{ github.workspace }}/build/foods.db
+      # In milliseconds. The first start of Maestro's driver is slow on these Macs.
+      MAESTRO_DRIVER_STARTUP_TIMEOUT: "300000"
+      MAESTRO_DISABLE_UPDATE_CHECK: "true"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The simulator takes the clock of the Mac. French is set in the simulator by run.sh.
+      - name: Paris time
+        run: |
+          sudo systemsetup -settimezone Europe/Paris || true
+          readlink /etc/localtime | grep -q 'Europe/Paris$' ||
+            sudo ln -sf /var/db/timezone/zoneinfo/Europe/Paris /etc/localtime
+          date
+          readlink /etc/localtime | grep 'Europe/Paris$'
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.12.21"
+          enable-cache: false
+
+      - name: Install Maestro
+        env:
+          VERSION: 2.14.0
+          SHA256: 8ec4d45b57d8fe1cabac5063fba93fe8badd1b0768a01918be2c192b28b96500
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/maestro.zip" \
+            "https://github.com/mobile-dev-inc/maestro/releases/download/cli-$VERSION/maestro.zip"
+          echo "$SHA256  $RUNNER_TEMP/maestro.zip" | shasum -a 256 -c -
+          unzip -q "$RUNNER_TEMP/maestro.zip" -d "$RUNNER_TEMP"
+          rm "$RUNNER_TEMP/maestro.zip"
+          echo "$RUNNER_TEMP/maestro/bin" >> "$GITHUB_PATH"
+          # Java 17 is already on the image.
+          echo "JAVA_HOME=$JAVA_HOME_17_arm64" >> "$GITHUB_ENV"
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: simulator-app
+          path: build
+
+      - name: Unpack the app and make the food database
+        run: |
+          products=build/SimDerivedData/Build/Products/Debug-iphonesimulator
+          mkdir -p "$products"
+          tar -C "$products" -xf build/Noop.app.tar
+          rm build/Noop.app.tar
+          uv run -q --no-project --python 3.12 --with-requirements server/requirements-dev.txt \
+            python maestro/make_foods.py "$FOODS_PATH"
+
+      # run.sh with a word that is in no flow: it makes its simulator, starts it, installs the app and stops there.
+      # A simulator works hard for a few minutes after its first start: wait for a calm Mac, five minutes at most.
+      - name: Start the simulator and let it settle
+        run: |
+          KEEP=1 NO_BUILD=1 OUT=build/warm-up maestro/run.sh no-such-flow
+          xcrun simctl list runtimes | grep iOS
+          xcrun simctl list devices -j | python3 -c "
+          import json, sys
+          used = [r for r, l in json.load(sys.stdin)['devices'].items() for d in l if d['name'] == 'Noop Tests']
+          if used != ['com.apple.CoreSimulator.SimRuntime.iOS-27-2']:
+              print('::warning::The reference images were drawn on iOS 27.2, this simulator is', used)"
+          calm=0
+          for _ in $(seq 30); do
+            idle=$(top -l 2 -s 8 -n 0 | awk '/CPU usage/ { idle = int($7) } END { print idle }')
+            echo "idle: $idle %"
+            if [ "$idle" -ge 60 ]; then calm=$((calm + 1)); else calm=0; fi
+            [ "$calm" -lt 2 ] || break
+          done
+
+      - name: Play the flows
+        timeout-minutes: 30
+        run: |
+          # One word per flow, so no quotes.
+          # shellcheck disable=SC2086
+          NO_BUILD=1 maestro/run.sh $FLOWS | tee build/result.txt
+          # run.sh says nothing about a flow it does not find.
+          test "$(grep -c '^ok ' build/result.txt)" -eq "$(echo "$FLOWS" | wc -w)"
+
+      # Only made-up data: see maestro/seed.py. The databases are left out, they help nobody.
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: failed-flows-${{ strategy.job-index }}
+          path: |
+            build/result.txt
+            build/maestro/**/*.log
+            build/maestro/**/*.png
+            build/maestro/**/*.json
+            build/warm-up/*.log
+            ~/Library/Logs/DiagnosticReports/Noop*.ips
+            !build/maestro/raw/**
+            !build/maestro/app-files/**
+          if-no-files-found: ignore
+          retention-days: 3

@@ -1,0 +1,6 @@
+# The flows each GitHub job plays (.github/workflows/maestro.yml): one line, one job, about two minutes of flows on a Mac.
+# Every flow goes on exactly one line, by its full file name: shards.py checks it.
+4-sommeil 6-repas 7-grand-texte
+2-accueil 8-anglais 9-check-in
+5-seances 10-donnees-brutes 11-calcul-serveur
+1-pages 3-jours 12-calcul-serveur-hors-ligne

@@ -32,3 +32,13 @@ maestro/run.sh
   then look at the images before committing them.
 - Reports and captures go to `build/maestro`.
 - Not covered: camera, dictation, strap, Apple Health and the answers of the coach. Those are tried on the iPhone.
+
+## On GitHub
+
+Not confirmed yet: written before its first run. `.github/workflows/maestro.yml` builds the app once, then plays the
+flows in four jobs on GitHub's Macs, on a push to `ci/**`, `refonte/**` or `feat/**`.
+
+- A new flow also goes in `shards.txt`, otherwise the workflow fails: `python3 maestro/shards.py` checks it.
+- The food database is a tiny made-up one (`make_foods.py`): the real one is never published.
+- After a failure, the logs and images are in the artifacts of the run for three days. Never draw the references again
+  only to turn a run green: look at the images first.
