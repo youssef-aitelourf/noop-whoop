@@ -152,33 +152,78 @@ jobs:
           uv run -q --no-project --python 3.12 --with-requirements server/requirements-dev.txt \
             python maestro/make_foods.py "$FOODS_PATH"
 
-      # run.sh with a word that is in no flow: it makes its simulator, starts it, installs the app and stops there.
-      # A simulator works hard for a few minutes after its first start: wait for a calm Mac, five minutes at most.
-      - name: Start the simulator and let it settle
+      # Its very first start takes minutes: a simulator that went through it is kept for the next runs.
+      # The cache of a branch is read by that branch only, the one of main by all. To throw it away: v2.
+      - name: Find the iOS version
+        id: ios
         run: |
-          KEEP=1 NO_BUILD=1 OUT=build/warm-up maestro/run.sh no-such-flow
           xcrun simctl list runtimes | grep iOS
-          xcrun simctl list devices -j | python3 -c "
+          build=$(xcrun simctl list runtimes -j | python3 -c "
           import json, sys
-          used = [r for r, l in json.load(sys.stdin)['devices'].items() for d in l if d['name'] == 'Noop Tests']
-          if used != ['com.apple.CoreSimulator.SimRuntime.iOS-27-2']:
-              print('::warning::The reference images were drawn on iOS 27.2, this simulator is', used)"
-          calm=0
-          for _ in $(seq 30); do
-            idle=$(top -l 2 -s 8 -n 0 | awk '/CPU usage/ { idle = int($7) } END { print idle }')
+          builds = {r['identifier']: r['buildversion'] for r in json.load(sys.stdin)['runtimes']}
+          print(builds.get('com.apple.CoreSimulator.SimRuntime.iOS-27-2', ''))")
+          [ -n "$build" ] || echo "::warning::The reference images were drawn on iOS 27.2, which this Mac does not have"
+          echo "build=$build" >> "$GITHUB_OUTPUT"
+
+      # run.sh says which iPhone it is, and its language.
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: kept
+        with:
+          path: build/simulator
+          key: simulator-v1-${{ steps.ios.outputs.build }}-${{ hashFiles('maestro/run.sh') }}
+
+      # run.sh with a word that is in no flow: it makes its simulator, starts it, installs the app and stops there.
+      - name: Start the simulator
+        id: start
+        timeout-minutes: 20
+        env:
+          KEPT: ${{ steps.kept.outputs.cache-hit }}
+        run: |
+          nohup maestro/github_simulator.sh watch > build/processor.txt 2>&1 &
+          start() { KEEP=1 NO_BUILD=1 OUT=build/warm-up maestro/run.sh no-such-flow; }
+          if [ "$KEPT" = true ]; then
+            maestro/github_simulator.sh restore
+            start || {
+              echo "::warning::The kept simulator did not start, a new one is made"
+              xcrun simctl delete "Noop Tests"
+              start
+            }
+          else
+            start
+          fi
+          # One minute at most for the Mac to calm down.
+          for _ in $(seq 6); do
+            idle=$(top -l 2 -s 5 -n 0 | awk '/CPU usage/ { idle = int($7) } END { print idle }')
             echo "idle: $idle %"
-            if [ "$idle" -ge 60 ]; then calm=$((calm + 1)); else calm=0; fi
-            [ "$calm" -lt 2 ] || break
+            [ "$idle" -lt 40 ] || break
           done
 
       - name: Play the flows
         timeout-minutes: 30
         run: |
+          python3 maestro/github_wait.py
           # One word per flow, so no quotes.
           # shellcheck disable=SC2086
           NO_BUILD=1 maestro/run.sh $FLOWS | tee build/result.txt
           # run.sh says nothing about a flow it does not find.
           test "$(grep -c '^ok ' build/result.txt)" -eq "$(echo "$FLOWS" | wc -w)"
+
+      - name: What used the processor
+        if: always()
+        run: cat build/processor.txt
+
+      # Whatever the flows said: run.sh starts each time from new data.
+      - name: Keep the simulator
+        id: keep
+        if: ${{ !cancelled() && strategy.job-index == 0 && steps.start.outcome == 'success' && steps.kept.outputs.cache-hit != 'true' }}
+        continue-on-error: true
+        run: maestro/github_simulator.sh save
+
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: ${{ !cancelled() && steps.keep.outcome == 'success' }}
+        with:
+          path: build/simulator
+          key: ${{ steps.kept.outputs.cache-primary-key }}
 
       # Only made-up data: see maestro/seed.py. The databases are left out, they help nobody.
       - if: failure()
@@ -187,6 +232,7 @@ jobs:
           name: failed-flows-${{ strategy.job-index }}
           path: |
             build/result.txt
+            build/processor.txt
             build/maestro/**/*.log
             build/maestro/**/*.png
             build/maestro/**/*.json

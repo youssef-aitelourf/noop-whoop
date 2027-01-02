@@ -35,10 +35,13 @@ maestro/run.sh
 
 ## On GitHub
 
-Not confirmed yet: written before its first run. `.github/workflows/maestro.yml` builds the app once, then plays the
+Not confirmed yet: 8 flows of 12 passed in the first run, the others were too slow. `.github/workflows/maestro.yml` builds the app once, then plays the
 flows in four jobs on GitHub's Macs, on a push to `ci/**`, `refonte/**` or `feat/**`.
 
 - A new flow also goes in `shards.txt`, otherwise the workflow fails: `python3 maestro/shards.py` checks it.
 - The food database is a tiny made-up one (`make_foods.py`): the real one is never published.
+- `github_wait.py` makes the flows wait for the tab bar after each launch, in the job only. The checks stay the same.
+- `github_simulator.sh` stops the push service of the simulator, which loops there, and keeps a started simulator for
+  the next runs. What used the processor is at the end of each job.
 - After a failure, the logs and images are in the artifacts of the run for three days. Never draw the references again
   only to turn a run green: look at the images first.

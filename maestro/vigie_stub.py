@@ -4,6 +4,7 @@
 vigie_stub.py <port>
 The days are the synthetic fixture of NoopCore's tests (written by NoopCore itself), moved so that the
 last one is today. Nothing here is real data. A request without a Bearer token gets 401, like Vigie.
+GET /pause/<seconds> answers after that time: Maestro has no pause of its own (github_wait.py).
 """
 import datetime
 import http.server
@@ -11,6 +12,7 @@ import json
 import pathlib
 import re
 import sys
+import time
 import urllib.parse
 
 FIXTURE = pathlib.Path(__file__).parent.parent / "Packages/NoopCore/Tests/NoopCoreTests/Fixtures/days.json"
@@ -44,6 +46,9 @@ def days_until(today):
 class Vigie(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
         url = urllib.parse.urlsplit(self.path)
+        if pause := re.fullmatch(r"/pause/(\d{1,2})", url.path):
+            time.sleep(int(pause[1]))
+            return self.answer(200, {})
         if url.path != "/api/v1/days":
             return self.answer(404, {"detail": "Not Found"})
         if not (self.headers.get("Authorization") or "").startswith("Bearer ") or len(self.headers["Authorization"]) < 8:
